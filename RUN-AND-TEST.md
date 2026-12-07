@@ -279,13 +279,20 @@ npm run check:data
 npm run check:openapi
 ```
 
+```powershell
+npm run test:contract
+```
+
 | Command | Expected |
 | --- | --- |
 | `npm run lint` | no errors |
-| `npm test` (no database needed) | 225 unit and 95 API tests pass |
-| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 108 pass; 104 without ClamAV |
+| `npm test` (no database needed) | 232 unit and 95 API tests pass |
+| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 109 pass; 105 without ClamAV |
 | `npm run check:data` | `Data check passed` |
 | `npm run check:openapi` | `OpenAPI check passed` |
+| `npm run test:contract` (needs the API from Part 1 running) | `Status ✓ PASS` |
+
+`test:contract` runs the Bruno collection in `backend/bruno` against your running API. It signs in as `sim.budi`, reads data, checks that wrong requests are refused, and signs out; it changes nothing. The first time on a computer it reads the sign-in code from Mailpit, so keep Mailpit running.
 
 The integration tests need `backend/.env.test` and the TEST schema (see `README.md`, step 7). To start them from clean data, run `npm run db:build:test` and then `npm run seed:test`.
 

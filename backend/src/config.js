@@ -26,6 +26,11 @@ const envSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: int(1, 65535, 3000),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // The process runs in UTC (developer guide 5.1). Leave TZ out, or set UTC. Times for people are
+  // still shown in Asia/Jakarta, but always on purpose (shared/time.js), never by the machine's zone.
+  TZ: z
+    .enum(['UTC', 'Etc/UTC'], { error: 'TZ must be UTC (or left out): the API and the worker run in UTC' })
+    .optional(),
 
   DB_USER: required('DB_USER'),
   DB_PASSWORD: required('DB_PASSWORD'),
@@ -74,6 +79,10 @@ const envSchema = z.object({
 
   // Private folder for generated documents (src/shared/fileStorage.js). Never served directly.
   FILE_STORAGE_DIR: z.string().trim().min(1).default('var/files'),
+  // Orphaned-file cleanup (files no row points to, left by a crash). Files younger than the grace
+  // time are never touched. The worker looks every ORPHAN_SWEEP_EVERY_MINUTES; 0 = off.
+  ORPHAN_FILE_GRACE_HOURS: int(1, 720, 24),
+  ORPHAN_SWEEP_EVERY_MINUTES: int(0, 10080, 360),
 
   // E-mail (slice C2). Off by default; in DEV it goes to a local Mailpit inbox.
   EMAIL_ENABLED: bool(false),
@@ -151,6 +160,8 @@ export function loadConfig(env) {
     bionsEnv: e.BIONS_ENV,
     isProduction,
     logLevel: e.LOG_LEVEL,
+    // server.js and worker.js set process.env.TZ to this at startup.
+    timeZone: 'UTC',
     http: Object.freeze({
       host: e.HOST,
       port: e.PORT,
@@ -202,6 +213,8 @@ export function loadConfig(env) {
     storage: Object.freeze({
       // Relative paths are taken from the folder the process starts in (backend/).
       root: resolve(e.FILE_STORAGE_DIR),
+      orphanGraceHours: e.ORPHAN_FILE_GRACE_HOURS,
+      orphanSweepEveryMinutes: e.ORPHAN_SWEEP_EVERY_MINUTES,
     }),
     email: Object.freeze({
       enabled: e.EMAIL_ENABLED,

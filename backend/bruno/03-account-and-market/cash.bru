@@ -1,0 +1,21 @@
+meta {
+  name: Cash
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/accounts/{{accountId}}/cash
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("money is a decimal string, never a JSON number", function () {
+    expect(res.getStatus()).to.equal(200);
+    const cash = res.getBody();
+    const money = Object.values(cash).filter((v) => typeof v === "string" && /^-?\d+\.\d{2}$/.test(v));
+    expect(money.length).to.be.above(0);
+    Object.values(cash).forEach((v) => expect(typeof v === "number" && !Number.isInteger(v)).to.equal(false));
+  });
+}

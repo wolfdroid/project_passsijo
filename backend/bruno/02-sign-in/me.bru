@@ -1,0 +1,22 @@
+meta {
+  name: Me
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("the token belongs to the demo customer", function () {
+    expect(res.getStatus()).to.equal(200);
+    const me = res.getBody();
+    expect(me.username).to.equal(bru.getEnvVar("username"));
+    expect(me.role).to.equal("CUSTOMER");
+    expect(me.staffRoles).to.eql([]);
+    expect(me).to.not.have.property("passwordHash");
+  });
+}

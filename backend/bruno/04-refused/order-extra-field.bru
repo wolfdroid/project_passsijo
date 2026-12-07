@@ -1,0 +1,39 @@
+meta {
+  name: Order with a field the client may not set
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: inherit
+}
+
+headers {
+  Idempotency-Key: {{$randomUUID}}
+}
+
+body:json {
+  {
+    "accountId": {{accountId}},
+    "paperRunId": {{paperRunId}},
+    "instrumentId": {{instrumentId}},
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "quantity": 100,
+    "limitPrice": "1.00",
+    "timeInForce": "DAY",
+    "status": "FILLED"
+  }
+}
+
+tests {
+  test("answers 400 VALIDATION_FAILED", function () {
+    expect(res.getStatus()).to.equal(400);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("VALIDATION_FAILED");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

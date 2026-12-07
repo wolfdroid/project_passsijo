@@ -141,6 +141,26 @@ export const filesRepository = {
   },
 
   /** Is the file already used by a research version or a post (other than the given post)? */
+  /**
+   * Of the given storage keys (at most 100), the ones a row still points to, in any of the four
+   * tables that hold files, whatever the row's status. Used by the orphaned-file cleanup.
+   * @returns {Promise<Set<string>>}
+   */
+  async findReferencedKeys(connection, keys) {
+    if (keys.length === 0) return new Set();
+    if (keys.length > 100) throw new Error('findReferencedKeys takes at most 100 keys');
+    const binds = Object.fromEntries(keys.map((key, i) => [`k${i}`, key]));
+    const list = keys.map((_, i) => `:k${i}`).join(', ');
+    const result = await connection.execute(
+      `SELECT storage_key FROM bns_stored_file WHERE storage_key IN (${list})
+       UNION SELECT storage_key FROM bns_generated_document WHERE storage_key IN (${list})
+       UNION SELECT storage_key FROM bns_post_attachment WHERE storage_key IN (${list})
+       UNION SELECT storage_key FROM bns_document_version WHERE storage_key IN (${list})`,
+      binds,
+    );
+    return new Set(result.rows.map((row) => row.STORAGE_KEY));
+  },
+
   async usage(connection, fileId) {
     const result = await connection.execute(
       `SELECT (SELECT COUNT(*) FROM bns_document_version WHERE stored_file_id = :fileId) AS versions,

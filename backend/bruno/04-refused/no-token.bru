@@ -1,0 +1,21 @@
+meta {
+  name: No token
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("answers 401 AUTH_REQUIRED", function () {
+    expect(res.getStatus()).to.equal(401);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("AUTH_REQUIRED");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

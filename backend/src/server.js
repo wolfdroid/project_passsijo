@@ -2,7 +2,8 @@
  * Starts the API process.
  *
  * Startup order:
- *  1. Read and check the settings. Stop with a clear message if they are wrong.
+ *  1. Read and check the settings. Stop with a clear message if they are wrong. Switch the
+ *     process to UTC (TZ=UTC, developer guide 5.1).
  *  2. Create the Oracle pool and run a test query (a pool alone does not prove the password works).
  *  3. Check the schema version (see db/schemaCheck.js). Stop if the database is too old.
  *  4. Build the services and the Express app.
@@ -32,6 +33,9 @@ async function main() {
     console.error(error.message);
     process.exit(1);
   }
+  // The code never depends on the machine's time zone (every timestamp is written and read as UTC
+  // text), but running in UTC keeps logs and any future date code the same on every machine.
+  process.env.TZ = config.timeZone;
 
   const logger = createLogger({ level: config.logLevel, bindings: { service: 'bions-api', env: config.bionsEnv } });
   // Sign-in codes (new devices, every staff sign-in) are e-mailed, so the API cannot run without

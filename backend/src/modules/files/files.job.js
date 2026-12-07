@@ -5,6 +5,9 @@
  *                   scanner is configured: without one, uploads simply stay quarantined.
  * `upload_cleanup`  deletes files never attached within UPLOAD_RETENTION_HOURS, and temporary files
  *                   left by a crash. Runs every few minutes, not on every tick.
+ * `orphan_files`    deletes stored files that no row points to (a crash between storing a file and
+ *                   committing its row; see orphanFiles.service.js). Runs on the first tick and
+ *                   then every ORPHAN_SWEEP_EVERY_MINUTES; 0 turns it off.
  */
 const SCANS_PER_TICK = 3;
 const CLEANUP_EVERY_MS = 10 * 60 * 1000;
@@ -36,6 +39,22 @@ export function createUploadCleanupJob({ service, clock, everyMs = CLEANUP_EVERY
       lastRunAt = nowMs;
       const result = await service.cleanup();
       return { filesPurged: result.purged.length, tempRemoved: result.tempRemoved };
+    },
+  };
+}
+
+/** @param {{ service: ReturnType<import('./orphanFiles.service.js').createOrphanFileService>, clock: { now: () => Date }, everyMinutes: number }} deps */
+export function createOrphanFileJob({ service, clock, everyMinutes }) {
+  let lastRunAt = null;
+  return {
+    name: 'orphan_files',
+    async run() {
+      if (everyMinutes <= 0) return {};
+      const nowMs = clock.now().getTime();
+      if (lastRunAt !== null && nowMs - lastRunAt < everyMinutes * 60_000) return {};
+      lastRunAt = nowMs;
+      const result = await service.sweep();
+      return { orphanFilesChecked: result.checked, orphanFilesRemoved: result.removed.length };
     },
   };
 }

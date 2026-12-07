@@ -1,0 +1,26 @@
+meta {
+  name: Instruments
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/instruments?pageSize=5
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const first = (res.getBody().data || [])[0];
+  if (first) bru.setVar("instrumentId", first.instrumentId);
+}
+
+tests {
+  test("lists simulated stocks, a page at a time", function () {
+    expect(res.getStatus()).to.equal(200);
+    const page = res.getBody();
+    expect(page.data.length).to.be.within(1, 5);
+    expect(page.data[0].assetType).to.equal("EQUITY");
+    expect(page.data[0].symbol).to.be.a("string");
+  });
+}

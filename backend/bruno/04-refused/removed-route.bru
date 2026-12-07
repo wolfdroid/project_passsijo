@@ -1,0 +1,25 @@
+meta {
+  name: Removed route (POST /accounts)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/accounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("answers 404 ROUTE_NOT_FOUND", function () {
+    expect(res.getStatus()).to.equal(404);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("ROUTE_NOT_FOUND");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

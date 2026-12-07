@@ -1,0 +1,28 @@
+meta {
+  name: Find the code e-mail (Mailpit)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{userEmail}}&limit=1
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  if (bru.getVar("accessToken")) bru.runner.skipRequest(); // trusted device: no code needed
+}
+
+script:post-response {
+  const messages = res.getBody().messages || [];
+  if (messages.length) bru.setVar("codeMailId", messages[0].ID);
+}
+
+tests {
+  test("the newest e-mail to the user is the code e-mail", function () {
+    expect(res.getStatus()).to.equal(200);
+    const mail = res.getBody().messages[0];
+    expect(mail.Subject).to.equal("[SIMULASI] Kode masuk BIONS");
+  });
+}

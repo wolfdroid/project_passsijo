@@ -14,12 +14,16 @@
  * December 2027, which no other test file uses; later days have no T+2 settlement day in the
  * calendar (it ends in 2027), so a buy there is refused with SETTLEMENT_CALENDAR_MISSING. Files go to a temporary folder that is removed at the end.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { filesRepository } from '../../src/modules/files/files.repository.js';
+import { createOrphanFileService } from '../../src/modules/files/orphanFiles.service.js';
 import { formatDecimal } from '../../src/modules/notification/notification.rules.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { simulatorRepository } from '../../src/modules/simulator/simulator.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
+import { createFileStorage } from '../../src/shared/fileStorage.js';
 import { addSeconds } from '../../src/shared/time.js';
 import { createOutboxHandlers, createWorkerJobs, runJobsOnce } from '../../src/workerJobs.js';
 import { apiClient, createOracleTestApp, describeOracle, newCustomer, openPaperAccount } from '../helpers/oracleTestApp.js';
@@ -230,5 +234,44 @@ describeOracle('Slice C2 documents on Oracle', () => {
 
     const list = await api.get(`/api/v1/accounts/${accountId}/documents`).expect(200);
     expect(list.body.data.map((d) => d.documentId)).toEqual([statementId, confirmationId]); // newest first
+  });
+
+  test('a PDF left by a crash (no row) is removed after the grace time; files with a row stay', async () => {
+    const storage = createFileStorage({ root: storageDir });
+    const pathOf = (key) => join(storageDir, ...key.split('/'));
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000);
+    // What a crash between storage.put and COMMIT leaves behind: a file without a row.
+    const orphan = storage.newKey('documents', 'pdf');
+    await storage.put(orphan, Buffer.from('%PDF-1.7 left by a crash'));
+    await utimes(pathOf(orphan), twoDaysAgo, twoDaysAgo);
+    const fresh = storage.newKey('documents', 'pdf'); // its transaction could still be running
+    await storage.put(fresh, Buffer.from('%PDF-1.7 in progress'));
+    // The confirmation made earlier in this suite has a row; make its file old as well.
+    const kept = await db.withConnection(async (c) =>
+      (await c.execute('SELECT storage_key FROM bns_generated_document WHERE generated_document_id = :id', { id: confirmationId })).rows[0].STORAGE_KEY,
+    );
+    await utimes(pathOf(kept), twoDaysAgo, twoDaysAgo);
+
+    const orphans = createOrphanFileService({ db, storage, repository: filesRepository, auditRepository, clock, logger, graceHours: 24 });
+    const result = await orphans.sweep();
+    expect(result.removed).toEqual([orphan]);
+    expect(await storage.head(orphan)).toBeNull();
+    expect(await storage.head(kept)).not.toBeNull();
+    expect(await storage.head(fresh)).not.toBeNull();
+    expect((await services.documents.download({ userId: owner.userId, documentId: confirmationId })).content.length).toBeGreaterThan(0);
+
+    const audit = await db.withConnection(async (c) =>
+      (
+        await c.execute(
+          `SELECT actor_user_id, resource_type, metadata_redacted FROM bns_audit_event
+            WHERE action = 'ORPHAN_FILES_REMOVED' AND correlation_id = :id AND metadata_redacted LIKE :key`,
+          // The test clock gives the same time on every run, and TEST keeps old rows: match this run's key.
+          { id: `orphan-sweep:${clock.now().toISOString()}`, key: `%${orphan}%` },
+        )
+      ).rows,
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ ACTOR_USER_ID: null, RESOURCE_TYPE: 'file_storage' });
+    expect(JSON.parse(audit[0].METADATA_REDACTED)).toEqual({ removed: 1, graceHours: 24, keys: [orphan], moreKeys: 0 });
   });
 });

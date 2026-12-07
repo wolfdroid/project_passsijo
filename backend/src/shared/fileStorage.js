@@ -14,6 +14,9 @@
  *   head(key)                   { size } or null when the file does not exist
  *   delete(key)                 remove a file; removing a missing file is not an error
  *   removeOldTemp(maxAgeMs)     remove temporary files left by a crash; returns how many
+ *   listFiles({ olderThanMs, limit })
+ *                               keys of stored files not changed for olderThanMs, in name order
+ *                               (for the orphaned-file cleanup); other names are only counted
  *
  * Safety rules:
  * - Keys are always made by the server (`newKey`), never taken from a request. Every key is still
@@ -202,6 +205,37 @@ export function createFileStorage({ root }) {
         }
       }
       return removed;
+    },
+
+    async listFiles({ olderThanMs, limit }) {
+      const cutoffMs = Date.now() - olderThanMs;
+      const keys = [];
+      let unknown = 0; // names this storage never makes: links, odd names, other file types
+      async function walk(folder, prefix) {
+        let entries;
+        try {
+          entries = await readdir(folder, { withFileTypes: true });
+        } catch (error) {
+          if (error.code === 'ENOENT') return;
+          throw error;
+        }
+        entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+        for (const entry of entries) {
+          if (keys.length >= limit) return;
+          if (!prefix && entry.name === TEMP_FOLDER) continue; // removeOldTemp handles these
+          const key = prefix ? `${prefix}/${entry.name}` : entry.name;
+          const full = join(folder, entry.name);
+          if (entry.isSymbolicLink()) unknown += 1;
+          else if (entry.isDirectory()) await walk(full, key);
+          else if (!entry.isFile() || key.length > MAX_KEY_LENGTH || !KEY_PATTERN.test(key)) unknown += 1;
+          else {
+            const info = await lstat(full).catch(() => null);
+            if (info?.isFile() && info.mtimeMs < cutoffMs) keys.push(key);
+          }
+        }
+      }
+      await walk(rootPath, '');
+      return { keys, unknown };
     },
   };
 }

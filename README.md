@@ -159,7 +159,7 @@ npm run lint
 npm test
 ```
 
-`npm test` needs no database. Expected: 225 unit and 95 API tests pass.
+`npm test` needs no database. Expected: 232 unit and 95 API tests pass.
 
 **Oracle tests** run in their own schema, `PASSSIJO_TEST`, never in `PASSSIJO_DEV`: they add users and orders and change shared data such as the calendar and the fee schedule. Create that schema once, with a different password from the DEV one:
 
@@ -189,7 +189,7 @@ npm run seed:test
 npm run test:integration
 ```
 
-Expected: 108 integration tests pass. Four of them (uploads and research, slice D2) need ClamAV: start it as shown in `backend/README.md` section 6i and set `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` in `.env.test`. Without it those four are skipped and 104 pass. Sign-in codes are read from a fake mailer, so the tests need no Mailpit. Run `db:build:test` and `seed:test` again whenever you want clean test data.
+Expected: 109 integration tests pass. Four of them (uploads and research, slice D2) need ClamAV: start it as shown in `backend/README.md` section 6i and set `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` in `.env.test`. Without it those four are skipped and 105 pass. Sign-in codes are read from a fake mailer, so the tests need no Mailpit. Run `db:build:test` and `seed:test` again whenever you want clean test data.
 
 **Checks** (read-only):
 
@@ -203,6 +203,16 @@ npm run check:openapi
 
 - `check:data` (`check:data:test` for the test schema) runs the 22 rules of the `bns_cek_validasi` view plus four independent checks written in JavaScript: every posted journal balances, no journal is left as DRAFT, reversals are valid, and every open order has a hold (and every hold an open order). It must end with `Data check passed`.
 - `check:openapi` needs no database. It checks `docs/openapi.yaml` (version, `$ref` links, path parameters) and that it lists exactly the routes the app has. It must end with `OpenAPI check passed`.
+
+**Contract run** (Bruno, against the running API from step 6; it only reads, so it is safe on DEV):
+
+```powershell
+npm run test:contract
+```
+
+It signs in as `sim.budi` with `DEV_DEMO_PASSWORD` from `.env`. The first run on a computer reads the sign-in code from Mailpit; later runs need no code. Expected: `Status ✓ PASS` (22 requests the first time; later 19 pass and the 3 code steps are skipped).
+
+Decisions about the backend (the guide's D01–D19 and newer ones) are in [`docs/decisions/`](docs/decisions/README.md).
 
 ---
 

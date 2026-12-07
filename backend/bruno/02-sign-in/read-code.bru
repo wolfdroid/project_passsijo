@@ -1,0 +1,28 @@
+meta {
+  name: Read the code (Mailpit)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/message/{{codeMailId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  if (bru.getVar("accessToken")) bru.runner.skipRequest();
+}
+
+script:post-response {
+  const found = /sign-in code is (\d{6})\b/.exec(res.getBody().Text || "");
+  bru.setVar("signInCode", found ? found[1] : "");
+}
+
+tests {
+  test("the e-mail carries a 6-digit code in the body, not in the subject", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(bru.getVar("signInCode")).to.match(/^\d{6}$/);
+    expect(res.getBody().Subject).to.not.match(/\d{6}/);
+  });
+}
