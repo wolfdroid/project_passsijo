@@ -11,8 +11,9 @@
  *                                10. send due e-mails (only when EMAIL_ENABLED=true)
  *                                11. scan uploads with ClamAV (only when CLAMAV_HOST is set)
  *                                12. delete abandoned uploads (every 10 minutes)
- *                                13. publish scheduled research versions
- *                                14. data check (only every DATA_CHECK_EVERY_MINUTES)
+ *                                13. delete orphaned files (only every ORPHAN_SWEEP_EVERY_MINUTES)
+ *                                14. publish scheduled research versions
+ *                                15. data check (only every DATA_CHECK_EVERY_MINUTES)
  * Settling before matching means shares and cash that settle this morning can already be used
  * by orders in the same tick.
  */
@@ -39,9 +40,10 @@ import { createOrderLifecycleJobs } from './modules/simulator/orderLifecycle.job
 import { createSettlementJob } from './modules/simulator/settlement.job.js';
 import { simulatorRepository } from './modules/simulator/simulator.repository.js';
 import { tradingRepository } from './modules/trading/trading.repository.js';
-import { createFileScanJob, createUploadCleanupJob } from './modules/files/files.job.js';
+import { createFileScanJob, createOrphanFileJob, createUploadCleanupJob } from './modules/files/files.job.js';
 import { filesRepository } from './modules/files/files.repository.js';
 import { createFilesService } from './modules/files/files.service.js';
+import { createOrphanFileService } from './modules/files/orphanFiles.service.js';
 import { auditRepository } from './modules/ops/audit.repository.js';
 import { createResearchPublishJob } from './modules/research/research.job.js';
 import { researchRepository } from './modules/research/research.repository.js';
@@ -119,6 +121,15 @@ export function createWorkerJobs({
     clock,
     logger,
   });
+  const orphanFiles = createOrphanFileService({
+    db,
+    storage,
+    repository: repositories.files ?? filesRepository,
+    auditRepository: repositories.audit ?? auditRepository,
+    clock,
+    logger,
+    graceHours: config.storage.orphanGraceHours,
+  });
   const research = createResearchService({
     db,
     repository: repositories.research ?? researchRepository,
@@ -141,6 +152,7 @@ export function createWorkerJobs({
     ...(email ? [createEmailDeliveryJob({ service: email })] : []),
     ...(scanner ? [createFileScanJob({ service: files })] : []),
     createUploadCleanupJob({ service: files, clock }),
+    createOrphanFileJob({ service: orphanFiles, clock, everyMinutes: config.storage.orphanSweepEveryMinutes }),
     createResearchPublishJob({ service: research }),
     createDataCheckJob({ db, clock, logger, everyMinutes: config.worker.dataCheckEveryMinutes }),
   ];

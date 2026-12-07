@@ -79,6 +79,10 @@ const envSchema = z.object({
 
   // Private folder for generated documents (src/shared/fileStorage.js). Never served directly.
   FILE_STORAGE_DIR: z.string().trim().min(1).default('var/files'),
+  // Orphaned-file cleanup (files no row points to, left by a crash). Files younger than the grace
+  // time are never touched. The worker looks every ORPHAN_SWEEP_EVERY_MINUTES; 0 = off.
+  ORPHAN_FILE_GRACE_HOURS: int(1, 720, 24),
+  ORPHAN_SWEEP_EVERY_MINUTES: int(0, 10080, 360),
 
   // E-mail (slice C2). Off by default; in DEV it goes to a local Mailpit inbox.
   EMAIL_ENABLED: bool(false),
@@ -209,6 +213,8 @@ export function loadConfig(env) {
     storage: Object.freeze({
       // Relative paths are taken from the folder the process starts in (backend/).
       root: resolve(e.FILE_STORAGE_DIR),
+      orphanGraceHours: e.ORPHAN_FILE_GRACE_HOURS,
+      orphanSweepEveryMinutes: e.ORPHAN_SWEEP_EVERY_MINUTES,
     }),
     email: Object.freeze({
       enabled: e.EMAIL_ENABLED,

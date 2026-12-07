@@ -10,6 +10,7 @@
  *
  * Actions written so far:
  *   ACCOUNT_LOCKED           too many wrong passwords; the sign-in is locked for a while
+ *   ORPHAN_FILES_REMOVED     the worker deleted stored files that no row pointed to (a crash left them)
  *   PAPER_RUN_RESET          a customer archived a simulation run and started a new one
  *   SERVICE_CONTROL_CHANGED  staff switched a service (for example ORDER_SUBMISSION) on or off
  *   STAFF_USER_CREATED       `npm run staff:create` made a staff user and granted its roles
