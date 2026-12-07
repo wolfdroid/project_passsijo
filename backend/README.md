@@ -86,6 +86,12 @@ What is built so far:
 - A paper account is now opened only through an application: `POST /applications` replaces `POST /accounts`. It needs the current terms accepted and a current risk profile. The system approves it at once and opens the account, first run and starting cash in the same transaction, with the application history (CREATED, SUBMITTED, APPROVED).
 - Approval only means "may use the simulator". The band is shown but does not limit trading.
 
+**Small gaps (7 December 2026)**
+- The API and the worker run in UTC (`TZ=UTC`; any other `TZ` is refused). A test runs the time helpers under UTC and under Asia/Jakarta and gets the same answers.
+- A worker job removes stored files that no row points to (left by a crash), after a grace time, with an audit record.
+- A Bruno contract run against a running API: `npm run test:contract`.
+- The decision log for the guide's D01–D19 is in [`docs/decisions/`](../docs/decisions/README.md).
+
 ---
 
 ## 1. What you need
@@ -150,6 +156,7 @@ Open http://localhost:3000/docs to try the API in the browser.
 | `npm run test:unit` | Run only the unit tests. |
 | `npm run test:api` | Run only the API tests. |
 | `npm run test:integration` | Run tests against real Oracle. Needs `.env.test` (see `.env.test.example`). |
+| `npm run test:contract` | Run the Bruno collection (`bruno/`) against a running API: start `npm run dev` (and Mailpit) first. Extra arguments go to `bru run`. |
 
 ## 4. Folder structure
 
@@ -190,7 +197,8 @@ backend/
       moderation/        screening, reports, the moderation queue and decisions, restrictions;
                          detectors, decision effects and restriction timing in moderation.rules.js
       files/             uploads: type and scan rules (files.rules.js), quarantine, the scan and
-                         cleanup jobs, POST /uploads, DEV files for seeded attachments (files.fixtures.js)
+                         cleanup jobs, POST /uploads, DEV files for seeded attachments (files.fixtures.js),
+                         the orphaned-file cleanup (orphanFiles.service.js)
       research/          published research: access and workflow rules (research.rules.js), reader
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
@@ -212,8 +220,9 @@ backend/
                          virusScanner.js (ClamAV's clamd protocol over TCP), deepLinks.js (the
                          in-app link allow-list)
   docs/openapi.yaml      the API contract (served at /docs)
+  bruno/                 the contract collection run by npm run test:contract
   scripts/               db-check.js, db-build.js, db-upgrade.js, seed-dev.js, staff-create.js,
-                         check-data.js, check-openapi.js
+                         check-data.js, check-openapi.js, contract.js
   test/
     unit/                pure functions
     api/                 the real app with in-memory fake repositories
@@ -221,6 +230,7 @@ backend/
     helpers/             fake database, fake repositories, test config, pdfText.js (reads PDF text),
                          signIn.js (fake mailer and the two-step sign-in)
   var/files/             generated documents and uploads (FILE_STORAGE_DIR); git-ignored, never served directly
+  var/contract-device-key  the device key of the Bruno run (made on its first run; git-ignored)
 ```
 
 ### How a request flows through the layers
@@ -244,7 +254,7 @@ route  ->  middleware (auth, validation)  ->  controller  ->  service  ->  repos
 - **Settings:** only `config.js` reads `process.env`. Wrong settings stop the start with a clear list.
 - **Money:** a string with two decimals on the API (`"5000.00"`). Oracle `NUMBER` values are read as strings and never pass through a floating-point number. `shared/money.js` has exact BigInt helpers.
 - **Ids:** JSON numbers, checked to be safe integers.
-- **Time:** stored and sent in UTC (`2026-12-02T03:00:00.000Z`). SQL reads timestamps with `TO_CHAR` and writes them with `TO_TIMESTAMP` in one fixed format, so the driver never guesses a time zone. Trading dates use Asia/Jakarta.
+- **Time:** stored and sent in UTC (`2026-12-02T03:00:00.000Z`). SQL reads timestamps with `TO_CHAR` and writes them with `TO_TIMESTAMP` in one fixed format, so the driver never guesses a time zone. Trading dates use Asia/Jakarta. The API and the worker set `TZ=UTC` themselves at startup; any other `TZ` stops the start (decision [0005](../docs/decisions/0005-run-in-utc.md)).
 - **"Now":** code asks the injected `clock`, so tests can control time.
 - **SQL:** values always go in bind variables (`:name`), never pasted into SQL text.
 - **Transactions:** a service opens one with `db.withTransaction(...)` and passes the connection to repositories. Repositories never commit.
@@ -329,6 +339,8 @@ It uses the same `.env`, code and database as the API. Every `WORKER_TICK_MS` (1
 | 10 | `email_delivery` | (C2) Only when `EMAIL_ENABLED=true`: sends up to 5 due e-mails (see 6g). |
 | 11 | `data_check` | Runs the data checks of `check:data` on the first tick, then every `DATA_CHECK_EVERY_MINUTES` (60; `0` = off). Problems are logged and shown on `/health/worker`. |
 
+Later slices add `file_scan`, `upload_cleanup` and `research_publish` (see 6i) and `orphan_files` (see 6g), all before `data_check`. The full list, in tick order, is at the top of `src/workerJobs.js`.
+
 **Prices.** All users see the same synthetic market. The price moves in a small random walk on valid price steps and never leaves the daily limits. Ask = last price, bid = one step lower. The random numbers come from a hash of stable ids (`draw()` in `simulator.rules.js`), not `Math.random`, so a day can be replayed.
 
 **Fills.** BUY fills at the ask when ask ≤ limit; SELL fills at the bid when bid ≥ limit. Each quote offers each order a random 10–200 lots, so a big order fills in parts (`PARTIALLY_FILLED`). One fill is one transaction:
@@ -373,6 +385,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 | `ACCOUNT_LOCKED` | the failed login that locks the account | none (the user was not signed in) |
 | `PAPER_RUN_RESET` | a simulation reset | the customer |
 | `SERVICE_CONTROL_CHANGED` | `PUT /staff/ops/service-controls/{serviceCode}` | the staff user; metadata has the state before, the action, the reason and the end time |
+| `ORPHAN_FILES_REMOVED` | the worker removed stored files that no row points to (see 6g) | none (the worker); metadata has the count, the grace time and up to 20 keys |
 
 **Service switches.** `SECURITY_OPS` or `ADMIN` can switch `ORDER_SUBMISSION`, `SIMULATED_TRANSFERS`, `MARKET_DATA`, `AI`, `COMMUNITY_POSTING` or `UPLOADS`:
 
@@ -537,6 +550,7 @@ C2 adds no table. It needs one generator change (two unique keys on `bns_generat
 - Files live under `FILE_STORAGE_DIR` (default `var/files`, git-ignored). Keys are made by the server (`documents/2026/12/<uuid>.pdf`), checked against a strict pattern, and must stay inside the folder. Symbolic links and junctions are refused.
 - A file is written to a temporary file first, then linked into place. A reader never sees half a file, and an existing file is never replaced.
 - The folder is never served directly. Downloads go through a route that checks the owner first.
+- **Orphaned files.** A file is stored before its row is committed, so a crash in between leaves a file that no row points to. The worker job `orphan_files` runs on its first tick, then every `ORPHAN_SWEEP_EVERY_MINUTES` (360; `0` = off). It looks at files older than `ORPHAN_FILE_GRACE_HOURS` (24), at most 500 per run, and deletes those that none of `bns_stored_file`, `bns_generated_document`, `bns_post_attachment` and `bns_document_version` names. It skips temporary files and names the storage never makes, logs the removed keys, and writes one `ORPHAN_FILES_REMOVED` audit record. A table that starts holding storage keys must be added to `filesRepository.findReferencedKeys` (decision [0006](../docs/decisions/0006-orphaned-file-cleanup.md)).
 
 **Trade confirmations.** When an order ends (`FILLED`, `CANCELED`, `EXPIRED`, or reconciled) with at least one fill, the outbox handler asks for its confirmation. The unique key `(order_id, version_no)` means a repeated event finds the existing document instead of adding one. Its data cutoff is the moment of the request; fills at that exact moment are included.
 
@@ -872,6 +886,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
   - (D2) file signatures (SVG and programs refused), scan decisions and back-off, streaming into storage (size, hash, first bytes; nothing left after a size stop or a broken client), temporary-file cleanup, the clamd client against a fake clamd (clean, found, error, timeout, unreachable, unreadable file), the raw-body exception of `requireJson`; research access, grants, every workflow step with four eyes and scheduling, authors and trading-idea prices.
   - (E1) device keys, codes (6 digits, hashes salted with the challenge id, five tries), masked addresses, cleaned device labels, the code e-mail (code never in the subject), the deep-link allow-list (and a long list of refused paths), and the `NEW_DEVICE_SIGN_IN` text.
   - (C3) the questionnaire view (no points), answer checks, scores and band edges, 12-month validity (also from 29 February), the CURRENT, EXPIRED and SUPERSEDED status, and application numbers.
+  - (small gaps) the time helpers give the same answers in a `TZ=UTC` and a `TZ=Asia/Jakarta` process (`timeZone.test.js`); only `TZ=UTC` is accepted; listing old stored files, the orphan sweep and its audit record, and the job's schedule (`orphanFiles.test.js`).
 - **API** (`test/api`): the real Express app and real services, with in-memory fake repositories and a fixed clock. Covers:
   - the error format, body rules, CORS, docs;
   - every sign-in flow, ownership, market data and staff checks;
@@ -942,7 +957,10 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
   For C3 (`onboarding.test.js`): scoring and the stored option codes; the same answers add nothing, new ones supersede; no risk profile and an expired one are refused, and the same key works afterwards; approval opens the account in the same transaction (history, link to the result, starting cash, `account.opened` event, receipt); the same key replays and a second application is refused (also on replay, with no row left behind); two applications at once open one account; another customer sees nothing; the seeded demo applications read back. Every integration test now opens accounts through `openPaperAccount()` (`test/helpers/oracleTestApp.js`).
 
+  For the orphan cleanup (`documents.test.js`): a PDF stored without a row and made two days old is removed; a young file and a confirmation's file (with its row) stay, the confirmation still downloads, and one `ORPHAN_FILES_REMOVED` audit row is written.
+
   They only run when `.env.test` exists, `INTEGRATION_DB_CONFIRM` equals `DB_USER`, and `DB_USER` ends with `_test`, so they never hit the DEV schema by accident.
+- **Contract** (`bruno/`, `npm run test:contract`): Bruno CLI against a real running API with DEV data (guide 18.1). It checks health, signs in as `sim.budi` (the first run on a machine reads the e-mailed code from Mailpit; later runs use the trusted device), reads the account, cash, stocks, quote, session, documents and notifications, checks seven refusals (no token, staff route, someone else's account, no `Idempotency-Key`, an extra field, a removed route, a token after logout) and their error format, and signs out. It moves no money and places no orders. The password comes from `DEV_DEMO_PASSWORD` in `.env` and is never printed (decision [0007](../docs/decisions/0007-bruno-contract-run.md)).
 
 ## 9. Known limits
 
@@ -954,7 +972,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - Notifications are delivered in the app and by e-mail. Push tokens are registered (E1), but FCM sending and websocket delivery are not built yet.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
-- If the worker dies after storing a PDF but before its transaction commits, the file stays on disk without a row pointing to it. It is never served, but no cleanup job removes it yet.
+- A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.
 - Documents are kept on the local disk of one machine. Several API or worker machines need shared storage (an object store can replace `fileStorage.js`).
 - Only LIMIT DAY orders. The market is simulated per instrument; users never trade with each other.
 - Price history: the feed only writes new quotes while the worker runs. Days the worker missed have no quotes; it does not back-fill them.
@@ -984,4 +1002,5 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - Index levels are the seeded examples. The worker does not calculate indices, so they show as stale.
 - `db:upgrade` only replaces views and triggers. New tables or columns still need `db:build`, which deletes all data; there is no migration tool.
 - The worker health port has no sign-in: keep it on localhost or a private network.
-- Not built yet: metrics export, Bruno contract tests, Docker images and CI.
+- The Bruno contract run (`npm run test:contract`) needs a running API, so it is not part of `npm test`. It only reads, so it checks the main contract, not every route.
+- Not built yet: metrics export, Docker images and CI.
