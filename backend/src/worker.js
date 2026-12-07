@@ -44,6 +44,7 @@ async function main() {
     console.error(error.message);
     process.exit(1);
   }
+  process.env.TZ = config.timeZone; // run in UTC, like the API (developer guide 5.1)
   const logger = createLogger({ level: config.logLevel, bindings: { service: 'bions-worker', env: config.bionsEnv, workerId: config.worker.workerId } });
 
   let db;

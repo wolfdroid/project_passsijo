@@ -21,6 +21,13 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...TEST_ENV, JWT_SECRET_HEX: 'abcd' })).toThrow(/at least 32 bytes/);
   });
 
+  test('runs in UTC: TZ may be left out or UTC, nothing else', () => {
+    expect(loadConfig(TEST_ENV).timeZone).toBe('UTC');
+    expect(loadConfig({ ...TEST_ENV, TZ: 'UTC' }).timeZone).toBe('UTC');
+    expect(loadConfig({ ...TEST_ENV, TZ: 'Etc/UTC' }).timeZone).toBe('UTC');
+    expect(() => loadConfig({ ...TEST_ENV, TZ: 'Asia/Jakarta' })).toThrow(/TZ must be UTC/);
+  });
+
   test('rejects a wildcard CORS origin', () => {
     expect(() => loadConfig({ ...TEST_ENV, CORS_ORIGINS: '*' })).toThrow(/exact origins/);
   });

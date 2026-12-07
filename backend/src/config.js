@@ -26,6 +26,11 @@ const envSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: int(1, 65535, 3000),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // The process runs in UTC (developer guide 5.1). Leave TZ out, or set UTC. Times for people are
+  // still shown in Asia/Jakarta, but always on purpose (shared/time.js), never by the machine's zone.
+  TZ: z
+    .enum(['UTC', 'Etc/UTC'], { error: 'TZ must be UTC (or left out): the API and the worker run in UTC' })
+    .optional(),
 
   DB_USER: required('DB_USER'),
   DB_PASSWORD: required('DB_PASSWORD'),
@@ -151,6 +156,8 @@ export function loadConfig(env) {
     bionsEnv: e.BIONS_ENV,
     isProduction,
     logLevel: e.LOG_LEVEL,
+    // server.js and worker.js set process.env.TZ to this at startup.
+    timeZone: 'UTC',
     http: Object.freeze({
       host: e.HOST,
       port: e.PORT,
