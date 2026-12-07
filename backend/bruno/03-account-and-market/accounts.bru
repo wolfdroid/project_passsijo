@@ -1,0 +1,29 @@
+meta {
+  name: My accounts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/accounts
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const account = (res.getBody().data || [])[0];
+  if (account) {
+    bru.setVar("accountId", account.accountId);
+    bru.setVar("paperRunId", account.activeRun && account.activeRun.paperRunId);
+  }
+}
+
+tests {
+  test("lists the paper account with its active run", function () {
+    expect(res.getStatus()).to.equal(200);
+    const account = res.getBody().data[0];
+    expect(account.mode).to.equal("PAPER");
+    expect(account.currency).to.equal("IDR");
+    expect(account.activeRun.paperRunId).to.be.a("number");
+  });
+}

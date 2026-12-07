@@ -1,0 +1,25 @@
+meta {
+  name: The token after logout
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  bru.setVar("accessToken", "");
+}
+
+tests {
+  test("answers 401 SESSION_ENDED", function () {
+    expect(res.getStatus()).to.equal(401);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("SESSION_ENDED");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

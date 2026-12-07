@@ -1,0 +1,21 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  # BIONS API contract run
+
+  Checks the published API (docs/openapi.yaml) against a real running API and DEV data
+  (developer guide 18.1, "Contract / smoke"). Run it with `npm run test:contract` from backend/.
+
+  It signs in as the demo customer sim.budi, reads its account and the market, checks that the
+  wrong requests are refused with the documented error envelope, and signs out. It changes no
+  money and places no orders.
+
+  The password comes from DEV_DEMO_PASSWORD in backend/.env (passed in by scripts/contract.js;
+  nothing secret is stored here). The first run on a machine needs Mailpit for the e-mailed code.
+}

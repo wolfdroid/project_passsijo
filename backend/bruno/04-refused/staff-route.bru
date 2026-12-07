@@ -1,0 +1,21 @@
+meta {
+  name: Customer on a staff route
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/staff/ops/status
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("answers 403 STAFF_ONLY", function () {
+    expect(res.getStatus()).to.equal(403);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("STAFF_ONLY");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

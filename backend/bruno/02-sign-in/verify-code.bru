@@ -1,0 +1,42 @@
+meta {
+  name: Verify the code
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/login/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "challengeId": "{{challengeId}}",
+    "code": "{{signInCode}}",
+    "deviceKey": "set by the script"
+  }
+}
+
+script:pre-request {
+  if (bru.getVar("accessToken")) {
+    bru.runner.skipRequest();
+  } else {
+    const body = req.getBody();
+    body.deviceKey = bru.getProcessEnv("BIONS_CONTRACT_DEVICE_KEY");
+    req.setBody(body);
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) bru.setVar("accessToken", res.getBody().accessToken);
+  bru.setVar("signInCode", "");
+}
+
+tests {
+  test("the right code signs in and trusts the device", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().tokenType).to.equal("Bearer");
+    expect(res.getBody().user.username).to.equal(bru.getEnvVar("username"));
+  });
+}

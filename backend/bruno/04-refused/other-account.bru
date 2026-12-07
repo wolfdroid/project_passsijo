@@ -1,0 +1,21 @@
+meta {
+  name: An account that is not mine
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/accounts/999999999/cash
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("answers 404 ACCOUNT_NOT_FOUND", function () {
+    expect(res.getStatus()).to.equal(404);
+    const error = res.getBody().error;
+    expect(error.code).to.equal("ACCOUNT_NOT_FOUND");
+    expect(error.message).to.be.a("string").and.not.empty;
+    expect(error.requestId).to.match(/^[0-9a-f-]{36}$/);
+  });
+}

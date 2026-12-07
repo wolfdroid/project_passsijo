@@ -1,0 +1,18 @@
+meta {
+  name: Quote
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/instruments/{{instrumentId}}/quote
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("a quote for the instrument", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().instrumentId).to.equal(bru.getVar("instrumentId"));
+  });
+}

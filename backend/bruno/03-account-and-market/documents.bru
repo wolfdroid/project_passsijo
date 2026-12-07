@@ -1,0 +1,18 @@
+meta {
+  name: Documents
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/accounts/{{accountId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("confirmations and statements of the account", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+  });
+}
