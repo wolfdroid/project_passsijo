@@ -36,6 +36,23 @@ describe('shouldDeliver', () => {
   });
 });
 
+describe('required security notices (guide 15.3)', () => {
+  const newDevice = { code: 'NEW_DEVICE_SIGN_IN', category: 'SECURITY', deliveryRequirement: 'REQUIRED_SERVICE', requiredConsentPurpose: null, allowedChannels: ['IN_APP', 'PUSH', 'EMAIL'] };
+
+  test('go out on every channel, even when the user switched it off', () => {
+    for (const channel of ['IN_APP', 'PUSH', 'EMAIL']) expect(shouldDeliver(newDevice, false, false, channel)).toBe(true);
+  });
+
+  test('every SECURITY switch is locked on', () => {
+    const matrix = preferenceMatrix([newDevice, orderFilled], new Map([['SECURITY:EMAIL', false]]), new Map(), ['IN_APP', 'EMAIL']);
+    const security = matrix.filter((r) => r.category === 'SECURITY');
+    expect(security.map((r) => [r.channel, r.enabled, r.locked])).toEqual([['IN_APP', true, true], ['PUSH', true, true], ['EMAIL', true, true]]);
+    expect(preferenceChangeProblem(matrix, { category: 'SECURITY', channel: 'EMAIL', enabled: false })).toBe('NOTIFICATION_REQUIRED');
+    // Other required categories still lock only IN_APP.
+    expect(matrix.find((r) => r.category === 'ORDER' && r.channel === 'PUSH').locked).toBe(false);
+  });
+});
+
 describe('preferenceMatrix', () => {
   const matrix = preferenceMatrix(types, new Map([['RESEARCH:IN_APP', false]]), new Map([['MARKETING_COMMUNICATIONS', true]]));
   const row = (category, channel) => matrix.find((r) => r.category === category && r.channel === channel);

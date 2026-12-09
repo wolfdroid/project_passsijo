@@ -5,21 +5,29 @@
  *   1. When the worker creates an in-app notification whose type allows EMAIL, it also queues
  *      attempt 1 (QUEUED) if the user can get e-mail right now (see queueEmail in the
  *      notification service).
- *   2. `sendNext()` locks one due QUEUED row (SKIP LOCKED) and checks everything again right before
- *      sending: the user is ACTIVE, the address is verified, the type still allows EMAIL, and the
- *      user's EMAIL switch and consent still allow it. If not, the attempt ends FAILED and nothing
- *      is sent (the log says why).
- *   3. It sends, then marks the row SENT with the server's message id, in the same transaction.
- *      A temporary error ends the attempt FAILED and queues the next one (it waits 1, 2, 4 …
- *      minutes); a permanent error, or the last allowed attempt, ends it FAILED for good.
+ *   2. `sendNext()` claims one due QUEUED row in a short transaction (SKIP LOCKED, then sent_at =
+ *      now as the "send started" mark) and checks everything again right before sending: the user
+ *      is ACTIVE, the address is verified, the type still allows EMAIL, and the user's EMAIL switch
+ *      and consent still allow it. If not, the attempt ends FAILED and nothing is sent (the log
+ *      says why).
+ *   3. It sends with NO transaction open (guide 16.2: outside work stays outside the claim), so a
+ *      slow mail server holds no database connection or row lock.
+ *   4. A second short transaction records the result, but only if the claim still holds: SENT with
+ *      the server's message id; a temporary error ends the attempt FAILED and queues the next one
+ *      (it waits 1, 2, 4 … minutes); a permanent error, or the last allowed attempt, ends it FAILED
+ *      for good.
+ *   A claim older than EMAIL_SEND_LEASE_SECONDS belongs to a worker that stopped mid-send: the next
+ *   worker ends that attempt FAILED (INTERRUPTED) and queues the next one, so the attempt limit
+ *   still holds.
  *
  * Caveat (acceptance case JOB-02): an SMTP server cannot take part in our database transaction. If
- * the process dies after the server accepted the e-mail but before the commit, the row is still
- * QUEUED and the e-mail is sent again later. Both copies carry the same Message-ID, so mail
- * programs can recognise the duplicate. In-app notifications never have this problem (unique key).
+ * the process dies after the server accepted the e-mail but before step 4, the attempt counts as
+ * interrupted and the e-mail is sent again by the next attempt. Both copies carry the same
+ * Message-ID, so mail programs can recognise the duplicate. In-app notifications never have this
+ * problem (unique key).
  */
-import { toDbTimestamp } from '../../shared/time.js';
-import { classifyMailError, emailMessageId, MAX_EMAIL_ATTEMPTS, renderEmail } from './email.rules.js';
+import { addSeconds, toDbTimestamp } from '../../shared/time.js';
+import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, MAX_EMAIL_ATTEMPTS, renderEmail } from './email.rules.js';
 import { shouldDeliver } from './notification.rules.js';
 
 /**
@@ -48,48 +56,98 @@ export async function emailBlocker(connection, { repository, consent, userId, ty
  * @param {number} [deps.onlyUserId] tests only: send this user's e-mails only
  */
 export function createEmailDeliveryService({ db, repository, consent, mailer, clock, logger, onlyUserId = null }) {
+  /** Ends an attempt FAILED and queues the next one when allowed. Returns true when the row changed. */
+  async function failAttempt(connection, { attempt, retry, claimedAt = null }) {
+    const recorded = await repository.finishDelivery(connection, { deliveryId: attempt.deliveryId, status: 'FAILED', claimedAt });
+    if (recorded && retry) {
+      await repository.queueDelivery(connection, {
+        notificationId: attempt.notificationId,
+        channel: 'EMAIL',
+        attemptNo: attempt.attemptNo + 1,
+        createdAt: toDbTimestamp(clock.now()),
+      });
+    }
+    return recorded;
+  }
+
+  /**
+   * Step 2: claims the next due attempt. Returns null, or { done } when the attempt ended without a
+   * send, or { attempt, log, message } for an e-mail to send.
+   */
+  async function claim() {
+    return db.withTransaction(async (connection) => {
+      const now = clock.now();
+      const attempt = await repository.claimNextEmail(connection, {
+        now: toDbTimestamp(now),
+        staleBefore: toDbTimestamp(addSeconds(now, -EMAIL_SEND_LEASE_SECONDS)),
+        onlyUserId,
+      });
+      if (!attempt) return null;
+      const { deliveryId, notificationId, attemptNo, userId, type } = attempt;
+      const log = { deliveryId, notificationId, attemptNo, type: type.code };
+
+      if (attempt.interrupted) {
+        // The worker that was sending it stopped before recording the result; it may or may not have gone out.
+        const retry = attemptNo < MAX_EMAIL_ATTEMPTS;
+        await failAttempt(connection, { attempt, retry });
+        logger?.warn({ event: 'email_interrupted', ...log, retry });
+        return { done: { deliveryId, sent: false, reason: 'INTERRUPTED', retry } };
+      }
+
+      const blocker = await emailBlocker(connection, { repository, consent, userId, type });
+      if (blocker) {
+        await failAttempt(connection, { attempt, retry: false });
+        logger?.info({ event: 'email_not_sent', ...log, reason: blocker });
+        return { done: { deliveryId, sent: false, reason: blocker } };
+      }
+
+      const contact = await repository.emailContact(connection, userId);
+      const language = await repository.findLanguage(connection, userId);
+      const { subject, text } = renderEmail({ ...attempt, language });
+      return { attempt, log, message: { to: contact.email, subject, text, messageId: emailMessageId(notificationId) } };
+    });
+  }
+
   return {
     /**
      * Sends the next due e-mail. Returns null when nothing is due, otherwise
      * { deliveryId, sent: boolean, reason?, retry? }.
      */
     async sendNext() {
+      const claimed = await claim();
+      if (!claimed) return null;
+      if (claimed.done) return claimed.done;
+      const { attempt, log, message } = claimed;
+
+      // Step 3: no transaction is open while the mail server answers.
+      let accepted = null;
+      let failure = null;
+      try {
+        accepted = await mailer.send(message);
+      } catch (error) {
+        failure = error;
+      }
+
+      // Step 4: record the result while our claim still holds.
       return db.withTransaction(async (connection) => {
-        const now = toDbTimestamp(clock.now());
-        const attempt = await repository.lockNextEmail(connection, { now, onlyUserId });
-        if (!attempt) return null;
-        const { deliveryId, notificationId, attemptNo, userId, type } = attempt;
-        const log = { deliveryId, notificationId, attemptNo, type: type.code };
-
-        const blocker = await emailBlocker(connection, { repository, consent, userId, type });
-        if (blocker) {
-          await repository.finishDelivery(connection, { deliveryId, status: 'FAILED' });
-          logger?.info({ event: 'email_not_sent', ...log, reason: blocker });
-          return { deliveryId, sent: false, reason: blocker };
-        }
-
-        const contact = await repository.emailContact(connection, userId);
-        const language = await repository.findLanguage(connection, userId);
-        const { subject, text } = renderEmail({ ...attempt, language });
-        let accepted;
-        try {
-          accepted = await mailer.send({ to: contact.email, subject, text, messageId: emailMessageId(notificationId) });
-        } catch (error) {
-          const kind = classifyMailError(error);
-          const retry = kind === 'TRANSIENT' && attemptNo < MAX_EMAIL_ATTEMPTS;
-          await repository.finishDelivery(connection, { deliveryId, status: 'FAILED' });
-          if (retry) await repository.queueDelivery(connection, { notificationId, channel: 'EMAIL', attemptNo: attemptNo + 1, createdAt: now });
+        const { deliveryId, claimedAt } = attempt;
+        if (failure) {
+          const kind = classifyMailError(failure);
+          const retry = kind === 'TRANSIENT' && attempt.attemptNo < MAX_EMAIL_ATTEMPTS;
+          const recorded = await failAttempt(connection, { attempt, retry, claimedAt });
           // The address is personal data: it is never logged.
-          logger?.warn({ event: 'email_failed', ...log, kind, retry, code: error.code, responseCode: error.responseCode });
+          logger?.warn({ event: 'email_failed', ...log, kind, retry, code: failure.code, responseCode: failure.responseCode, claimLost: !recorded });
           return { deliveryId, sent: false, reason: kind, retry };
         }
-        await repository.finishDelivery(connection, {
+        const recorded = await repository.finishDelivery(connection, {
           deliveryId,
+          claimedAt,
           status: 'SENT',
-          providerMessageId: String(accepted.messageId ?? '').slice(0, 120) || null,
-          sentAt: now,
+          providerMessageId: String(accepted?.messageId ?? '').slice(0, 120) || null,
+          sentAt: toDbTimestamp(clock.now()),
         });
-        logger?.info({ event: 'email_sent', ...log });
+        if (recorded) logger?.info({ event: 'email_sent', ...log });
+        else logger?.warn({ event: 'email_claim_lost', ...log });
         return { deliveryId, sent: true };
       });
     },

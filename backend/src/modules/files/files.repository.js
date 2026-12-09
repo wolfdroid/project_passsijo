@@ -71,10 +71,15 @@ export const filesRepository = {
    * Claims the next file that is due for a scan: PENDING, still stored, next_scan_at reached.
    * The claim counts the attempt and moves next_scan_at past the scan's time limit, so another
    * worker does not take the same file while it is being scanned. Returns the claimed file or null.
+   *
+   * A file that already used all `maxAttempts` (the last attempt never reported back, because the
+   * worker stopped mid-scan) is returned with `attemptsUsedUp: true` and NO extra attempt is
+   * counted, so the caller can mark it FAILED. This keeps scan_attempts inside its 0-10 check;
+   * without it, a file interrupted again and again would make every claim fail.
    */
-  async claimNextScan(connection, { now, leaseUntil }) {
+  async claimNextScan(connection, { now, leaseUntil, maxAttempts }) {
     const result = await connection.execute(
-      `SELECT stored_file_id FROM bns_stored_file
+      `SELECT stored_file_id, scan_attempts FROM bns_stored_file
         WHERE status = 'PENDING' AND purged_at IS NULL AND (next_scan_at IS NULL OR next_scan_at <= ${tsParam('now')})
           AND ROWNUM <= 5
           FOR UPDATE SKIP LOCKED`,
@@ -82,6 +87,9 @@ export const filesRepository = {
     );
     if (result.rows.length === 0) return null;
     const fileId = toId(result.rows[0].STORED_FILE_ID);
+    if (toCount(result.rows[0].SCAN_ATTEMPTS) >= maxAttempts) {
+      return { ...(await this.findFile(connection, fileId)), attemptsUsedUp: true };
+    }
     await connection.execute(
       `UPDATE bns_stored_file SET scan_attempts = scan_attempts + 1, next_scan_at = ${tsParam('leaseUntil')} WHERE stored_file_id = :fileId`,
       { fileId, leaseUntil },

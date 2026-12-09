@@ -126,28 +126,35 @@ export const notificationRepository = {
   },
 
   /**
-   * Locks the next due e-mail attempt (SKIP LOCKED, so two workers never take the same row) and
-   * returns it with its notification and type. Null when nothing is due.
+   * Claims the next due e-mail attempt for one send. It locks the row (SKIP LOCKED, so two workers
+   * never take the same row) and writes sent_at = now as the "send started" mark: the e-mail is
+   * sent AFTER this transaction commits, and no other worker takes a row whose mark is newer than
+   * `staleBefore`. A QUEUED row with an older mark was being sent by a worker that stopped before
+   * recording the result; it comes back with `interrupted: true` and is not marked again.
+   * Returns the attempt with its notification, type and `claimedAt` (the mark), or null.
    * @param {object} args
    * @param {string} args.now
+   * @param {string} args.staleBefore
    * @param {number} [args.onlyUserId] tests only: look at this user's e-mails only
    */
-  async lockNextEmail(connection, { now, onlyUserId = null }) {
+  async claimNextEmail(connection, { now, staleBefore, onlyUserId = null }) {
     const locked = await connection.execute(
       `SELECT d.notification_delivery_id
          FROM bns_notification_delivery d
         WHERE d.channel = 'EMAIL' AND d.status = 'QUEUED'
+          AND (d.sent_at IS NULL OR d.sent_at < ${tsParam('staleBefore')})
           AND d.created_at <= ${tsParam('now')}
               - NUMTODSINTERVAL(CASE WHEN d.attempt_no = 1 THEN 0 ELSE LEAST(60 * POWER(2, d.attempt_no - 2), 3600) END, 'SECOND')
           AND (:onlyUserId IS NULL OR EXISTS (
                 SELECT 1 FROM bns_notification n WHERE n.notification_id = d.notification_id AND n.user_id = :onlyUserId))
           AND ROWNUM <= 5
           FOR UPDATE SKIP LOCKED`,
-      { now, onlyUserId },
+      { now, staleBefore, onlyUserId },
     );
     if (locked.rows.length === 0) return null;
     const result = await connection.execute(
-      `SELECT d.notification_delivery_id, d.notification_id, d.attempt_no, n.user_id, n.title, n.body, n.deep_link,
+      `SELECT d.notification_delivery_id, d.notification_id, d.attempt_no, ${tsText('d.sent_at')} AS sent_at,
+              n.user_id, n.title, n.body, n.deep_link,
               ${TYPE_COLUMNS.split(', ').map((c) => `t.${c}`).join(', ')}
          FROM bns_notification_delivery d
          JOIN bns_notification n ON n.notification_id = d.notification_id
@@ -156,8 +163,18 @@ export const notificationRepository = {
       { deliveryId: locked.rows[0].NOTIFICATION_DELIVERY_ID },
     );
     const row = result.rows[0];
+    const deliveryId = toId(row.NOTIFICATION_DELIVERY_ID);
+    const interrupted = row.SENT_AT !== null;
+    if (!interrupted) {
+      await connection.execute(
+        `UPDATE bns_notification_delivery SET sent_at = ${tsParam('now')} WHERE notification_delivery_id = :deliveryId`,
+        { deliveryId, now },
+      );
+    }
     return {
-      deliveryId: toId(row.NOTIFICATION_DELIVERY_ID),
+      deliveryId,
+      interrupted,
+      claimedAt: interrupted ? row.SENT_AT : now,
       notificationId: toId(row.NOTIFICATION_ID),
       attemptNo: toCount(row.ATTEMPT_NO),
       userId: toId(row.USER_ID),
@@ -168,14 +185,19 @@ export const notificationRepository = {
     };
   },
 
-  /** Ends a QUEUED attempt as SENT or FAILED. Returns false when it was not QUEUED any more. */
-  async finishDelivery(connection, { deliveryId, status, providerMessageId = null, sentAt = null }) {
+  /**
+   * Ends a QUEUED attempt as SENT or FAILED. With `claimedAt`, only while that claim still holds
+   * (sent_at unchanged): a worker whose claim was taken over cannot overwrite the newer result.
+   * Returns false when nothing changed.
+   */
+  async finishDelivery(connection, { deliveryId, status, providerMessageId = null, sentAt = null, claimedAt = null }) {
     const result = await connection.execute(
       `UPDATE bns_notification_delivery
           SET status = :status, provider_message_id = :providerMessageId,
               sent_at = CASE WHEN :sentAt IS NULL THEN NULL ELSE ${tsParam('sentAt')} END
-        WHERE notification_delivery_id = :deliveryId AND status = 'QUEUED'`,
-      { deliveryId, status, providerMessageId, sentAt },
+        WHERE notification_delivery_id = :deliveryId AND status = 'QUEUED'
+          AND (:claimedAt IS NULL OR sent_at = ${tsParam('claimedAt')})`,
+      { deliveryId, status, providerMessageId, sentAt, claimedAt },
     );
     return result.rowsAffected === 1;
   },

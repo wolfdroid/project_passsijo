@@ -4,6 +4,9 @@
  * Delivery policy (developer guide 15.3):
  * - Types are reference data (BNS_NOTIFICATION_TYPE). A REQUIRED_SERVICE type (order filled,
  *   settlement completed, ...) is always delivered in the app: its IN_APP switch is locked on.
+ * - A required SECURITY notice (new device signed in, device check) is a security warning, so it
+ *   goes out on EVERY channel its type allows, and none of the SECURITY switches can be turned
+ *   off (guide 15.3: required security notices are handled differently from optional ones).
  * - An OPTIONAL type follows the user's switch for its category and channel. Without a saved
  *   switch it is on, except MARKETING, which is off until the user turns it on.
  * - A type that names a consent purpose (marketing needs MARKETING_COMMUNICATIONS) is only
@@ -21,6 +24,7 @@ export const CHANNELS = Object.freeze(['IN_APP', 'PUSH', 'EMAIL']);
 export const CATEGORIES = Object.freeze(['ACCOUNT', 'ORDER', 'CASH', 'COMMUNITY', 'RESEARCH', 'SECURITY', 'SUPPORT', 'MARKETING']);
 
 const isRequired = (type) => type.deliveryRequirement === 'REQUIRED_SERVICE';
+const isSecurityNotice = (type) => isRequired(type) && type.category === 'SECURITY';
 const defaultEnabled = (category) => category !== 'MARKETING';
 
 /**
@@ -30,6 +34,7 @@ const defaultEnabled = (category) => category !== 'MARKETING';
  * @param {boolean} consentGiven whether the type's consent purpose is currently granted
  */
 export function shouldDeliver(type, saved, consentGiven, channel = 'IN_APP') {
+  if (isSecurityNotice(type)) return true;
   if (isRequired(type) && channel === 'IN_APP') return true;
   if (type.requiredConsentPurpose && !consentGiven) return false;
   return saved ?? defaultEnabled(type.category);
@@ -46,9 +51,10 @@ export function shouldDeliver(type, saved, consentGiven, channel = 'IN_APP') {
 export function preferenceMatrix(types, saved, consents, deliveredChannels = ['IN_APP']) {
   const byCategory = new Map();
   for (const type of types) {
-    const entry = byCategory.get(type.category) ?? { channels: new Set(), required: false, purpose: null };
+    const entry = byCategory.get(type.category) ?? { channels: new Set(), required: false, security: false, purpose: null };
     for (const channel of type.allowedChannels) entry.channels.add(channel);
     entry.required ||= isRequired(type);
+    entry.security ||= isSecurityNotice(type);
     entry.purpose ??= type.requiredConsentPurpose;
     byCategory.set(type.category, entry);
   }
@@ -58,7 +64,7 @@ export function preferenceMatrix(types, saved, consents, deliveredChannels = ['I
     if (!entry) continue;
     for (const channel of CHANNELS) {
       if (!entry.channels.has(channel)) continue;
-      const locked = entry.required && channel === 'IN_APP';
+      const locked = entry.security || (entry.required && channel === 'IN_APP');
       rows.push({
         category,
         channel,

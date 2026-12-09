@@ -13,6 +13,13 @@
  */
 
 export const MAX_EMAIL_ATTEMPTS = 5;
+
+/**
+ * How long a worker may take to send one e-mail before another worker treats the attempt as
+ * interrupted. Far above a normal send (the mailer gives up after 5 s to connect, 5 s for the
+ * greeting and 10 s of silence), as guide 16.2 asks for a lease above the normal work time.
+ */
+export const EMAIL_SEND_LEASE_SECONDS = 300;
 export const EMAIL_DOMAIN = 'bions.example';
 
 /** Seconds to wait before attempt `failedAttempts + 1`: 60, 120, 240 … at most 3600. */

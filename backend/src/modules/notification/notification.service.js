@@ -205,7 +205,7 @@ export function createNotificationService({ db, repository, consent, clock, emai
 
     /**
      * PUT /me/notification-preferences: changes the listed switches, all or nothing.
-     * A locked switch (required notice, IN_APP) cannot be turned off: 409 NOTIFICATION_REQUIRED.
+     * A locked switch (required notice IN_APP, or any SECURITY channel) cannot be turned off: 409 NOTIFICATION_REQUIRED.
      */
     async updatePreferences(userId, changes) {
       return db.withTransaction(async (connection) => {
