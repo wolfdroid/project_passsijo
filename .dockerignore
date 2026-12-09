@@ -1,0 +1,8 @@
+# The build context is the repository root (backend/Dockerfile). Only the files the image needs
+# are let in; everything else (.env files, .git, node_modules, var/, tests, the database scripts,
+# LOCAL-CONTAINERS.md) never reaches the Docker daemon.
+*
+!backend/package.json
+!backend/package-lock.json
+!backend/src/
+!backend/docs/openapi.yaml
