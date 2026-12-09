@@ -19,6 +19,7 @@ import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
   ALLOWED_TYPES,
   EXTENSIONS,
+  SCAN_MAX_ATTEMPTS,
   TEMP_MAX_AGE_MS,
   detectType,
   fileView,
@@ -162,7 +163,7 @@ export function createFilesService({ db, repository, communityRepository, storag
       const startedAt = now();
       const leaseUntil = toDbTimestamp(new Date(startedAt.getTime() + config.scanner.timeoutMs + 60_000));
       const file = await db.withTransaction((connection) =>
-        repository.claimNextScan(connection, { now: toDbTimestamp(startedAt), leaseUntil }),
+        repository.claimNextScan(connection, { now: toDbTimestamp(startedAt), leaseUntil, maxAttempts: SCAN_MAX_ATTEMPTS }),
       );
       if (!file) return null;
       const attemptNo = file.scanAttempts;
@@ -170,11 +171,16 @@ export function createFilesService({ db, repository, communityRepository, storag
       let result = null;
       let errorCode = null;
       let scannerName = null;
-      try {
-        scannerName = await scanner.version();
-        result = await scanner.scan(await storage.openReadStream(file.storageKey));
-      } catch (error) {
-        errorCode = error.code ?? 'SCANNER_ERROR';
+      if (file.attemptsUsedUp) {
+        // Every attempt was interrupted (the worker stopped mid-scan): give up, the file stays quarantined.
+        errorCode = 'SCAN_INTERRUPTED';
+      } else {
+        try {
+          scannerName = await scanner.version();
+          result = await scanner.scan(await storage.openReadStream(file.storageKey));
+        } catch (error) {
+          errorCode = error.code ?? 'SCANNER_ERROR';
+        }
       }
       const decision = scanDecision({ result, errorCode, attemptNo });
       const finishedAt = now();
