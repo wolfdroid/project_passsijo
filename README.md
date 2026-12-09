@@ -214,6 +214,22 @@ It signs in as `sim.budi` with `DEV_DEMO_PASSWORD` from `.env`. The first run on
 
 Decisions about the backend (the guide's D01–D19 and newer ones) are in [`docs/decisions/`](docs/decisions/README.md).
 
+## 8. Run in Docker (optional)
+
+The API and the worker can also run from the Docker image, next to the containers from steps 2 and 6. Stop `npm run dev` and `npm run worker:dev` first, then from the repository root:
+
+```powershell
+docker compose -f infra/compose.yml up -d --build
+```
+
+It uses the same `backend/.env`. The API is on http://localhost:3000, the worker's health on http://localhost:3101. Stop both with:
+
+```powershell
+docker compose -f infra/compose.yml down
+```
+
+Every pull request also runs in GitHub Actions: lint, unit and API tests, then Oracle tests, the image and the contract run in a fresh Oracle container (`backend/README.md` section 6l).
+
 ---
 
 ## Problems and fixes

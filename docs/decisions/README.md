@@ -30,7 +30,7 @@ Status words:
 | D12 | File storage, virus scan, document snapshots | Closed | Files go to private storage. ClamAV scans each upload before anyone else can see it, and only CLEAN files are served. Downloads are checked against their SHA-256, and only the owner can download a document. Files a crash left without a row are now removed. | Slices C2 and D2. See [0006](0006-orphaned-file-cleanup.md). | Backend |
 | D13 | Vector or keyword search for the AI assistant | Deferred | Not built. | See [0008](0008-rag-deferred.md). | ML |
 | D14 | API versions and ID range | Partly closed | Everything is under `/api/v1`. There is one error format, `page`/`pageSize` paging, and an explicit `paperRunId` in request bodies. IDs are checked to be safe integers (`shared/ids.js`). **Open:** the generated frontend client. | `docs/openapi.yaml`, `npm run check:openapi`, the Bruno contract run ([0007](0007-bruno-contract-run.md)). | Backend and frontend |
-| D15 | Production setup and targets | Open | Not decided. | See [0009](0009-production-topology-open.md). | Scope and release |
+| D15 | Production setup and targets | Open | Not decided. The image and CI exist ([0011](0011-docker-image-and-ci.md)); hosting, registry, TLS, backups and targets do not. | See [0009](0009-production-topology-open.md). | Scope and release |
 | D16 | Data retention, privacy, support access | Open | Not decided. | See [0010](0010-retention-privacy-open.md). | Scope and release |
 | D17 | Keep app data and demo data apart | Closed | `02a-reference.sql` holds what the app needs to run, and `02b-demo.sql` holds the demo story. Demo passwords come only from `npm run seed:dev`. Staff are created with `npm run staff:create`, which writes an audit record. | Slice B4 (`log-b4.md`), the Oracle test. | Backend |
 | D18 | Checks for broken data | Closed | The `bns_cek_validasi` view (22 SQL rules) plus independent JavaScript checks run in `npm run check:data` and in an hourly worker job. `npm run db:upgrade` proves that no row changed. | Slices B3, B4 and C1, `backend/src/db/dataChecks.js`. | Backend |
@@ -50,6 +50,7 @@ Status words:
 | [0008](0008-rag-deferred.md) | Retrieval (RAG) for the AI assistant | Deferred |
 | [0009](0009-production-topology-open.md) | Production setup and targets | Open |
 | [0010](0010-retention-privacy-open.md) | Data retention, privacy and support access | Open |
+| [0011](0011-docker-image-and-ci.md) | One Docker image for the API and the worker; CI in GitHub Actions | Accepted |
 
 ## How to add a decision
 
