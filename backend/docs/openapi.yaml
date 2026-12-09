@@ -162,8 +162,14 @@ components:
       required: true
       description: |
         A UUID the client creates once per intent and sends again unchanged when retrying.
-        The same key with the same request replays the first response (header `Idempotency-Replayed: true`).
-        The same key with a different request gives 409 IDEMPOTENCY_KEY_REUSED. A changed intent needs a new key.
+        The same key with the same request replays the first response (header `Idempotency-Replayed: true`),
+        including a stored business rejection (409/422). The same key with a different request, or a key this
+        user already used for another operation (for example a top-up, then a withdrawal), gives
+        409 IDEMPOTENCY_KEY_REUSED. A changed intent needs a new key.
+        Answers that are never stored, so the same request may be sent again with the same key:
+        409 REQUEST_IN_PROGRESS (another copy is still running; check `GET /requests/{key}`),
+        temporary conflicts such as 409 ORDER_STATUS_UNCERTAIN, and 503 OUTCOME_UNCONFIRMED (the commit
+        outcome is unknown: keep the key and check `GET /requests/{key}` before retrying; never use a new key).
       schema: { type: string, format: uuid }
 
   schemas:

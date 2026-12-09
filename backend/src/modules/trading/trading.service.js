@@ -16,7 +16,7 @@
  * the open part of the order is canceled at once and its reservation released. A cancel that comes
  * after the order already finished is refused (409) and recorded as a CANCEL_REJECTED event.
  */
-import { badRequest, conflict, notFound, serviceUnavailable } from '../../shared/errors.js';
+import { badRequest, conflict, temporaryConflict, notFound, serviceUnavailable } from '../../shared/errors.js';
 import { minorToMoney, positiveMoneyToMinor } from '../../shared/money.js';
 import { toOffset } from '../../shared/pagination.js';
 import { jakartaDate, toDbTimestamp } from '../../shared/time.js';
@@ -252,7 +252,8 @@ export function createTradingService({
             throw conflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.', { currentVersion: locked.version });
           }
           if (locked.status === 'UNKNOWN') {
-            throw conflict('ORDER_STATUS_UNCERTAIN', 'We are still confirming this order. Please wait before cancelling.');
+            // Temporary: the same cancel may succeed once the order's outcome is known, so it is not stored.
+            throw temporaryConflict('ORDER_STATUS_UNCERTAIN', 'We are still confirming this order. Please wait before cancelling.');
           }
           if (FINAL_ORDER_STATES.includes(locked.status) || !OPEN_ORDER_STATES.includes(locked.status)) {
             throw conflict('ORDER_NOT_CANCELABLE', `The order is already ${locked.status} and cannot be canceled.`, { status: locked.status });
@@ -260,7 +261,8 @@ export function createTradingService({
 
           const nowText = toDbTimestamp(clock.now());
           if (!(await repository.markOrderCanceled(connection, { orderId, expectedVersion: locked.version, now: nowText }))) {
-            throw conflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.');
+            // A race with the worker, not a different request: sending the same cancel again may work.
+            throw temporaryConflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.');
           }
           await repository.addOrderEvent(connection, { orderId, eventKey: `cancel-requested:${idempotencyKey}`, eventType: 'CANCEL_REQUESTED', occurredAt: nowText, payload: {} });
           await repository.addOrderEvent(connection, {
