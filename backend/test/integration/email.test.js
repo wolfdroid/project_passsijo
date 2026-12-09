@@ -13,6 +13,7 @@
 import request from 'supertest';
 import { consentRepository } from '../../src/modules/consent/consent.repository.js';
 import { createConsentService } from '../../src/modules/consent/consent.service.js';
+import { EMAIL_SEND_LEASE_SECONDS } from '../../src/modules/notification/email.rules.js';
 import { createEmailDeliveryService } from '../../src/modules/notification/email.service.js';
 import { notificationRepository } from '../../src/modules/notification/notification.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
@@ -156,7 +157,7 @@ describeOracle('Slice C2 e-mail on Oracle', () => {
     expect((await deliveries(sari.userId)).map((d) => d.status)).toEqual(['FAILED']);
   });
 
-  test('JOB-02 caveat: if the update after a successful send is lost, the e-mail goes out again with the same Message-ID', async () => {
+  test('JOB-02 caveat: if the update after a successful send is lost, the next attempt sends it again with the same Message-ID', async () => {
     const tono = await customer({ verified: true });
     const { notificationId } = await deliverAccountOpened(tono.accountId);
     const mailer = fakeMailer();
@@ -168,13 +169,18 @@ describeOracle('Slice C2 e-mail on Oracle', () => {
       },
     };
     await expect(sender(tono.userId, mailer, lostUpdate).sendNext()).rejects.toMatchObject({ code: 'TEST_LOST_UPDATE' });
-    expect(await deliveries(tono.userId)).toEqual([{ attemptNo: 1, status: 'QUEUED', providerMessageId: null, hasSentAt: false }]);
+    // Still QUEUED with its "send started" mark, so no other worker takes it during the lease.
+    expect(await deliveries(tono.userId)).toEqual([{ attemptNo: 1, status: 'QUEUED', providerMessageId: null, hasSentAt: true }]);
+    expect(await sender(tono.userId, mailer).sendNext()).toBeNull();
 
-    // The next worker run finds it still QUEUED and sends it again.
+    // Once the mark is older than the lease, the attempt counts as interrupted, and the next attempt sends it again.
+    clock.advance((EMAIL_SEND_LEASE_SECONDS + 1) * 1000);
+    expect(await sender(tono.userId, mailer).sendNext()).toMatchObject({ sent: false, reason: 'INTERRUPTED', retry: true });
+    clock.advance(60_000);
     expect(await sender(tono.userId, mailer).sendNext()).toMatchObject({ sent: true });
     expect(mailer.sent).toHaveLength(2);
     expect(new Set(mailer.sent.map((m) => m.messageId))).toEqual(new Set([`<bions-notification-${notificationId}@bions.example>`]));
-    expect((await deliveries(tono.userId)).map((d) => d.status)).toEqual(['SENT']);
+    expect((await deliveries(tono.userId)).map((d) => d.status)).toEqual(['FAILED', 'SENT']);
     // The in-app notification was never duplicated.
     const inbox = await tono.api.get('/api/v1/notifications').expect(200);
     expect(inbox.body.data.filter((n) => n.type === 'ACCOUNT_APPROVED')).toHaveLength(1);

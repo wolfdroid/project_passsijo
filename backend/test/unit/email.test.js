@@ -4,7 +4,7 @@
  * test/integration/email.test.js.
  */
 import { createEmailDeliveryJob } from '../../src/modules/notification/email.job.js';
-import { classifyMailError, emailMessageId, emailRetryDelaySeconds, MAX_EMAIL_ATTEMPTS, renderEmail } from '../../src/modules/notification/email.rules.js';
+import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, emailRetryDelaySeconds, MAX_EMAIL_ATTEMPTS, renderEmail } from '../../src/modules/notification/email.rules.js';
 import { createEmailDeliveryService } from '../../src/modules/notification/email.service.js';
 import { preferenceMatrix } from '../../src/modules/notification/notification.rules.js';
 import { createFixedClock } from '../../src/shared/clock.js';
@@ -57,28 +57,44 @@ describe('sending', () => {
 
   /** A tiny in-memory stand-in for the delivery table and the user. */
   function setup({ contact = { status: 'ACTIVE', email: 'budi.sim@example.com', verified: true }, saved = new Map(), mailer } = {}) {
-    const rows = [{ deliveryId: 1, notificationId: 9, attemptNo: 1, status: 'QUEUED', createdAt: '2026-12-03T00:00:00.000Z' }];
+    const rows = [{ deliveryId: 1, notificationId: 9, attemptNo: 1, status: 'QUEUED', createdAt: '2026-12-03T00:00:00.000Z', sentAt: null }];
     const repository = {
-      async lockNextEmail(_c, { now }) {
-        const row = rows.find((r) => r.status === 'QUEUED' && r.createdAt <= now);
-        return row && { ...row, userId: 1, title: 'Akun disetujui', body: 'Akun simulasi Anda siap.', deepLink: '/accounts/1', type: ACCOUNT_TYPE };
+      async claimNextEmail(_c, { now, staleBefore }) {
+        const row = rows.find((r) => r.status === 'QUEUED' && r.createdAt <= now && (r.sentAt === null || r.sentAt < staleBefore));
+        if (!row) return null;
+        const interrupted = row.sentAt !== null;
+        if (!interrupted) row.sentAt = now;
+        return { ...row, interrupted, claimedAt: row.sentAt, userId: 1, title: 'Akun disetujui', body: 'Akun simulasi Anda siap.', deepLink: '/accounts/1', type: ACCOUNT_TYPE };
       },
       emailContact: async () => contact,
       listPreferences: async () => saved,
       findLanguage: async () => 'id',
-      async finishDelivery(_c, { deliveryId, status, providerMessageId = null }) {
-        Object.assign(rows.find((r) => r.deliveryId === deliveryId), { status, providerMessageId });
+      async finishDelivery(_c, { deliveryId, status, providerMessageId = null, claimedAt = null }) {
+        const row = rows.find((r) => r.deliveryId === deliveryId);
+        if (row.status !== 'QUEUED' || (claimedAt !== null && row.sentAt !== claimedAt)) return false;
+        Object.assign(row, { status, providerMessageId });
         return true;
       },
       async queueDelivery(_c, { notificationId, attemptNo, createdAt }) {
-        rows.push({ deliveryId: rows.length + 1, notificationId, attemptNo, status: 'QUEUED', createdAt });
+        rows.push({ deliveryId: rows.length + 1, notificationId, attemptNo, status: 'QUEUED', createdAt, sentAt: null });
       },
     };
-    const db = { withTransaction: (work) => work({}) };
+    // Counts open transactions, so a test can prove the e-mail is sent with none open.
+    const db = {
+      open: 0,
+      async withTransaction(work) {
+        db.open += 1;
+        try {
+          return await work({});
+        } finally {
+          db.open -= 1;
+        }
+      },
+    };
     const consent = { isPermitted: async () => true };
     const clock = createFixedClock('2026-12-03T00:00:00.000Z');
     const service = createEmailDeliveryService({ db, repository, consent, mailer, clock });
-    return { rows, service, clock };
+    return { rows, service, clock, db };
   }
 
   test('a verified address gets the e-mail with the fixed Message-ID; the row becomes SENT', async () => {
@@ -117,5 +133,37 @@ describe('sending', () => {
     const refused = setup({ mailer: { send: async () => Promise.reject(Object.assign(new Error('no such user'), { responseCode: 550 })) } });
     expect(await refused.service.sendNext()).toEqual({ deliveryId: 1, sent: false, reason: 'PERMANENT', retry: false });
     expect(refused.rows).toHaveLength(1);
+  });
+
+  test('the e-mail is sent with no database transaction open (guide 16.2)', async () => {
+    const openDuringSend = [];
+    const mailer = { send: async (m) => (openDuringSend.push(ctx.db.open), { messageId: m.messageId }) };
+    const ctx = setup({ mailer });
+    expect(await ctx.service.sendNext()).toEqual({ deliveryId: 1, sent: true });
+    expect(openDuringSend).toEqual([0]);
+  });
+
+  test('a worker that stopped mid-send: after the lease the attempt ends INTERRUPTED and the next one is queued', async () => {
+    const sent = [];
+    const ctx = setup({ mailer: { send: async (m) => (sent.push(m), { messageId: m.messageId }) } });
+    ctx.rows[0].sentAt = '2026-12-02T23:56:00.000Z'; // claimed 4 minutes ago, never finished
+    expect(await ctx.service.sendNext()).toBeNull(); // still inside the 5-minute lease
+    ctx.clock.advance(EMAIL_SEND_LEASE_SECONDS * 1000);
+    expect(await ctx.service.sendNext()).toEqual({ deliveryId: 1, sent: false, reason: 'INTERRUPTED', retry: true });
+    expect(ctx.rows.map((r) => [r.attemptNo, r.status])).toEqual([[1, 'FAILED'], [2, 'QUEUED']]);
+    expect(sent).toEqual([]);
+  });
+
+  test('a send whose claim was taken over does not overwrite the newer result', async () => {
+    const ctx = setup({
+      mailer: {
+        send: async (m) => {
+          ctx.rows[0].sentAt = '2026-12-03T00:10:00.000Z'; // another worker re-claimed it meanwhile
+          return { messageId: m.messageId };
+        },
+      },
+    });
+    expect(await ctx.service.sendNext()).toEqual({ deliveryId: 1, sent: true });
+    expect(ctx.rows[0].status).toBe('QUEUED');
   });
 });
