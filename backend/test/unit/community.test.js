@@ -3,7 +3,8 @@
  * screening, restriction timing and what each moderator decision does. Pure functions only; the
  * SQL and the transactions are covered by test/integration/community.test.js.
  */
-import { authorCanEdit, canView, cleanText, handleProblem, utf8Bytes } from '../../src/modules/community/community.rules.js';
+import { authorCanEdit, canView, handleProblem } from '../../src/modules/community/community.rules.js';
+import { cleanText, utf8Bytes } from '../../src/shared/text.js';
 import {
   activeRestrictions,
   blockingScopes,

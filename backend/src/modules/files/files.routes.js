@@ -16,6 +16,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { forbidden } from '../../shared/errors.js';
+import { contentLengthOf, sendUploaded } from '../../shared/http.js';
 import { idParam } from '../../shared/schemas.js';
 
 const fileParams = z.object({ fileId: idParam }).strict();
@@ -23,17 +24,6 @@ const noQuery = z.object({}).strict();
 
 /** The paths whose POST body is a raw file. app.js passes them to requireJson. */
 export const UPLOAD_PATHS = ['/api/v1/uploads', '/api/v1/staff/research/uploads'];
-
-/** Content-Length as a number, or null when the client streams without one. */
-export function contentLengthOf(req) {
-  const value = req.headers['content-length'];
-  return value === undefined ? null : Number(value);
-}
-
-/** Sends an upload result: 202 Accepted, because the scan happens later. */
-export function sendUploaded(res, file) {
-  res.status(202).location(`/api/v1/uploads/${file.fileId}`).json(file);
-}
 
 export function createFilesRouter({ filesService, authenticate }) {
   const router = Router();

@@ -1,6 +1,6 @@
 /**
  * Community routes (signed in). Reading works for every signed-in user; writing is for customers
- * with a public profile. All text is plain text (see community.rules.js `cleanText`).
+ * with a public profile. All text is plain text (see `cleanText` in shared/text.js).
  *
  * Profiles
  *   GET    /api/v1/me/profile                     my public profile (404 PROFILE_NOT_FOUND before I make one)
@@ -30,38 +30,16 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
-import { idParam, safeId } from '../../shared/schemas.js';
+import { idParam, plainText, safeId } from '../../shared/schemas.js';
 import { LINK_RELATIONSHIPS } from '../research/research.rules.js';
 import { REPORT_REASONS } from '../moderation/moderation.rules.js';
 import {
-  cleanText,
   MAX_ATTACHMENTS_PER_POST,
   MAX_RESEARCH_LINKS_PER_POST,
   MAX_SYMBOLS_PER_POST,
   MAX_TOPICS_PER_POST,
   REACTION_TYPES,
-  utf8Bytes,
 } from './community.rules.js';
-
-/**
- * Plain text: cleaned first (cleanText), then checked in characters AND in bytes, because the
- * Oracle columns count bytes (an emoji takes 4). Optional text that is empty after cleaning is null.
- * Also used by the research routes.
- */
-export function plainText({ max, maxBytes = 4000, required = false }) {
-  const cleaned = z
-    .string()
-    .max(max * 4)
-    .transform(cleanText)
-    .pipe(
-      z
-        .string()
-        .max(max, `At most ${max} characters.`)
-        .refine((value) => utf8Bytes(value) <= maxBytes, `Too long: at most ${maxBytes} bytes (an emoji counts as 4).`),
-    );
-  if (required) return cleaned.pipe(z.string().min(1, 'Required.'));
-  return cleaned.nullish().transform((value) => value || null);
-}
 
 const unique = (list) => new Set(list).size === list.length;
 const topics = z
