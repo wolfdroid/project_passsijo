@@ -306,9 +306,11 @@ Staff routes also need the `STAFF` login, an active grant in `BNS_USER_ROLE`, an
 
 **Safe retries (`Idempotency-Key`).** Every action that moves money or creates a record needs this header: account application (C3; it opens the account), top-up, withdraw, place order, cancel order and reset. It holds a UUID that the client creates once per intent and sends again only when retrying that same intent.
 - Same key, same request: the API replays the first answer (header `Idempotency-Replayed: true`). No second order, no second transfer.
-- Same key, different request: `409 IDEMPOTENCY_KEY_REUSED`.
+- Same key, different request: `409 IDEMPOTENCY_KEY_REUSED`. The same goes for a key you already used for another operation (for example a top-up, then a withdrawal): one key is one intent.
 - Not sure whether a request went through (for example after a timeout)? Ask `GET /api/v1/requests/{key}?operation=PLACE_ORDER` instead of sending it again with a new key.
-- Business refusals (409, for example `INSUFFICIENT_BUYING_POWER`) are stored too, so a retry gives the same answer. Input errors (400) are not stored; fix the input and retry.
+- Business refusals (409 or 422, for example `INSUFFICIENT_BUYING_POWER`) are stored too, so a retry gives the same answer. Input errors (400) are not stored; fix the input and retry.
+- "Not now" answers are not stored either, so the same request can be sent again with the same key: `409 REQUEST_IN_PROGRESS` (another copy is still running), `409 ORDER_STATUS_UNCERTAIN` (wait, then send the same cancel again) and `503 OUTCOME_UNCONFIRMED` (check `GET /requests/{key}` first).
+- How (guide 9.7): in ONE transaction the receipt is inserted first, then a savepoint, then the action. A refusal rolls the action back to the savepoint and saves the `REJECTED` receipt in the same transaction. Two copies sent at once: the second waits on the receipt's unique key until the first commits, then replays it.
 
 **Cash comes from the ledger.** There is no editable balance column. Every money movement is a balanced double-entry journal:
 
@@ -379,7 +381,9 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 | BUY | PAYABLE | SETTLED_CASH | Bought shares become sellable |
 | SELL | SETTLED_CASH | RECEIVABLE | Sale money can be spent or withdrawn |
 
-**Outbox.** Events are claimed in a short transaction with `FOR UPDATE SKIP LOCKED`, a lease (`OUTBOX_LEASE_SECONDS`) and a `claim_version`. The handler runs outside the transaction. The result is saved only when the `claim_version` still matches, so a worker whose lease ran out cannot overwrite the worker that took over. Failures wait 2, 4, 8 … up to 300 seconds; after `OUTBOX_MAX_ATTEMPTS` the event becomes `DEAD`.
+**Outbox.** Events are claimed in a short transaction with `FOR UPDATE SKIP LOCKED`, a lease (`OUTBOX_LEASE_SECONDS`) and a `claim_version`. The handler runs outside the transaction. The result is saved only when the `claim_version` still matches, so a worker whose lease ran out cannot overwrite the worker that took over. Failures wait 2, 4, 8 … up to 300 seconds; after `OUTBOX_MAX_ATTEMPTS` the event becomes `DEAD`. A claim counts as an attempt: when a worker stops during the last allowed attempt (lease over, no result), the event becomes `DEAD` with `LEASE_EXPIRED` instead of being claimed again forever.
+
+**Replaying a DEAD event.** `GET /api/v1/staff/ops/outbox/dead` (TRADING_OPS, SECURITY_OPS or ADMIN) lists them, newest first. `POST /api/v1/staff/ops/outbox/{id}/replay` with `{ "reason": "…" }` (TRADING_OPS or ADMIN, at least 10 characters) puts one back in the queue with the same id, dedupe key and payload and a fresh attempt budget, and writes an `OUTBOX_EVENT_REPLAYED` audit record. Check first whether the effect may already have happened (an e-mail may have gone out before the worker stopped).
 
 **Crash safety.** Timers only wake the worker. What has to happen is always read from the database, so after a stop it catches up on the next tick: overdue settlements, missed expiries, events whose lease ran out. Every step is one transaction with a unique key, so running a job twice (or two workers) never does the work twice.
 
@@ -404,6 +408,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 | `ACCOUNT_LOCKED` | the failed login that locks the account | none (the user was not signed in) |
 | `PAPER_RUN_RESET` | a simulation reset | the customer |
 | `SERVICE_CONTROL_CHANGED` | `PUT /staff/ops/service-controls/{serviceCode}` | the staff user; metadata has the state before, the action, the reason and the end time |
+| `OUTBOX_EVENT_REPLAYED` | `POST /staff/ops/outbox/{id}/replay` | the staff user; metadata has the event type, dedupe key, previous attempts, last error and the reason |
 | `ORPHAN_FILES_REMOVED` | the worker removed stored files that no row points to (see 6g) | none (the worker); metadata has the count, the grace time and up to 20 keys |
 
 **Service switches.** `SECURITY_OPS` or `ADMIN` can switch `ORDER_SUBMISSION`, `SIMULATED_TRANSFERS`, `MARKET_DATA`, `AI`, `COMMUNITY_POSTING` or `UPLOADS`:
@@ -602,10 +607,11 @@ The response is `application/pdf` as an attachment with a name like `BIONS-SIM-c
 **E-mail** (`notification/email.*`, `shared/mailer.js`).
 - Settings: `EMAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `MAIL_FROM` (see `.env.example`). Since slice E1 the API needs `EMAIL_ENABLED=true` for sign-in codes; the worker sends notification e-mails while it is on.
 - Only types whose channels include `EMAIL` are sent: `ACCOUNT_APPROVED`, `SUPPORT_REPLY` and `DOCUMENT_READY` (policy `SIM-NOTIF-2`), and marketing with its consent. Order and cash notices stay in the app.
-- The e-mail is queued in the same transaction as the in-app notification. That happens only for an `ACTIVE` user with a verified address (`email_verified_at`) whose `EMAIL` switch, and consent if needed, allow it. Job `email_delivery` checks all of this again right before sending. If a check fails, the attempt ends `FAILED` without sending, and the log says why.
+- The e-mail is queued in the same transaction as the in-app notification. That happens only for an `ACTIVE` user with a verified address (`email_verified_at`) whose `EMAIL` switch, and consent if needed, allow it. Job `email_delivery` checks all of this again right before sending. If a check fails, the attempt ends `FAILED` without sending, and the log says why. A required `SECURITY` notice (`NEW_DEVICE_SIGN_IN`) is the exception: it goes out on every channel its type allows, and the `SECURITY` switches are locked on.
 - The e-mail is plain text: the same safe title and body as the in-app notification, the path to open in the app, and a SIMULATED footer. The subject starts with `[SIMULASI]`. The address is never logged.
 - `bns_notification_delivery` has one row per attempt (`QUEUED`, `SENT`, `FAILED`). After an SMTP 4xx or a connection error, the next attempt follows after 1, 2, 4 … minutes, at most 5 attempts. After a 5xx or a refused address, it stops.
-- JOB-02 caveat: the SMTP server cannot take part in the database transaction. If the worker dies after the server accepted an e-mail, the e-mail is sent again later. Both copies carry the same `Message-ID` (`<bions-notification-<id>@bions.example>`), so mail programs can tell they are one message.
+- No transaction is open while the mail server answers (guide 16.2). The job claims an attempt in a short transaction, writing `sent_at` as a "send started" mark (the table has no lease column; decision 0013), sends, then saves the result in a second short transaction only if that mark is unchanged. A mark older than 5 minutes (`EMAIL_SEND_LEASE_SECONDS`) means the worker stopped mid-send: that attempt ends `FAILED` (`INTERRUPTED`) and the next one is queued, so the 5-attempt limit still holds.
+- JOB-02 caveat: the SMTP server cannot take part in the database transaction. If the worker dies after the server accepted an e-mail, the next attempt sends it again. Both copies carry the same `Message-ID` (`<bions-notification-<id>@bions.example>`), so mail programs can tell they are one message.
 
 **Try e-mail in DEV with Mailpit**, a local test inbox (nothing leaves your machine):
 
@@ -693,7 +699,7 @@ Then set `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` in `.env` and restar
 **An upload, step by step** (`files.service.js`):
 1. **Receive.** `POST /uploads` (customers, post attachments) or `POST /staff/research/uploads` (research PDFs). The body is the raw file with its real `Content-Type`, not JSON and not a form; `requireJson` lets exactly these two paths through. Checked first: the type is allowed for the purpose (`415 UNSUPPORTED_FILE_TYPE`; never SVG or HTML), the declared size (`413 FILE_TOO_LARGE`: 10 MiB for PDFs, 5 MiB for images), the `UPLOADS` switch, and at most 20 uploads per hour.
 2. **Quarantine.** The body is streamed into private storage under a key the server makes, while its size (stopped at the limit) and SHA-256 are counted. The type is then checked from the first bytes: a body that is not what it claims to be is deleted (`415 FILE_TYPE_MISMATCH`). The row starts as `PENDING`, and the answer is `202` with the file id.
-3. **Scan.** The worker job `file_scan` claims due files (`SKIP LOCKED`), streams each one to clamd, and records the scanner version and result in a second short transaction, fenced by the attempt number, so no database lock is held during a scan. `CLEAN`, or `BLOCKED` (the content is deleted before the row says so), or a retry after 1, 2, 4, … minutes; after 5 failed attempts the file is `FAILED`. An error is never treated as clean.
+3. **Scan.** The worker job `file_scan` claims due files (`SKIP LOCKED`), streams each one to clamd, and records the scanner version and result in a second short transaction, fenced by the attempt number, so no database lock is held during a scan. `CLEAN`, or `BLOCKED` (the content is deleted before the row says so), or a retry after 1, 2, 4, … minutes; after 5 failed attempts the file is `FAILED`. A claim counts as an attempt: a file whose 5 attempts were all cut off (the worker stopped mid-scan) becomes `FAILED` with `SCAN_INTERRUPTED` on its next claim, without a sixth attempt, so it can never block the scan queue. An error is never treated as clean.
 4. **Use.** Only `CLEAN` files are published, shown to others or downloaded. A download checks the reader's right first, then that the content still matches its SHA-256.
 5. **Clean up.** `upload_cleanup` (every 10 minutes) deletes files never attached within `UPLOAD_RETENTION_HOURS` (24) and temporary files left by a crash. The rows stay as evidence (`purged_at`, `purge_reason`).
 
@@ -737,7 +743,7 @@ E1 adds one table, `bns_push_registration`, and columns on `bns_device` (`client
 3. **Code.** Otherwise (a new device, or any staff sign-in): `403 VERIFICATION_UNAVAILABLE` without an e-mail address, `429 TOO_MANY_CODES` after `SIGN_IN_CODES_PER_15_MIN` (5) codes. An older pending code of the device is canceled. The challenge row stores the SHA-256 of a random challenge id and the SHA-256 of "challenge id : code", never the code.
 4. **E-mail.** After the commit the code is e-mailed at once (not through the outbox, which would have to store it). The subject never contains the code. If sending fails, the challenge is canceled and the answer is `503 CODE_NOT_SENT`. Otherwise `202` with `challengeId`, `purpose`, the masked address (`b*******@example.com`), `expiresAt` (`SIGN_IN_CODE_TTL_SECONDS`, 600) and `attemptsLeft: 5`.
 5. **Verify.** `POST /auth/login/verify` with `challengeId`, `code` and the same device key (body for MOBILE, cookie for WEB). The row is locked, so two tries at once run one after the other. A challenge of another device is `401 CODE_CHALLENGE_INVALID`; an old, used or canceled one `CODE_CHALLENGE_ENDED`; a late one `CODE_EXPIRED`. A wrong code is counted (`CODE_INVALID` with `attemptsLeft`); the fifth wrong code fails the challenge (`TOO_MANY_ATTEMPTS`, audited as `SIGN_IN_CODE_FAILED`). A right code, in one transaction: the challenge is `VERIFIED`, the device `TRUSTED`, the e-mail address verified (first time only), and the session starts with `mfa_verified_at`. A new device is audited (`DEVICE_TRUSTED`) and gets an outbox event `security.new_device`.
-6. **Notice.** The worker turns that event into `NEW_DEVICE_SIGN_IN` (category `SECURITY`, a required notice on `IN_APP`, `PUSH` and `EMAIL`) with the link `/settings/devices`, so the owner hears about it even when someone else had the password and the mailbox.
+6. **Notice.** The worker turns that event into `NEW_DEVICE_SIGN_IN` (category `SECURITY`, a required notice on `IN_APP`, `PUSH` and `EMAIL`; the `SECURITY` switches are locked on, so the e-mail copy cannot be turned off) with the link `/settings/devices`, so the owner hears about it even when someone else had the password and the mailbox.
 
 The tests read codes from a fake mailer (`test/helpers/signIn.js`). There is no switch to skip codes, not even in DEV or TEST, so the API refuses to start without `EMAIL_ENABLED=true`. In DEV the codes land in Mailpit (http://localhost:8025).
 
@@ -923,6 +929,9 @@ Actions are pinned to commit SHAs. The workflow only reads the repository (`cont
 | `GET /api/v1/applications` | signed in | My account applications |
 | `POST /api/v1/applications` | customer, `Idempotency-Key` | Apply: approved at once, paper account opened (Rp100,000,000 starting cash); replaces `POST /accounts` |
 | `GET /api/v1/applications/{applicationId}` | signed in, owner | One application with its history |
+| **Recovery fixes** | | |
+| `GET /api/v1/staff/ops/outbox/dead` | staff: TRADING_OPS, SECURITY_OPS or ADMIN | Outbox events the worker gave up on |
+| `POST /api/v1/staff/ops/outbox/{outboxEventId}/replay` | staff: TRADING_OPS or ADMIN | Put one DEAD event back in the queue, with a reason (audited) |
 
 The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
@@ -1009,6 +1018,8 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
   For E1 (`devices.test.js`): only hashes of keys and codes are stored; the challenge, device, user and session rows after a code; the `security.new_device` event becomes one `NEW_DEVICE_SIGN_IN` notification (also when delivered twice); wrong codes counted until `FAILED` and audited; staff codes at every sign-in; two first sign-ins from the same new device at once make one device row; removing a device ends its sessions, refresh tokens and push token in one transaction; the push-token indexes; and the deep-link check on a real order of another customer. Every integration test now signs in through `signIn()` (`test/helpers/signIn.js`), which reads the code from the fake mailer.
 
   For C3 (`onboarding.test.js`): scoring and the stored option codes; the same answers add nothing, new ones supersede; no risk profile and an expired one are refused, and the same key works afterwards; approval opens the account in the same transaction (history, link to the result, starting cash, `account.opened` event, receipt); the same key replays and a second application is refused (also on replay, with no row left behind); two applications at once open one account; another customer sees nothing; the seeded demo applications read back. Every integration test now opens accounts through `openPaperAccount()` (`test/helpers/oracleTestApp.js`).
+
+  For the recovery fixes (`recovery.test.js`): the same Idempotency-Key sent twice at once places one order (D04); a top-up key cannot be reused for a withdrawal, one after the other or at once; `ORDER_STATUS_UNCERTAIN` is not stored, so the same cancel works later; an outbox event whose worker died on its last attempt becomes `DEAD` (`LEASE_EXPIRED`), only TRADING_OPS or ADMIN can replay it, the replay is audited and the event is handled again with the same id and dedupe key (D07); a file whose scans were all interrupted ends `FAILED` without calling the scanner.
 
   For the orphan cleanup (`documents.test.js`): a PDF stored without a row and made two days old is removed; a young file and a confirmation's file (with its row) stay, the confirmation still downloads, and one `ORPHAN_FILES_REMOVED` audit row is written.
 
