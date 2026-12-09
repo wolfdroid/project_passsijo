@@ -24,7 +24,7 @@ A second check of the code against the guide on 9 December 2026 found six bugs o
    - A replay keeps the event's id, dedupe key and payload, and gives it a fresh attempt budget (`attempt_count = 0`, status `RETRY`). It writes an `OUTBOX_EVENT_REPLAYED` audit record in the same transaction, with the reason, the previous attempt count and the last error.
    - SECURITY_OPS may look but not replay, as guide 10.4 keeps operations work with TRADING_OPS.
 3. **Idempotency follows the guide's atomic receipt pattern (9.7).**
-   - In one transaction, the receipt is inserted first (its outcome is a placeholder nobody else can see), then a fixed-name savepoint is set, then the action runs.
+   - In one transaction, the receipt is inserted first (its outcome is a placeholder nobody else can see), then a fixed-name savepoint is set, then the action runs. The placeholder leaves the account and run empty: they come from the client and are checked only by the action. The final update fills them in.
    - On success, the receipt gets the final response before the commit.
    - On a known business rejection, the action is rolled back to the savepoint, and the `REJECTED` receipt and any `onReject` rows are committed together.
    - Any other error rolls back everything, so no receipt is left.
@@ -47,6 +47,7 @@ If the schema later gets a real lease column, only `claimNextEmail` and `finishD
 
 ## Consequences
 
+- **Correction, 9 December 2026.** The first version put the client's account and run ids into the placeholder. An id that does not exist then broke the receipt's foreign keys, and orders, transfers and resets answered 500 instead of 404 (which also told a caller which ids exist). The placeholder now leaves both empty; see `log-missing-ids-404.md`.
 - A poison event or file now ends in a visible `DEAD` or `FAILED` state instead of looping. `OUTBOX_DEAD` on the staff status page already alerts on the first.
 - A replayed event may repeat an outside effect (an e-mail). Local effects are still keyed on the dedupe key. Staff must check before replaying.
 - Every idempotent request does one more insert-then-update on the receipt row and sets a savepoint.

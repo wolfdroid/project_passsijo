@@ -78,7 +78,9 @@ export function createIdempotencyService({ db, repository, clock, logger }) {
      * @param {number} options.userId
      * @param {string} options.operation       PLACE_ORDER, CANCEL_ORDER, TOP_UP, WITHDRAW, RESET_RUN, OPEN_ACCOUNT
      * @param {string} options.idempotencyKey  from the Idempotency-Key header
-     * @param {object} options.request         what identifies the intent (route, ids, body)
+     * @param {object} options.request         what identifies the intent (route, ids, body). Its
+     *        accountId / paperRunId come from the client: they are saved on the receipt only after
+     *        `work` ran, so `work` must check them (lockActiveRun) before it throws a 409/422.
      * @param {(connection) => Promise<{ httpStatus: number, body: object, resourceType?: string, resourceKey?: string, accountId?: number, paperRunId?: number }>} options.work
      *        the action; runs inside the transaction
      * @param {(connection, error: AppError) => Promise<void>} [options.onReject]
@@ -111,7 +113,10 @@ export function createIdempotencyService({ db, repository, clock, logger }) {
         const answer = await db.withTransaction(async (connection) => {
           // The receipt goes in first: a second copy of this request now waits here, not inside the action.
           // Its outcome is a placeholder that no one else can see; it is replaced before the commit.
-          const receiptId = await repository.insertReceipt(connection, receiptFor({ httpStatus: 200, body: {} }, 'COMPLETED'));
+          // The account and run ids stay empty until the action has checked them: an id that does not
+          // exist would break the receipt's foreign keys and give 500 instead of the action's 404.
+          const placeholder = { ...receiptFor({ httpStatus: 200, body: {} }, 'COMPLETED'), accountId: null, paperRunId: null };
+          const receiptId = await repository.insertReceipt(connection, placeholder);
           await repository.setSavepoint(connection);
           try {
             const result = await work(connection);

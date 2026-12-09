@@ -2,7 +2,8 @@
  * Retries and worker recovery against real Oracle (the fixes after the second guide check):
  *
  *   - Idempotency (guide 9.7, D04): the same key sent twice AT ONCE gives one action; a key used
- *     for a top-up cannot be reused for a withdrawal; a temporary "not now" answer is not stored.
+ *     for a top-up cannot be reused for a withdrawal; a temporary "not now" answer is not stored;
+ *     an account or run that does not exist (or is someone else's) answers 404, never 500.
  *   - Outbox (guide 16.3, D07): an event whose worker died on its last allowed attempt becomes
  *     DEAD instead of being claimed forever, and staff can replay it with its original identity.
  *   - Scans (guide 15.1): a file whose scans were all interrupted ends FAILED instead of stalling
@@ -118,6 +119,34 @@ describeOracle('Retries and worker recovery on Oracle', () => {
       const canceled = await api.post(`/api/v1/orders/${orderId}/cancel`, {}, key).expect(200);
       expect(canceled.headers['idempotency-replayed']).toBeUndefined();
       expect(canceled.body.status).toBe('CANCELED');
+    });
+
+    test('an account or run that does not exist, or is someone else\'s, answers 404 (not 500) and stores nothing', async () => {
+      // The receipt is written before the action checks the ids, so it must not carry them yet:
+      // an id that does not exist would break its foreign keys (AUTH-03: no difference either).
+      const stranger = await openPaperAccount(apiClient(app, (await newCustomer(app)).accessToken));
+      const MISSING = 999999999;
+      const run = account.activeRun.paperRunId;
+      const topUp = (paperRunId) => ({ paperRunId, direction: 'TOP_UP', amount: '1000.00' });
+      const cases = [
+        ['PLACE_ORDER', '/api/v1/orders', order({ accountId: MISSING }), 'ACCOUNT_NOT_FOUND'],
+        ['PLACE_ORDER', '/api/v1/orders', order({ accountId: stranger.accountId, paperRunId: stranger.activeRun.paperRunId }), 'ACCOUNT_NOT_FOUND'],
+        ['PLACE_ORDER', '/api/v1/orders', order({ paperRunId: MISSING }), 'PAPER_RUN_NOT_FOUND'],
+        ['PLACE_ORDER', '/api/v1/orders', order({ paperRunId: stranger.activeRun.paperRunId }), 'PAPER_RUN_NOT_FOUND'],
+        ['TOP_UP', `/api/v1/accounts/${MISSING}/transfers`, topUp(run), 'ACCOUNT_NOT_FOUND'],
+        ['TOP_UP', `/api/v1/accounts/${stranger.accountId}/transfers`, topUp(stranger.activeRun.paperRunId), 'ACCOUNT_NOT_FOUND'],
+        ['TOP_UP', `/api/v1/accounts/${account.accountId}/transfers`, topUp(MISSING), 'PAPER_RUN_NOT_FOUND'],
+        ['RESET_RUN', `/api/v1/accounts/${MISSING}/runs`, { currentPaperRunId: run }, 'ACCOUNT_NOT_FOUND'],
+        ['RESET_RUN', `/api/v1/accounts/${account.accountId}/runs`, { currentPaperRunId: MISSING }, 'PAPER_RUN_NOT_FOUND'],
+      ];
+      for (const [operation, path, body, code] of cases) {
+        const key = randomUUID();
+        const answer = await api.post(path, body, key);
+        expect({ path, status: answer.status, code: answer.body.error?.code }).toEqual({ path, status: 404, code });
+        await api.get(`/api/v1/requests/${key}?operation=${operation}`).expect(404);
+        const receipt = await sqlRow('SELECT COUNT(*) AS n FROM bns_api_idempotency WHERE user_id = :userId AND idempotency_key = :key', { userId: customer.userId, key });
+        expect(receipt.N).toBe('0');
+      }
     });
   });
 
