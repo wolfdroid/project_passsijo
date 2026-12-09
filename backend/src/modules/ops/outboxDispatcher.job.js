@@ -8,6 +8,11 @@
  *    failure; DEAD after OUTBOX_MAX_ATTEMPTS (an operator must look). If our lease ran out and
  *    another worker took the event meanwhile, our update matches nothing and is dropped.
  *
+ * A claim counts as an attempt. An event whose worker stopped during its last allowed attempt
+ * (lease expired, no result) becomes DEAD with LEASE_EXPIRED instead of being claimed forever:
+ * an event that crashes the worker would otherwise never stop. Staff can replay a DEAD event
+ * (POST /api/v1/staff/ops/outbox/{id}/replay, outboxOps.service.js).
+ *
  * Delivery is "at least once": an event can be handled twice if a worker dies after the handler
  * but before step 3, so handlers must be safe to repeat: key every local effect on
  * `event.dedupeKey` (unique per event), and pass it to outside services as their idempotency key.
@@ -27,14 +32,21 @@ export function createOutboxDispatcherJob({ db, repository, clock, logger, worke
 
     async run() {
       const now = clock.now();
-      const claimed = await db.withTransaction((connection) =>
-        repository.claimDue(connection, {
-          workerId: workerConfig.workerId,
-          now: toDbTimestamp(now),
-          leaseUntil: toDbTimestamp(addSeconds(now, workerConfig.outboxLeaseSeconds)),
-          limit: workerConfig.batchSize,
-        }),
-      );
+      const { claimed, abandoned } = await db.withTransaction(async (connection) => {
+        const nowText = toDbTimestamp(now);
+        const maxAttempts = workerConfig.outboxMaxAttempts;
+        return {
+          abandoned: await repository.markAbandonedClaimsDead(connection, { now: nowText, maxAttempts, limit: workerConfig.batchSize }),
+          claimed: await repository.claimDue(connection, {
+            workerId: workerConfig.workerId,
+            now: nowText,
+            leaseUntil: toDbTimestamp(addSeconds(now, workerConfig.outboxLeaseSeconds)),
+            limit: workerConfig.batchSize,
+            maxAttempts,
+          }),
+        };
+      });
+      for (const outboxEventId of abandoned) logger.error({ event: 'outbox_event_dead', outboxEventId, errorCode: 'LEASE_EXPIRED' });
 
       let published = 0;
       for (const event of claimed) {
@@ -61,7 +73,7 @@ export function createOutboxDispatcherJob({ db, repository, clock, logger, worke
           logger[dead ? 'error' : 'warn']({ event: dead ? 'outbox_event_dead' : 'outbox_event_retry', outboxEventId: event.outboxEventId, eventType: event.eventType, attempt: event.attemptCount });
         }
       }
-      return { claimed: claimed.length, published };
+      return { claimed: claimed.length, published, dead: abandoned.length };
     },
   };
 }

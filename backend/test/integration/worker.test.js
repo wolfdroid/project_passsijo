@@ -284,7 +284,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
       outboxRepository.addEvent(c, { aggregateType: 'test', aggregateKey: accountId, eventType: 'test.fencing', dedupeKey: key, payload: {}, availableAt: toDbTimestamp(addSeconds(realNow, -1)) }),
     );
     const claim = (workerId, now) =>
-      db.withTransaction((c) => outboxRepository.claimDue(c, { workerId, now: toDbTimestamp(now), leaseUntil: toDbTimestamp(addSeconds(now, 30)), limit: 500 }));
+      db.withTransaction((c) => outboxRepository.claimDue(c, { workerId, now: toDbTimestamp(now), leaseUntil: toDbTimestamp(addSeconds(now, 30)), limit: 500, maxAttempts: config.worker.outboxMaxAttempts }));
     const publishAll = (events) =>
       Promise.all(events.map((e) => db.withTransaction((c) => outboxRepository.markPublished(c, { outboxEventId: e.outboxEventId, claimVersion: e.claimVersion, now: toDbTimestamp(new Date()) }))));
 

@@ -46,6 +46,7 @@ import { createMarketController } from './modules/market/market.controller.js';
 import { createMarketRouter } from './modules/market/market.routes.js';
 import { createWatchlistsRouter } from './modules/market/watchlists.routes.js';
 import { createOpsStatusRouter } from './modules/ops/opsStatus.routes.js';
+import { createOutboxOpsRouter } from './modules/ops/outboxOps.routes.js';
 import { createServiceControlsRouter } from './modules/ops/serviceControls.routes.js';
 import { createPositionsRouter } from './modules/portfolio/positions.routes.js';
 import { createRequestsRouter } from './modules/requests/requests.routes.js';
@@ -121,6 +122,7 @@ export function createApp({ config, logger, db, readiness, services }) {
     createResearchRouter({ researchService: services.research, filesService: services.files, authService: services.auth, authenticate, config }),
   );
   api.use(createOpsStatusRouter({ opsStatusService: services.opsStatus, authService: services.auth, authenticate, config }));
+  api.use(createOutboxOpsRouter({ outboxOpsService: services.outboxOps, authService: services.auth, authenticate, config }));
   app.use('/api/v1', api);
 
   // 7-8. Unknown routes, then errors

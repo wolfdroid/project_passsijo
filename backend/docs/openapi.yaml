@@ -523,6 +523,22 @@ components:
             expiresAt: { type: [string, 'null'], format: date-time }
             reason: { type: string }
 
+    OutboxEvent:
+      type: object
+      description: One outbox event as operators see it (no payload).
+      properties:
+        outboxEventId: { type: integer }
+        aggregateType: { type: string }
+        aggregateKey: { type: string }
+        eventType: { type: string }
+        dedupeKey: { type: string, description: Stable business identity; a replay keeps it. }
+        status: { type: string, enum: [PENDING, PROCESSING, RETRY, PUBLISHED, DEAD] }
+        attemptCount: { type: integer }
+        lastErrorCode: { type: [string, 'null'], description: Safe error category, for example HANDLER_FAILED or LEASE_EXPIRED. }
+        lastAttemptAt: { type: [string, 'null'], format: date-time }
+        availableAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
     Preferences:
       type: object
       properties:
@@ -1836,6 +1852,61 @@ paths:
         '400': { description: VALIDATION_FAILED (unknown service, short reason, ONLY_FOR_DISABLE or NOT_IN_FUTURE in details) }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/staff/ops/outbox/dead:
+    get:
+      tags: [Staff]
+      summary: Outbox events the worker gave up on (DEAD), newest first
+      description: |
+        Needs an active TRADING_OPS, SECURITY_OPS or ADMIN grant. An event becomes DEAD after
+        OUTBOX_MAX_ATTEMPTS failed attempts, or with LEASE_EXPIRED when its worker stopped during the
+        last allowed attempt. The payload is not shown.
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OutboxEvent' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/staff/ops/outbox/{outboxEventId}/replay:
+    post:
+      tags: [Staff]
+      summary: Put one DEAD event back in the queue
+      description: |
+        Needs an active TRADING_OPS or ADMIN grant. The event keeps its id, dedupe key and payload (its
+        business identity, so handlers do not repeat a local effect) and gets a fresh attempt budget.
+        Writes an audit record (action OUTBOX_EVENT_REPLAYED, with the reason, previous attempts and last
+        error) in the same transaction. Check first whether the effect may already have happened: an
+        e-mail can have been sent before the worker stopped.
+      parameters:
+        - { name: outboxEventId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+            example: { reason: 'SMTP was down 10:00-10:40; the mail server is back' }
+      responses:
+        '200': { description: The event, now RETRY., content: { application/json: { schema: { $ref: '#/components/schemas/OutboxEvent' } } } }
+        '400': { description: VALIDATION_FAILED (reason shorter than 10 characters) }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: OUTBOX_EVENT_NOT_FOUND }
+        '409': { description: OUTBOX_EVENT_NOT_DEAD (details.status says what it is now) }
 
   /api/v1/accounts/{accountId}/cash:
     get:

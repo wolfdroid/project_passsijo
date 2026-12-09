@@ -46,6 +46,7 @@ import { idempotencyRepository } from './modules/requests/idempotency.repository
 import { createIdempotencyService } from './modules/requests/idempotency.service.js';
 import { opsStatusRepository } from './modules/ops/opsStatus.repository.js';
 import { createOpsStatusService } from './modules/ops/opsStatus.service.js';
+import { createOutboxOpsService } from './modules/ops/outboxOps.service.js';
 import { tradingRepository } from './modules/trading/trading.repository.js';
 import { createTradingService } from './modules/trading/trading.service.js';
 import { transfersRepository } from './modules/transfers/transfers.repository.js';
@@ -210,6 +211,7 @@ export function createServices({
     trading,
     positions: createPositionsService({ db, repository: repos.positions, accountsRepository: repos.accounts }),
     opsStatus: createOpsStatusService({ db, repository: repos.opsStatus, clock, marketConfig: config.market, poolMax: config.db.poolMax }),
+    outboxOps: createOutboxOpsService({ db, repository: repos.outbox, auditRepository: repos.audit, clock, logger }),
     performance: createPerformanceService({
       db,
       positionsRepository: repos.positions,
