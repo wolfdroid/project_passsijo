@@ -29,9 +29,8 @@ import { z } from 'zod';
 import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
-import { idParam, positiveMoney, safeId } from '../../shared/schemas.js';
-import { plainText } from '../community/community.routes.js';
-import { contentLengthOf, sendUploaded } from '../files/files.routes.js';
+import { contentLengthOf, sendUploaded } from '../../shared/http.js';
+import { idParam, plainText, positiveMoney, safeId } from '../../shared/schemas.js';
 import {
   ACCESS_CLASSES,
   AUTHOR_TYPES,

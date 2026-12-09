@@ -1,0 +1,60 @@
+# Runs the API and the worker from the Docker image, next to the containers you already have
+# (oracle-alp, bions-mailpit and, optionally, bions-clamav from the root README).
+#
+#   docker compose -f infra/compose.yml up -d --build     build the image and start both
+#   docker compose -f infra/compose.yml logs -f api        follow the API log
+#   docker compose -f infra/compose.yml down               stop both
+#
+# Settings come from backend/.env, the same file `npm run dev` uses. Only the addresses change:
+# inside a container "localhost" is the container itself, so the database, Mailpit and ClamAV are
+# reached through host.docker.internal. Stop `npm run dev` / `npm run worker:dev` first, or set
+# API_PORT and WORKER_PORT to other ports.
+name: bions
+
+x-backend: &backend
+  build:
+    context: ..
+    dockerfile: backend/Dockerfile
+  image: bions-backend:local
+  env_file: ../backend/.env
+  environment: &backend-env
+    TZ: UTC
+    HOST: 0.0.0.0
+    DB_CONNECT_STRING: host.docker.internal:1521/FREEPDB1
+    SMTP_HOST: host.docker.internal
+    CLAMAV_HOST: ${CLAMAV_HOST:-host.docker.internal}
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  volumes:
+    # The same files as `npm run dev` (FILE_STORAGE_DIR=var/files), so seeded documents still match.
+    - ../backend/var/files:/app/var/files
+  restart: unless-stopped
+  stop_grace_period: 30s
+
+services:
+  api:
+    <<: *backend
+    ports:
+      - 127.0.0.1:${API_PORT:-3000}:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    <<: *backend
+    command: ["src/worker.js"]
+    environment:
+      <<: *backend-env
+      WORKER_HEALTH_PORT: "3101"
+    ports:
+      # The worker health port has no sign-in: keep it on localhost.
+      - 127.0.0.1:${WORKER_PORT:-3101}:3101
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3101/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

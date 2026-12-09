@@ -8,12 +8,15 @@
  * expecting an exact feed.
  */
 import { randomUUID } from 'node:crypto';
-import { provisionStaffUser } from '../../src/modules/identity/staffProvisioning.js';
+import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
 import { addSeconds, toDbTimestamp } from '../../src/shared/time.js';
 import { createNotificationHandlers } from '../../src/workerJobs.js';
 import { apiClient, createOracleTestApp, describeOracle, newCustomer } from '../helpers/oracleTestApp.js';
 import { signIn } from '../helpers/signIn.js';
+
+const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
 describeOracle('Slice D1 community and moderation on Oracle', () => {
   let app;

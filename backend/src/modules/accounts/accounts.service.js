@@ -143,7 +143,7 @@ export function createAccountsService({ db, repository, ledgerRepository, outbox
             );
           }
           const policy = await requireActivePolicy(connection);
-          await repository.archiveRun(connection, { paperRunId: current.paperRunId, endedAt: toDbTimestamp(now) });
+          await ledgerRepository.archiveRun(connection, { paperRunId: current.paperRunId, endedAt: toDbTimestamp(now) });
           const run = await startRun(connection, { accountId, policy, now });
           await outboxRepository.addEvent(connection, {
             aggregateType: 'paper_run',

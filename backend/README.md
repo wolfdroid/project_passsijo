@@ -164,6 +164,7 @@ Open http://localhost:3000/docs to try the API in the browser.
 backend/
   src/
     server.js            starts the process: config -> database -> schema check -> listen; clean shutdown
+    selfCheck.js         checks an install (the Docker image) without a database
     app.js               builds the Express app (middleware order, routes); does not listen
     services.js          creates every service and connects it to its repository ("wiring")
     worker.js            starts the background worker: the same checks, then a tick loop that never overlaps
@@ -193,7 +194,8 @@ backend/
                          PDF rendering (documents.render.js), SQL, routes and the worker job
       support/           customer and staff support cases; SLA and access rules in support.rules.js
       community/         public profiles, posts and replies with revisions, feed, reactions, follows
-                         and blocks; text cleaning, handles and visibility in community.rules.js
+                         and blocks; handles and visibility in community.rules.js; the attachment
+                         scan status (syncAttachmentScan, called by the files service)
       moderation/        screening, reports, the moderation queue and decisions, restrictions;
                          detectors, decision effects and restriction timing in moderation.rules.js
       files/             uploads: type and scan rules (files.rules.js), quarantine, the scan and
@@ -203,24 +205,32 @@ backend/
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
-      ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL
+      ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
+                         archives runs
       transfers/         virtual top-up and withdrawal
-      trading/           order rules (trading.rules.js), place / list / view / cancel orders
-      portfolio/         positions (owned, settled, sellable shares); valuation.rules.js and
-                         performance (equity, money paid in, profit)
+      trading/           order rules (trading.rules.js), place / list / view / cancel orders;
+                         execution.repository.js: the worker's orders, fills, charges and settlements
+      portfolio/         positions (owned, settled, sellable shares) and their writes by the worker;
+                         valuation.rules.js and performance (equity, money paid in, profit)
       requests/          Idempotency-Key receipts and GET /requests/{key}
-      market/            instruments, quotes, daily bars, index levels, trading calendar, watchlists
+      market/            instruments, quotes, daily bars, index levels, trading calendar, watchlists;
+                         marketData.repository.js: the quotes and bars the worker produces
       simulator/         worker jobs: price feed, order life cycle, matching, settlement;
-                         simulator.rules.js holds the pure price, fill and settlement maths
+                         simulator.rules.js holds the pure price, fill and settlement maths.
+                         Owns no tables: it uses the market, trading, portfolio and ledger
+                         repositories it is given
       ops/               service switches (and their check), outbox events and their dispatcher,
                          audit records, the staff status page, the worker health port,
                          the scheduled data check (dataCheck.job.js)
     shared/              small helpers: errors, logger, clock, time, money, ids, pagination;
+                         schemas.js (Zod pieces, plainText), text.js (cleaning plain text),
+                         http.js (Content-Length, the upload reply);
                          fileStorage.js (private files), mailer.js (SMTP with Nodemailer),
                          virusScanner.js (ClamAV's clamd protocol over TCP), deepLinks.js (the
                          in-app link allow-list)
   docs/openapi.yaml      the API contract (served at /docs)
   bruno/                 the contract collection run by npm run test:contract
+  Dockerfile             the image for the API and the worker (build from the repository root)
   scripts/               db-check.js, db-build.js, db-upgrade.js, seed-dev.js, staff-create.js,
                          check-data.js, check-openapi.js, contract.js
   test/
@@ -248,6 +258,15 @@ route  ->  middleware (auth, validation)  ->  controller  ->  service  ->  repos
 | Schemas | `*.schemas.js` | Zod shapes of request bodies and parameters (`.strict()`) | Database checks |
 | Mapper | `*.mapper.js` | Chooses which fields the API returns | Return password hashes or raw rows |
 | Rules | `*.rules.js` | Pure calculations (fees, limits, buying power, balanced journals) | Read the database, the clock or settings |
+
+### Module boundaries
+
+Each table is written by one module, the one that owns it in developer guide 3.3 ([decision 0012](../docs/decisions/0012-module-boundaries.md)). Another module may read it, but a write goes through the owner's repository or service, in the caller's transaction.
+
+- A module never imports another module's repository, service, routes or jobs. They are passed in by the wiring: `src/services.js` for the API, `src/workerJobs.js` for the worker, and the scripts.
+- Across modules, import only pure `*.rules.js` files, `accounts/runContext.js`, or `files/files.fixtures.js` (DEV seed only).
+- `shared/`, `middleware/` and `db/` never import a module.
+- `npm run lint` enforces all three (`no-restricted-imports` in `eslint.config.js`).
 
 ## 5. Rules used everywhere
 
@@ -750,6 +769,40 @@ The answer is the application with its `account` (the same account fields `POST 
 
 **Changed for clients.** `POST /accounts` is gone (404). Open an account with `POST /risk-assessments` and then `POST /applications`; the account is in the answer's `account` field.
 
+## 6l. Docker image and CI
+
+**The image** (`backend/Dockerfile`, developer guide 19.1) runs both processes. Build it from the **repository root**:
+
+```bash
+docker build -f backend/Dockerfile -t bions-backend:local .
+docker run --rm bions-backend:local src/selfCheck.js     # checks the image, no database needed
+```
+
+- Node 24.21.0 on Debian bookworm-slim, pinned by digest. Production packages only, installed with `npm ci --omit=dev --ignore-scripts`: bcrypt ships prebuilt binaries and oracledb runs in Thin mode, so no compiler or Oracle Instant Client is needed.
+- `NODE_ENV=production` and `TZ=UTC`. It runs as the `node` user. The code belongs to root and cannot be changed by the process; only `/app/var` is writable. Mount a volume at `/app/var/files` (`FILE_STORAGE_DIR`): the container's own files are lost when it is removed.
+- The API is the default command (`src/server.js`, port 3000). The worker uses the same image with the command `src/worker.js` (health port 3101; keep it private).
+- The root `.dockerignore` lets in only `backend/package.json`, the lockfile, `backend/src` and `backend/docs/openapi.yaml`. No `.env`, `.git`, tests or upload contents reach the build.
+- Settings and secrets come from the environment when the container starts, never from build arguments.
+- `src/selfCheck.js` checks the time zone, bcrypt, oracledb Thin mode, the OpenAPI file, a real PDF confirmation, and that the storage folder is writable.
+
+**Run it locally** next to your containers (`oracle-alp`, `bions-mailpit`, `bions-clamav`). Stop `npm run dev` and `npm run worker:dev` first:
+
+```bash
+docker compose -f infra/compose.yml up -d --build
+docker compose -f infra/compose.yml down
+```
+
+`infra/compose.yml` reads `backend/.env` and only changes the addresses to `host.docker.internal`. It shares `backend/var/files` with `npm run dev`. The API is on http://localhost:3000 and the worker's health on http://localhost:3101.
+
+**CI** (`.github/workflows/ci.yml`, guide 19.2) runs on every pull request and on pushes to `main`. It uses no repository secrets: each run makes its own passwords.
+
+| Job | Steps |
+| --- | --- |
+| Lint, unit and API tests | no committed `.env`; `npm ci`; lint; `check:openapi`; unit and API tests; `npm audit --omit=dev --audit-level=high` |
+| Oracle, image and contract | Oracle Free, Mailpit and ClamAV containers; build the image and run its self check; create `passsijo_test`, `db:build:test`, `seed:test`; `test:integration`; `check:data:test`; start the API from the image (`NODE_ENV=production`) and run the Bruno contract against it (the JUnit report is kept 14 days); start the worker from the image |
+
+Actions are pinned to commit SHAs. The workflow only reads the repository (`contents: read`). Images are built, not pushed: where they go is part of decision D15.
+
 ## 7. Endpoints
 
 | Method and path | Who | Purpose |
@@ -1003,4 +1056,5 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - `db:upgrade` only replaces views and triggers. New tables or columns still need `db:build`, which deletes all data; there is no migration tool.
 - The worker health port has no sign-in: keep it on localhost or a private network.
 - The Bruno contract run (`npm run test:contract`) needs a running API, so it is not part of `npm test`. It only reads, so it checks the main contract, not every route.
-- Not built yet: metrics export, Docker images and CI.
+- CI builds the image but does not push it anywhere, and nothing is deployed yet (decision D15).
+- Not built yet: metrics export.

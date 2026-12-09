@@ -24,7 +24,7 @@ import request from 'supertest';
 import { returningId } from '../../src/db/oracle.js';
 import { ledgerRepository } from '../../src/modules/ledger/ledger.repository.js';
 import { outboxRepository } from '../../src/modules/ops/outbox.repository.js';
-import { simulatorRepository } from '../../src/modules/simulator/simulator.repository.js';
+import { marketDataRepository } from '../../src/modules/market/marketData.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
 import { addSeconds, sqlTimestampParam, toDbTimestamp } from '../../src/shared/time.js';
 import { createWorkerJobs, runJobsOnce } from '../../src/workerJobs.js';
@@ -56,7 +56,7 @@ describeOracle('Hard cases on Oracle (slices B3 and B4)', () => {
   const sql = (text, binds = {}) => db.withConnection(async (c) => (await c.execute(text, binds)).rows);
   const sqlCommit = (text, binds = {}) => db.withTransaction((c) => c.execute(text, binds));
   const limitsFor = (instrumentId, sessionId) =>
-    db.withConnection((c) => simulatorRepository.findDailyBar(c, { instrumentId, datasetId: Number(DATASET), sessionId }));
+    db.withConnection((c) => marketDataRepository.findDailyBar(c, { instrumentId, datasetId: Number(DATASET), sessionId }));
 
   /** Signs a user in at the current test clock time (access tokens live 15 minutes). */
   async function as(user) {
@@ -562,7 +562,7 @@ describeOracle('Hard cases on Oracle (slices B3 and B4)', () => {
     await at(addSeconds(new Date(phaseStart(nextDay, 'PRE_OPENING')), -3600).toISOString());
     const trader = await newTrader();
     // A price a little below the newest quote, on a whole Rp100 (a valid step at every price level).
-    const quote = await db.withConnection((c) => simulatorRepository.findLatestQuote(c, { instrumentId: TLNK, datasetId: Number(DATASET), now: toDbTimestamp(clock.now()) }));
+    const quote = await db.withConnection((c) => marketDataRepository.findLatestQuote(c, { instrumentId: TLNK, datasetId: Number(DATASET), now: toDbTimestamp(clock.now()) }));
     const price = quote.lastMinor - (quote.lastMinor % 10000n) - 10000n;
     const placed = await (await as(trader)).post('/api/v1/orders', orderBody(trader, { instrumentId: TLNK, side: 'BUY', quantity: 100, limitPrice: money(price) })).expect(201);
     expect(placed.body.status).toBe('QUEUED');

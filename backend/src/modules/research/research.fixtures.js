@@ -13,7 +13,6 @@ import { createHash } from 'node:crypto';
 import { toId } from '../../shared/ids.js';
 import { toDbTimestamp } from '../../shared/time.js';
 import { renderSeedPdf } from '../files/files.fixtures.js';
-import { filesRepository } from '../files/files.repository.js';
 
 const SEED_UPLOADER = 'sim.analis';
 
@@ -32,7 +31,7 @@ export function renderSeedResearchPdf({ title, publisher, versionNo, reportingPe
  * Renders, stores and records a PDF for every research version without a file.
  * @returns {Promise<number>} how many versions got a file
  */
-export async function attachSeedResearchPdfs({ db, storage, now = new Date() }) {
+export async function attachSeedResearchPdfs({ db, storage, filesRepository, now = new Date() }) {
   return db.withTransaction(async (connection) => {
     const uploader = await connection.execute('SELECT user_id FROM bns_app_users WHERE username = :name', { name: SEED_UPLOADER });
     if (!uploader.rows[0]) throw new Error(`${SEED_UPLOADER} is missing; rebuild the database first.`);

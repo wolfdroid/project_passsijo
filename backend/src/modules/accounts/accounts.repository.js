@@ -10,7 +10,7 @@
 import { returningId } from '../../db/oracle.js';
 import { dbToMinor } from '../../shared/money.js';
 import { toCount, toId } from '../../shared/ids.js';
-import { sqlTimestampParam as tsParam, sqlTimestampText as tsText } from '../../shared/time.js';
+import { sqlTimestampText as tsText } from '../../shared/time.js';
 
 const POLICY_COLUMNS = `
   p.simulation_policy_id, p.version_code, p.starting_cash, p.max_top_up_per_day, p.max_order_value,
@@ -177,15 +177,6 @@ export const accountsRepository = {
       id: context.cashAccountId,
     });
     return context;
-  },
-
-  /** Closes a run. Its orders, journals and positions stay as history. */
-  async archiveRun(connection, { paperRunId, endedAt }) {
-    await connection.execute(
-      `UPDATE bns_paper_run SET status = 'ARCHIVED', ended_at = ${tsParam('endedAt')}
-        WHERE paper_run_id = :paperRunId AND status = 'ACTIVE'`,
-      { paperRunId, endedAt },
-    );
   },
 
   /**

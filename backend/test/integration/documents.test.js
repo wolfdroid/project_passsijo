@@ -21,7 +21,7 @@ import { filesRepository } from '../../src/modules/files/files.repository.js';
 import { createOrphanFileService } from '../../src/modules/files/orphanFiles.service.js';
 import { formatDecimal } from '../../src/modules/notification/notification.rules.js';
 import { auditRepository } from '../../src/modules/ops/audit.repository.js';
-import { simulatorRepository } from '../../src/modules/simulator/simulator.repository.js';
+import { marketDataRepository } from '../../src/modules/market/marketData.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
 import { createFileStorage } from '../../src/shared/fileStorage.js';
 import { addSeconds } from '../../src/shared/time.js';
@@ -132,7 +132,7 @@ describeOracle('Slice C2 documents on Oracle', () => {
 
   test('a filled buy gets one trade confirmation, however often its event is delivered (DOC-01)', async () => {
     await runJobsOnce(jobs, logger); // pre-opening: the day's reference price and limits
-    const bar = await db.withConnection((c) => simulatorRepository.findDailyBar(c, { instrumentId: BNSA, datasetId: Number(DATASET), sessionId: day.sessionId }));
+    const bar = await db.withConnection((c) => marketDataRepository.findDailyBar(c, { instrumentId: BNSA, datasetId: Number(DATASET), sessionId: day.sessionId }));
     const placed = await api
       .post('/api/v1/orders', { accountId, paperRunId: runId, instrumentId: BNSA, side: 'BUY', orderType: 'LIMIT', timeInForce: 'DAY', quantity: 200, limitPrice: money(bar.upperMinor) })
       .expect(201);

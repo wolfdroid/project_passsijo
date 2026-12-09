@@ -1,0 +1,31 @@
+/**
+ * Plain user text: cleaning it and measuring it. Pure functions, used by every module that stores
+ * text typed by a person (community, research, moderation, support).
+ */
+
+/** Oracle VARCHAR2 columns here count BYTES (UTF-8): an emoji takes 4 of them. */
+export const utf8Bytes = (text) => Buffer.byteLength(text, 'utf8');
+
+// Control characters except tab (\u0009) and line feed (\u000A), and invisible characters that
+// can disguise text: zero-width space, the byte-order mark and the bidirectional overrides (which
+// can make "evil.exe" look like "exe.live"). The zero-width joiner stays: emoji need it.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_CHARACTERS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+/**
+ * Cleans user text before it is saved: one Unicode form (NFC), Windows/Mac line breaks become
+ * "\n", unsafe invisible characters are removed, spaces at line ends and more than one empty line
+ * in a row are dropped, and the text is trimmed. HTML is NOT removed or escaped: it is kept as
+ * plain text, so "<b>" is shown as the four characters "<b>".
+ * @param {string} text
+ * @returns {string}
+ */
+export function cleanText(text) {
+  return String(text)
+    .normalize('NFC')
+    .replace(/\r\n?/g, '\n')
+    .replace(UNSAFE_CHARACTERS, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}

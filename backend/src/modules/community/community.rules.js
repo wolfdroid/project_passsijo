@@ -1,7 +1,7 @@
 /**
  * Community rules (developer guide 12 and 12.1). Pure functions, no database.
  *
- * - Text is PLAIN TEXT. It is cleaned before it is saved (cleanText) and returned exactly as
+ * - Text is PLAIN TEXT. It is cleaned before it is saved (cleanText in shared/text.js) and returned exactly as
  *   saved, with `textFormat: "PLAIN"`. Clients must show it as text, never as HTML.
  * - A public profile shows a handle, a display name, a bio and a badge. It never shows the user
  *   id, accounts, holdings, consents or support cases.
@@ -18,33 +18,6 @@ export const MAX_SYMBOLS_PER_POST = 5;
 export const MAX_ATTACHMENTS_PER_POST = 4;
 export const MAX_RESEARCH_LINKS_PER_POST = 3;
 export const REACTION_TYPES = Object.freeze(['LIKE', 'USEFUL']);
-
-/** Oracle VARCHAR2 columns here count BYTES (UTF-8): an emoji takes 4 of them. */
-export const utf8Bytes = (text) => Buffer.byteLength(text, 'utf8');
-
-// Control characters except tab (\u0009) and line feed (\u000A), and invisible characters that
-// can disguise text: zero-width space, the byte-order mark and the bidirectional overrides (which
-// can make "evil.exe" look like "exe.live"). The zero-width joiner stays: emoji need it.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_CHARACTERS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
-
-/**
- * Cleans user text before it is saved: one Unicode form (NFC), Windows/Mac line breaks become
- * "\n", unsafe invisible characters are removed, spaces at line ends and more than one empty line
- * in a row are dropped, and the text is trimmed. HTML is NOT removed or escaped: it is kept as
- * plain text, so "<b>" is shown as the four characters "<b>".
- * @param {string} text
- * @returns {string}
- */
-export function cleanText(text) {
-  return String(text)
-    .normalize('NFC')
-    .replace(/\r\n?/g, '\n')
-    .replace(UNSAFE_CHARACTERS, '')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
 
 /** Handles: 3-30 characters, lower-case letters, digits and "_". */
 export const HANDLE_PATTERN = /^[a-z0-9_]{3,30}$/;

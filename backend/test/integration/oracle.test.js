@@ -18,10 +18,13 @@ import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { checkSchema } from '../../src/db/schemaCheck.js';
 import { createPasswordService } from '../../src/modules/identity/passwords.js';
-import { provisionStaffUser } from '../../src/modules/identity/staffProvisioning.js';
+import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
 import { createOracleTestApp, demoPassword, describeOracle } from '../helpers/oracleTestApp.js';
 import { signIn as signInWithCode } from '../helpers/signIn.js';
+
+const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
 describeOracle('Oracle integration', () => {
   let db;

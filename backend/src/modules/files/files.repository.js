@@ -34,9 +34,6 @@ function toFile(row) {
   };
 }
 
-/** Attachment scan_status allows PENDING, CLEAN and BLOCKED; a FAILED scan stays PENDING there. */
-const ATTACHMENT_STATUS = { CLEAN: 'CLEAN', BLOCKED: 'BLOCKED', PENDING: 'PENDING', FAILED: 'PENDING' };
-
 export const filesRepository = {
   async insertFile(connection, { purpose, userId, storageKey, declaredType, detectedType, sizeBytes, sha256, createdAt }) {
     const result = await connection.execute(
@@ -106,14 +103,6 @@ export const filesRepository = {
       { fileId, attemptNo, status, scanner, scanResult, scannedAt, nextScanAt, purgedAt, purgeReason },
     );
     return result.rowsAffected === 1;
-  },
-
-  /** Copies the file's scan state to every post attachment that uses it. */
-  async syncAttachments(connection, { fileId, status }) {
-    await connection.execute(`UPDATE bns_post_attachment SET scan_status = :scanStatus WHERE stored_file_id = :fileId`, {
-      fileId,
-      scanStatus: ATTACHMENT_STATUS[status],
-    });
   },
 
   /**

@@ -10,11 +10,12 @@
 - Files are stored on that machine's local disk.
 - The login rate limit is counted in memory.
 - The worker's health port has no sign-in, so it must stay on localhost or a private network.
-- No Docker images, no CI, no metrics export.
+- A Docker image and CI exist ([0011](0011-docker-image-and-ci.md)), but the image is not pushed to a registry and nothing is deployed.
+- No metrics export.
 
 ## To decide
 
-1. **Where it runs**, and how many API and worker instances.
+1. **Where it runs**, which registry keeps the images, and how many API and worker instances.
 2. **The connection budget:** API instances × `DB_POOL_MAX` + worker instances × pool size + room for migrations and monitoring. It must fit the database's limit.
 3. **Shared state for more than one instance:** a shared store for rate limits, and shared file storage such as an object store (it can replace `shared/fileStorage.js`).
 4. **Security:** TLS, the Oracle wallet, where secrets are kept and how they are rotated.

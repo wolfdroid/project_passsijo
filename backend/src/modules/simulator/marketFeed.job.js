@@ -21,14 +21,14 @@ import { priceLimits } from '../trading/trading.rules.js';
 import { dayHasStarted, loadMarketDay } from './marketDay.js';
 import { bidAsk, draw, nextPrice } from './simulator.rules.js';
 
-export function createMarketFeedJob({ db, repository, marketRepository, serviceControls, clock, logger, marketConfig }) {
+export function createMarketFeedJob({ db, marketDataRepository, marketRepository, serviceControls, clock, logger, marketConfig }) {
   const { venueId, datasetId } = marketConfig;
 
   /** Creates today's bar for one instrument when it is missing. Returns the bar. */
   async function ensureDailyBar(connection, { instrument, day, nowText }) {
-    const existing = await repository.findDailyBar(connection, { instrumentId: instrument.instrumentId, datasetId, sessionId: day.session.sessionId });
+    const existing = await marketDataRepository.findDailyBar(connection, { instrumentId: instrument.instrumentId, datasetId, sessionId: day.session.sessionId });
     if (existing) return existing;
-    const last = await repository.findLatestQuote(connection, { instrumentId: instrument.instrumentId, datasetId, now: nowText });
+    const last = await marketDataRepository.findLatestQuote(connection, { instrumentId: instrument.instrumentId, datasetId, now: nowText });
     if (!last) return null; // no starting price at all: nothing to open the day with
     const limits = priceLimits({
       referenceMinor: last.lastMinor,
@@ -36,7 +36,7 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
       parameters: instrument.limitParameters,
       stepRules: instrument.stepRules,
     });
-    await repository.insertDailyBar(connection, {
+    await marketDataRepository.insertDailyBar(connection, {
       instrumentId: instrument.instrumentId,
       datasetId,
       sessionId: day.session.sessionId,
@@ -47,7 +47,7 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
       now: nowText,
     });
     logger.info({ event: 'daily_bar_opened', symbol: instrument.symbol, sessionDate: day.sessionDate, reference: minorToMoney(last.lastMinor) });
-    return repository.findDailyBar(connection, { instrumentId: instrument.instrumentId, datasetId, sessionId: day.session.sessionId });
+    return marketDataRepository.findDailyBar(connection, { instrumentId: instrument.instrumentId, datasetId, sessionId: day.session.sessionId });
   }
 
   return {
@@ -58,15 +58,15 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
       const now = clock.now();
       const nowText = toDbTimestamp(now);
       // Bars of closed sessions become final, even on days without trading.
-      const finalizedBars = await db.withTransaction((connection) => repository.finalizeClosedBars(connection, { datasetId, now: nowText }));
+      const finalizedBars = await db.withTransaction((connection) => marketDataRepository.finalizeClosedBars(connection, { datasetId, now: nowText }));
       if (finalizedBars > 0) logger.info({ event: 'daily_bars_finalized', count: finalizedBars });
       const setup = await db.withConnection(async (connection) => {
         const day = await loadMarketDay(connection, { marketRepository, venueId, now });
         if (!day || !dayHasStarted(day, now)) return null;
         return {
           day,
-          policy: await repository.findActivePolicy(connection),
-          instruments: await repository.listTradableInstruments(connection, { venueId, now: nowText }),
+          policy: await marketDataRepository.findActivePolicy(connection),
+          instruments: await marketDataRepository.listTradableInstruments(connection, { venueId, now: nowText }),
           feedOn: await serviceControls.isEnabled(connection, 'MARKET_DATA'),
         };
       });
@@ -81,7 +81,7 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
             const bar = await ensureDailyBar(connection, { instrument, day, nowText });
             if (!bar || !writeQuotes) return false;
 
-            const last = await repository.findLatestQuote(connection, { instrumentId: instrument.instrumentId, datasetId, now: nowText });
+            const last = await marketDataRepository.findLatestQuote(connection, { instrumentId: instrument.instrumentId, datasetId, now: nowText });
             const ageSeconds = (now.getTime() - new Date(last.observedAt).getTime()) / 1000;
             if (last.datasetId === datasetId && ageSeconds < policy.quoteIntervalSeconds) return false; // too soon
 
@@ -95,7 +95,7 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
               lowerMinor: bar.lowerMinor,
               bidOffsetSteps: policy.priceModel.bid_offset_steps ?? 1,
             });
-            await repository.insertQuote(connection, {
+            await marketDataRepository.insertQuote(connection, {
               datasetId,
               instrumentId: instrument.instrumentId,
               sourceEventKey: `gen:${instrument.instrumentId}:${day.sessionDate}:${sequence}:${now.getTime()}`,
@@ -106,7 +106,7 @@ export function createMarketFeedJob({ db, repository, marketRepository, serviceC
               sessionPhaseId: null,
               sourceSequence: sequence,
             });
-            await repository.updateDailyBarPrice(connection, { dailyBarId: bar.dailyBarId, priceMinor });
+            await marketDataRepository.updateDailyBarPrice(connection, { dailyBarId: bar.dailyBarId, priceMinor });
             return true;
           });
           if (wrote) quotes += 1;

@@ -18,7 +18,8 @@
 import { createFixedClock } from '../../src/shared/clock.js';
 import { outboxRepository } from '../../src/modules/ops/outbox.repository.js';
 import { createOutboxDispatcherJob } from '../../src/modules/ops/outboxDispatcher.job.js';
-import { simulatorRepository } from '../../src/modules/simulator/simulator.repository.js';
+import { marketDataRepository } from '../../src/modules/market/marketData.repository.js';
+import { marketRepository } from '../../src/modules/market/market.repository.js';
 import { settlementDueAt } from '../../src/modules/simulator/simulator.rules.js';
 import { addSeconds, toDbTimestamp } from '../../src/shared/time.js';
 import { createNotificationHandlers, createWorkerJobs, runJobsOnce } from '../../src/workerJobs.js';
@@ -58,7 +59,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
   const position = async (symbol) => (await api.get(`/api/v1/accounts/${accountId}/positions`).expect(200)).body.data.find((p) => p.symbol === symbol);
   const order = async (id) => (await api.get(`/api/v1/orders/${id}`).expect(200)).body;
   const limitsFor = (instrumentId, sessionId) =>
-    db.withConnection((c) => simulatorRepository.findDailyBar(c, { instrumentId, datasetId: Number(DATASET), sessionId }));
+    db.withConnection((c) => marketDataRepository.findDailyBar(c, { instrumentId, datasetId: Number(DATASET), sessionId }));
   const money = (minor) => `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`;
   const place = (body) => api.post('/api/v1/orders', { accountId, paperRunId: runId, orderType: 'LIMIT', timeInForce: 'DAY', ...body });
 
@@ -184,7 +185,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
 
   test('an order placed before the open is QUEUED, then activated and acknowledged at the open (TRADE-08)', async () => {
     await at(addSeconds(new Date(phaseStart(nextDay, 'PRE_OPENING')), -3600).toISOString()); // 07:45 WIB next day
-    const reference = await db.withConnection((c) => simulatorRepository.findLatestQuote(c, { instrumentId: BNSA, datasetId: Number(DATASET), now: toDbTimestamp(clock.now()) }));
+    const reference = await db.withConnection((c) => marketDataRepository.findLatestQuote(c, { instrumentId: BNSA, datasetId: Number(DATASET), now: toDbTimestamp(clock.now()) }));
     // Rp500 below the last price (rounded to a valid step): inside today's limits, but far below
     // where the price can move in the first seconds, so the order is activated without filling.
     const below = reference.lastMinor - 50000n;
@@ -200,7 +201,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
   });
 
   test('T+2 settlement on the due trading day makes cash and shares settled (no double posting)', async () => {
-    const due = await db.withConnection((c) => simulatorRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
+    const due = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
     const dueAt = settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 });
     expect(dueAt.toISOString().slice(11, 16)).toBe('01:00'); // 08:00 WIB
 
@@ -219,7 +220,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
 
   let sellId;
   test('selling settled shares: proceeds wait as a receivable and cannot be spent yet (TRADE-04)', async () => {
-    const due = await db.withConnection((c) => simulatorRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
+    const due = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
     const dueDay = await db.withConnection((c) => loadDay(c, due.sessionDate));
     await at(addSeconds(new Date(phaseStart(dueDay, 'PRE_OPENING')), 1).toISOString());
     await tick(); // opens the day's bar
@@ -238,7 +239,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
 
   test('after the sale settles, the money can be withdrawn', async () => {
     const sale = await order(sellId);
-    const due = await db.withConnection((c) => simulatorRepository.findDueSession(c, { venueId: 1, tradeDate: sale.sessionDate, settlementDays: 2 }));
+    const due = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: sale.sessionDate, settlementDays: 2 }));
     await at(addSeconds(settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 }), 1).toISOString());
     await tick();
     const c = await cash();

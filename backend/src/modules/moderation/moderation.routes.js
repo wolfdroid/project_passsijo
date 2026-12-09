@@ -21,7 +21,7 @@ import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
 import { idParam, safeId } from '../../shared/schemas.js';
-import { utf8Bytes } from '../community/community.rules.js';
+import { utf8Bytes } from '../../shared/text.js';
 import { GRANTABLE_SCOPES, MAX_RESTRICTION_DAYS, MODERATION_ACTIONS } from './moderation.rules.js';
 
 // 400 BYTES: the restriction reason column (VARCHAR2(400)) counts bytes, not characters.

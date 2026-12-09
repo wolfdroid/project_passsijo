@@ -115,6 +115,9 @@ const REPLY_FILTER = `p.parent_post_id = :parentPostId AND (p.status = 'PUBLISHE
 
 // ------------------------------------------------------------------ repository
 
+/** Attachment scan_status allows PENDING, CLEAN and BLOCKED; a FAILED scan stays PENDING there. */
+const ATTACHMENT_STATUS = { CLEAN: 'CLEAN', BLOCKED: 'BLOCKED', PENDING: 'PENDING', FAILED: 'PENDING' };
+
 export const communityRepository = {
   // ---------------------------------------------------------------- profiles
 
@@ -521,6 +524,17 @@ export const communityRepository = {
         },
       );
     }
+  },
+
+  /**
+   * Copies a stored file's scan result to every post attachment that uses it. Called by the files
+   * service (it is passed this repository) in the same transaction that records the scan.
+   */
+  async syncAttachmentScan(connection, { fileId, status }) {
+    await connection.execute(`UPDATE bns_post_attachment SET scan_status = :scanStatus WHERE stored_file_id = :fileId`, {
+      fileId,
+      scanStatus: ATTACHMENT_STATUS[status],
+    });
   },
 
   async insertResearchLinks(connection, { postRevisionId, links, createdAt }) {

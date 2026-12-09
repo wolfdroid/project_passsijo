@@ -25,9 +25,12 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from '../src/config.js';
 import { createDatabase } from '../src/db/oracle.js';
 import { createPasswordService } from '../src/modules/identity/passwords.js';
-import { provisionStaffUser } from '../src/modules/identity/staffProvisioning.js';
+import { createStaffProvisioning } from '../src/modules/identity/staffProvisioning.js';
+import { auditRepository } from '../src/modules/ops/audit.repository.js';
 import { createSilentLogger } from '../src/shared/logger.js';
 import { toDbTimestamp } from '../src/shared/time.js';
+
+const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
 /** Asks a question on the terminal and hides the answer (no echo). */
 function askHidden(question) {
