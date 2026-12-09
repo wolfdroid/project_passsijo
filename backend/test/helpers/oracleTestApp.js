@@ -51,14 +51,14 @@ export const demoPassword = () => process.env.DEV_DEMO_PASSWORD;
  * @param {object} [options.envOverrides] settings to change for this test file (e.g. another dataset)
  * @param {object} [options.clock] a test clock shared by the API and the worker jobs
  */
-export async function createOracleTestApp({ envOverrides = {}, clock = systemClock } = {}) {
+export async function createOracleTestApp({ envOverrides = {}, clock = systemClock, scanner } = {}) {
   const config = loadConfig({ ...process.env, SIGN_IN_CODES_PER_15_MIN: '1000', ...envOverrides });
   const logger = createSilentLogger();
   const db = await createDatabase(config.db, logger);
   const readiness = createReadiness();
   readiness.setReady(true);
   const mailer = createFakeMailer();
-  const services = createServices({ config, db, clock, logger, mailer });
+  const services = createServices({ config, db, clock, logger, mailer, scanner });
   const app = createApp({ config, logger, db, readiness, services });
   useMailer(app, mailer);
   return { app, db, config, logger, services, mailer, close: () => db.close(0) };
