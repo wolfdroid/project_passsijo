@@ -51,6 +51,7 @@ Status words:
 | [0009](0009-production-topology-open.md) | Production setup and targets | Open |
 | [0010](0010-retention-privacy-open.md) | Data retention, privacy and support access | Open |
 | [0011](0011-docker-image-and-ci.md) | One Docker image for the API and the worker; CI in GitHub Actions | Accepted |
+| [0012](0012-module-boundaries.md) | Module boundaries: one writer per table, enforced by lint | Accepted |
 
 ## How to add a decision
 

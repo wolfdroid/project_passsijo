@@ -194,7 +194,8 @@ backend/
                          PDF rendering (documents.render.js), SQL, routes and the worker job
       support/           customer and staff support cases; SLA and access rules in support.rules.js
       community/         public profiles, posts and replies with revisions, feed, reactions, follows
-                         and blocks; text cleaning, handles and visibility in community.rules.js
+                         and blocks; handles and visibility in community.rules.js; the attachment
+                         scan status (syncAttachmentScan, called by the files service)
       moderation/        screening, reports, the moderation queue and decisions, restrictions;
                          detectors, decision effects and restriction timing in moderation.rules.js
       files/             uploads: type and scan rules (files.rules.js), quarantine, the scan and
@@ -204,19 +205,26 @@ backend/
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
-      ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL
+      ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
+                         archives runs
       transfers/         virtual top-up and withdrawal
-      trading/           order rules (trading.rules.js), place / list / view / cancel orders
-      portfolio/         positions (owned, settled, sellable shares); valuation.rules.js and
-                         performance (equity, money paid in, profit)
+      trading/           order rules (trading.rules.js), place / list / view / cancel orders;
+                         execution.repository.js: the worker's orders, fills, charges and settlements
+      portfolio/         positions (owned, settled, sellable shares) and their writes by the worker;
+                         valuation.rules.js and performance (equity, money paid in, profit)
       requests/          Idempotency-Key receipts and GET /requests/{key}
-      market/            instruments, quotes, daily bars, index levels, trading calendar, watchlists
+      market/            instruments, quotes, daily bars, index levels, trading calendar, watchlists;
+                         marketData.repository.js: the quotes and bars the worker produces
       simulator/         worker jobs: price feed, order life cycle, matching, settlement;
-                         simulator.rules.js holds the pure price, fill and settlement maths
+                         simulator.rules.js holds the pure price, fill and settlement maths.
+                         Owns no tables: it uses the market, trading, portfolio and ledger
+                         repositories it is given
       ops/               service switches (and their check), outbox events and their dispatcher,
                          audit records, the staff status page, the worker health port,
                          the scheduled data check (dataCheck.job.js)
     shared/              small helpers: errors, logger, clock, time, money, ids, pagination;
+                         schemas.js (Zod pieces, plainText), text.js (cleaning plain text),
+                         http.js (Content-Length, the upload reply);
                          fileStorage.js (private files), mailer.js (SMTP with Nodemailer),
                          virusScanner.js (ClamAV's clamd protocol over TCP), deepLinks.js (the
                          in-app link allow-list)
@@ -250,6 +258,15 @@ route  ->  middleware (auth, validation)  ->  controller  ->  service  ->  repos
 | Schemas | `*.schemas.js` | Zod shapes of request bodies and parameters (`.strict()`) | Database checks |
 | Mapper | `*.mapper.js` | Chooses which fields the API returns | Return password hashes or raw rows |
 | Rules | `*.rules.js` | Pure calculations (fees, limits, buying power, balanced journals) | Read the database, the clock or settings |
+
+### Module boundaries
+
+Each table is written by one module, the one that owns it in developer guide 3.3 ([decision 0012](../docs/decisions/0012-module-boundaries.md)). Another module may read it, but a write goes through the owner's repository or service, in the caller's transaction.
+
+- A module never imports another module's repository, service, routes or jobs. They are passed in by the wiring: `src/services.js` for the API, `src/workerJobs.js` for the worker, and the scripts.
+- Across modules, import only pure `*.rules.js` files, `accounts/runContext.js`, or `files/files.fixtures.js` (DEV seed only).
+- `shared/`, `middleware/` and `db/` never import a module.
+- `npm run lint` enforces all three (`no-restricted-imports` in `eslint.config.js`).
 
 ## 5. Rules used everywhere
 
