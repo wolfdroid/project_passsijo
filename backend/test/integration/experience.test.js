@@ -11,7 +11,8 @@
  * Run with: npm run test:integration (see oracleTestApp.js for the safety switch).
  */
 import { randomUUID } from 'node:crypto';
-import { provisionStaffUser } from '../../src/modules/identity/staffProvisioning.js';
+import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createNotificationHandlers } from '../../src/workerJobs.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
 import {
@@ -24,6 +25,8 @@ import {
   openPaperAccount,
 } from '../helpers/oracleTestApp.js';
 import { signIn } from '../helpers/signIn.js';
+
+const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
 describeOracle('Slice C1 account experience on Oracle', () => {
   let app;

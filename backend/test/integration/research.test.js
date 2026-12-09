@@ -17,7 +17,8 @@ import { createApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { filesRepository } from '../../src/modules/files/files.repository.js';
 import { createReadiness } from '../../src/modules/health/health.routes.js';
-import { provisionStaffUser } from '../../src/modules/identity/staffProvisioning.js';
+import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createServices } from '../../src/services.js';
 import { systemClock } from '../../src/shared/clock.js';
 import { createFileStorage } from '../../src/shared/fileStorage.js';
@@ -25,6 +26,8 @@ import { createSilentLogger } from '../../src/shared/logger.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
 import { apiClient, createOracleTestApp, describeOracle, newCustomer } from '../helpers/oracleTestApp.js';
 import { signIn } from '../helpers/signIn.js';
+
+const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
 /** A tiny but real PDF header; `marker` makes every file different. */
 const pdf = (marker) => Buffer.from(`%PDF-1.4\n% BIONS test ${marker}\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n`, 'latin1');

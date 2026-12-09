@@ -8,13 +8,25 @@
  *   - one BNS_USER_ROLE grant per staff role, with the reason and an optional approval reference,
  *   - one STAFF_USER_CREATED audit record (no password, no hash).
  * If any part fails, nothing is saved.
+ *
+ * The audit repository belongs to the ops module, so it is passed in (createStaffProvisioning)
+ * instead of imported: modules only reach each other's data through what they are given.
  */
 import { badRequest } from '../../shared/errors.js';
-import { auditRepository } from '../ops/audit.repository.js';
 import { authRepository } from './auth.repository.js';
 import { sqlTimestampParam as tsParam } from '../../shared/time.js';
 
 export const STAFF_USERNAME_PATTERN = /^[a-z0-9._]{3,50}$/;
+
+/**
+ * @param {object} deps
+ * @param {object} deps.auditRepository  the ops audit repository (records STAFF_USER_CREATED)
+ * @returns {(connection: import('oracledb').Connection, input: object) => Promise<{ userId: number, roles: string[], auditEventId: number }>}
+ *          provisionStaffUser, described below
+ */
+export function createStaffProvisioning({ auditRepository }) {
+  return (connection, input) => provisionStaffUser(connection, input, { auditRepository });
+}
 
 /**
  * @param {import('oracledb').Connection} connection  inside a transaction (db.withTransaction)
@@ -30,7 +42,7 @@ export const STAFF_USERNAME_PATTERN = /^[a-z0-9._]{3,50}$/;
  * @param {string} input.operator         who ran the script (the OS user name)
  * @returns {Promise<{ userId: number, roles: string[], auditEventId: number }>}
  */
-export async function provisionStaffUser(connection, { username, email = null, passwordHash, roleCodes, reason, approvalReference = null, now, correlationId, operator }) {
+async function provisionStaffUser(connection, { username, email = null, passwordHash, roleCodes, reason, approvalReference = null, now, correlationId, operator }, { auditRepository }) {
   const name = String(username ?? '').trim().toLowerCase();
   if (!STAFF_USERNAME_PATTERN.test(name)) {
     throw badRequest('VALIDATION_FAILED', 'Use 3-50 characters for the username: letters, numbers, dots or underscores.');
