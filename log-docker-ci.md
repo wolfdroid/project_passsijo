@@ -56,13 +56,26 @@ git log --oneline 54ac229..feat/docker-ci
 | `docker compose config` | valid |
 | Secret scan | clean before each commit (see section 4) |
 
-**Not verified yet:** the workflow has not run on GitHub. It runs when this branch is pushed and a pull request is opened. The Oracle tests were not run again locally, because no backend logic changed.
+**First CI run (PR #18):** the fast job passed. The Oracle job failed when it created the test user: `ORA-00959: tablespace 'USERS' does not exist` (section 4). The password was masked in the log.
+
+**After the fix, run locally against a fresh Oracle container** (same image, same steps from `ci.yml`, in a separate worktree):
+
+| Step | Result |
+| --- | --- |
+| Create the test schema (twice) | tablespace and user created; the second run does nothing and passes |
+| `db:build:test` | 118 tables, 57,858 rows, no ORA-/SP2- errors |
+| `seed:test` | 8 demo users |
+| `test:integration` | 12 suites, 109 tests pass (ClamAV included) |
+| `check:data:test` | no problems |
+
+The image, API and contract steps were not run again locally: they use `--network host`, which works on the Linux runner, and they were tested against `PASSSIJO_TEST` before.
 
 ## 4. Problems met and how they were fixed
 
 | Problem | Cause | Fix |
 | --- | --- | --- |
 | Docker was not running | Docker Desktop was closed | Started Docker Desktop, then the local containers |
+| CI: `ORA-00959: tablespace 'USERS' does not exist` | A fresh `FREEPDB1` in the `lite` image has no `USERS` tablespace. The local `oracle-alp` has one only because it was added when that container was set up (30 November) | CI first creates `USERS` when it is missing (a PL/SQL block that does nothing when it exists). README step 3 got the same block, since a new developer would hit the same error |
 | The secret scan flagged three workflow lines | A quoted `openssl rand` result assigned to a variable named like a password matches the scan's "password = long quoted text" pattern, although it makes a random value | Reworded to unquoted assignments through a small `random_hex` function, the same behaviour. The scan passes without a bypass |
 | `contract.js` needed a `backend/.env` | It only read the password from `.env` | It now uses `BIONS_DEMO_PASSWORD` when that is set |
 
@@ -70,7 +83,7 @@ git log --oneline 54ac229..feat/docker-ci
 
 ## 5. Still to do by hand
 
-- **Push the branch and open the pull request**, then watch the first CI run. Pulling the Oracle image takes a few minutes.
+- **Watch the second CI run** on PR #18, after the tablespace fix.
 - **Change the DEV secrets** (still open from B3).
 
 ## 6. Left for later on purpose

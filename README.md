@@ -39,7 +39,17 @@ The backend uses the schema `PASSSIJO_DEV`. Pick a password for it, then run (Po
 
 ```powershell
 @'
+WHENEVER SQLERROR EXIT FAILURE
 ALTER SESSION SET CONTAINER = FREEPDB1;
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM dba_tablespaces WHERE tablespace_name = 'USERS';
+  IF n = 0 THEN
+    EXECUTE IMMEDIATE q'[CREATE TABLESPACE users DATAFILE '/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf' SIZE 100M AUTOEXTEND ON NEXT 50M MAXSIZE 4G]';
+  END IF;
+END;
+/
 CREATE USER passsijo_dev IDENTIFIED BY "<DEV_PASSWORD>"
   DEFAULT TABLESPACE users
   TEMPORARY TABLESPACE temp
@@ -49,7 +59,7 @@ EXIT;
 '@ | docker exec -i oracle-alp sqlplus -s / as sysdba
 ```
 
-Expected output: `Session altered.`, `User created.`, `Grant succeeded.`. `CONNECT, RESOURCE` is enough: in Oracle 23ai, `RESOURCE` includes creating tables, views and sequences.
+Expected output: `Session altered.`, `PL/SQL procedure successfully completed.`, `User created.`, `Grant succeeded.`. The `DECLARE` block creates the `USERS` tablespace, which a fresh `FREEPDB1` in the `lite` image does not have (without it, `CREATE USER` fails with `ORA-00959`); it does nothing when the tablespace is already there. `CONNECT, RESOURCE` is enough: in Oracle 23ai, `RESOURCE` includes creating tables, views and sequences.
 
 ## 4. Build the database
 
