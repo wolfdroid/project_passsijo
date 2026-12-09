@@ -6,14 +6,16 @@
  *
  * The API (placing / cancelling orders) and every worker job take locks in this same order, so
  * two transactions can never wait for each other in a circle (deadlock).
+ *
+ * The repositories are the owners' (accounts: run, portfolio: position, trading: order), passed in.
  */
-export async function lockOrderWithRun(connection, { accountsRepository, simulatorRepository }, ref) {
+export async function lockOrderWithRun(connection, { accountsRepository, positionsRepository, executionRepository }, ref) {
   const run = await accountsRepository.lockRunContext(connection, {
     userId: ref.userId,
     accountId: ref.accountId,
     paperRunId: ref.paperRunId,
   });
-  const position = await simulatorRepository.lockPosition(connection, { paperRunId: ref.paperRunId, instrumentId: ref.instrumentId });
-  const order = await simulatorRepository.lockOrder(connection, ref.orderId);
+  const position = await positionsRepository.lockPosition(connection, { paperRunId: ref.paperRunId, instrumentId: ref.instrumentId });
+  const order = await executionRepository.lockOrder(connection, ref.orderId);
   return { run, position, order };
 }

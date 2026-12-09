@@ -27,7 +27,11 @@ import { createEmailDeliveryJob } from './modules/notification/email.job.js';
 import { createEmailDeliveryService } from './modules/notification/email.service.js';
 import { notificationRepository } from './modules/notification/notification.repository.js';
 import { createNotificationService, NOTIFYING_EVENT_TYPES } from './modules/notification/notification.service.js';
+import { communityRepository } from './modules/community/community.repository.js';
 import { ledgerRepository } from './modules/ledger/ledger.repository.js';
+import { marketDataRepository } from './modules/market/marketData.repository.js';
+import { positionsRepository } from './modules/portfolio/positions.repository.js';
+import { executionRepository } from './modules/trading/execution.repository.js';
 import { marketRepository } from './modules/market/market.repository.js';
 import { outboxRepository } from './modules/ops/outbox.repository.js';
 import { createOutboxDispatcherJob } from './modules/ops/outboxDispatcher.job.js';
@@ -38,7 +42,6 @@ import { createMarketFeedJob } from './modules/simulator/marketFeed.job.js';
 import { createMatchingJob } from './modules/simulator/matching.job.js';
 import { createOrderLifecycleJobs } from './modules/simulator/orderLifecycle.job.js';
 import { createSettlementJob } from './modules/simulator/settlement.job.js';
-import { simulatorRepository } from './modules/simulator/simulator.repository.js';
 import { tradingRepository } from './modules/trading/trading.repository.js';
 import { createFileScanJob, createOrphanFileJob, createUploadCleanupJob } from './modules/files/files.job.js';
 import { filesRepository } from './modules/files/files.repository.js';
@@ -84,7 +87,9 @@ export function createWorkerJobs({
     db,
     clock,
     logger,
-    repository: repositories.simulator ?? simulatorRepository,
+    executionRepository: repositories.execution ?? executionRepository,
+    marketDataRepository: repositories.marketData ?? marketDataRepository,
+    positionsRepository: repositories.positions ?? positionsRepository,
     accountsRepository: repositories.accounts ?? accountsRepository,
     ledgerRepository: repositories.ledger ?? ledgerRepository,
     tradingRepository: repositories.trading ?? tradingRepository,
@@ -114,6 +119,7 @@ export function createWorkerJobs({
   const files = createFilesService({
     db,
     repository: repositories.files ?? filesRepository,
+    communityRepository: repositories.community ?? communityRepository,
     storage,
     scanner,
     serviceControls,

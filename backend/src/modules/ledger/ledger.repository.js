@@ -63,6 +63,15 @@ export const ledgerRepository = {
     return { paperRunId, cashAccountId };
   },
 
+  /** Closes a run. Its orders, journals and positions stay as history. */
+  async archiveRun(connection, { paperRunId, endedAt }) {
+    await connection.execute(
+      `UPDATE bns_paper_run SET status = 'ARCHIVED', ended_at = ${tsParam('endedAt')}
+        WHERE paper_run_id = :paperRunId AND status = 'ACTIVE'`,
+      { paperRunId, endedAt },
+    );
+  },
+
   /**
    * Writes one balanced journal and its lines, and posts it. Returns the journal id.
    * Throws before writing if the lines do not balance.
@@ -181,5 +190,15 @@ export const ledgerRepository = {
       reservedForBuys: dbToMinor(reserved.rows[0].TOTAL),
       pendingWithdrawals: dbToMinor(withdrawals.rows[0].TOTAL),
     };
+  },
+
+  /** The amount of one line of a posted journal (for example the PAYABLE line of a buy fill). */
+  async journalLineAmount(connection, { journalId, code }) {
+    const result = await connection.execute(
+      `SELECT e.amount FROM bns_ledger_entry e JOIN bns_ledger_account la ON la.ledger_account_id = e.ledger_account_id
+        WHERE e.journal_id = :journalId AND la.code = :code`,
+      { journalId, code },
+    );
+    return result.rows[0] ? dbToMinor(result.rows[0].AMOUNT) : null;
   },
 };

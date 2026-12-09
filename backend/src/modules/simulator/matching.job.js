@@ -25,7 +25,9 @@ import { draw, fillAccounting, liquidityShares, remainingBuyHold, settlementDueA
 
 export function createMatchingJob({
   db,
-  repository,
+  executionRepository,
+  marketDataRepository,
+  positionsRepository,
   accountsRepository,
   ledgerRepository,
   tradingRepository,
@@ -37,7 +39,7 @@ export function createMatchingJob({
   batchSize,
   onlyAccountId = null,
 }) {
-  const repos = { accountsRepository, simulatorRepository: repository };
+  const repos = { accountsRepository, executionRepository, positionsRepository };
 
   /** Tries to fill one order from one quote. Returns 'FILLED', 'PARTIAL' or a reason it did not. */
   async function fillOne(ref, quote, policy, now) {
@@ -47,13 +49,13 @@ export function createMatchingJob({
       if (!run || run.runStatus !== 'ACTIVE' || !order) return 'SKIPPED';
       if (!['WORKING', 'PARTIALLY_FILLED'].includes(order.status) || new Date(order.expiresAt) <= now) return 'SKIPPED';
       const executionKey = `quote:${quote.quoteId}`;
-      if (await repository.fillExists(connection, { orderId: order.orderId, executionKey })) return 'ALREADY_FILLED_FROM_QUOTE';
+      if (await executionRepository.fillExists(connection, { orderId: order.orderId, executionKey })) return 'ALREADY_FILLED_FROM_QUOTE';
 
       const priceMinor = order.side === 'BUY' ? quote.askMinor : quote.bidMinor;
       const crosses = order.side === 'BUY' ? priceMinor <= order.limitPriceMinor : priceMinor >= order.limitPriceMinor;
       if (!crosses) return 'NO_MATCH';
 
-      const reservation = await repository.lockReservation(connection, order.orderId);
+      const reservation = await executionRepository.lockReservation(connection, order.orderId);
       const remaining = order.quantity - order.filledQuantity;
       const offered = liquidityShares({
         minLots: policy.minLotsPerTick,
@@ -81,15 +83,15 @@ export function createMatchingJob({
       }
 
       // T+2: the due trading day must exist in the calendar, otherwise nothing is filled.
-      const dueSession = await repository.findDueSession(connection, { venueId: order.venueId, tradeDate: order.sessionDate, settlementDays: order.settlementDays });
+      const dueSession = await marketRepository.findDueSession(connection, { venueId: order.venueId, tradeDate: order.sessionDate, settlementDays: order.settlementDays });
       if (!dueSession) {
         logger.error({ event: 'settlement_calendar_missing', orderId: order.orderId, tradeDate: order.sessionDate });
         return 'CALENDAR_MISSING';
       }
 
-      const fillId = await repository.insertFill(connection, { orderId: order.orderId, executionKey, quantity, priceMinor, executedAt: nowText, quoteId: quote.quoteId });
+      const fillId = await executionRepository.insertFill(connection, { orderId: order.orderId, executionKey, quantity, priceMinor, executedAt: nowText, quoteId: quote.quoteId });
       for (const fee of money.fees) {
-        await repository.insertFillCharge(connection, {
+        await executionRepository.insertFillCharge(connection, {
           fillId,
           code: fee.code,
           amountMinor: fee.amountMinor,
@@ -103,12 +105,12 @@ export function createMatchingJob({
         effectiveAt: nowText,
         lines: money.lines,
       });
-      await repository.setFillJournal(connection, { fillId, journalId });
+      await executionRepository.setFillJournal(connection, { fillId, journalId });
 
       if (order.side === 'BUY') {
         // Bought shares are owned now but settle (become sellable) only at T+2.
         if (position) {
-          await repository.updatePosition(connection, {
+          await positionsRepository.updatePosition(connection, {
             positionId: position.positionId,
             totalQuantity: position.totalQuantity + quantity,
             settledQuantity: position.settledQuantity,
@@ -117,12 +119,12 @@ export function createMatchingJob({
             now: nowText,
           });
         } else {
-          await repository.insertPosition(connection, { paperRunId: order.paperRunId, instrumentId: order.instrumentId, totalQuantity: quantity, settledQuantity: 0, costBasisMinor: money.costMinor, now: nowText });
+          await positionsRepository.insertPosition(connection, { paperRunId: order.paperRunId, instrumentId: order.instrumentId, totalQuantity: quantity, settledQuantity: 0, costBasisMinor: money.costMinor, now: nowText });
         }
-        await repository.updateReservation(connection, { reservationId: reservation.reservationId, reservedCashMinor: newHoldMinor, reservedQuantity: 0 });
+        await executionRepository.updateReservation(connection, { reservationId: reservation.reservationId, reservedCashMinor: newHoldMinor, reservedQuantity: 0 });
       } else {
         // Sold shares leave both total and settled at once, so they can never be sold twice.
-        await repository.updatePosition(connection, {
+        await positionsRepository.updatePosition(connection, {
           positionId: position.positionId,
           totalQuantity: position.totalQuantity - quantity,
           settledQuantity: position.settledQuantity - quantity,
@@ -130,10 +132,10 @@ export function createMatchingJob({
           realizedPnlMinor: position.realizedPnlMinor + money.pnlMinor,
           now: nowText,
         });
-        await repository.updateReservation(connection, { reservationId: reservation.reservationId, reservedCashMinor: 0n, reservedQuantity: reservation.reservedQuantity - quantity });
+        await executionRepository.updateReservation(connection, { reservationId: reservation.reservationId, reservedCashMinor: 0n, reservedQuantity: reservation.reservedQuantity - quantity });
       }
 
-      await repository.insertSettlement(connection, {
+      await executionRepository.insertSettlement(connection, {
         fillId,
         dueSessionId: dueSession.sessionId,
         dueAt: toDbTimestamp(settlementDueAt({ sessionDate: dueSession.sessionDate, settlementLocalMinute: run.policy.settlementLocalMinute })),
@@ -141,7 +143,7 @@ export function createMatchingJob({
 
       const filledNow = order.filledQuantity + quantity;
       const status = filledNow >= order.quantity ? 'FILLED' : 'PARTIALLY_FILLED';
-      if (!(await repository.updateOrderStatus(connection, { orderId: order.orderId, expectedVersion: order.version, status }))) {
+      if (!(await executionRepository.updateOrderStatus(connection, { orderId: order.orderId, expectedVersion: order.version, status }))) {
         throw new Error('ORDER_VERSION_CHANGED'); // roll back everything; try again next tick
       }
       await tradingRepository.addOrderEvent(connection, {
@@ -151,7 +153,7 @@ export function createMatchingJob({
         occurredAt: nowText,
         payload: { fillId, quantity, price: minorToMoney(priceMinor), filledQuantity: filledNow },
       });
-      await repository.addDailyBarVolume(connection, {
+      await marketDataRepository.addDailyBarVolume(connection, {
         instrumentId: order.instrumentId,
         datasetId: marketConfig.datasetId,
         sessionId: ref.sessionId,
@@ -179,13 +181,13 @@ export function createMatchingJob({
       const setup = await db.withConnection(async (connection) => {
         const day = await loadMarketDay(connection, { marketRepository, venueId: marketConfig.venueId, now });
         if (!day?.phase?.allowsMatching) return null;
-        const policy = await repository.findActivePolicy(connection);
-        const tradable = new Set((await repository.listTradableInstruments(connection, { venueId: marketConfig.venueId, now: nowText })).map((i) => i.instrumentId));
-        const orders = await repository.listOrders(connection, { statuses: ['WORKING', 'PARTIALLY_FILLED'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId });
+        const policy = await marketDataRepository.findActivePolicy(connection);
+        const tradable = new Set((await marketDataRepository.listTradableInstruments(connection, { venueId: marketConfig.venueId, now: nowText })).map((i) => i.instrumentId));
+        const orders = await executionRepository.listOrders(connection, { statuses: ['WORKING', 'PARTIALLY_FILLED'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId });
         // The newest fresh quote per instrument (fills only from quotes of our own dataset).
         const quotes = new Map();
         for (const instrumentId of new Set(orders.map((o) => o.instrumentId))) {
-          const quote = await repository.findLatestQuote(connection, { instrumentId, datasetId: marketConfig.datasetId, now: nowText });
+          const quote = await marketDataRepository.findLatestQuote(connection, { instrumentId, datasetId: marketConfig.datasetId, now: nowText });
           const fresh = quote && quote.datasetId === marketConfig.datasetId && quote.tradingStatus === 'TRADING' && quote.bidMinor !== null && quote.askMinor !== null &&
             (now.getTime() - new Date(quote.observedAt).getTime()) / 1000 <= policy.maxQuoteAgeSeconds;
           if (fresh && tradable.has(instrumentId)) quotes.set(instrumentId, quote);

@@ -127,7 +127,7 @@ export function createServices({
   const idempotency = createIdempotencyService({ db, repository: repos.idempotency, clock, logger });
   const consent = createConsentService({ db, repository: repos.consent, clock });
   // Uploads: research, community and moderation use files inside their own transactions.
-  const files = createFilesService({ db, repository: repos.files, storage, scanner, serviceControls, config, clock, logger });
+  const files = createFilesService({ db, repository: repos.files, communityRepository: repos.community, storage, scanner, serviceControls, config, clock, logger });
   // The community service uses moderation inside its own transactions (screening, restrictions).
   const moderation = createModerationService({
     db,

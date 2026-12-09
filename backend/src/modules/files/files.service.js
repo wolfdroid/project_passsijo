@@ -32,7 +32,7 @@ const unsupportedType = (purpose) =>
   new AppError(415, 'UNSUPPORTED_FILE_TYPE', `Allowed types for this upload: ${ALLOWED_TYPES[purpose].join(', ')}.`);
 const tooLarge = (maxBytes) => new AppError(413, 'FILE_TOO_LARGE', `The file is larger than ${maxBytes} bytes.`, { maxBytes });
 
-export function createFilesService({ db, repository, storage, scanner = null, serviceControls, config, clock, logger }) {
+export function createFilesService({ db, repository, communityRepository, storage, scanner = null, serviceControls, config, clock, logger }) {
   const now = () => clock.now();
 
   return {
@@ -194,7 +194,7 @@ export function createFilesService({ db, repository, storage, scanner = null, se
           purgedAt: decision.status === 'BLOCKED' ? toDbTimestamp(finishedAt) : null,
           purgeReason: decision.status === 'BLOCKED' ? 'BLOCKED' : null,
         });
-        if (recorded) await repository.syncAttachments(connection, { fileId: file.fileId, status: decision.status });
+        if (recorded) await communityRepository.syncAttachmentScan(connection, { fileId: file.fileId, status: decision.status });
         return recorded;
       });
 

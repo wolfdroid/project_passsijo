@@ -12,24 +12,24 @@
 import { toDbTimestamp } from '../../shared/time.js';
 import { settlementLines } from './simulator.rules.js';
 
-export function createSettlementJob({ db, repository, accountsRepository, ledgerRepository, outboxRepository, clock, logger, batchSize, onlyAccountId = null }) {
+export function createSettlementJob({ db, executionRepository, positionsRepository, accountsRepository, ledgerRepository, outboxRepository, clock, logger, batchSize, onlyAccountId = null }) {
   return {
     name: 'settlement',
 
     async run() {
       const now = clock.now();
       const nowText = toDbTimestamp(now);
-      const due = await db.withConnection((connection) => repository.listDueSettlements(connection, { now: nowText, limit: batchSize, onlyAccountId }));
+      const due = await db.withConnection((connection) => executionRepository.listDueSettlements(connection, { now: nowText, limit: batchSize, onlyAccountId }));
 
       let settled = 0;
       for (const item of due) {
         try {
           const done = await db.withTransaction(async (connection) => {
             await accountsRepository.lockRunContext(connection, { userId: item.userId, accountId: item.accountId, paperRunId: item.paperRunId });
-            const position = await repository.lockPosition(connection, { paperRunId: item.paperRunId, instrumentId: item.instrumentId });
-            if ((await repository.lockSettlement(connection, item.settlementId)) !== 'PENDING') return false;
+            const position = await positionsRepository.lockPosition(connection, { paperRunId: item.paperRunId, instrumentId: item.instrumentId });
+            if ((await executionRepository.lockSettlement(connection, item.settlementId)) !== 'PENDING') return false;
 
-            const amountMinor = await repository.journalLineAmount(connection, {
+            const amountMinor = await ledgerRepository.journalLineAmount(connection, {
               journalId: item.tradeJournalId,
               code: item.side === 'BUY' ? 'PAYABLE' : 'RECEIVABLE',
             });
@@ -43,7 +43,7 @@ export function createSettlementJob({ db, repository, accountsRepository, ledger
               lines: settlementLines({ side: item.side, amountMinor }),
             });
             if (item.side === 'BUY') {
-              await repository.updatePosition(connection, {
+              await positionsRepository.updatePosition(connection, {
                 positionId: position.positionId,
                 totalQuantity: position.totalQuantity,
                 settledQuantity: position.settledQuantity + item.quantity,
@@ -52,7 +52,7 @@ export function createSettlementJob({ db, repository, accountsRepository, ledger
                 now: nowText,
               });
             }
-            await repository.markSettled(connection, { settlementId: item.settlementId, journalId, now: nowText });
+            await executionRepository.markSettled(connection, { settlementId: item.settlementId, journalId, now: nowText });
             await outboxRepository.addEvent(connection, {
               aggregateType: 'trade_settlement',
               aggregateKey: item.settlementId,

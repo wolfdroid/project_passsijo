@@ -18,7 +18,8 @@ import { lockOrderWithRun } from './orderLocks.js';
 
 export function createOrderLifecycleJobs({
   db,
-  repository,
+  executionRepository,
+  positionsRepository,
   accountsRepository,
   tradingRepository,
   marketRepository,
@@ -29,7 +30,7 @@ export function createOrderLifecycleJobs({
   batchSize,
   onlyAccountId = null,
 }) {
-  const repos = { accountsRepository, simulatorRepository: repository };
+  const repos = { accountsRepository, executionRepository, positionsRepository };
 
   /** Runs `work` for each order in its own transaction; one failure does not stop the others. */
   async function forEachOrder(jobName, orders, work) {
@@ -46,7 +47,7 @@ export function createOrderLifecycleJobs({
 
   /** Moves the order to `status`, writes its event and an outbox event. Returns false if it changed meanwhile. */
   async function transition(connection, { order, ref, status, eventType, eventKey, reasonCode, terminalReasonCode, payload, nowText, outboxType }) {
-    const ok = await repository.updateOrderStatus(connection, { orderId: order.orderId, expectedVersion: order.version, status, terminalReasonCode });
+    const ok = await executionRepository.updateOrderStatus(connection, { orderId: order.orderId, expectedVersion: order.version, status, terminalReasonCode });
     if (!ok) return false;
     await tradingRepository.addOrderEvent(connection, { orderId: order.orderId, eventKey, eventType, occurredAt: nowText, reasonCode, payload: payload ?? {} });
     if (outboxType) {
@@ -76,7 +77,7 @@ export function createOrderLifecycleJobs({
       const day = await todayAccepting(now);
       if (!day) return { activated: 0 };
       const queued = await db.withConnection((connection) =>
-        repository.listOrders(connection, { statuses: ['QUEUED'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId }),
+        executionRepository.listOrders(connection, { statuses: ['QUEUED'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId }),
       );
       const activated = await forEachOrder('activate_queued', queued, async (connection, ref) => {
         const { order } = await lockOrderWithRun(connection, repos, ref);
@@ -121,11 +122,11 @@ export function createOrderLifecycleJobs({
       const day = await todayAccepting(now);
       if (!day) return { acknowledged: 0 };
       const pending = await db.withConnection((connection) =>
-        repository.listOrders(connection, { statuses: ['PENDING_ACK'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId }),
+        executionRepository.listOrders(connection, { statuses: ['PENDING_ACK'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId }),
       );
       const acknowledged = await forEachOrder('acknowledge', pending, async (connection, ref) => {
         // No money changes here, so only the order itself is locked.
-        const order = await repository.lockOrder(connection, ref.orderId);
+        const order = await executionRepository.lockOrder(connection, ref.orderId);
         if (order?.status !== 'PENDING_ACK') return false;
         return transition(connection, { order, ref, status: 'WORKING', eventType: 'ACK', eventKey: 'ack', nowText });
       });
@@ -135,7 +136,7 @@ export function createOrderLifecycleJobs({
     async expire() {
       const now = clock.now();
       const nowText = toDbTimestamp(now);
-      const due = await db.withConnection((connection) => repository.listExpiredOrders(connection, { now: nowText, limit: batchSize, onlyAccountId }));
+      const due = await db.withConnection((connection) => executionRepository.listExpiredOrders(connection, { now: nowText, limit: batchSize, onlyAccountId }));
       const expired = await forEachOrder('expire', due, async (connection, ref) => {
         const { order } = await lockOrderWithRun(connection, repos, ref);
         const open = ['QUEUED', 'PENDING_ACK', 'WORKING', 'PARTIALLY_FILLED'].includes(order?.status);
@@ -153,7 +154,7 @@ export function createOrderLifecycleJobs({
     async reconcileUnknown() {
       const now = clock.now();
       const nowText = toDbTimestamp(now);
-      const unknown = await db.withConnection((connection) => repository.listOrders(connection, { statuses: ['UNKNOWN'], limit: batchSize, onlyAccountId }));
+      const unknown = await db.withConnection((connection) => executionRepository.listOrders(connection, { statuses: ['UNKNOWN'], limit: batchSize, onlyAccountId }));
       const reconciled = await forEachOrder('reconcile_unknown', unknown, async (connection, ref) => {
         const { order } = await lockOrderWithRun(connection, repos, ref);
         if (order?.status !== 'UNKNOWN') return false;
