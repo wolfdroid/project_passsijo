@@ -9,6 +9,10 @@
  * a random 10-200 lots to each order (simulator rules), so a big order fills in several parts.
  * A quote older than `max_quote_age_seconds` never fills anything.
  *
+ * Each tick takes only the orders the current quotes can fill (oldest first, at most the batch
+ * size). An order whose limit the market has not reached does not take a place in the batch, so
+ * however many such orders wait, a newer order that can fill is still reached on the same tick.
+ *
  * Each fill is ONE transaction, after locking run -> cash -> position -> order -> reservation and
  * checking everything again:
  *   fill + fee lines + balanced trade journal + position change + smaller hold + T+2 settlement row
@@ -182,29 +186,36 @@ export function createMatchingJob({
         const day = await loadMarketDay(connection, { marketRepository, venueId: marketConfig.venueId, now });
         if (!day?.phase?.allowsMatching) return null;
         const policy = await marketDataRepository.findActivePolicy(connection);
+        if (!policy) return null;
+        const sessionId = day.session.sessionId;
         const tradable = new Set((await marketDataRepository.listTradableInstruments(connection, { venueId: marketConfig.venueId, now: nowText })).map((i) => i.instrumentId));
-        const orders = await executionRepository.listOrders(connection, { statuses: ['WORKING', 'PARTIALLY_FILLED'], sessionId: day.session.sessionId, limit: batchSize, onlyAccountId });
-        // The newest fresh quote per instrument (fills only from quotes of our own dataset).
+        // The newest fresh quote of every instrument that has open orders (fills only from quotes of
+        // our own dataset). Orders of an instrument without one are only counted (OPS-01).
+        const open = await executionRepository.countMatchingOrdersByInstrument(connection, { sessionId, onlyAccountId });
         const quotes = new Map();
-        for (const instrumentId of new Set(orders.map((o) => o.instrumentId))) {
+        let noFreshQuote = 0;
+        for (const [instrumentId, count] of open) {
           const quote = await marketDataRepository.findLatestQuote(connection, { instrumentId, datasetId: marketConfig.datasetId, now: nowText });
           const fresh = quote && quote.datasetId === marketConfig.datasetId && quote.tradingStatus === 'TRADING' && quote.bidMinor !== null && quote.askMinor !== null &&
             (now.getTime() - new Date(quote.observedAt).getTime()) / 1000 <= policy.maxQuoteAgeSeconds;
           if (fresh && tradable.has(instrumentId)) quotes.set(instrumentId, quote);
+          else noFreshQuote += count;
         }
-        return { policy, orders, quotes };
+        const orders = await executionRepository.listMatchableOrders(connection, {
+          sessionId,
+          quotes: [...quotes].map(([instrumentId, quote]) => ({ instrumentId, quoteId: quote.quoteId, bidMinor: quote.bidMinor, askMinor: quote.askMinor })),
+          limit: batchSize,
+          onlyAccountId,
+        });
+        return { policy, orders, quotes, noFreshQuote };
       });
-      if (!setup?.policy) return { fills: 0 };
+      if (!setup) return { fills: 0 };
 
       // Besides fills, count the reasons orders could NOT fill, so the worker heartbeat shows them
       // (OPS-01 stale quotes, TRADE-12 cash, TRADE-13 calendar). A calendar gap is also logged as an error.
-      const result = { fills: 0, noFreshQuote: 0, insufficientCash: 0, calendarMissing: 0, failed: 0 };
+      const result = { fills: 0, noFreshQuote: setup.noFreshQuote, insufficientCash: 0, calendarMissing: 0, failed: 0 };
       for (const ref of setup.orders) {
         const quote = setup.quotes.get(ref.instrumentId);
-        if (!quote) {
-          result.noFreshQuote += 1;
-          continue;
-        }
         try {
           const outcome = await fillOne(ref, quote, setup.policy, now);
           if (outcome === 'FILLED' || outcome === 'PARTIAL') result.fills += 1;
