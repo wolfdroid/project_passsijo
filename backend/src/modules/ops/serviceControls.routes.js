@@ -16,7 +16,7 @@ import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { forbidden } from '../../shared/errors.js';
 import { SERVICE_CODES, SWITCH_ROLES, switchRoles } from './serviceControls.service.js';
-import { boundedText } from '../../shared/schemas.js';
+import { boundedText, safeId } from '../../shared/schemas.js';
 
 const changeParams = z.object({ serviceCode: z.enum(SERVICE_CODES) }).strict();
 const changeBody = z
@@ -24,6 +24,8 @@ const changeBody = z
     action: z.enum(['ENABLE', 'DISABLE']),
     reason: boundedText({ min: 10, max: 400 }),
     expiresAt: z.iso.datetime({ offset: true }).optional(),
+    // The incident this switch belongs to (same service, not CLOSED); shown on the incident.
+    incidentId: safeId.optional(),
   })
   .strict();
 

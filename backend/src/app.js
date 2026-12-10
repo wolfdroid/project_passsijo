@@ -47,6 +47,7 @@ import { createMarketRouter } from './modules/market/market.routes.js';
 import { createWatchlistsRouter } from './modules/market/watchlists.routes.js';
 import { createOpsStatusRouter } from './modules/ops/opsStatus.routes.js';
 import { createOutboxOpsRouter } from './modules/ops/outboxOps.routes.js';
+import { createIncidentsRouter } from './modules/ops/incidents.routes.js';
 import { createServiceControlsRouter } from './modules/ops/serviceControls.routes.js';
 import { createPositionsRouter } from './modules/portfolio/positions.routes.js';
 import { createRequestsRouter } from './modules/requests/requests.routes.js';
@@ -114,6 +115,7 @@ export function createApp({ config, logger, db, readiness, services }) {
       config,
     }),
   );
+  api.use(createIncidentsRouter({ incidentsService: services.incidents, authService: services.auth, authenticate, config }));
   api.use(createSupportRouter({ supportService: services.support, authService: services.auth, authenticate, config }));
   api.use(createCommunityRouter({ communityService: services.community, moderationService: services.moderation, authenticate }));
   api.use(createModerationRouter({ moderationService: services.moderation, authService: services.auth, authenticate, config }));
