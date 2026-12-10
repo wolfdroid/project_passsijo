@@ -3,7 +3,7 @@
  * screening, restriction timing and what each moderator decision does. Pure functions only; the
  * SQL and the transactions are covered by test/integration/community.test.js.
  */
-import { authorCanEdit, canView, handleProblem } from '../../src/modules/community/community.rules.js';
+import { authorCanEdit, canView, handleProblem, revisionIsPublic } from '../../src/modules/community/community.rules.js';
 import { cleanText, utf8Bytes } from '../../src/shared/text.js';
 import {
   activeRestrictions,
@@ -49,6 +49,16 @@ describe('text', () => {
     expect(canView({ status: 'HIDDEN', authorProfileId: 1 }, 1)).toBe(true);
     expect(canView({ status: 'REMOVED', authorProfileId: 1 }, null)).toBe(false);
     expect(['PUBLISHED', 'HELD_FOR_REVIEW', 'HIDDEN', 'REMOVED'].filter(authorCanEdit)).toEqual(['PUBLISHED', 'HELD_FOR_REVIEW']);
+  });
+
+  test('other readers never see an older revision that was hidden and not approved again', () => {
+    // A held revision must not become public once a later, clean revision is approved.
+    expect(revisionIsPublic({ lastDecision: 'HIDE', isCurrent: false })).toBe(false);
+    expect(revisionIsPublic({ lastDecision: 'REMOVE', isCurrent: false })).toBe(false);
+    expect(revisionIsPublic({ lastDecision: 'KEEP', isCurrent: false })).toBe(true);
+    expect(revisionIsPublic({ lastDecision: null, isCurrent: false })).toBe(true);
+    // The current revision is what the post shows, so the history shows it too.
+    expect(revisionIsPublic({ lastDecision: 'HIDE', isCurrent: true })).toBe(true);
   });
 });
 

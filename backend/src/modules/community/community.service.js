@@ -31,7 +31,7 @@ import { isUniqueViolation, violatedConstraint } from '../../db/oracleErrors.js'
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
-import { authorCanEdit, canView, handleProblem, MAX_POSTS_PER_HOUR } from './community.rules.js';
+import { authorCanEdit, canView, handleProblem, MAX_POSTS_PER_HOUR, revisionIsPublic } from './community.rules.js';
 
 const postNotFound = () => notFound('POST_NOT_FOUND', 'Post not found.');
 const profileNotFound = () => notFound('PROFILE_NOT_FOUND', 'Profile not found.');
@@ -379,12 +379,21 @@ export function createCommunityService({ db, repository, moderation, serviceCont
       return db.withReadOnlySnapshot(async (connection) => viewOne(connection, postId, await viewerProfileId(connection, userId)));
     },
 
-    /** GET /posts/{id}/revisions: every revision, oldest first (an edit never hides what was said before). */
+    /**
+     * GET /posts/{id}/revisions: oldest first. An edit never hides what was said before, but a
+     * revision the screening or a moderator hid (and nobody approved later) is shown only to the
+     * author (revisionIsPublic).
+     */
     async listRevisions({ userId, postId }) {
       return db.withReadOnlySnapshot(async (connection) => {
         const post = await repository.findPost(connection, postId);
-        if (!post || !canView(post, await viewerProfileId(connection, userId))) throw postNotFound();
-        return { postId, currentRevisionNo: post.currentRevisionNo, data: (await repository.listRevisions(connection, postId)).map(revisionView) };
+        const viewer = await viewerProfileId(connection, userId);
+        if (!post || !canView(post, viewer)) throw postNotFound();
+        const isAuthor = viewer !== null && post.authorProfileId === viewer;
+        const readable = (await repository.listRevisions(connection, postId)).filter(
+          (r) => isAuthor || revisionIsPublic({ lastDecision: r.lastDecision, isCurrent: r.revisionNo === post.currentRevisionNo }),
+        );
+        return { postId, currentRevisionNo: post.currentRevisionNo, data: readable.map(revisionView) };
       });
     },
 
