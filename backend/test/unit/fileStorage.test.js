@@ -81,3 +81,16 @@ test('a folder link inside the root that points outside is refused', async () =>
   await expect(storage.put('linked/new.pdf', 'x')).rejects.toMatchObject({ code: 'STORAGE_LINK_REFUSED' });
   expect(await readdir(outside)).toEqual(['secret.pdf']); // nothing was written outside the root
 });
+
+test('openVerifiedStream hashes the file first and refuses a damaged one before sending anything', async () => {
+
+  const content = Buffer.from('%PDF-1.7 streamed');
+  const key = 'sim/streams/a.pdf';
+  await storage.put(key, content);
+  const sha256 = createHash('sha256').update(content).digest('hex');
+  const opened = await storage.openVerifiedStream(key, sha256);
+  expect(opened.size).toBe(content.length);
+  expect(Buffer.concat(await opened.stream.toArray()).equals(content)).toBe(true);
+  await expect(storage.openVerifiedStream(key, '0'.repeat(64))).rejects.toMatchObject({ code: 'HASH_MISMATCH' });
+  await expect(storage.openVerifiedStream('sim/streams/missing.pdf', sha256)).rejects.toMatchObject({ code: 'ENOENT' });
+});

@@ -10,6 +10,8 @@
  *                               write a stream (an upload) with a size limit; returns
  *                               { size, sha256, head } where head is the first bytes, to check the type
  *   openReadStream(key)         read a file as a stream (for downloads)
+ *   openVerifiedStream(key, sha256)   a stream for a download, after the whole file was hashed
+ *                               (also streamed) and matched; throws code HASH_MISMATCH otherwise
  *   read(key)                   read a whole file into a Buffer (small files, tests)
  *   head(key)                   { size } or null when the file does not exist
  *   delete(key)                 remove a file; removing a missing file is not an error
@@ -157,6 +159,23 @@ export function createFileStorage({ root }) {
       await refuseLinks(full);
       await lstat(full); // throws ENOENT before the response has started
       return createReadStream(full);
+    },
+
+    /**
+     * Two passes, both streamed, so memory stays small however big the file is: first the file is
+     * hashed and compared, then a fresh stream is opened for the response. The check comes first so
+     * a damaged file is refused with a proper error before any byte is sent. Stored files are
+     * written once and never changed in place, so the two reads see the same bytes.
+     * @returns {Promise<{ stream: import('node:stream').Readable, size: number }>}
+     */
+    async openVerifiedStream(key, sha256) {
+      const full = pathOf(key);
+      await refuseLinks(full);
+      const { size } = await lstat(full);
+      const hash = createHash('sha256');
+      await pipeline(createReadStream(full), hash);
+      if (hash.digest('hex') !== sha256) throw Object.assign(new Error('Stored file does not match its SHA-256'), { code: 'HASH_MISMATCH' });
+      return { stream: createReadStream(full), size };
     },
 
     async read(key) {

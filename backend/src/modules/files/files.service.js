@@ -13,7 +13,6 @@
  * Other modules (research, community) use `lockForAttach` and `readClean` with their own
  * connection, so the check and their write happen in one transaction.
  */
-import { createHash } from 'node:crypto';
 import { AppError, conflict, notFound, serviceUnavailable, tooManyRequests } from '../../shared/errors.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
@@ -131,26 +130,23 @@ export function createFilesService({ db, repository, communityRepository, storag
 
     /**
      * Reads a CLEAN file for a download, after the caller checked its own permission.
-     * The content must still match the saved SHA-256.
-     * @returns {Promise<{ content: Buffer, sha256: string, type: string }>}
+     * The content must still match the saved SHA-256 (checked by streaming the file once; the
+     * download is a second stream, so the file is never held in memory).
+     * @returns {Promise<{ stream: import('node:stream').Readable, size: number, sha256: string, type: string }>}
      */
     async readClean(connection, fileId) {
       const file = await repository.findFile(connection, fileId);
       if (!file || file.status !== 'CLEAN' || file.purgedAt) {
         throw conflict('FILE_NOT_AVAILABLE', 'This file is not available.', { status: file?.purgedAt ? 'DELETED' : (file?.status ?? null) });
       }
-      let content;
+      let opened;
       try {
-        content = await storage.read(file.storageKey);
+        opened = await storage.openVerifiedStream(file.storageKey, file.sha256);
       } catch (error) {
-        logger?.error({ event: 'stored_file_missing', fileId, code: error.code });
+        logger?.error({ event: error.code === 'HASH_MISMATCH' ? 'stored_file_damaged' : 'stored_file_missing', fileId, code: error.code });
         throw serviceUnavailable('FILE_UNAVAILABLE', 'The file cannot be read right now.');
       }
-      if (createHash('sha256').update(content).digest('hex') !== file.sha256) {
-        logger?.error({ event: 'stored_file_damaged', fileId });
-        throw serviceUnavailable('FILE_UNAVAILABLE', 'The file cannot be read right now.');
-      }
-      return { content, sha256: file.sha256, type: file.detectedType };
+      return { ...opened, sha256: file.sha256, type: file.detectedType };
     },
 
     /**
