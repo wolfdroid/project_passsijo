@@ -2717,7 +2717,7 @@ paths:
               additionalProperties: false
               required: [month]
               properties:
-                month: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', examples: ['2026-11'] }
+                month: { type: string, pattern: '^2\d{3}-(0[1-9]|1[0-2])$', description: A finished month (years 2000-2999)., examples: ['2026-11'] }
                 paperRunId: { type: integer, minimum: 1, description: Default is the account's ACTIVE run. }
       responses:
         '200': { description: This statement already exists, content: { application/json: { schema: { $ref: '#/components/schemas/Document' } } } }
@@ -3227,7 +3227,7 @@ paths:
       tags: [Staff, Moderation]
       summary: Decide on a revision
       description: |
-        KEEP = may stay; only for the current revision (409 REVISION_NOT_CURRENT); a held or hidden post is published again.
+        KEEP = may stay; dismisses the reports of that revision; a held or hidden post is published again, which is only allowed on the current revision (409 REVISION_NOT_CURRENT); on an older revision of a published post it only dismisses that revision's reports.
         HIDE = out of view (HIDDEN). REMOVE = removed for good. WARN = warning only. RESTRICT = the author gets a restriction
         (`restriction` is required for RESTRICT and refused otherwise; ACCOUNT_ACCESS is not offered yet).
         HIDE and REMOVE close the open reports of the whole post, the others those of this revision (KEEP: DISMISSED,

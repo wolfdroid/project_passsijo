@@ -354,7 +354,7 @@ It uses the same `.env`, code and database as the API. Every `WORKER_TICK_MS` (1
 | 4 | `market_feed` | Creates today's daily bar from pre-opening; writes a quote every 5 s during sessions (only while `MARKET_DATA` is on). |
 | 5 | `activate_queued` | A `QUEUED` order whose session has opened goes to `PENDING_ACK`, or is `REJECTED` (suspended stock, price outside today's limits) and its hold released. |
 | 6 | `acknowledge` | `PENDING_ACK` becomes `WORKING`. |
-| 7 | `matching` | `WORKING` / `PARTIALLY_FILLED` orders are compared with the newest quote (no older than 15 s). |
+| 7 | `matching` | `WORKING` / `PARTIALLY_FILLED` orders are compared with the newest quote (no older than 15 s). Each tick takes only the orders that quote can fill, oldest first, up to `WORKER_BATCH_SIZE`, so resting orders never crowd out one that can fill. `noFreshQuote` counts the open orders whose stock has no fresh quote. |
 | 8 | `outbox_dispatcher` | Publishes outbox events. Since C1, events that tell a customer something become in-app notifications first (see 6f); since C2, an order that ended with fills also gets a trade-confirmation request (see 6g). Other events are simply marked `PUBLISHED`. |
 | 9 | `document_generation` | (C2) Makes up to 5 due PDF documents: render, store, mark `GENERATED` (see 6g). |
 | 10 | `email_delivery` | (C2) Only when `EMAIL_ENABLED=true`: sends up to 5 due e-mails (see 6g). |
@@ -580,7 +580,7 @@ C2 adds no table. It needs one generator change (two unique keys on `bns_generat
 
 **Monthly statements.**
 - `POST /accounts/{accountId}/statements` with `{ "month": "2026-11" }` (and optionally `paperRunId`; the default is the active run).
-- A month is a calendar month in Asia/Jakarta time. It can be asked for from 00:00 WIB on the 1st of the next month (`409 PERIOD_NOT_FINISHED` with `availableFrom`), and only when the run was active in that month (`409 PERIOD_OUTSIDE_RUN`).
+- A month is a calendar month in Asia/Jakarta time, written `YYYY-MM` with a year from 2000 to 2999 (anything else is `400`). It can be asked for from 00:00 WIB on the 1st of the next month (`409 PERIOD_NOT_FINISHED` with `availableFrom`), and only when the run was active in that month (`409 PERIOD_OUTSIDE_RUN`).
 - A new statement answers `202` with a `Location` header; asking again answers `200` with the same document.
 - It shows: opening and closing settled cash, receivables and payables (from posted journals); starting cash, top-ups and withdrawals; every trade with its saved fees; and the holdings at the end of the month.
 
@@ -668,7 +668,7 @@ Replies have one level and only a body and a conflict disclosure. A published re
 - A customer reports a published post with `revisionNo`, the revision they saw: one report per customer and revision (unique key), never their own post.
 - Moderators (role `MODERATOR`; `ADMIN` alone is not enough, guide 10.4) see a queue of revisions with open reports or held posts. Held posts come first.
 - A decision is always about one revision:
-  - `KEEP` only for the current revision (`409 REVISION_NOT_CURRENT`: a moderator cannot approve text they have not seen); it publishes a held or hidden post again and dismisses the reports;
+  - `KEEP` dismisses the reports of that revision. It publishes a held or hidden post again, so for such a post it is only allowed on the current revision (`409 REVISION_NOT_CURRENT`: a moderator cannot approve text they have not seen). On an older revision of a published post it only dismisses that revision's reports, and the post stays as it is;
   - `HIDE` and `REMOVE` take the whole post out of view and resolve the open reports of every revision;
   - `WARN` and `RESTRICT` resolve the reports of that revision;
   - a removed post takes no more decisions.
