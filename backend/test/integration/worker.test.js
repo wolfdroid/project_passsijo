@@ -128,6 +128,19 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(filled.fills).toHaveLength(1);
     expect(filled.reservation.status).toBe('RELEASED');
     expect(filled.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'ACK', 'FILL']);
+    // What the order was checked against when placed, and when its fill settles (guide 9.4, 9.5).
+    const bar = await limitsFor(BNSA, day.sessionId);
+    const t2 = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
+    expect(filled.marketCheck).toMatchObject({
+      sessionDate: day.sessionDate,
+      referenceSource: 'DAILY_BAR',
+      referencePrice: money(bar.referenceMinor),
+      lowerLimit: money(bar.lowerMinor),
+      upperLimit: money(bar.upperMinor),
+      settlementDate: t2.sessionDate,
+    });
+    expect(filled.marketCheck.dailyBarId).toEqual(expect.any(Number));
+    expect(filled.fills[0].settlement).toMatchObject({ status: 'PENDING', dueDate: t2.sessionDate, settledAt: null });
 
     const c = await cash();
     buyCost = c.unsettledBuyPayables;
@@ -239,6 +252,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const dueDay = await db.withConnection((c) => loadDay(c, due.sessionDate));
     await at(addSeconds(new Date(phaseStart(dueDay, 'PRE_OPENING')), 1).toISOString());
     await tick(); // opens the day's bar
+    expect((await order(buyId)).fills[0].settlement).toMatchObject({ status: 'SETTLED', dueDate: due.sessionDate, settledAt: expect.any(String) });
     const bar = await limitsFor(BNSA, dueDay.sessionId);
     const before = await cash();
     sellId = (await place({ instrumentId: BNSA, side: 'SELL', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201)).body.orderId;

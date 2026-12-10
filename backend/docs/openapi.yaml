@@ -479,6 +479,65 @@ components:
         terminalReasonCode: { type: [string, 'null'] }
         filledQuantity: { type: integer }
 
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            reservation:
+              type: [object, 'null']
+              properties:
+                status: { type: string }
+                reservedCash: { type: [string, 'null'] }
+                reservedQuantity: { type: [integer, 'null'] }
+            marketCheck:
+              type: [object, 'null']
+              description: |
+                The market data the order was checked against when it was placed (guide 9.4): the reference
+                price and where it came from (a daily bar with its revision, or the last quote with its time),
+                the day's limits, the rule and fee schedule versions, and the T+2 date a fill that day would
+                settle on. Null for orders placed before this was recorded.
+              properties:
+                datasetId: { type: integer }
+                sessionDate: { type: string, format: date }
+                referenceSource: { type: string, enum: [DAILY_BAR, LAST_QUOTE] }
+                referencePrice: { $ref: '#/components/schemas/Money' }
+                dailyBarId: { type: integer }
+                dailyBarRevision: { type: integer }
+                quoteId: { type: integer }
+                quoteObservedAt: { type: string, format: date-time }
+                lowerLimit: { $ref: '#/components/schemas/Money' }
+                upperLimit: { $ref: '#/components/schemas/Money' }
+                instrumentRuleId: { type: integer }
+                feeScheduleId: { type: integer }
+                settlementDate: { type: string, format: date }
+            fills:
+              type: array
+              items:
+                type: object
+                properties:
+                  fillId: { type: integer }
+                  quantity: { type: integer }
+                  price: { $ref: '#/components/schemas/Money' }
+                  executedAt: { type: string, format: date-time }
+                  settlement:
+                    type: [object, 'null']
+                    description: T+2 settlement of this fill.
+                    properties:
+                      status: { type: string, enum: [PENDING, SETTLED, FAILED] }
+                      dueDate: { type: string, format: date }
+                      dueAt: { type: string, format: date-time }
+                      settledAt: { type: [string, 'null'], format: date-time }
+            events:
+              type: array
+              items:
+                type: object
+                properties:
+                  sequenceNo: { type: integer }
+                  eventType: { type: string }
+                  occurredAt: { type: string, format: date-time }
+                  reasonCode: { type: [string, 'null'] }
+
     PlaceOrderRequest:
       type: object
       additionalProperties: false
@@ -2323,7 +2382,7 @@ paths:
       summary: One order with its history, reservation and fills
       parameters: [{ $ref: '#/components/parameters/OrderId' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderDetail' } } } }
         '404': { description: ORDER_NOT_FOUND, also for orders of other users }
 
   /api/v1/orders/{orderId}/cancel:
