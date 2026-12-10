@@ -37,6 +37,23 @@ describe('token service', () => {
     expect(tokens.verifyAccessToken(token)).toEqual({ userId: 42, sessionId: 7, role: 'CUSTOMER', tokenId: expect.any(String) });
   });
 
+  test('key change: a token signed with the previous key stays valid while that key is set', () => {
+    const oldKey = Buffer.alloc(32, 1);
+    const before = createTokenService({ secret: oldKey, issuer: 'bions-api', audience: 'bions-app', accessTtlSeconds: 900, clock });
+    const { token } = before.signAccessToken({ userId: 5, sessionId: 9, role: 'STAFF' });
+    expect(jwt.decode(token, { complete: true }).header.kid).toBe(before.currentKeyId);
+
+    const during = createTokenService({ secret, previousSecret: oldKey, issuer: 'bions-api', audience: 'bions-app', accessTtlSeconds: 900, clock });
+    expect(during.verifyAccessToken(token)).toMatchObject({ userId: 5, sessionId: 9 });
+    expect(jwt.decode(during.signAccessToken({ userId: 5, sessionId: 9, role: 'STAFF' }).token, { complete: true }).header.kid).toBe(tokens.currentKeyId);
+
+    // After the change is finished (previous key removed), the old token is refused.
+    expect(() => tokens.verifyAccessToken(token)).toThrow(expect.objectContaining({ code: 'TOKEN_INVALID' }));
+    // A forged kid gets nowhere either.
+    const forged = jwt.sign({ sid: 1, role: 'CUSTOMER' }, Buffer.alloc(32, 9), { algorithm: 'HS256', issuer: 'bions-api', audience: 'bions-app', subject: '1', jwtid: 'x', keyid: tokens.currentKeyId });
+    expect(() => tokens.verifyAccessToken(forged)).toThrow(expect.objectContaining({ code: 'TOKEN_INVALID' }));
+  });
+
   test('expired token -> TOKEN_EXPIRED', () => {
     const local = createFixedClock('2026-12-02T03:00:00.000Z');
     const t = createTokenService({ secret, issuer: 'bions-api', audience: 'bions-app', accessTtlSeconds: 900, clock: local });

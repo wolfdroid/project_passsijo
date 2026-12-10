@@ -112,6 +112,7 @@ export function createServices({
   const passwords = createPasswordService({ cost: config.auth.bcryptCost, minLength: config.auth.passwordMinLength });
   const tokens = createTokenService({
     secret: config.auth.jwtSecret,
+    previousSecret: config.auth.jwtPreviousSecret,
     issuer: config.auth.jwtIssuer,
     audience: config.auth.jwtAudience,
     accessTtlSeconds: config.auth.accessTokenTtlSeconds,

@@ -13,21 +13,33 @@
 import nodemailer from 'nodemailer';
 
 /**
- * @param {object} options
- * @param {{ host: string, port: number, secure: boolean }} options.smtp
- * @param {string} options.from   e.g. "BIONS Simulasi <no-reply@bions.example>"
+ * Nodemailer transport options. A sign-in (`auth`) is only used over TLS: `secure` (port 465) or
+ * `requireTls` (STARTTLS; the send fails rather than going on unencrypted). config.js refuses
+ * any other combination at startup.
+ * @param {{ host: string, port: number, secure: boolean, requireTls?: boolean, auth?: { user: string, pass: string } | null }} smtp
  */
-export function createMailer({ smtp, from }) {
-  const transport = nodemailer.createTransport({
+export function smtpTransportOptions(smtp) {
+  return {
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
+    requireTLS: Boolean(smtp.requireTls),
+    ...(smtp.auth ? { auth: { user: smtp.auth.user, pass: smtp.auth.pass } } : {}),
     connectionTimeout: 5_000,
     greetingTimeout: 5_000,
     socketTimeout: 10_000,
     disableFileAccess: true,
     disableUrlAccess: true,
-  });
+  };
+}
+
+/**
+ * @param {object} options
+ * @param {{ host: string, port: number, secure: boolean, requireTls?: boolean, auth?: object | null }} options.smtp
+ * @param {string} options.from   e.g. "BIONS Simulasi <no-reply@bions.example>"
+ */
+export function createMailer({ smtp, from }) {
+  const transport = nodemailer.createTransport(smtpTransportOptions(smtp));
 
   return {
     async send({ to, subject, text, messageId }) {

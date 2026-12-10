@@ -52,7 +52,7 @@ async function main() {
     db = await createDatabase(config.db, logger);
     const schema = await db.withConnection(checkSchema);
     if (!schema.ok) {
-      logger.error({ event: 'schema_too_old', missing: schema.missing });
+      logger.error({ event: 'schema_mismatch', expectedVersion: schema.version, missing: schema.missing.slice(0, 50), different: schema.different.slice(0, 50) });
       await db.close(0);
       process.exit(1);
     }

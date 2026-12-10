@@ -22,6 +22,9 @@ const SECRET_KEYS = new Set([
   'cookie',
   'secret',
   'jwtsecret',
+  'jwtprevioussecret',
+  'pass', // Nodemailer's auth.pass (SMTP password)
+  'smtppassword',
 ]);
 
 /** Returns a copy of `value` with secret fields replaced. Handles nested objects and arrays. */

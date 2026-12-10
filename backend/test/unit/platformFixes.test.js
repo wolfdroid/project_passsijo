@@ -99,3 +99,16 @@ describe('text that must fit a column in bytes', () => {
     expect(boundedText({ min: 5, max: 400, clean: true }).parse('  Halo​ dunia  ')).toBe('Halo dunia');
   });
 });
+
+describe('SMTP sign-in (a real mail server)', () => {
+  test('user and password go together, and only over TLS', async () => {
+    const { smtpTransportOptions } = await import('../../src/shared/mailer.js');
+    const secret = 'x'.repeat(20);
+    expect(() => loadConfig({ ...TEST_ENV, SMTP_USER: 'mailer' })).toThrow(/SMTP_USER and SMTP_PASSWORD go together/);
+    expect(() => loadConfig({ ...TEST_ENV, SMTP_USER: 'mailer', SMTP_PASSWORD: secret })).toThrow(/only sent over TLS/);
+    const config = loadConfig({ ...TEST_ENV, SMTP_USER: 'mailer', SMTP_PASSWORD: secret, SMTP_PORT: '587', SMTP_REQUIRE_TLS: 'true' });
+    expect(smtpTransportOptions(config.email.smtp)).toMatchObject({ port: 587, secure: false, requireTLS: true, auth: { user: 'mailer', pass: secret } });
+    // Mailpit in DEV: no sign-in at all.
+    expect(smtpTransportOptions(loadConfig(TEST_ENV).email.smtp).auth).toBeUndefined();
+  });
+});

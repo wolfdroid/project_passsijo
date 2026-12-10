@@ -48,7 +48,8 @@ describeOracle('Oracle integration', () => {
 
   test('schema matches what the code expects', async () => {
     const result = await db.withConnection(checkSchema);
-    expect(result).toEqual({ ok: true, missing: [] });
+    // Every table and column of version 1.1, with its type and size; no unknown ones either.
+    expect(result).toEqual({ ok: true, version: '1.1', missing: [], different: [], extra: [] });
   });
 
   test('/health/ready reaches the database', async () => {

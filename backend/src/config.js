@@ -47,6 +47,13 @@ const envSchema = z.object({
     .string({ error: 'JWT_SECRET_HEX is required' })
     .regex(/^[0-9a-fA-F]+$/, 'JWT_SECRET_HEX must be hex characters only')
     .min(64, 'JWT_SECRET_HEX must be at least 32 bytes (64 hex characters)'),
+  // Only while the key changes: the old key, so tokens signed with it stay valid until they expire.
+  JWT_PREVIOUS_SECRET_HEX: z
+    .string()
+    .regex(/^[0-9a-fA-F]+$/, 'JWT_PREVIOUS_SECRET_HEX must be hex characters only')
+    .min(64, 'JWT_PREVIOUS_SECRET_HEX must be at least 32 bytes (64 hex characters)')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   JWT_ISSUER: z.string().min(1).default('bions-api'),
   JWT_AUDIENCE: z.string().min(1).default('bions-app'),
   ACCESS_TOKEN_TTL_SECONDS: int(60, 3600, 900),
@@ -99,6 +106,11 @@ const envSchema = z.object({
   SMTP_HOST: z.string().trim().min(1).default('127.0.0.1'),
   SMTP_PORT: int(1, 65535, 1025),
   SMTP_SECURE: bool(false),
+  // STARTTLS on a plain port (587): the connection must be upgraded to TLS before anything is sent.
+  SMTP_REQUIRE_TLS: bool(false),
+  // A real mail server's sign-in. Both or neither; never over an unencrypted connection.
+  SMTP_USER: z.string().trim().optional().transform((value) => value || undefined),
+  SMTP_PASSWORD: z.string().optional().transform((value) => value || undefined),
   MAIL_FROM: z.string().trim().min(3).default('BIONS Simulasi <no-reply@bions.example>'),
 
   // Uploads (slice D2). Off by default, and only allowed with a virus scanner (ClamAV's clamd).
@@ -163,6 +175,10 @@ export function loadConfig(env) {
   if (e.ACCESS_TOKEN_TTL_SECONDS >= e.SESSION_TTL_SECONDS) {
     problems.push('ACCESS_TOKEN_TTL_SECONDS must be shorter than SESSION_TTL_SECONDS');
   }
+  if (Boolean(e.SMTP_USER) !== Boolean(e.SMTP_PASSWORD)) problems.push('SMTP_USER and SMTP_PASSWORD go together: set both or neither');
+  if (e.SMTP_USER && !e.SMTP_SECURE && !e.SMTP_REQUIRE_TLS) {
+    problems.push('An SMTP password is only sent over TLS: set SMTP_SECURE=true (port 465) or SMTP_REQUIRE_TLS=true (STARTTLS, port 587)');
+  }
   if (e.UPLOADS_ENABLED && !e.CLAMAV_HOST) {
     problems.push('UPLOADS_ENABLED=true needs CLAMAV_HOST: uploads are only allowed with a virus scanner');
   }
@@ -201,6 +217,7 @@ export function loadConfig(env) {
     }),
     auth: Object.freeze({
       jwtSecret: Buffer.from(e.JWT_SECRET_HEX, 'hex'),
+      jwtPreviousSecret: e.JWT_PREVIOUS_SECRET_HEX ? Buffer.from(e.JWT_PREVIOUS_SECRET_HEX, 'hex') : null,
       jwtIssuer: e.JWT_ISSUER,
       jwtAudience: e.JWT_AUDIENCE,
       accessTokenTtlSeconds: e.ACCESS_TOKEN_TTL_SECONDS,
@@ -237,8 +254,14 @@ export function loadConfig(env) {
     }),
     email: Object.freeze({
       enabled: e.EMAIL_ENABLED,
-      // No user name or password: the SMTP server is a local test inbox (Mailpit) in DEV.
-      smtp: Object.freeze({ host: e.SMTP_HOST, port: e.SMTP_PORT, secure: e.SMTP_SECURE }),
+      // In DEV the SMTP server is Mailpit (no sign-in). A real server takes SMTP_USER/SMTP_PASSWORD over TLS.
+      smtp: Object.freeze({
+        host: e.SMTP_HOST,
+        port: e.SMTP_PORT,
+        secure: e.SMTP_SECURE,
+        requireTls: e.SMTP_REQUIRE_TLS,
+        auth: e.SMTP_USER ? Object.freeze({ user: e.SMTP_USER, pass: e.SMTP_PASSWORD }) : null,
+      }),
       from: e.MAIL_FROM,
     }),
     uploads: Object.freeze({
