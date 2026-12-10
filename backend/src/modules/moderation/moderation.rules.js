@@ -9,8 +9,12 @@
  *   SYSTEM moderation action under policy MODERATION_POLICY_VERSION.
  *
  * Decisions by a moderator (always about one exact revision)
- *   KEEP      the content may stay. Only for the CURRENT revision (a moderator cannot approve text
- *             they have not seen). A held or hidden post becomes PUBLISHED again. Reports: DISMISSED.
+ *   KEEP      the content may stay. Reports of that revision: DISMISSED. A held or hidden post
+ *             becomes PUBLISHED again, so then only the CURRENT revision may be kept (that would
+ *             publish the current text, which a moderator cannot approve unseen). Keeping an older
+ *             revision of a published post only dismisses that revision's reports; the post and its
+ *             current text stay as they are. Without this, old reports could only be closed by
+ *             punishing someone (WARN, RESTRICT, HIDE or REMOVE).
  *   HIDE      the post leaves the feed (HIDDEN). Reports: RESOLVED.
  *   REMOVE    the post is removed for good (REMOVED). Reports: RESOLVED.
  *   WARN      the post stays as it is; the author is warned. Reports: RESOLVED.
@@ -133,8 +137,8 @@ export function planDecision({ action, postStatus, isCurrentRevision }) {
   if (postStatus === 'REMOVED') return refuse('POST_REMOVED');
   switch (action) {
     case 'KEEP': {
-      if (!isCurrentRevision) return refuse('REVISION_NOT_CURRENT');
       const restore = postStatus === 'HELD_FOR_REVIEW' || postStatus === 'HIDDEN';
+      if (restore && !isCurrentRevision) return refuse('REVISION_NOT_CURRENT');
       return { problem: null, newStatus: restore ? 'PUBLISHED' : null, reportStatus: 'DISMISSED', outcome: restore ? 'RESTORED' : null };
     }
     case 'HIDE':

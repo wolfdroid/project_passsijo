@@ -219,6 +219,28 @@ describeOracle('Slice D1 community and moderation on Oracle', () => {
     expect((await moderator.api.post(`/api/v1/staff/moderation/revisions/${first.postRevisionId}/actions`, { action: 'KEEP', reason: 'Dipulihkan.' }).expect(409)).body.error.code).toBe('POST_REMOVED');
   });
 
+  test('KEEP on an older revision of a published post dismisses its reports and changes nothing else', async () => {
+    // Before the fix KEEP was refused on any older revision, so such reports could only be closed
+    // by WARN, RESTRICT, HIDE or REMOVE.
+    const author = await member();
+    const reader = await member();
+    const post = (await author.api.post('/api/v1/posts', analysis({ body: 'Catatan BNSA: volume naik minggu ini.' })).expect(201)).body;
+    expect(post.status).toBe('PUBLISHED');
+    const report = (await reader.api.post(`/api/v1/posts/${post.postId}/reports`, { revisionNo: 1, reasonCode: 'OTHER', detail: 'Kurang jelas.' }).expect(201)).body;
+    await author.api.put(`/api/v1/posts/${post.postId}`, { ...analysis({ body: 'Catatan BNSA: volume naik, ini bukan saran.' }), expectedRevisionNo: 1 }).expect(200);
+
+    const old = (await moderator.api.get('/api/v1/staff/moderation/queue?pageSize=100').expect(200)).body.data.find((q) => q.postId === post.postId);
+    expect(old).toEqual(expect.objectContaining({ revisionNo: 1, isCurrentRevision: false, openReports: 1 }));
+    const kept = await moderator.api.post(`/api/v1/staff/moderation/revisions/${old.postRevisionId}/actions`, { action: 'KEEP', reason: 'Tidak melanggar kebijakan.' }).expect(201);
+    expect(kept.body).toEqual(expect.objectContaining({ action: 'KEEP', postStatus: 'PUBLISHED', revisionNo: 1, closedReportIds: [report.reportId] }));
+
+    expect((await moderator.api.get('/api/v1/staff/moderation/queue?pageSize=100').expect(200)).body.data.some((q) => q.postId === post.postId)).toBe(false);
+    const shown = (await reader.api.get(`/api/v1/posts/${post.postId}`).expect(200)).body;
+    expect(shown).toEqual(expect.objectContaining({ status: 'PUBLISHED', revisionNo: 2 }));
+    const status = await db.withConnection((c) => c.execute('SELECT status FROM bns_content_report WHERE report_id = :id', { id: report.reportId }));
+    expect(status.rows[0].STATUS).toBe('DISMISSED');
+  });
+
   test('restrictions: RESTRICT stops posting but not replying; a revoke or the end time lifts it', async () => {
     const author = await member();
     const reader = await member();

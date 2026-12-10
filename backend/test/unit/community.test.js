@@ -107,7 +107,13 @@ describe('moderator decisions', () => {
   test('KEEP restores a held or hidden post, only for the revision the author shows now', () => {
     expect(plan('KEEP', 'HELD_FOR_REVIEW')).toEqual({ problem: null, newStatus: 'PUBLISHED', reportStatus: 'DISMISSED', outcome: 'RESTORED' });
     expect(plan('KEEP', 'PUBLISHED')).toEqual({ problem: null, newStatus: null, reportStatus: 'DISMISSED', outcome: null });
-    expect(plan('KEEP', 'PUBLISHED', false).problem).toBe('REVISION_NOT_CURRENT');
+    expect(plan('KEEP', 'HELD_FOR_REVIEW', false).problem).toBe('REVISION_NOT_CURRENT');
+    expect(plan('KEEP', 'HIDDEN', false).problem).toBe('REVISION_NOT_CURRENT');
+  });
+
+  test('KEEP on an older revision of a published post only dismisses its reports', () => {
+    // Otherwise reports on text the author has since replaced could only be closed by punishing someone.
+    expect(plan('KEEP', 'PUBLISHED', false)).toEqual({ problem: null, newStatus: null, reportStatus: 'DISMISSED', outcome: null });
   });
 
   test('HIDE, REMOVE, WARN and RESTRICT resolve the reports, also for an older revision', () => {
