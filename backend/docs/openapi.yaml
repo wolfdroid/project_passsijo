@@ -246,7 +246,7 @@ components:
       type: object
       properties:
         deviceId: { type: integer }
-        label: { type: [string, 'null'], description: The user's name for the device, e.g. "Pixel 8". }
+        label: { type: [string, 'null'], description: 'The user''s name for the device, e.g. "Pixel 8".' }
         clientType: { type: [string, 'null'], enum: [WEB, MOBILE, null] }
         status: { type: string, enum: [PENDING, TRUSTED] }
         current: { type: boolean, description: True for the device of this session. }
@@ -322,7 +322,7 @@ components:
         questionnaireVersion: { type: string }
         scoringVersion: { type: string }
         answers: { type: object, additionalProperties: { type: string }, examples: [{ q1: B, q2: B, q3: C, q4: A, q5: B }] }
-        score: { type: [number, 'null'], description: 0 to 100, at most two decimals. }
+        score: { type: [number, 'null'], description: '0 to 100, at most two decimals.' }
         riskBand: { type: string, enum: [CONSERVATIVE, MODERATE, AGGRESSIVE] }
         completedAt: { type: string, format: date-time }
         validUntil: { type: [string, 'null'], format: date-time }
@@ -559,7 +559,7 @@ components:
         instrumentId: { type: integer }
         symbol: { type: string }
         name: { type: string }
-        totalQuantity: { type: integer, description: Owned, including bought shares not settled yet. }
+        totalQuantity: { type: integer, description: 'Owned, including bought shares not settled yet.' }
         settledQuantity: { type: integer }
         reservedForSell: { type: integer, description: Held by open SELL orders. }
         sellableQuantity: { type: integer, description: settledQuantity - reservedForSell. }
@@ -650,7 +650,7 @@ components:
         dedupeKey: { type: string, description: Stable business identity; a replay keeps it. }
         status: { type: string, enum: [PENDING, PROCESSING, RETRY, PUBLISHED, DEAD] }
         attemptCount: { type: integer }
-        lastErrorCode: { type: [string, 'null'], description: Safe error category, for example HANDLER_FAILED or LEASE_EXPIRED. }
+        lastErrorCode: { type: [string, 'null'], description: 'Safe error category, for example HANDLER_FAILED or LEASE_EXPIRED.' }
         lastAttemptAt: { type: [string, 'null'], format: date-time }
         availableAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
@@ -695,7 +695,7 @@ components:
         instrumentId: { type: integer }
         symbol: { type: string }
         name: { type: string }
-        status: { type: string, description: Instrument status, for example ACTIVE or SUSPENDED. }
+        status: { type: string, description: 'Instrument status, for example ACTIVE or SUSPENDED.' }
         sortOrder: { type: integer }
         addedAt: { type: string, format: date-time }
         quote:
@@ -748,7 +748,7 @@ components:
         templateVersion: { type: string, examples: [SIM-DOC-1] }
         dataCutoffAt: { type: string, format: date-time, description: The document shows data from before this moment only. }
         status: { type: string, enum: [PENDING, GENERATED, FAILED] }
-        sha256: { type: [string, 'null'], description: SHA-256 of the PDF, once GENERATED. }
+        sha256: { type: [string, 'null'], description: 'SHA-256 of the PDF, once GENERATED.' }
         isSimulated: { type: boolean, const: true }
         createdAt: { type: string, format: date-time }
         generatedAt: { type: [string, 'null'], format: date-time }
@@ -932,7 +932,7 @@ components:
           description: Others only ever see PUBLISHED posts; the author also sees the other states.
         author: { type: object, properties: { handle: { type: string }, displayName: { type: string }, badge: { type: string } } }
         isMine: { type: boolean }
-        revisionNo: { type: integer, description: Send it as expectedRevisionNo when editing, and as revisionNo when reporting. }
+        revisionNo: { type: integer, description: 'Send it as expectedRevisionNo when editing, and as revisionNo when reporting.' }
         edited: { type: boolean }
         publishedAt: { type: [string, 'null'], format: date-time }
         updatedAt: { type: string, format: date-time, description: When the current revision was written. }
@@ -974,7 +974,7 @@ components:
         reason: { type: string }
         decidedBy: { type: string, enum: [HUMAN, SYSTEM] }
         sourceActionId: { type: [integer, 'null'], description: The moderation decision behind it. }
-        active: { type: boolean, description: Worked out now from start, end and revoke; no cleanup job needed. }
+        active: { type: boolean, description: 'Worked out now from start, end and revoke; no cleanup job needed.' }
         revokedAt: { type: [string, 'null'], format: date-time }
         revokeReason: { type: [string, 'null'] }
 
@@ -1012,10 +1012,10 @@ components:
           type: object
           properties:
             scanner: { type: [string, 'null'], examples: [ClamAV 1.5.5/28196] }
-            result: { type: [string, 'null'], description: The signature name when BLOCKED, or an error code. }
+            result: { type: [string, 'null'], description: 'The signature name when BLOCKED, or an error code.' }
             scannedAt: { type: [string, 'null'], format: date-time }
             attempts: { type: integer }
-        purgedAt: { type: [string, 'null'], format: date-time, description: When the content was deleted (BLOCKED, or never attached within the retention time). }
+        purgedAt: { type: [string, 'null'], format: date-time, description: 'When the content was deleted (BLOCKED, or never attached within the retention time).' }
 
     PostAttachment:
       type: object
@@ -1253,7 +1253,7 @@ components:
         Try again later (see error.code). DATABASE_BUSY = all database connections are in use;
         SERVICE_UNAVAILABLE = the database cannot be reached. Other codes are listed on the route.
       headers:
-        Retry-After: { description: Seconds to wait before retrying (2 for DATABASE_BUSY, 10 for SERVICE_UNAVAILABLE)., schema: { type: integer } }
+        Retry-After: { description: 'Seconds to wait before retrying (2 for DATABASE_BUSY, 10 for SERVICE_UNAVAILABLE).', schema: { type: integer } }
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
 security:
@@ -1275,7 +1275,7 @@ paths:
       security: []
       responses:
         '200': { description: Ready }
-        '503': { description: Not ready (starting, shutting down, or database unreachable) }
+        '503': { description: 'Not ready (starting, shutting down, or database unreachable)' }
 
   /api/v1/auth/register:
     post:
@@ -1336,7 +1336,7 @@ paths:
                 username: { type: string }
                 password: { type: string }
                 clientType: { type: string, enum: [WEB, MOBILE], default: WEB }
-                deviceKey: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: Required for MOBILE, refused for WEB. }
+                deviceKey: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 'Required for MOBILE, refused for WEB.' }
                 deviceLabel: { type: string, maxLength: 60, description: 'A name for a new device, e.g. "Pixel 8".' }
       responses:
         '200': { description: Signed in (trusted device), content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
@@ -1401,7 +1401,8 @@ paths:
                 refreshToken: { type: string }
       responses:
         '200': { description: New tokens, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
-        '401': { description: REFRESH_TOKEN_INVALID, REFRESH_TOKEN_REUSED or SESSION_EXPIRED }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: 'REFRESH_TOKEN_INVALID, REFRESH_TOKEN_REUSED or SESSION_EXPIRED' }
         '403': { description: ORIGIN_NOT_ALLOWED }
 
   /api/v1/auth/logout:
@@ -1412,6 +1413,7 @@ paths:
       responses:
         '204': { description: Signed out }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: ORIGIN_NOT_ALLOWED (a browser request from an origin not in CORS_ORIGINS) }
 
   /api/v1/me:
     get:
@@ -1699,7 +1701,7 @@ paths:
                               startingCash: { $ref: '#/components/schemas/Money' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: CUSTOMERS_ONLY, TERMS_NOT_ACCEPTED, RISK_PROFILE_REQUIRED or RISK_PROFILE_EXPIRED }
+        '403': { description: 'CUSTOMERS_ONLY, TERMS_NOT_ACCEPTED, RISK_PROFILE_REQUIRED or RISK_PROFILE_EXPIRED' }
         '409': { description: ACCOUNT_ALREADY_EXISTS (stored for the key) or IDEMPOTENCY_KEY_REUSED }
 
   /api/v1/applications/{applicationId}:
@@ -2217,7 +2219,7 @@ paths:
                   - type: object
                     properties:
                       environment: { type: string }
-        '400': { description: VALIDATION_FAILED (unknown service, short reason, ONLY_FOR_DISABLE, NOT_IN_FUTURE or INCIDENT_NOT_USABLE in details) }
+        '400': { description: 'VALIDATION_FAILED (unknown service, short reason, ONLY_FOR_DISABLE, NOT_IN_FUTURE or INCIDENT_NOT_USABLE in details)' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -2269,7 +2271,7 @@ paths:
                 reason: { type: string, minLength: 10, maxLength: 400 }
             example: { reason: 'SMTP was down 10:00-10:40; the mail server is back' }
       responses:
-        '200': { description: The event, now RETRY., content: { application/json: { schema: { $ref: '#/components/schemas/OutboxEvent' } } } }
+        '200': { description: 'The event, now RETRY.', content: { application/json: { schema: { $ref: '#/components/schemas/OutboxEvent' } } } }
         '400': { description: VALIDATION_FAILED (reason shorter than 10 characters) }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2502,9 +2504,9 @@ paths:
                       estimatedFees: { type: [string, 'null'] }
                       createdAt: { type: string, format: date-time }
         '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { description: ACCOUNT_NOT_FOUND, PAPER_RUN_NOT_FOUND or INSTRUMENT_NOT_FOUND }
+        '404': { description: 'ACCOUNT_NOT_FOUND, PAPER_RUN_NOT_FOUND or INSTRUMENT_NOT_FOUND' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable', description: SERVICE_PAUSED, CALENDAR_NOT_AVAILABLE, SETTLEMENT_CALENDAR_MISSING, MARKET_DATA_UNAVAILABLE, DATABASE_BUSY or SERVICE_UNAVAILABLE }
+        '503': { $ref: '#/components/responses/ServiceUnavailable', description: 'SERVICE_PAUSED, CALENDAR_NOT_AVAILABLE, SETTLEMENT_CALENDAR_MISSING, MARKET_DATA_UNAVAILABLE, DATABASE_BUSY or SERVICE_UNAVAILABLE' }
     get:
       tags: [Orders]
       summary: My orders in one run (newest first)
@@ -2535,7 +2537,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/OrderId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderDetail' } } } }
-        '404': { description: ORDER_NOT_FOUND, also for orders of other users }
+        '404': { description: 'ORDER_NOT_FOUND, also for orders of other users' }
 
   /api/v1/orders/{orderId}/cancel:
     post:
@@ -2553,7 +2555,7 @@ paths:
         content:
           application/json:
             example:
-              expectedVersion: 0
+              expectedVersion: 1 # the order's `version` from your last GET; 1 once the market has accepted it
             schema:
               type: object
               additionalProperties: false
@@ -2770,7 +2772,7 @@ paths:
                   page: { type: integer }
                   pageSize: { type: integer }
                   total: { type: integer }
-                  unreadCount: { type: integer, description: All my unread notifications, not only this page. }
+                  unreadCount: { type: integer, description: 'All my unread notifications, not only this page.' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
@@ -3342,11 +3344,11 @@ paths:
                     expectedRevisionNo: { type: integer, minimum: 1 }
       responses:
         '200': { description: Edited, content: { application/json: { schema: { $ref: '#/components/schemas/CommunityPost' } } } }
-        '400': { description: VALIDATION_FAILED, UNKNOWN_TAG or FIELD_NOT_ALLOWED_ON_REPLY }
+        '400': { description: 'VALIDATION_FAILED, UNKNOWN_TAG or FIELD_NOT_ALLOWED_ON_REPLY' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: CUSTOMERS_ONLY, NOT_YOUR_POST or COMMUNITY_RESTRICTED }
+        '403': { description: 'CUSTOMERS_ONLY, NOT_YOUR_POST or COMMUNITY_RESTRICTED' }
         '404': { description: POST_NOT_FOUND }
-        '409': { description: PROFILE_REQUIRED, POST_NOT_EDITABLE or REVISION_CONFLICT }
+        '409': { description: 'PROFILE_REQUIRED, POST_NOT_EDITABLE or REVISION_CONFLICT' }
         '503': { description: SERVICE_PAUSED }
 
   /api/v1/posts/{postId}/attachments/{attachmentId}:
@@ -3438,9 +3440,9 @@ paths:
         '201': { description: Written, content: { application/json: { schema: { $ref: '#/components/schemas/CommunityPost' } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: CUSTOMERS_ONLY, BLOCKED or COMMUNITY_RESTRICTED }
+        '403': { description: 'CUSTOMERS_ONLY, BLOCKED or COMMUNITY_RESTRICTED' }
         '404': { description: POST_NOT_FOUND }
-        '409': { description: PROFILE_REQUIRED, POST_NOT_PUBLISHED or CANNOT_REPLY_TO_REPLY }
+        '409': { description: 'PROFILE_REQUIRED, POST_NOT_PUBLISHED or CANNOT_REPLY_TO_REPLY' }
         '429': { description: TOO_MANY_POSTS }
         '503': { description: SERVICE_PAUSED }
 

@@ -169,7 +169,7 @@ npm run lint
 npm test
 ```
 
-`npm test` needs no database. Expected: 232 unit and 95 API tests pass.
+`npm test` needs no database. Expected: 269 unit and 102 API tests pass.
 
 **Oracle tests** run in their own schema, `PASSSIJO_TEST`, never in `PASSSIJO_DEV`: they add users and orders and change shared data such as the calendar and the fee schedule. Create that schema once, with a different password from the DEV one:
 
@@ -199,7 +199,7 @@ npm run seed:test
 npm run test:integration
 ```
 
-Expected: 109 integration tests pass. Four of them (uploads and research, slice D2) need ClamAV: start it as shown in `backend/README.md` section 6i and set `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` in `.env.test`. Without it those four are skipped and 105 pass. Sign-in codes are read from a fake mailer, so the tests need no Mailpit. Run `db:build:test` and `seed:test` again whenever you want clean test data.
+Expected: 131 integration tests pass. Four of them (uploads and research, slice D2) need ClamAV: start it as shown in `backend/README.md` section 6i and set `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` in `.env.test`. Without it those four are skipped and 127 pass. Sign-in codes are read from a fake mailer, so the tests need no Mailpit. Run `db:build:test` and `seed:test` again whenever you want clean test data.
 
 **Checks** (read-only):
 

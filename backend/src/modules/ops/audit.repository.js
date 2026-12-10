@@ -8,14 +8,19 @@
  * - `metadata` must be small and safe: ids, codes, reasons and before/after states. Never passwords,
  *   tokens, message text or full request bodies.
  *
- * Actions written so far:
- *   ACCOUNT_LOCKED           too many wrong passwords; the sign-in is locked for a while
- *   ORPHAN_FILES_REMOVED     the worker deleted stored files that no row pointed to (a crash left them)
- *   PAPER_RUN_RESET          a customer archived a simulation run and started a new one
- *   SERVICE_CONTROL_CHANGED  staff switched a service (for example ORDER_SUBMISSION) on or off
- *   STAFF_USER_CREATED       `npm run staff:create` made a staff user and granted its roles
- *   SUPPORT_CASE_ASSIGNED    a support agent took a case from the queue
- *   SUPPORT_CASE_RESOLVED    the assigned agent resolved a case (the note itself is not copied here)
+ * Actions written so far (search the code for `action: '` to find each one):
+ *   Sign-in and devices   ACCOUNT_LOCKED, SIGN_IN_CODE_FAILED, DEVICE_TRUSTED, DEVICE_REVOKED,
+ *                         EMAIL_ADDRESS_BOUNCED
+ *   Staff and users       STAFF_USER_CREATED, STAFF_ROLE_REVOKED, USER_SUSPENDED, USER_REINSTATED,
+ *                         USER_SESSIONS_REVOKED
+ *   Operations            SERVICE_CONTROL_CHANGED, INCIDENT_OPENED, INCIDENT_STEP,
+ *                         OUTBOX_EVENT_REPLAYED, ORPHAN_FILES_REMOVED
+ *   Trading               PAPER_RUN_RESET
+ *   Support               SUPPORT_CASE_ASSIGNED, SUPPORT_CASE_RESOLVED (the note itself is not copied)
+ *   Community             MODERATION_DECISION, USER_RESTRICTION_GRANTED, USER_RESTRICTION_REVOKED
+ *   Research              RESEARCH_AUTHOR_CREATED, RESEARCH_DOCUMENT_CREATED, RESEARCH_DOCUMENT_UPDATED,
+ *                         RESEARCH_VERSION_CREATED, RESEARCH_VERSION_UPDATED, RESEARCH_VERSION_PUBLISHED,
+ *                         RESEARCH_ACCESS_GRANTED, RESEARCH_ACCESS_REVOKED
  */
 import { returningId } from '../../db/oracle.js';
 import { toId } from '../../shared/ids.js';

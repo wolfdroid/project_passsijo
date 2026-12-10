@@ -286,8 +286,8 @@ npm run test:contract
 | Command | Expected |
 | --- | --- |
 | `npm run lint` | no errors |
-| `npm test` (no database needed) | 232 unit and 95 API tests pass |
-| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 109 pass; 105 without ClamAV |
+| `npm test` (no database needed) | 269 unit and 102 API tests pass |
+| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 131 pass; 127 without ClamAV |
 | `npm run check:data` | `Data check passed` |
 | `npm run check:openapi` | `OpenAPI check passed` |
 | `npm run test:contract` (needs the API from Part 1 running) | `Status ✓ PASS` |
