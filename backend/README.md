@@ -411,7 +411,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 | `OUTBOX_EVENT_REPLAYED` | `POST /staff/ops/outbox/{id}/replay` | the staff user; metadata has the event type, dedupe key, previous attempts, last error and the reason |
 | `ORPHAN_FILES_REMOVED` | the worker removed stored files that no row points to (see 6g) | none (the worker); metadata has the count, the grace time and up to 20 keys |
 
-**Service switches.** `SECURITY_OPS` or `ADMIN` can switch `ORDER_SUBMISSION`, `SIMULATED_TRANSFERS`, `MARKET_DATA`, `AI`, `COMMUNITY_POSTING` or `UPLOADS`:
+**Service switches.** `SECURITY_OPS` (which manages incidents and service controls) or `ADMIN` can switch `ORDER_SUBMISSION`, `SIMULATED_TRANSFERS`, `MARKET_DATA`, `AI`, `COMMUNITY_POSTING` or `UPLOADS`. The team that runs a service may switch it too, so the operator who sees an incident first can act: `TRADING_OPS` the first three, `AI_OPS` `AI` (guide 10.4). Anyone else gets `403 ROLE_REQUIRED`:
 
 ```json
 PUT /api/v1/staff/ops/service-controls/ORDER_SUBMISSION
@@ -574,7 +574,7 @@ C2 adds no table. It needs one generator change (two unique keys on `bns_generat
 - Files live under `FILE_STORAGE_DIR` (default `var/files`, git-ignored). Keys are made by the server (`documents/2026/12/<uuid>.pdf`), checked against a strict pattern, and must stay inside the folder. Symbolic links and junctions are refused.
 - A file is written to a temporary file first, then linked into place. A reader never sees half a file, and an existing file is never replaced.
 - The folder is never served directly. Downloads go through a route that checks the owner first.
-- **Orphaned files.** A file is stored before its row is committed, so a crash in between leaves a file that no row points to. The worker job `orphan_files` runs on its first tick, then every `ORPHAN_SWEEP_EVERY_MINUTES` (360; `0` = off). It looks at files older than `ORPHAN_FILE_GRACE_HOURS` (24), at most 500 per run, and deletes those that none of `bns_stored_file`, `bns_generated_document`, `bns_post_attachment` and `bns_document_version` names. It skips temporary files and names the storage never makes, logs the removed keys, and writes one `ORPHAN_FILES_REMOVED` audit record. A table that starts holding storage keys must be added to `filesRepository.findReferencedKeys` (decision [0006](../docs/decisions/0006-orphaned-file-cleanup.md)).
+- **Orphaned files.** A file is stored before its row is committed, so a crash in between leaves a file that no row points to. The worker job `orphan_files` runs on its first tick, then every `ORPHAN_SWEEP_EVERY_MINUTES` (360; `0` = off). It looks at files older than `ORPHAN_FILE_GRACE_HOURS` (24), at most 500 per run (the next run goes on after the last file this one looked at, and starts again from the beginning at the end), and deletes those that none of `bns_stored_file`, `bns_generated_document`, `bns_post_attachment` and `bns_document_version` names. It skips temporary files and names the storage never makes, logs the removed keys, and writes one `ORPHAN_FILES_REMOVED` audit record. A table that starts holding storage keys must be added to `filesRepository.findReferencedKeys` (decision [0006](../docs/decisions/0006-orphaned-file-cleanup.md)).
 
 **Trade confirmations.** When an order ends (`FILLED`, `CANCELED`, `EXPIRED`, or reconciled) with at least one fill, the outbox handler asks for its confirmation. The unique key `(order_id, version_no)` means a repeated event finds the existing document instead of adding one. Its data cutoff is the moment of the request; fills at that exact moment are included.
 
@@ -646,7 +646,7 @@ Replies have one level and only a body and a conflict disclosure. A published re
 **Edits.** `PUT /posts/{postId}` sends `expectedRevisionNo`, the revision the author edited from.
 - The post row is locked. Of two edits from the same revision, the first wins; the other gets `409 REVISION_CONFLICT` with the current number.
 - An edit adds revision n+1 and is screened again. Topics and stocks stay when the edit leaves them out.
-- `GET /posts/{postId}/revisions` shows every revision, so an edit never hides what was said before.
+- `GET /posts/{postId}/revisions` shows the earlier revisions too, so an edit never hides what was said before. One exception: a revision whose latest decision (by the screening or a moderator) is `HIDE` or `REMOVE` is shown only to its author, unless it is the current one. Otherwise text the screening held would become public once a later, clean revision is approved. A moderator's `KEEP` on that revision makes it readable again.
 - A hidden or removed post cannot be edited.
 
 **Who sees what.**
@@ -828,7 +828,7 @@ Actions are pinned to commit SHAs. The workflow only reads the repository (`cont
 | `GET /api/v1/instruments/{instrumentId}` | signed in | One instrument with its rules |
 | `GET /api/v1/instruments/{instrumentId}/quote` | signed in | Newest synthetic quote with a stale flag |
 | `GET /api/v1/market/sessions/today` | signed in | Today's trading day and phases |
-| `GET /api/v1/staff/ops/service-controls` | staff: TRADING_OPS, SECURITY_OPS or ADMIN | Service switch states |
+| `GET /api/v1/staff/ops/service-controls` | staff: TRADING_OPS, AI_OPS, SECURITY_OPS or ADMIN | Service switch states |
 | **Slice B1** | | |
 | `GET /api/v1/accounts/{accountId}/cash` | owner | Cash and buying power |
 | `POST /api/v1/accounts/{accountId}/runs` | owner, `Idempotency-Key` | Reset: archive the run, start a fresh one |
@@ -841,7 +841,7 @@ Actions are pinned to commit SHAs. The workflow only reads the repository (`cont
 | `POST /api/v1/orders/{orderId}/cancel` | owner, `Idempotency-Key` | Cancel the open part |
 | `GET /api/v1/requests/{key}?operation=` | owner | Outcome of an earlier request |
 | **Slice B3** | | |
-| `PUT /api/v1/staff/ops/service-controls/{serviceCode}` | staff: SECURITY_OPS or ADMIN | Switch a service off or on, with a reason (audited) |
+| `PUT /api/v1/staff/ops/service-controls/{serviceCode}` | staff: SECURITY_OPS or ADMIN; TRADING_OPS for the trading switches, AI_OPS for AI | Switch a service off or on, with a reason (audited) |
 | **Slice B4** | | |
 | `GET /api/v1/accounts/{accountId}/performance` | owner | Equity, money paid in, realized and unrealized profit |
 | `GET /api/v1/instruments/{instrumentId}/bars?from=&to=` | signed in | Daily bars (at most 366 days) |
@@ -888,7 +888,7 @@ Actions are pinned to commit SHAs. The workflow only reads the repository (`cont
 | `POST /api/v1/posts` | customer with a profile | Write a post (screened) |
 | `GET /api/v1/posts/{postId}` | signed in | A post or reply |
 | `PUT /api/v1/posts/{postId}` | author | Edit: a new revision, from `expectedRevisionNo` |
-| `GET /api/v1/posts/{postId}/revisions` | signed in | Every revision, oldest first |
+| `GET /api/v1/posts/{postId}/revisions` | signed in | The revisions this reader may see, oldest first (the author sees all) |
 | `GET`/`POST /api/v1/posts/{postId}/replies` | signed in / customer with a profile | Replies, oldest first / reply |
 | `PUT`/`DELETE /api/v1/posts/{postId}/reaction` | customer with a profile | LIKE or USEFUL / remove mine |
 | `POST /api/v1/posts/{postId}/reports` | customer | Report the revision I saw |
@@ -1004,6 +1004,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
   - profiles (one per customer, taken and official-looking handles, nothing private in the public view, staff refused);
   - posts kept as typed (HTML as text), two edits from the same revision at once (one 200, one 409 `REVISION_CONFLICT`), revisions kept;
   - a guaranteed-profit post held with its flag and SYSTEM decision, and the author told; `KEEP` refused for an old revision after an edit, then accepted for the current one;
+  - the held revision stays out of other readers' history once the clean edit is kept (the author still sees it), until a moderator keeps that revision too;
   - reports bound to a revision (twice, own post, unknown revision, a report from another revision refused); `HIDE` closes the reports of both revisions, writes one audit row without the post text, and tells the author; nothing more after `REMOVE`;
   - `RESTRICT` stops posting but not replying; an API whose clock is a day later lets the author post (no cleanup job); revoke once; `COMMENTING` restrictions; staff and `ACCOUNT_ACCESS` refused;
   - follows, the following feed, replies (one level, `COMMUNITY_REPLY` without the text), reactions, and blocks;
