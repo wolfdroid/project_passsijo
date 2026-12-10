@@ -1805,7 +1805,8 @@ paths:
       description: |
         Needs an active TRADING_OPS, SECURITY_OPS or ADMIN grant. Read-only; no customer data.
         `attention` lists what needs a person now: OUTBOX_DEAD, OUTBOX_BACKLOG (waiting longer than
-        `attentionAfterSeconds`), OUTBOX_EXPIRED_CLAIMS, SETTLEMENT_OVERDUE, UNKNOWN_ORDERS,
+        `attentionAfterSeconds`), OUTBOX_EXPIRED_CLAIMS, SETTLEMENT_OVERDUE, UNKNOWN_ORDERS, DOCUMENTS_BACKLOG,
+        DOCUMENTS_FAILED, EMAIL_BACKLOG (after 3900 s), SCAN_BACKLOG, SCANS_FAILED,
         DATA_VIOLATIONS (rows in bns_cek_validasi) and POOL_FULL. The worker's own liveness is on its
         health port (`/health/ready`, default port 3101), not here.
       responses:
@@ -1845,6 +1846,29 @@ paths:
                     properties:
                       newestQuoteAt: { type: [string, 'null'], format: date-time }
                       newestQuoteAgeSeconds: { type: [integer, 'null'] }
+                  documents:
+                    type: object
+                    description: Trade confirmations and statements waiting to be made. DOCUMENTS_BACKLOG after 300 s; DOCUMENTS_FAILED when any gave up.
+                    properties:
+                      pending: { type: integer }
+                      oldestPendingAt: { type: [string, 'null'], format: date-time }
+                      oldestPendingAgeSeconds: { type: [integer, 'null'] }
+                      failed: { type: integer }
+                  email:
+                    type: object
+                    description: E-mail attempts waiting to be sent. EMAIL_BACKLOG only after 3900 s, because retries wait up to an hour on purpose.
+                    properties:
+                      queued: { type: integer }
+                      oldestQueuedAt: { type: [string, 'null'], format: date-time }
+                      oldestQueuedAgeSeconds: { type: [integer, 'null'] }
+                  scans:
+                    type: object
+                    description: Uploads waiting for the virus scan. SCAN_BACKLOG after 300 s; SCANS_FAILED when the scanner gave up on any.
+                    properties:
+                      pending: { type: integer }
+                      oldestPendingAt: { type: [string, 'null'], format: date-time }
+                      oldestPendingAgeSeconds: { type: [integer, 'null'] }
+                      failed: { type: integer }
                   validation: { type: object, properties: { violations: { type: integer } } }
                   databasePool: { type: object, properties: { open: { type: integer }, inUse: { type: integer }, max: { type: integer } } }
         '401': { $ref: '#/components/responses/Unauthorized' }

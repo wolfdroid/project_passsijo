@@ -365,9 +365,18 @@ describe('staff service controls', () => {
     backlogs.outbox = { due: 4, oldestDueAt: '2026-12-02T02:50:00.000Z', expiredClaims: 1, dead: 2 }; // 10 min waiting
     backlogs.settlements = { overdue: 1, oldestDueAt: '2026-12-02T02:59:00.000Z' }; // only 70 s late: no alert yet
     backlogs.unknownOrders = { count: 1, oldestSince: '2026-12-02T02:00:00.000Z' };
+    backlogs.documents = { pending: 2, oldestPendingAt: '2026-12-02T02:40:00.000Z', failed: 1 };
+    backlogs.email = { queued: 3, oldestQueuedAt: '2026-12-02T02:40:00.000Z' }; // 20 min: still inside the retry window
+    backlogs.scans = { pending: 1, oldestPendingAt: '2026-12-02T02:00:00.000Z', failed: 0 };
     store.data.validationViolations = 3;
     const busy = await request(app).get('/api/v1/staff/ops/status').set(auth).expect(200);
-    expect(busy.body.attention).toEqual(['OUTBOX_DEAD', 'OUTBOX_BACKLOG', 'OUTBOX_EXPIRED_CLAIMS', 'UNKNOWN_ORDERS', 'DATA_VIOLATIONS']);
+    expect(busy.body.attention).toEqual([
+      'OUTBOX_DEAD', 'OUTBOX_BACKLOG', 'OUTBOX_EXPIRED_CLAIMS', 'UNKNOWN_ORDERS',
+      'DOCUMENTS_BACKLOG', 'DOCUMENTS_FAILED', 'SCAN_BACKLOG', 'DATA_VIOLATIONS',
+    ]);
+    expect(busy.body.documents).toMatchObject({ pending: 2, failed: 1, oldestPendingAgeSeconds: 1210 });
+    expect(busy.body.email).toMatchObject({ queued: 3, oldestQueuedAgeSeconds: 1210 });
+    expect(busy.body.scans).toMatchObject({ pending: 1, oldestPendingAgeSeconds: 3610 });
     expect(busy.body.outbox.oldestDueAgeSeconds).toBe(610);
     expect(busy.body.settlements.oldestDueAgeSeconds).toBe(70);
   });

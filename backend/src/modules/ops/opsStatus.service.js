@@ -19,6 +19,8 @@
  */
 
 export const ATTENTION_AFTER_SECONDS = 300;
+/** E-mail retries back off up to an hour (email.rules.js), so only a longer wait needs a person. */
+export const EMAIL_ATTENTION_AFTER_SECONDS = 3900;
 
 const ageSeconds = (iso, now) => (iso ? Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 1000)) : null);
 
@@ -35,7 +37,11 @@ export function createOpsStatusService({ db, repository, clock, marketConfig, po
       const outboxOldestAge = ageSeconds(backlogs.outbox.oldestDueAt, now);
       const settlementOldestAge = ageSeconds(backlogs.settlements.oldestDueAt, now);
       const unknownOldestAge = ageSeconds(backlogs.unknownOrders.oldestSince, now);
-      const late = (age) => age !== null && age > ATTENTION_AFTER_SECONDS;
+      const documentsOldestAge = ageSeconds(backlogs.documents.oldestPendingAt, now);
+      // An e-mail retry waits up to an hour on purpose, so a queued e-mail is only late after that.
+      const emailOldestAge = ageSeconds(backlogs.email.oldestQueuedAt, now);
+      const scansOldestAge = ageSeconds(backlogs.scans.oldestPendingAt, now);
+      const late = (age, after = ATTENTION_AFTER_SECONDS) => age !== null && age > after;
 
       const attention = [
         backlogs.outbox.dead > 0 && 'OUTBOX_DEAD',
@@ -43,6 +49,11 @@ export function createOpsStatusService({ db, repository, clock, marketConfig, po
         backlogs.outbox.expiredClaims > 0 && 'OUTBOX_EXPIRED_CLAIMS',
         late(settlementOldestAge) && 'SETTLEMENT_OVERDUE',
         late(unknownOldestAge) && 'UNKNOWN_ORDERS',
+        late(documentsOldestAge) && 'DOCUMENTS_BACKLOG',
+        backlogs.documents.failed > 0 && 'DOCUMENTS_FAILED',
+        late(emailOldestAge, EMAIL_ATTENTION_AFTER_SECONDS) && 'EMAIL_BACKLOG',
+        late(scansOldestAge) && 'SCAN_BACKLOG',
+        backlogs.scans.failed > 0 && 'SCANS_FAILED',
         violations > 0 && 'DATA_VIOLATIONS',
         pool.inUse !== undefined && pool.inUse >= poolMax && 'POOL_FULL',
       ].filter(Boolean);
@@ -55,6 +66,9 @@ export function createOpsStatusService({ db, repository, clock, marketConfig, po
         settlements: { ...backlogs.settlements, oldestDueAgeSeconds: settlementOldestAge },
         unknownOrders: { ...backlogs.unknownOrders, oldestAgeSeconds: unknownOldestAge },
         market: { ...backlogs.market, newestQuoteAgeSeconds: ageSeconds(backlogs.market.newestQuoteAt, now) },
+        documents: { ...backlogs.documents, oldestPendingAgeSeconds: documentsOldestAge },
+        email: { ...backlogs.email, oldestQueuedAgeSeconds: emailOldestAge },
+        scans: { ...backlogs.scans, oldestPendingAgeSeconds: scansOldestAge },
         validation: { violations },
         databasePool: pool,
       };
