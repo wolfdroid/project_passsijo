@@ -311,6 +311,16 @@ export const tradingRepository = {
    * Cancels the open part of an order. Only succeeds when the version still matches, so a
    * change made in between (for example a fill) is never overwritten. Returns true on success.
    */
+  /** PENDING_ACK -> WORKING: the simulated market accepts the order. False if it changed meanwhile. */
+  async acknowledgeOrder(connection, { orderId, expectedVersion }) {
+    const result = await connection.execute(
+      `UPDATE bns_trade_order SET status = 'WORKING', version = version + 1
+        WHERE order_id = :orderId AND version = :expectedVersion AND status = 'PENDING_ACK'`,
+      { orderId, expectedVersion },
+    );
+    return result.rowsAffected === 1;
+  },
+
   async markOrderCanceled(connection, { orderId, expectedVersion, now }) {
     const result = await connection.execute(
       `UPDATE bns_trade_order

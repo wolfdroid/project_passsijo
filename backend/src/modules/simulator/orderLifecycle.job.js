@@ -141,6 +141,15 @@ export function createOrderLifecycleJobs({
         const { order } = await lockOrderWithRun(connection, repos, ref);
         const open = ['QUEUED', 'PENDING_ACK', 'WORKING', 'PARTIALLY_FILLED'].includes(order?.status);
         if (!open || new Date(order.expiresAt) > now) return false;
+        if (order.status === 'PENDING_ACK') {
+          // The session ended before the market accepted it: guide 9.5 allows only REJECTED here.
+          const rejected = await transition(connection, {
+            order, ref, status: 'REJECTED', eventType: 'REJECTED', eventKey: 'rejected:not-acknowledged', reasonCode: 'NOT_ACKNOWLEDGED',
+            terminalReasonCode: 'NOT_ACKNOWLEDGED', nowText, outboxType: 'order.rejected',
+          });
+          if (rejected) await tradingRepository.releaseReservation(connection, order.orderId);
+          return rejected;
+        }
         const ok = await transition(connection, {
           order, ref, status: 'EXPIRED', eventType: 'EXPIRED', eventKey: 'expired', reasonCode: 'SESSION_END', terminalReasonCode: 'SESSION_END',
           payload: { filledQuantity: order.filledQuantity }, nowText, outboxType: 'order.expired',

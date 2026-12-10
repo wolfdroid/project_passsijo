@@ -60,6 +60,10 @@ describe('synthetic prices', () => {
   test('bid is one step under the ask, never under the lower limit', () => {
     expect(bidAsk({ priceMinor: m('5400.00'), stepRules: STEPS, lowerMinor: LIMITS.lowerMinor })).toEqual({ bidMinor: m('5375.00'), askMinor: m('5400.00') });
     expect(bidAsk({ priceMinor: LIMITS.lowerMinor, stepRules: STEPS, lowerMinor: LIMITS.lowerMinor }).bidMinor).toBe(LIMITS.lowerMinor);
+    // At a band edge the step below is the smaller one: 5,000 -> 4,990 (4,975 is not a valid price).
+    expect(bidAsk({ priceMinor: m('5000.00'), stepRules: STEPS, lowerMinor: m('1.00') }).bidMinor).toBe(m('4990.00'));
+    expect(bidAsk({ priceMinor: m('5000.00'), stepRules: STEPS, lowerMinor: m('1.00'), bidOffsetSteps: 2 }).bidMinor).toBe(m('4980.00'));
+    expect(bidAsk({ priceMinor: m('2000.00'), stepRules: STEPS, lowerMinor: m('1.00') }).bidMinor).toBe(m('1995.00'));
   });
 
   test('liquidity is a whole number of lots between the limits', () => {
@@ -87,6 +91,13 @@ describe('fill accounting (developer guide 9.3 worked example)', () => {
       ['REALIZED_PNL', 'CREDIT', '484250.00'],
     ]);
     expect(() => assertBalanced(sell.lines)).not.toThrow();
+  });
+
+  test('a sale whose fees (with their minimum) are at least its value books nothing', () => {
+    const feeRules = { sell: { BROKER: { rate: 0.0012, min: 10000 } } }; // at least Rp10,000
+    const sell = fillAccounting({ side: 'SELL', quantity: 100, priceMinor: m('50.00'), feeRules, position: { costBasisMinor: m('6000.00'), totalQuantity: 100 } });
+    expect(sell).toMatchObject({ feesExceedValue: true, lines: [] });
+    expect(sell.netMinor <= 0n).toBe(true);
   });
 
   test('a loss is a REALIZED_PNL debit; the books still balance (LEDGER-01 loss case)', () => {

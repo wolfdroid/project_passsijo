@@ -49,3 +49,12 @@ describe('Retry-After on the sign-in limit', () => {
     expect(Number(res.headers['retry-after'])).toBeLessThanOrEqual(61);
   });
 });
+
+describe('dates Oracle cannot store', () => {
+  test('bars from the year 0000 are a 400, not a 500', async () => {
+    const { app } = await buildTestApp();
+    const auth = await signIn(app, 'budi');
+    const res = await request(app).get('/api/v1/instruments/1/bars?from=0000-01-01&to=0000-01-31').set(auth).expect(400);
+    expect(res.body.error.details[0]).toMatchObject({ field: 'from' });
+  });
+});

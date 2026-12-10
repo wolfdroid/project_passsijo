@@ -173,13 +173,24 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const before = await cash();
     const res = await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201);
     expiringId = res.body.orderId;
+    await tick(); // the market accepts it (WORKING); its limit is too low to fill
+    expect((await order(expiringId)).status).toBe('WORKING');
+    // An order the market never accepted before the close (the worker was down): guide 9.5 allows
+    // PENDING_ACK -> REJECTED only, never EXPIRED.
+    const unacknowledgedId = (await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201)).body.orderId;
+    expect((await order(unacknowledgedId)).status).toBe('PENDING_ACK');
+
     await at(phaseStart(day, 'POST_TRADING'));
     await at(addSeconds(clock.now(), 1).toISOString());
     const results = await tick();
-    expect(results.expire_orders.expired).toBeGreaterThanOrEqual(1);
+    expect(results.expire_orders.expired).toBeGreaterThanOrEqual(2);
     const expired = await order(expiringId);
     expect(expired).toMatchObject({ status: 'EXPIRED', terminalReasonCode: 'SESSION_END' });
     expect(expired.reservation.status).toBe('RELEASED');
+    const rejected = await order(unacknowledgedId);
+    expect(rejected).toMatchObject({ status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' });
+    expect(rejected.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'REJECTED']);
+    expect(rejected.reservation.status).toBe('RELEASED');
     expect((await cash()).buyingPower).toBe(before.buyingPower);
   });
 

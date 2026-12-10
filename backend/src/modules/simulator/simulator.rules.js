@@ -42,11 +42,13 @@ export function nextPrice({ lastMinor, stepRules, limits, model, random }) {
 }
 
 /**
- * Bid and ask around a last price. Ask = last; bid = last minus `bidOffsetSteps` price steps,
- * but never below the lower limit.
+ * Bid and ask around a last price. Ask = last; bid = `bidOffsetSteps` valid prices below it, but
+ * never below the lower limit. Each step down uses the step of the band it lands in: at 5000 the
+ * step is 25 above and 10 below, so one step down is 4990 (4975 would be off the grid).
  */
 export function bidAsk({ priceMinor, stepRules, lowerMinor, bidOffsetSteps = 1 }) {
-  let bid = priceMinor - BigInt(bidOffsetSteps) * tickFor(priceMinor, stepRules);
+  let bid = priceMinor;
+  for (let step = 0; step < bidOffsetSteps && bid > 1n; step += 1) bid = toValidStep(bid - 1n, stepRules);
   if (bid < lowerMinor) bid = lowerMinor;
   return { bidMinor: bid, askMinor: priceMinor };
 }
@@ -74,7 +76,9 @@ export function allocateSellCost({ costBasisMinor, totalQuantity, sellQuantity }
  * SELL: net = value - sell fees; profit or loss = net - allocated cost.
  *       Journal: Dr RECEIVABLE (net) / Cr INVESTMENT_COST (allocated) / REALIZED_PNL (difference).
  *
- * @returns {{ grossMinor, fees, costMinor?, netMinor?, allocatedMinor?, pnlMinor?, lines }}
+ * A SELL whose fees are at least its value returns `feesExceedValue: true` and no lines.
+ *
+ * @returns {{ grossMinor, fees, costMinor?, netMinor?, allocatedMinor?, pnlMinor?, feesExceedValue?, lines }}
  */
 export function fillAccounting({ side, quantity, priceMinor, feeRules, position }) {
   const grossMinor = BigInt(quantity) * priceMinor;
@@ -93,6 +97,8 @@ export function fillAccounting({ side, quantity, priceMinor, feeRules, position 
   }
   const fees = feeBreakdown(grossMinor, feeRules.sell);
   const netMinor = grossMinor - sumMinor(fees);
+  // Fees (with their minimums) as big as the sale: nothing to receive, so no fill is booked.
+  if (netMinor <= 0n) return { grossMinor, fees, netMinor, feesExceedValue: true, lines: [] };
   const allocatedMinor = allocateSellCost({ costBasisMinor: position.costBasisMinor, totalQuantity: position.totalQuantity, sellQuantity: quantity });
   const pnlMinor = netMinor - allocatedMinor;
   const lines = [

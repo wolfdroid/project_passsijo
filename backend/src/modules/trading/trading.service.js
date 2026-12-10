@@ -27,8 +27,10 @@ import {
   OPEN_ORDER_STATES,
   buyReservation,
   chooseTargetSession,
+  feeBreakdown,
   isOnPriceStep,
   priceLimits,
+  sumMinor,
   tickFor,
 } from './trading.rules.js';
 
@@ -154,6 +156,10 @@ export function createTradingService({
             if (quantity > sellable) {
               throw conflict('INSUFFICIENT_SHARES', 'You do not have enough settled shares to sell.', { required: quantity, available: Math.max(sellable, 0) });
             }
+            const sellFees = sumMinor(feeBreakdown(value.grossMinor, feeSchedule.rules.sell));
+            if (sellFees >= value.grossMinor) {
+              throw ruleViolation('quantity', 'FEES_EXCEED_VALUE', `The fees (${minorToMoney(sellFees)}) would be at least the value of this sale.`);
+            }
             reservation = { positionId: position.positionId, reservedQuantity: quantity };
           }
 
@@ -248,19 +254,34 @@ export function createTradingService({
           if (order.side === 'SELL') await repository.lockPosition(connection, { paperRunId: order.paperRunId, instrumentId: order.instrumentId });
           const locked = await repository.lockOrder(connection, orderId);
 
-          if (expectedVersion !== undefined && locked.version !== expectedVersion) {
-            throw conflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.', { currentVersion: locked.version });
+          // A finished order is refused (and the refusal kept in its history) before the version
+          // is compared: the answer to "cancel a FILLED order" must not depend on a stale version.
+          if (FINAL_ORDER_STATES.includes(locked.status)) {
+            throw conflict('ORDER_NOT_CANCELABLE', `The order is already ${locked.status} and cannot be canceled.`, { status: locked.status });
           }
           if (locked.status === 'UNKNOWN') {
             // Temporary: the same cancel may succeed once the order's outcome is known, so it is not stored.
             throw temporaryConflict('ORDER_STATUS_UNCERTAIN', 'We are still confirming this order. Please wait before cancelling.');
           }
-          if (FINAL_ORDER_STATES.includes(locked.status) || !OPEN_ORDER_STATES.includes(locked.status)) {
-            throw conflict('ORDER_NOT_CANCELABLE', `The order is already ${locked.status} and cannot be canceled.`, { status: locked.status });
+          if (!OPEN_ORDER_STATES.includes(locked.status)) {
+            throw conflict('ORDER_NOT_CANCELABLE', `The order is ${locked.status} and cannot be canceled.`, { status: locked.status });
+          }
+          if (expectedVersion !== undefined && locked.version !== expectedVersion) {
+            throw conflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.', { currentVersion: locked.version });
           }
 
           const nowText = toDbTimestamp(clock.now());
-          if (!(await repository.markOrderCanceled(connection, { orderId, expectedVersion: locked.version, now: nowText }))) {
+          // Guide 9.5: PENDING_ACK never goes straight to CANCELED. The simulated market answers
+          // at once, so it first accepts the order (ACK, -> WORKING), then the cancel applies.
+          let cancelFromVersion = locked.version;
+          if (locked.status === 'PENDING_ACK') {
+            if (!(await repository.acknowledgeOrder(connection, { orderId, expectedVersion: locked.version }))) {
+              throw temporaryConflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.');
+            }
+            await repository.addOrderEvent(connection, { orderId, eventKey: 'ack', eventType: 'ACK', occurredAt: nowText, payload: { before: 'CANCEL' } });
+            cancelFromVersion += 1;
+          }
+          if (!(await repository.markOrderCanceled(connection, { orderId, expectedVersion: cancelFromVersion, now: nowText }))) {
             // A race with the worker, not a different request: sending the same cancel again may work.
             throw temporaryConflict('VERSION_CONFLICT', 'The order changed in the meantime. Refresh and try again.');
           }
