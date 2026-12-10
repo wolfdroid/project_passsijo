@@ -6,11 +6,13 @@
  * matching log lines. We do not trust an id sent by the client.
  */
 import { newUuid } from '../shared/crypto.js';
+import { runWithRequest } from '../shared/requestContext.js';
 
 export function requestId() {
   return (req, res, next) => {
     req.id = newUuid();
     res.setHeader('X-Request-Id', req.id);
-    next();
+    // Every log line written while serving this request carries its id (shared/requestContext.js).
+    runWithRequest({ requestId: req.id }, next);
   };
 }

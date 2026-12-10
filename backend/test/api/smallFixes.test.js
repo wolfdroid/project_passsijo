@@ -58,3 +58,18 @@ describe('dates Oracle cannot store', () => {
     expect(res.body.error.details[0]).toMatchObject({ field: 'from' });
   });
 });
+
+describe('service logs carry the request id', () => {
+  test('the service-switch log line has the same id as the response header', async () => {
+    const lines = [];
+    const { createLogger } = await import('../../src/shared/logger.js');
+    const { app } = await buildTestApp({ logger: createLogger({ write: (line) => lines.push(JSON.parse(line)) }) });
+    const res = await request(app)
+      .put('/api/v1/staff/ops/service-controls/AI')
+      .set(await signIn(app, 'admin'))
+      .send({ action: 'DISABLE', reason: 'Test: request id in logs' })
+      .expect(200);
+    const changed = lines.find((line) => line.event === 'service_control_changed');
+    expect(changed).toMatchObject({ requestId: res.headers['x-request-id'], serviceCode: 'AI' });
+  });
+});

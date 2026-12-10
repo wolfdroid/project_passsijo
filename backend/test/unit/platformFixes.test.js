@@ -112,3 +112,19 @@ describe('SMTP sign-in (a real mail server)', () => {
     expect(smtpTransportOptions(loadConfig(TEST_ENV).email.smtp).auth).toBeUndefined();
   });
 });
+
+describe('request id on every log line', () => {
+  test('a line written inside a request carries its id; outside, none', async () => {
+    const { createLogger } = await import('../../src/shared/logger.js');
+    const { runWithRequest } = await import('../../src/shared/requestContext.js');
+    const lines = [];
+    const logger = createLogger({ write: (line) => lines.push(JSON.parse(line)) });
+    logger.info({ event: 'outside' });
+    await runWithRequest({ requestId: 'req-1' }, async () => {
+      await Promise.resolve();
+      logger.child({ module: 'trading' }).warn({ event: 'deep_inside' });
+    });
+    expect(lines[0].requestId).toBeUndefined();
+    expect(lines[1]).toMatchObject({ requestId: 'req-1', module: 'trading', event: 'deep_inside' });
+  });
+});
