@@ -212,6 +212,11 @@ describeOracle('Slice C2 documents on Oracle', () => {
     const early = await api.post(`/api/v1/accounts/${accountId}/statements`, { month }).expect(409);
     expect(early.body.error).toMatchObject({ code: 'PERIOD_NOT_FINISHED', details: { availableFrom: '2027-12-31T17:00:00.000Z' } });
     await api.post(`/api/v1/accounts/${accountId}/statements`, { month: '2027-13' }).expect(400);
+    // Before the fix "0050-01" passed the "was the run active?" check (its end date "50-01-31"
+    // sorted after the run's start), so thousands of empty statements could be queued.
+    for (const ancient of ['0050-01', '0999-12', '1999-12']) {
+      await api.post(`/api/v1/accounts/${accountId}/statements`, { month: ancient }).expect(400);
+    }
 
     await at('2027-12-31T17:00:00.000Z'); // 00:00 WIB on 1 January 2028
     const before = await api.post(`/api/v1/accounts/${accountId}/statements`, { month: '2027-11' }).expect(409);

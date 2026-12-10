@@ -359,6 +359,38 @@ describeOracle('Hard cases on Oracle (slices B3 and B4)', () => {
     if (order.status !== 'FILLED') await (await as(trader)).post(`/api/v1/orders/${orderId}/cancel`, {}).expect(200);
   });
 
+  test('orders the market has not reached do not take the batch from one it has (guide 9.6)', async () => {
+    // Before the fix the job took the oldest open orders, up to the batch size, whether they could
+    // fill or not, so enough resting orders hid every newer order from matching for the whole day.
+    const trader = await newTrader();
+    const smallBatch = { ...config, worker: { ...config.worker, batchSize: 2 } };
+    const jobs = createWorkerJobs({ config: smallBatch, db, clock, logger, onlyAccountId: trader.accountId })
+      .filter((job) => !['outbox_dispatcher', 'document_generation', 'data_check'].includes(job.name));
+    const bar = await limitsFor(BNSA, day.sessionId);
+    const api = await as(trader);
+    // Three older BUY orders at the lower limit: open, but the market does not reach them.
+    const resting = [];
+    for (let i = 0; i < 3; i += 1) {
+      const placed = await api.post('/api/v1/orders', orderBody(trader, { instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) })).expect(201);
+      resting.push(placed.body.orderId);
+    }
+    // The small batch also limits activation and acknowledgement, so let them all become WORKING first.
+    for (let i = 0; i < 3; i += 1) {
+      await later(2);
+      await tick(jobs);
+    }
+    for (const orderId of resting) expect((await getOrder(trader, orderId)).status).toBe('WORKING');
+
+    await later(6);
+    const crossing = await api.post('/api/v1/orders', orderBody(trader, { instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.upperMinor) })).expect(201);
+    expect((await tick(jobs)).matching.fills).toBe(1);
+    expect((await getOrder(trader, crossing.body.orderId)).status).toBe('FILLED');
+    for (const orderId of resting) {
+      expect((await getOrder(trader, orderId)).status).toBe('WORKING');
+      await api.post(`/api/v1/orders/${orderId}/cancel`, {}).expect(200);
+    }
+  });
+
   test('performance counts holds and money paid in correctly (VALUE-01)', async () => {
     const trader = await newTrader();
     const other = await newTrader();

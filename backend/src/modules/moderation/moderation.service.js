@@ -240,7 +240,7 @@ export function createModerationService({ db, repository, communityRepository, o
         const plan = planDecision({ action, postStatus: post.status, isCurrentRevision });
         if (plan.problem === 'POST_REMOVED') throw conflict('POST_REMOVED', 'This post was removed; it takes no further decisions.');
         if (plan.problem === 'REVISION_NOT_CURRENT') {
-          throw conflict('REVISION_NOT_CURRENT', 'The author edited this post. Review the current revision before keeping it.', {
+          throw conflict('REVISION_NOT_CURRENT', 'The author edited this post. Review the current revision before publishing it again.', {
             currentRevisionNo: post.currentRevisionNo,
           });
         }

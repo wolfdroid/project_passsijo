@@ -25,7 +25,8 @@ const listQuery = pageQuerySchema
   .strict();
 const statementBody = z
   .object({
-    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month like "2026-11".'),
+    // Years 2000-2999 only: no paper run is older, and JavaScript dates read the years 0-99 as 1900-1999.
+    month: z.string().regex(/^2\d{3}-(0[1-9]|1[0-2])$/, 'Use a month like "2026-11".'),
     paperRunId: safeId.optional(),
   })
   .strict();

@@ -47,6 +47,53 @@ export const executionRepository = {
     return result.rows.map(mapOrderRef);
   },
 
+  /** How many orders of a session are open for matching (WORKING or PARTIALLY_FILLED), per instrument. */
+  async countMatchingOrdersByInstrument(connection, { sessionId, onlyAccountId = null }) {
+    const result = await connection.execute(
+      `SELECT instrument_id, COUNT(*) AS n
+         FROM bns_trade_order
+        WHERE status IN ('WORKING', 'PARTIALLY_FILLED') AND session_id = :sessionId
+          AND (:onlyAccountId IS NULL OR account_id = :onlyAccountId)
+        GROUP BY instrument_id`,
+      { sessionId, onlyAccountId },
+    );
+    return new Map(result.rows.map((row) => [toId(row.INSTRUMENT_ID), toCount(row.N)]));
+  },
+
+  /**
+   * The open orders of a session that the given quotes can fill: a BUY whose limit is at or above
+   * the ask, a SELL whose limit is at or below the bid, and not filled from that quote yet. Oldest
+   * first, at most `limit`. An order the quote cannot fill is never returned, so it cannot take a
+   * place in the batch from a newer order that can fill (guide 9.6).
+   * @param {{ instrumentId: number, quoteId: number, bidMinor: bigint, askMinor: bigint }[]} args.quotes
+   */
+  async listMatchableOrders(connection, { sessionId, quotes, limit, onlyAccountId = null }) {
+    if (quotes.length === 0) return [];
+    const binds = {};
+    const conditions = quotes.map((quote, i) => {
+      Object.assign(binds, {
+        [`i${i}`]: quote.instrumentId,
+        [`ask${i}`]: minorToBind(quote.askMinor),
+        [`bid${i}`]: minorToBind(quote.bidMinor),
+        [`key${i}`]: `quote:${quote.quoteId}`,
+      });
+      return `(o.instrument_id = :i${i}
+               AND ((o.side = 'BUY' AND o.limit_price >= :ask${i} / 100) OR (o.side = 'SELL' AND o.limit_price <= :bid${i} / 100))
+               AND NOT EXISTS (SELECT 1 FROM bns_execution_fill f WHERE f.order_id = o.order_id AND f.execution_key = :key${i}))`;
+    });
+    const result = await connection.execute(
+      `SELECT ${ORDER_REF_COLUMNS}
+         FROM bns_trade_order o JOIN bns_investment_account a ON a.account_id = o.account_id
+        WHERE o.status IN ('WORKING', 'PARTIALLY_FILLED') AND o.session_id = :sessionId
+          AND (:onlyAccountId IS NULL OR o.account_id = :onlyAccountId)
+          AND (${conditions.join('\n               OR ')})
+        ORDER BY o.submitted_at, o.order_id
+        FETCH FIRST :limit ROWS ONLY`,
+      { ...binds, sessionId, onlyAccountId, limit },
+    );
+    return result.rows.map(mapOrderRef);
+  },
+
   /** Open orders whose DAY validity has ended. */
   async listExpiredOrders(connection, { now, limit, onlyAccountId = null }) {
     const result = await connection.execute(
