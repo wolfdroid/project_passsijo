@@ -146,6 +146,8 @@ export const deviceRepository = {
 
   /** Ends every ACTIVE session of a device, and their refresh tokens. Returns how many sessions ended. */
   async revokeDeviceSessions(connection, { deviceId, now }) {
+    // Lock order: the sessions first, then their tokens (as in refresh and logout).
+    await connection.execute(`SELECT auth_session_id FROM bns_auth_session WHERE device_id = :deviceId AND status = 'ACTIVE' FOR UPDATE`, { deviceId });
     await connection.execute(
       `UPDATE bns_refresh_token SET status = 'REVOKED', revoked_at = ${tsParam('now')}
         WHERE status = 'ACTIVE'
@@ -206,7 +208,7 @@ export const deviceRepository = {
          JOIN bns_device d ON d.device_id = v.device_id
          JOIN bns_app_users u ON u.user_id = v.user_id
         WHERE v.challenge_reference = :reference
-          FOR UPDATE OF v.status`,
+          FOR UPDATE OF v.status, d.status`, // the device too: a removal waits, or is seen
       { reference },
     );
     const row = result.rows[0];

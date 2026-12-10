@@ -133,6 +133,29 @@ export const settlementLines = ({ side, amountMinor }) =>
 export const settlementDueAt = ({ sessionDate, settlementLocalMinute }) =>
   new Date(new Date(`${sessionDate}T00:00:00+07:00`).getTime() + settlementLocalMinute * 60 * 1000);
 
+/**
+ * The state an UNKNOWN order is reconciled to, from the evidence only (guide 9.5): its fills, whether
+ * the market acknowledged it (an ACK event), its last confirmed state and whether its session is
+ * still open. Never a state the evidence does not support:
+ * - all shares filled -> FILLED; some filled -> PARTIALLY_FILLED, or EXPIRED after the session;
+ * - nothing filled and never acknowledged: back to QUEUED / PENDING_ACK while the session is open
+ *   (the normal jobs carry on from there); after it, QUEUED -> EXPIRED and PENDING_ACK -> REJECTED
+ *   (NOT_ACKNOWLEDGED), the only end states the guide allows from those;
+ * - nothing filled but acknowledged -> WORKING, or EXPIRED after the session.
+ * @returns {{ status: string, terminalReasonCode: string|null }}
+ */
+export function reconciledStatus({ filledQuantity, quantity, sessionOpen, lastConfirmedStatus, acknowledged }) {
+  if (filledQuantity >= quantity) return { status: 'FILLED', terminalReasonCode: null };
+  if (filledQuantity > 0) return sessionOpen ? { status: 'PARTIALLY_FILLED', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+  if (!acknowledged && lastConfirmedStatus === 'QUEUED') {
+    return sessionOpen ? { status: 'QUEUED', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+  }
+  if (!acknowledged && lastConfirmedStatus === 'PENDING_ACK') {
+    return sessionOpen ? { status: 'PENDING_ACK', terminalReasonCode: null } : { status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' };
+  }
+  return sessionOpen ? { status: 'WORKING', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+}
+
 /** The intraday phase that contains `now`, or null. */
 export function phaseAt(phases, now) {
   const time = now.getTime();

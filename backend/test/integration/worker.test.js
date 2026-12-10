@@ -212,7 +212,11 @@ describeOracle('Slice B2 worker on Oracle', () => {
   });
 
   test('T+2 settlement on the due trading day makes cash and shares settled (no double posting)', async () => {
-    const due = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
+    const dueOn = (settlementDays) => db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays }));
+    const due = await dueOn(2);
+    // T+0 is the trade date itself (a settlement day here); T+1 the next settlement day, T+2 the one after.
+    expect((await dueOn(0)).sessionDate).toBe(day.sessionDate);
+    expect((await dueOn(1)).sessionDate > day.sessionDate && (await dueOn(1)).sessionDate < due.sessionDate).toBe(true);
     const dueAt = settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 });
     expect(dueAt.toISOString().slice(11, 16)).toBe('01:00'); // 08:00 WIB
 

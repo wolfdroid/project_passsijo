@@ -50,6 +50,18 @@ export function createOutboxDispatcherJob({ db, repository, clock, logger, worke
 
       let published = 0;
       for (const event of claimed) {
+        // A fresh lease for this event, from now: the batch may have taken a while already.
+        const stillOurs = await db.withTransaction((connection) =>
+          repository.renewLease(connection, {
+            outboxEventId: event.outboxEventId,
+            claimVersion: event.claimVersion,
+            leaseUntil: toDbTimestamp(addSeconds(clock.now(), workerConfig.outboxLeaseSeconds)),
+          }),
+        );
+        if (!stillOurs) {
+          logger.warn({ event: 'outbox_claim_lost', outboxEventId: event.outboxEventId });
+          continue;
+        }
         try {
           const handler = handlers[event.eventType];
           if (handler) await handler(event);

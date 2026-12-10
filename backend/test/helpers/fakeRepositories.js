@@ -147,6 +147,11 @@ export function createFakeRepositories(store) {
       d().refreshTokens.push({ tokenId, sessionId, tokenHash, parentTokenId, status: 'ACTIVE', issuedAt, expiresAt, usedAt: null, revokedAt: null });
       return tokenId;
     },
+    // Locks are no-ops in memory: tests run one request at a time.
+    async lockSessionOfToken(_c, tokenHash) {
+      return d().refreshTokens.some((t) => t.tokenHash === tokenHash);
+    },
+    async lockSession() {},
     async findRefreshTokenForUpdate(_c, tokenHash) {
       const token = d().refreshTokens.find((t) => t.tokenHash === tokenHash);
       if (!token) return null;

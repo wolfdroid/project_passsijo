@@ -80,6 +80,7 @@ export function createMarketFeedJob({ db, marketDataRepository, marketRepository
           const wrote = await db.withTransaction(async (connection) => {
             const bar = await ensureDailyBar(connection, { instrument, day, nowText });
             if (!bar || !writeQuotes) return false;
+            await marketDataRepository.lockDailyBar(connection, bar.dailyBarId); // one writer per instrument at a time
 
             const last = await marketDataRepository.findLatestQuote(connection, { instrumentId: instrument.instrumentId, datasetId, now: nowText });
             const ageSeconds = (now.getTime() - new Date(last.observedAt).getTime()) / 1000;

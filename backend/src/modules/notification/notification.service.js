@@ -138,7 +138,7 @@ export function createNotificationService({ db, repository, consent, clock, emai
   return {
     /**
      * Outbox handler. Returns what happened (for logs and tests):
-     * { notified: true, notificationId, emailQueued }
+     * { notified: true, notificationId, emailQueued, inApp }
      * | { notified: false, reason: 'NOT_APPLICABLE' | 'DUPLICATE' | 'SWITCHED_OFF' }
      */
     async notifyFromEvent(event) {

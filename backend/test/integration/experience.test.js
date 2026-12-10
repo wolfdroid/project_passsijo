@@ -228,7 +228,7 @@ describeOracle('Slice C1 account experience on Oracle', () => {
       await user.api.put('/api/v1/me/preferences', { languageCode: 'en' }).expect(200);
       const { accountId, event } = await openAccountEvent(user);
 
-      expect(await services.notifications.notifyFromEvent(event)).toEqual({ notified: true, notificationId: expect.any(Number), emailQueued: false });
+      expect(await services.notifications.notifyFromEvent(event)).toEqual({ notified: true, notificationId: expect.any(Number), emailQueued: false, inApp: true });
       expect(await services.notifications.notifyFromEvent(event)).toEqual({ notified: false, reason: 'DUPLICATE' });
 
       const list = (await user.api.get('/api/v1/notifications').expect(200)).body;

@@ -128,6 +128,15 @@ export const marketDataRepository = {
     };
   },
 
+  /**
+   * Locks today's bar of one instrument. The market feed takes this lock before it reads the
+   * newest quote, so two workers cannot both write the next quote of the same instrument: the
+   * second waits, then sees the first one's quote and finds it too soon for another.
+   */
+  async lockDailyBar(connection, dailyBarId) {
+    await connection.execute('SELECT market_daily_bar_id FROM bns_market_daily_bar WHERE market_daily_bar_id = :dailyBarId FOR UPDATE', { dailyBarId });
+  },
+
   /** Opens today's bar: previous close, reference price and the day's price limits. */
   async insertDailyBar(connection, { instrumentId, datasetId, sessionId, instrumentRuleId, referenceMinor, upperMinor, lowerMinor, now }) {
     await connection.execute(

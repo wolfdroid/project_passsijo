@@ -151,6 +151,7 @@ jobs:
           DB_CONNECT_STRING=localhost:1521/FREEPDB1
           JWT_SECRET_HEX=$jwt_secret
           INTEGRATION_DB_CONFIRM=passsijo_test
+          INTEGRATION_REQUIRED=true
           DEV_DEMO_PASSWORD=$demo_password
           UPLOADS_ENABLED=true
           CLAMAV_HOST=127.0.0.1

@@ -3,6 +3,7 @@ import {
   bidAsk,
   draw,
   fillAccounting,
+  reconciledStatus,
   liquidityShares,
   nextPrice,
   phaseAt,
@@ -145,5 +146,26 @@ describe('helpers', () => {
     expect(retryDelaySeconds(3, 0)).toBe(8);
     expect(retryDelaySeconds(20, 0)).toBe(300);
     expect(retryDelaySeconds(3, 1)).toBe(10);
+  });
+});
+
+describe('reconciling an UNKNOWN order (guide 9.5: only what the evidence supports)', () => {
+  const base = { quantity: 500, filledQuantity: 0, sessionOpen: true, acknowledged: false };
+  test('fills decide first', () => {
+    expect(reconciledStatus({ ...base, filledQuantity: 500, lastConfirmedStatus: 'WORKING' })).toEqual({ status: 'FILLED', terminalReasonCode: null });
+    expect(reconciledStatus({ ...base, filledQuantity: 100, lastConfirmedStatus: 'WORKING' }).status).toBe('PARTIALLY_FILLED');
+    expect(reconciledStatus({ ...base, filledQuantity: 100, sessionOpen: false, lastConfirmedStatus: 'WORKING' })).toEqual({ status: 'EXPIRED', terminalReasonCode: 'SESSION_END' });
+  });
+
+  test('an order the market never acknowledged goes back to where it was, or to the end state allowed from there', () => {
+    expect(reconciledStatus({ ...base, lastConfirmedStatus: 'QUEUED' }).status).toBe('QUEUED');
+    expect(reconciledStatus({ ...base, lastConfirmedStatus: 'PENDING_ACK' }).status).toBe('PENDING_ACK');
+    expect(reconciledStatus({ ...base, sessionOpen: false, lastConfirmedStatus: 'QUEUED' })).toEqual({ status: 'EXPIRED', terminalReasonCode: 'SESSION_END' });
+    expect(reconciledStatus({ ...base, sessionOpen: false, lastConfirmedStatus: 'PENDING_ACK' })).toEqual({ status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' });
+  });
+
+  test('an acknowledged order is WORKING, or EXPIRED after its session', () => {
+    expect(reconciledStatus({ ...base, acknowledged: true, lastConfirmedStatus: 'PENDING_ACK' }).status).toBe('WORKING');
+    expect(reconciledStatus({ ...base, acknowledged: true, sessionOpen: false, lastConfirmedStatus: 'WORKING' }).status).toBe('EXPIRED');
   });
 });

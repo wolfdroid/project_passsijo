@@ -1118,7 +1118,7 @@ components:
       description: A business rule refused the action (see error.code). Stored for the Idempotency-Key, so a retry gives the same answer.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     BadRequest:
-      description: The input is not valid (VALIDATION_FAILED, MALFORMED_JSON).
+      description: The input is not valid (VALIDATION_FAILED, MALFORMED_JSON, MALFORMED_URL for a bad %-escape in the address, BODY_INCOMPLETE when the body stopped early).
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Unauthorized:
       description: Not signed in, or the token or session is no longer valid.
@@ -2097,7 +2097,8 @@ paths:
         Checked in one locked transaction: instrument active and not suspended; quantity a multiple of the lot;
         price on a valid price step and inside today's limits (400 VALIDATION_FAILED with INVALID_LOT_MULTIPLE,
         INVALID_PRICE_STEP or PRICE_OUTSIDE_LIMIT); BUY needs buying power for value + estimated fees
-        (409 INSUFFICIENT_BUYING_POWER); SELL needs settled shares not held by other orders (409 INSUFFICIENT_SHARES).
+        (409 INSUFFICIENT_BUYING_POWER); SELL needs settled shares not held by other orders (409 INSUFFICIENT_SHARES),
+        and a SELL whose fees would be at least its value is refused (400 VALIDATION_FAILED with FEES_EXCEED_VALUE).
         During trading hours the order is PENDING_ACK; outside them it is QUEUED for the next trading day.
         Paused with 503 SERVICE_PAUSED when ORDER_SUBMISSION is off. Refused with 503 SETTLEMENT_CALENDAR_MISSING
         when the calendar does not reach the order's settlement day (no date is ever guessed).
@@ -2176,8 +2177,11 @@ paths:
       summary: Cancel the open part of an order
       description: |
         Releases the order's reservation at once. A finished order gives 409 ORDER_NOT_CANCELABLE and a
-        CANCEL_REJECTED event in its history. Optional `expectedVersion` refuses the cancel when the order
-        changed meanwhile (409 VERSION_CONFLICT). Allowed even while ORDER_SUBMISSION is paused.
+        CANCEL_REJECTED event in its history, whatever `expectedVersion` was sent. Otherwise the optional
+        `expectedVersion` refuses the cancel when the order changed meanwhile (409 VERSION_CONFLICT).
+        A PENDING_ACK order is first acknowledged by the simulated market (an ACK event, version + 1) and
+        then canceled, as the order states allow no direct PENDING_ACK -> CANCELED step.
+        Allowed even while ORDER_SUBMISSION is paused.
       parameters: [{ $ref: '#/components/parameters/OrderId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
         content:
