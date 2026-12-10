@@ -117,6 +117,28 @@ export const notificationRepository = {
     return result.rowsAffected === 1;
   },
 
+  /** The user's ACTIVE push registrations on devices that are not revoked, newest first. */
+  async pushTargets(connection, { userId, limit }) {
+    const result = await connection.execute(
+      `SELECT p.push_registration_id, p.platform, p.token
+         FROM bns_push_registration p JOIN bns_device d ON d.device_id = p.device_id
+        WHERE p.user_id = :userId AND p.status = 'ACTIVE' AND d.status <> 'REVOKED'
+        ORDER BY p.last_seen_at DESC, p.push_registration_id DESC
+        FETCH FIRST :limit ROWS ONLY`,
+      { userId, limit },
+    );
+    return result.rows.map((row) => ({ pushRegistrationId: toId(row.PUSH_REGISTRATION_ID), platform: row.PLATFORM, token: row.TOKEN }));
+  },
+
+  /** The provider said this token will never work: switch it off. */
+  async markPushInvalid(connection, { pushRegistrationId, now }) {
+    await connection.execute(
+      `UPDATE bns_push_registration SET status = 'INVALID', revoked_at = ${tsParam('now')}, revoke_reason = 'INVALID_TOKEN'
+        WHERE push_registration_id = :pushRegistrationId AND status = 'ACTIVE'`,
+      { pushRegistrationId, now },
+    );
+  },
+
   async emailContact(connection, userId) {
     const result = await connection.execute(
       'SELECT status, email_normalized, email_verified_at FROM bns_app_users WHERE user_id = :userId',
@@ -150,11 +172,16 @@ export const notificationRepository = {
    * @param {string} args.staleBefore
    * @param {number} [args.onlyUserId] tests only: look at this user's e-mails only
    */
-  async claimNextEmail(connection, { now, staleBefore, onlyUserId = null }) {
+  async claimNextEmail(connection, options) {
+    return this.claimNext(connection, { ...options, channel: 'EMAIL' });
+  },
+
+  /** Claims the next due attempt of one channel (EMAIL or PUSH); see claimNextEmail. */
+  async claimNext(connection, { channel, now, staleBefore, onlyUserId = null }) {
     const locked = await connection.execute(
       `SELECT d.notification_delivery_id
          FROM bns_notification_delivery d
-        WHERE d.channel = 'EMAIL' AND d.status = 'QUEUED'
+        WHERE d.channel = :channel AND d.status = 'QUEUED'
           AND (d.sent_at IS NULL OR d.sent_at < ${tsParam('staleBefore')})
           AND d.created_at <= ${tsParam('now')}
               - NUMTODSINTERVAL(CASE WHEN d.attempt_no = 1 THEN 0 ELSE LEAST(60 * POWER(2, d.attempt_no - 2), 3600) END, 'SECOND')
@@ -162,7 +189,7 @@ export const notificationRepository = {
                 SELECT 1 FROM bns_notification n WHERE n.notification_id = d.notification_id AND n.user_id = :onlyUserId))
           AND ROWNUM <= 5
           FOR UPDATE SKIP LOCKED`,
-      { now, staleBefore, onlyUserId },
+      { channel, now, staleBefore, onlyUserId },
     );
     if (locked.rows.length === 0) return null;
     const result = await connection.execute(

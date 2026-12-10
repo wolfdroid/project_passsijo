@@ -103,6 +103,8 @@ const envSchema = z.object({
 
   // E-mail (slice C2). Off by default; in DEV it goes to a local Mailpit inbox.
   EMAIL_ENABLED: bool(false),
+  // Push notifications (push.service.js). Only a log sender exists, so not allowed in PAPER_PROD.
+  PUSH_ENABLED: bool(false),
   SMTP_HOST: z.string().trim().min(1).default('127.0.0.1'),
   SMTP_PORT: int(1, 65535, 1025),
   SMTP_SECURE: bool(false),
@@ -179,6 +181,9 @@ export function loadConfig(env) {
   if (e.SMTP_USER && !e.SMTP_SECURE && !e.SMTP_REQUIRE_TLS) {
     problems.push('An SMTP password is only sent over TLS: set SMTP_SECURE=true (port 465) or SMTP_REQUIRE_TLS=true (STARTTLS, port 587)');
   }
+  if (e.PUSH_ENABLED && e.BIONS_ENV === 'PAPER_PROD') {
+    problems.push('PUSH_ENABLED=true is not allowed in PAPER_PROD yet: only a log sender exists (no FCM sender)');
+  }
   if (e.UPLOADS_ENABLED && !e.CLAMAV_HOST) {
     problems.push('UPLOADS_ENABLED=true needs CLAMAV_HOST: uploads are only allowed with a virus scanner');
   }
@@ -252,6 +257,7 @@ export function loadConfig(env) {
       orphanGraceHours: e.ORPHAN_FILE_GRACE_HOURS,
       orphanSweepEveryMinutes: e.ORPHAN_SWEEP_EVERY_MINUTES,
     }),
+    push: Object.freeze({ enabled: e.PUSH_ENABLED }),
     email: Object.freeze({
       enabled: e.EMAIL_ENABLED,
       // In DEV the SMTP server is Mailpit (no sign-in). A real server takes SMTP_USER/SMTP_PASSWORD over TLS.

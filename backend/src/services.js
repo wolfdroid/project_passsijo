@@ -182,7 +182,7 @@ export function createServices({
     idempotency,
     consent,
     preferences: createPreferencesService({ db, repository: repos.preferences, clock }),
-    notifications: createNotificationService({ db, repository: repos.notification, consent, clock, emailEnabled: config.email.enabled }),
+    notifications: createNotificationService({ db, repository: repos.notification, consent, clock, emailEnabled: config.email.enabled, pushEnabled: config.push.enabled }),
     documents,
     moderation,
     files,

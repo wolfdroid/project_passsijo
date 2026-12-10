@@ -23,6 +23,7 @@ import { badRequest, conflict, notFound } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
 import { toDbTimestamp } from '../../shared/time.js';
 import { parseDeepLink } from '../../shared/deepLinks.js';
+import { pushBlocker } from './push.service.js';
 import { emailBlocker } from './email.service.js';
 import { preferenceChangeProblem, preferenceMatrix, renderNotification, shouldDeliver } from './notification.rules.js';
 
@@ -45,9 +46,10 @@ export const NOTIFYING_EVENT_TYPES = Object.freeze([
 /**
  * @param {object} deps
  * @param {boolean} [deps.emailEnabled] EMAIL_ENABLED: also queue an e-mail for types that allow it
+ * @param {boolean} [deps.pushEnabled]  PUSH_ENABLED: also queue a push for types that allow it (push.service.js)
  */
-export function createNotificationService({ db, repository, consent, clock, emailEnabled = false }) {
-  const deliveredChannels = emailEnabled ? ['IN_APP', 'EMAIL'] : ['IN_APP'];
+export function createNotificationService({ db, repository, consent, clock, emailEnabled = false, pushEnabled = false }) {
+  const deliveredChannels = ['IN_APP', ...(pushEnabled ? ['PUSH'] : []), ...(emailEnabled ? ['EMAIL'] : [])];
 
   /**
    * Works out who gets what for one event: { userId, typeCode, facts, deepLink }, or null when the
@@ -158,7 +160,8 @@ export function createNotificationService({ db, repository, consent, clock, emai
         // when only e-mail is wanted the row is still written, but already read (no in-app alert).
         const inApp = shouldDeliver(type, saved, consentGiven, 'IN_APP');
         const email = emailEnabled && !(await emailBlocker(connection, { repository, consent, userId: plan.userId, type }));
-        if (!inApp && !email) return { notified: false, reason: 'SWITCHED_OFF' };
+        const push = pushEnabled && !(await pushBlocker(connection, { repository, consent, userId: plan.userId, type }));
+        if (!inApp && !email && !push) return { notified: false, reason: 'SWITCHED_OFF' };
 
         const language = await repository.findLanguage(connection, plan.userId);
         const { title, body } = renderNotification(plan.typeCode, plan.facts, language);
@@ -176,7 +179,8 @@ export function createNotificationService({ db, repository, consent, clock, emai
         // The e-mail copy is queued in the same transaction, so it exists exactly when the
         // notification does. email.service.js checks the rules again right before sending.
         if (email) await repository.queueDelivery(connection, { notificationId, channel: 'EMAIL', attemptNo: 1, createdAt: toDbTimestamp(clock.now()) });
-        return { notified: true, notificationId, emailQueued: email, inApp };
+        if (push) await repository.queueDelivery(connection, { notificationId, channel: 'PUSH', attemptNo: 1, createdAt: toDbTimestamp(clock.now()) });
+        return { notified: true, notificationId, emailQueued: email, inApp, ...(pushEnabled ? { pushQueued: push } : {}) };
       });
     },
 

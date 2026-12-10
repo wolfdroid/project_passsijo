@@ -128,3 +128,11 @@ describe('request id on every log line', () => {
     expect(lines[1]).toMatchObject({ requestId: 'req-1', module: 'trading', event: 'deep_inside' });
   });
 });
+
+describe('push setting', () => {
+  test('push is off by default and refused in PAPER_PROD (only a log sender exists)', () => {
+    expect(loadConfig(TEST_ENV).push.enabled).toBe(false);
+    expect(loadConfig({ ...TEST_ENV, PUSH_ENABLED: 'true' }).push.enabled).toBe(true);
+    expect(() => loadConfig({ ...TEST_ENV, PUSH_ENABLED: 'true', BIONS_ENV: 'PAPER_PROD', NODE_ENV: 'production' })).toThrow(/PUSH_ENABLED=true is not allowed in PAPER_PROD/);
+  });
+});
