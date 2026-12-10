@@ -39,5 +39,15 @@ export function handleProblem(handle) {
  */
 export const canView = (post, viewerProfileId) => post.status === 'PUBLISHED' || (viewerProfileId !== null && post.authorProfileId === viewerProfileId);
 
+/**
+ * May a reader other than the author see this revision in the post's history? Not when the last
+ * decision on it (by the screening or by a moderator) was HIDE or REMOVE. Otherwise text the
+ * screening held would become public as soon as a later, clean revision is approved, although no
+ * moderator ever approved it. A KEEP on that revision makes it readable again. The current
+ * revision of a post the reader can see is always shown: the post itself shows it.
+ * @param {{ lastDecision: 'KEEP'|'HIDE'|'REMOVE'|null, isCurrent: boolean }} revision
+ */
+export const revisionIsPublic = ({ lastDecision, isCurrent }) => isCurrent || (lastDecision !== 'HIDE' && lastDecision !== 'REMOVE');
+
 /** The author may edit while the post is PUBLISHED or HELD_FOR_REVIEW (a moderator still decides). */
 export const authorCanEdit = (status) => status === 'PUBLISHED' || status === 'HELD_FOR_REVIEW';

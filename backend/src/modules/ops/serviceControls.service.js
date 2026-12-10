@@ -12,6 +12,27 @@ import { toDbTimestamp } from '../../shared/time.js';
 // Same list as the CHECK constraint on BNS_SERVICE_CONTROL_EVENT.SERVICE_CODE.
 export const SERVICE_CODES = ['ORDER_SUBMISSION', 'SIMULATED_TRANSFERS', 'AI', 'COMMUNITY_POSTING', 'UPLOADS', 'MARKET_DATA'];
 
+/**
+ * Who may switch each service on or off (guide 10.4 and 20.2). SECURITY_OPS manages incidents and
+ * service controls (its BNS_ROLE description) and ADMIN configures the system, so both may switch
+ * every service. The team that runs a capability may pause it too, so the operator who sees an
+ * incident first can act: TRADING_OPS the simulator and trading services, AI_OPS the assistant.
+ */
+const SERVICE_OWNERS = {
+  ORDER_SUBMISSION: ['TRADING_OPS'],
+  SIMULATED_TRANSFERS: ['TRADING_OPS'],
+  MARKET_DATA: ['TRADING_OPS'],
+  AI: ['AI_OPS'],
+  COMMUNITY_POSTING: [],
+  UPLOADS: [],
+};
+
+/** The roles that may switch this service. */
+export const switchRoles = (serviceCode) => [...SERVICE_OWNERS[serviceCode], 'SECURITY_OPS', 'ADMIN'];
+
+/** Every role that may switch at least one service (they may also read the switches). */
+export const SWITCH_ROLES = [...new Set(SERVICE_CODES.flatMap(switchRoles))];
+
 /** True when the newest event switches the service off and has not expired yet. */
 const isDisabled = (event, now) => event?.action === 'DISABLE' && (!event.expiresAt || new Date(event.expiresAt) > now);
 

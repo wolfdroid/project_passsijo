@@ -327,6 +327,28 @@ describe('staff service controls', () => {
     expect(serviceAudits(store)).toHaveLength(0);
   });
 
+  test('the team that runs a service may switch it, but no other service', async () => {
+    // Before the fix only SECURITY_OPS and ADMIN could, so the trading operator who saw a stale
+    // feed first could not pause MARKET_DATA or ORDER_SUBMISSION.
+    const { app, store } = await buildTestApp();
+    const auth = await signIn(app, 'admin');
+    const put = (code) => request(app).put(`/api/v1/staff/ops/service-controls/${code}`).set(auth).send({ action: 'DISABLE', reason: 'Incident 9: drill for this test' });
+    store.data.roleGrants[0].code = 'TRADING_OPS';
+    await request(app).get('/api/v1/staff/ops/service-controls').set(auth).expect(200);
+    for (const code of ['ORDER_SUBMISSION', 'SIMULATED_TRANSFERS', 'MARKET_DATA']) await put(code).expect(200);
+    for (const code of ['AI', 'COMMUNITY_POSTING', 'UPLOADS']) {
+      expect((await put(code).expect(403)).body.error).toMatchObject({ code: 'ROLE_REQUIRED', message: expect.stringContaining('SECURITY_OPS, ADMIN') });
+    }
+    store.data.roleGrants[0].code = 'AI_OPS';
+    await put('AI').expect(200);
+    expect((await put('MARKET_DATA').expect(403)).body.error.code).toBe('ROLE_REQUIRED');
+    store.data.roleGrants[0].code = 'SECURITY_OPS';
+    for (const code of ['COMMUNITY_POSTING', 'UPLOADS', 'ORDER_SUBMISSION']) await put(code).expect(200);
+    store.data.roleGrants[0].code = 'MODERATOR';
+    expect((await put('COMMUNITY_POSTING').expect(403)).body.error.code).toBe('ROLE_REQUIRED');
+    expect(serviceAudits(store)).toHaveLength(7);
+  });
+
   test('customers cannot change a switch', async () => {
     const { app } = await buildTestApp();
     const res = await request(app).put('/api/v1/staff/ops/service-controls/AI').set(await signIn(app, 'budi')).send({ action: 'DISABLE', reason: 'I do not like AI' }).expect(403);

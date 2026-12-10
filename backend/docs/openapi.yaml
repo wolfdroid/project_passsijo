@@ -1747,7 +1747,7 @@ paths:
     get:
       tags: [Staff]
       summary: Current state of each service switch
-      description: Needs the STAFF login and an active TRADING_OPS, SECURITY_OPS or ADMIN grant (and a session started with the e-mailed sign-in code, which every staff sign-in needs).
+      description: Needs the STAFF login and an active TRADING_OPS, AI_OPS, SECURITY_OPS or ADMIN grant (and a session started with the e-mailed sign-in code, which every staff sign-in needs).
       responses:
         '200':
           description: OK
@@ -1818,7 +1818,9 @@ paths:
       tags: [Staff]
       summary: Switch a service on or off
       description: |
-        Needs an active SECURITY_OPS or ADMIN grant. Always writes a service-control event and an
+        Needs an active SECURITY_OPS or ADMIN grant, or the grant of the team that runs the service:
+        TRADING_OPS for ORDER_SUBMISSION, SIMULATED_TRANSFERS and MARKET_DATA, AI_OPS for AI (else
+        403 ROLE_REQUIRED). Always writes a service-control event and an
         audit record (action SERVICE_CONTROL_CHANGED) in one transaction; the audit record's
         correlation id is this request's X-Request-Id. Setting the same state again is allowed and
         simply records the new reason. `expiresAt` is only for DISABLE and must be in the future:
@@ -3005,7 +3007,10 @@ paths:
   /api/v1/posts/{postId}/revisions:
     get:
       tags: [Community]
-      summary: Every revision of a post, oldest first
+      summary: The revisions of a post this reader may see, oldest first
+      description: |
+        The author sees every revision. Other readers do not see an earlier revision whose latest
+        decision (by the screening or a moderator) is HIDE or REMOVE, unless a moderator kept it later.
       parameters:
         - $ref: '#/components/parameters/PostId'
       responses:

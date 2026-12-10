@@ -241,6 +241,35 @@ describeOracle('Slice D1 community and moderation on Oracle', () => {
     expect(status.rows[0].STATUS).toBe('DISMISSED');
   });
 
+  test('a revision the screening held stays out of the public history after a later revision is approved', async () => {
+    // Before the fix GET /revisions showed every revision to every reader, so the held text became
+    // public as soon as the clean edit was approved, although no moderator ever approved it.
+    const author = await member();
+    const reader = await member();
+    const held = (await author.api.post('/api/v1/posts', analysis({ title: 'SURY', body: 'SURY pasti naik 3x lipat minggu depan!' })).expect(201)).body;
+    expect(held.status).toBe('HELD_FOR_REVIEW');
+    await author.api.put(`/api/v1/posts/${held.postId}`, { ...analysis({ title: 'SURY', body: 'SURY menarik, tetapi ada risiko.' }), expectedRevisionNo: 1 }).expect(200);
+    const queue = (await moderator.api.get('/api/v1/staff/moderation/queue?pageSize=100').expect(200)).body.data;
+    const current = queue.find((q) => q.postId === held.postId && q.isCurrentRevision);
+    await moderator.api.post(`/api/v1/staff/moderation/revisions/${current.postRevisionId}/actions`, { action: 'KEEP', reason: 'Klaim sudah diperbaiki penulis.' }).expect(201);
+
+    const history = async (who) => (await who.api.get(`/api/v1/posts/${held.postId}/revisions`).expect(200)).body;
+    const seen = await history(reader);
+    expect(seen).toEqual(expect.objectContaining({ currentRevisionNo: 2 }));
+    expect(seen.data.map((r) => r.revisionNo)).toEqual([2]);
+    expect(JSON.stringify(seen)).not.toMatch(/pasti naik/);
+    expect((await history(author)).data.map((r) => r.revisionNo)).toEqual([1, 2]); // the author still sees everything
+
+    // A moderator who reads revision 1 and keeps it makes it readable again: the latest decision counts.
+    const old = (await moderator.api.get(`/api/v1/posts/${held.postId}/revisions`).expect(200)).body.data.map((r) => r.revisionNo);
+    expect(old).toEqual([2]); // staff are not the author either; they use the moderation tools
+    const detail = await db.withConnection((c) =>
+      c.execute('SELECT post_revision_id FROM bns_post_revision WHERE post_id = :postId AND revision_no = 1', { postId: held.postId }),
+    );
+    await moderator.api.post(`/api/v1/staff/moderation/revisions/${Number(detail.rows[0].POST_REVISION_ID)}/actions`, { action: 'KEEP', reason: 'Sudah ditinjau ulang.' }).expect(201);
+    expect((await history(reader)).data.map((r) => r.revisionNo)).toEqual([1, 2]);
+  });
+
   test('restrictions: RESTRICT stops posting but not replying; a revoke or the end time lifts it', async () => {
     const author = await member();
     const reader = await member();

@@ -14,9 +14,11 @@
  *   head(key)                   { size } or null when the file does not exist
  *   delete(key)                 remove a file; removing a missing file is not an error
  *   removeOldTemp(maxAgeMs)     remove temporary files left by a crash; returns how many
- *   listFiles({ olderThanMs, limit })
- *                               keys of stored files not changed for olderThanMs, in name order
- *                               (for the orphaned-file cleanup); other names are only counted
+ *   listFiles({ olderThanMs, limit, after })
+ *                               keys of stored files not changed for olderThanMs, in name order,
+ *                               starting after the key `after` (for the orphaned-file cleanup);
+ *                               other names are only counted. `done` is true when the list
+ *                               reached the end of the storage folder.
  *
  * Safety rules:
  * - Keys are always made by the server (`newKey`), never taken from a request. Every key is still
@@ -207,10 +209,24 @@ export function createFileStorage({ root }) {
       return removed;
     },
 
-    async listFiles({ olderThanMs, limit }) {
+    async listFiles({ olderThanMs, limit, after = null }) {
       const cutoffMs = Date.now() - olderThanMs;
       const keys = [];
       let unknown = 0; // names this storage never makes: links, odd names, other file types
+      let stopped = false; // true when the limit was reached before the end of the folder
+      // Where a name is against `after` in the walk's order: -1 before, 0 the same or a folder on
+      // the way to it, 1 after. The walk sorts each folder by name, so keys are compared part by
+      // part: as plain text "docs-old/x.pdf" would sort before "docs/y.pdf", but the walk visits
+      // the folder "docs" first.
+      const afterParts = after === null ? null : after.split('/');
+      const comparedToAfter = (key) => {
+        if (afterParts === null) return 1;
+        const parts = key.split('/');
+        for (let i = 0; i < Math.min(parts.length, afterParts.length); i += 1) {
+          if (parts[i] !== afterParts[i]) return parts[i] < afterParts[i] ? -1 : 1;
+        }
+        return 0;
+      };
       async function walk(folder, prefix) {
         let entries;
         try {
@@ -221,12 +237,19 @@ export function createFileStorage({ root }) {
         }
         entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         for (const entry of entries) {
-          if (keys.length >= limit) return;
+          if (keys.length >= limit) {
+            stopped = true;
+            return;
+          }
           if (!prefix && entry.name === TEMP_FOLDER) continue; // removeOldTemp handles these
           const key = prefix ? `${prefix}/${entry.name}` : entry.name;
+          const position = comparedToAfter(key);
+          if (position < 0) continue; // an earlier run looked at it
           const full = join(folder, entry.name);
-          if (entry.isSymbolicLink()) unknown += 1;
-          else if (entry.isDirectory()) await walk(full, key);
+          if (entry.isSymbolicLink()) {
+            if (position > 0) unknown += 1;
+          } else if (entry.isDirectory()) await walk(full, key);
+          else if (position === 0) continue; // the key `after` itself
           else if (!entry.isFile() || key.length > MAX_KEY_LENGTH || !KEY_PATTERN.test(key)) unknown += 1;
           else {
             const info = await lstat(full).catch(() => null);
@@ -235,7 +258,7 @@ export function createFileStorage({ root }) {
         }
       }
       await walk(rootPath, '');
-      return { keys, unknown };
+      return { keys, unknown, done: !stopped };
     },
   };
 }

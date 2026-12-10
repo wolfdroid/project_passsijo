@@ -336,11 +336,15 @@ export const communityRepository = {
   async listRevisions(connection, postId) {
     const result = await connection.execute(
       `SELECT r.post_revision_id, r.revision_no, r.title, r.body, r.thesis, r.risk_statement, r.conflict_disclosure, r.evidence_text,
-              r.investment_horizon, r.is_sponsored, r.sponsor_name, ${tsText('r.created_at')} AS created_at
+              r.investment_horizon, r.is_sponsored, r.sponsor_name, ${tsText('r.created_at')} AS created_at,
+              (SELECT MAX(a.action) KEEP (DENSE_RANK LAST ORDER BY a.created_at, a.moderation_action_id)
+                 FROM bns_moderation_action a
+                WHERE a.post_revision_id = r.post_revision_id AND a.action IN ('KEEP', 'HIDE', 'REMOVE')) AS last_decision
          FROM bns_post_revision r WHERE r.post_id = :postId ORDER BY r.revision_no`,
       { postId },
     );
-    return result.rows.map(mapRevision);
+    // lastDecision: the latest KEEP, HIDE or REMOVE on the revision (screening or moderator), or null.
+    return result.rows.map((row) => ({ ...mapRevision(row), lastDecision: row.LAST_DECISION ?? null }));
   },
 
   /** Posts and replies this profile wrote since `since` (for the hourly limit). */

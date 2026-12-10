@@ -13,7 +13,7 @@ A file is written to storage first, and its row is saved in the same database tr
 A worker job, `orphan_files`:
 
 1. Runs at once when the worker starts, then every `ORPHAN_SWEEP_EVERY_MINUTES` (default 360). Set `0` to turn it off.
-2. Lists stored files older than `ORPHAN_FILE_GRACE_HOURS` (default 24), at most 500 per run. It skips the `.tmp` folder and leaves alone any name the storage never makes (it only counts them).
+2. Lists stored files older than `ORPHAN_FILE_GRACE_HOURS` (default 24), at most 500 per run. It skips the `.tmp` folder and leaves alone any name the storage never makes (it only counts them). The next run goes on after the last file this run listed, and starts again from the beginning when it reaches the end. (Added 10 December 2026: before that, every run listed the same first 500 old files, so once the storage held more than 500, orphans further down were never found.)
 3. Looks the keys up, 100 at a time, in the four tables that hold storage keys: `bns_stored_file`, `bns_generated_document`, `bns_post_attachment` and `bns_document_version`.
 4. Deletes the files no row points to, logs a warning with their keys, and writes one `ORPHAN_FILES_REMOVED` audit record (count, grace time, up to 20 keys).
 
