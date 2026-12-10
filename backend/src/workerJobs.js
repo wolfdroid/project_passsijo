@@ -113,7 +113,7 @@ export function createWorkerJobs({
   const handlers = createOutboxHandlers({ db, clock, repositories, documents, emailEnabled });
   const consent = createConsentService({ db, repository: repositories.consent ?? consentRepository, clock });
   const email = emailEnabled
-    ? createEmailDeliveryService({ db, repository: repositories.notification ?? notificationRepository, consent, mailer, clock, logger })
+    ? createEmailDeliveryService({ db, repository: repositories.notification ?? notificationRepository, consent, mailer, clock, logger, auditRepository: repositories.audit ?? auditRepository })
     : null;
 
   const files = createFilesService({

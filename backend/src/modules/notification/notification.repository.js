@@ -104,6 +104,19 @@ export const notificationRepository = {
   // ------------------------------------------------------------ e-mail delivery (slice C2)
 
   /** Where and whether the user can get e-mail: { status, email, verified }, or null. */
+  /**
+   * A hard bounce: the address is no longer verified. Only while it is still the same address, so
+   * a bounce of an old address never touches a newly changed one. Returns true when it changed.
+   */
+  async markEmailBounced(connection, { userId, email }) {
+    const result = await connection.execute(
+      `UPDATE bns_app_users SET email_verified_at = NULL
+        WHERE user_id = :userId AND email_normalized = :email AND email_verified_at IS NOT NULL`,
+      { userId, email },
+    );
+    return result.rowsAffected === 1;
+  },
+
   async emailContact(connection, userId) {
     const result = await connection.execute(
       'SELECT status, email_normalized, email_verified_at FROM bns_app_users WHERE user_id = :userId',
