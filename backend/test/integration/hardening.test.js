@@ -19,6 +19,9 @@
  * and order jobs limited to one test account at a time. The schema must be a *_test schema.
  * The day is picked at random, so earlier runs may have left quotes and switch events on the same
  * test-clock timeline; tests that depend on "nothing happened in the last N seconds" check for that.
+ * Leftover ORDER_SUBMISSION and MARKET_DATA events from earlier runs are removed at the start: a run
+ * whose tests took a few seconds more or less would otherwise land inside an old "switched off"
+ * window and get no quotes. Only this file switches those two services on the December 2027 timeline.
  */
 import request from 'supertest';
 import { returningId } from '../../src/db/oracle.js';
@@ -117,6 +120,10 @@ describeOracle('Hard cases on Oracle (slices B3 and B4)', () => {
       );
       return { day: await loadDay(connection, chosen), nextDay: await loadDay(connection, following), lastDayWithoutSettlement: await loadDay(connection, last.rows[0].D) };
     }));
+    await sqlCommit(
+      `DELETE FROM bns_service_control_event
+        WHERE service_code IN ('ORDER_SUBMISSION', 'MARKET_DATA') AND effective_at >= TIMESTAMP '2027-12-01 00:00:00'`,
+    );
     // A fee schedule with a minimum and a cap, used only by the TRADE-12 test order.
     await sqlCommit(
       `INSERT INTO bns_fee_schedule (name, version, currency, rules, effective_from)
