@@ -583,6 +583,26 @@ components:
             reason: { type: string }
             incidentId: { type: [integer, 'null'], description: The incident this switch was made for. }
 
+    StaffUserView:
+      type: object
+      properties:
+        userId: { type: integer }
+        username: { type: string }
+        role: { type: string, enum: [CUSTOMER, STAFF, SYSTEM] }
+        status: { type: string, enum: [ACTIVE, SUSPENDED, CLOSED] }
+        activeSessions: { type: integer }
+        staffRoles:
+          type: array
+          description: Grants not removed yet (also future or expired ones).
+          items:
+            type: object
+            properties:
+              userRoleId: { type: integer }
+              code: { type: string }
+              validFrom: { type: string, format: date-time }
+              expiresAt: { type: [string, 'null'], format: date-time }
+              grantReason: { type: string }
+
     Incident:
       type: object
       properties:
@@ -1932,6 +1952,138 @@ paths:
                   databasePool: { type: object, properties: { open: { type: integer }, inUse: { type: integer }, max: { type: integer } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/staff/users:
+    get:
+      tags: [Staff]
+      summary: Find a user by exact username
+      description: Needs SECURITY_OPS or ADMIN. Shows the username, type, status, staff role grants and the number of active sessions; no other personal data.
+      parameters:
+        - { name: username, in: query, required: true, schema: { type: string, maxLength: 50 } }
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}:
+    get:
+      tags: [Staff]
+      summary: One user's status, staff role grants and active sessions
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}/status:
+    put:
+      tags: [Staff]
+      summary: Suspend or reinstate a user
+      description: |
+        SUSPENDED ends every session of the user at once (reason ACCOUNT_DISABLED); sign-in, refresh
+        and every request then refuse them. ACTIVE lets them sign in again. Needs SECURITY_OPS or
+        ADMIN; a staff target needs ADMIN. Nobody may change themselves. Audited as USER_SUSPENDED or
+        USER_REINSTATED with the reason. Closing a user is not offered (open product decision).
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status, reason]
+              properties:
+                status: { type: string, enum: [SUSPENDED, ACTIVE] }
+                reason: { type: string, minLength: 10, maxLength: 400 }
+            example: { status: SUSPENDED, reason: 'Ticket 4411: account takeover reported' }
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+        '409': { description: STATUS_UNCHANGED or USER_CLOSED }
+
+  /api/v1/staff/users/{userId}/sessions/revoke:
+    post:
+      tags: [Staff]
+      summary: Sign a user out everywhere
+      description: Ends every active session and refresh token of the user (reason ADMIN_REVOKED). Audited as USER_SESSIONS_REVOKED. Same roles as the status change.
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+      responses:
+        '200':
+          description: How many sessions ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: integer }
+                  sessionsEnded: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}/roles/{userRoleId}/revoke:
+    post:
+      tags: [Staff]
+      summary: Remove a staff role grant
+      description: |
+        Sets revoked_at on the grant; it stops working on the user's next request. Needs SECURITY_OPS
+        or ADMIN, and ADMIN when the target is staff (always, as only staff have grants) or the grant
+        is ADMIN. Audited as STAFF_ROLE_REVOKED.
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: userRoleId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
 
   /api/v1/staff/ops/incidents:
     get:

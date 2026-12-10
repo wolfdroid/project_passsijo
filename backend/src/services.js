@@ -37,6 +37,8 @@ import { watchlistsRepository } from './modules/market/watchlists.repository.js'
 import { createWatchlistsService } from './modules/market/watchlists.service.js';
 import { auditRepository } from './modules/ops/audit.repository.js';
 import { outboxRepository } from './modules/ops/outbox.repository.js';
+import { staffUsersRepository } from './modules/identity/staffUsers.repository.js';
+import { createStaffUsersService } from './modules/identity/staffUsers.service.js';
 import { incidentsRepository } from './modules/ops/incidents.repository.js';
 import { createIncidentsService } from './modules/ops/incidents.service.js';
 import { serviceControlsRepository } from './modules/ops/serviceControls.repository.js';
@@ -81,6 +83,7 @@ export const oracleRepositories = Object.freeze({
   outbox: outboxRepository,
   serviceControls: serviceControlsRepository,
   incidents: incidentsRepository,
+  staffUsers: staffUsersRepository,
   opsStatus: opsStatusRepository,
   positions: positionsRepository,
   idempotency: idempotencyRepository,
@@ -175,6 +178,7 @@ export function createServices({
     tokens,
     serviceControls,
     incidents,
+    staffUsers: createStaffUsersService({ db, repository: repos.staffUsers, auditRepository: repos.audit, clock, logger }),
     idempotency,
     consent,
     preferences: createPreferencesService({ db, repository: repos.preferences, clock }),
