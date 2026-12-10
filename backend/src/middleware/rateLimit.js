@@ -16,8 +16,8 @@ export function loginRateLimit(maxPer15Minutes) {
     limit: maxPer15Minutes,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res, next, options) => {
-      res.setHeader('Retry-After', Math.ceil(options.windowMs / 1000));
+    // express-rate-limit already sets Retry-After to the time left in this client's window.
+    handler: (_req, _res, next) => {
       next(new AppError(429, 'TOO_MANY_REQUESTS', 'Too many attempts. Please wait and try again.'));
     },
   });

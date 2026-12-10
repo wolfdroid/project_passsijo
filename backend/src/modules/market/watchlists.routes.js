@@ -11,11 +11,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { idParam, safeId } from '../../shared/schemas.js';
+import { boundedText, idParam, safeId } from '../../shared/schemas.js';
 
 const listParams = z.object({ watchlistId: idParam }).strict();
 const itemParams = z.object({ watchlistId: idParam, instrumentId: idParam }).strict();
-const createBody = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+const createBody = z.object({ name: boundedText({ max: 80 }) }).strict();
 const addItemBody = z.object({ instrumentId: safeId }).strict();
 
 export function createWatchlistsRouter({ watchlistsService, authenticate }) {

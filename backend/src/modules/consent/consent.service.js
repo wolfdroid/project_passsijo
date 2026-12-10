@@ -75,9 +75,9 @@ export function createConsentService({ db, repository, clock }) {
           });
         }
         if (!isActionAllowed(policy.policyKind, action)) {
-          throw badRequest('CONSENT_ACTION_NOT_ALLOWED', `This policy only takes: ${ACTIONS_BY_KIND[policy.policyKind].join(', ')}.`, {
-            allowedActions: ACTIONS_BY_KIND[policy.policyKind],
-          });
+          throw badRequest('CONSENT_ACTION_NOT_ALLOWED', `This policy only takes: ${ACTIONS_BY_KIND[policy.policyKind].join(', ')}.`, [
+            { location: 'body', field: 'action', issue: 'NOT_ALLOWED', message: `Use one of: ${ACTIONS_BY_KIND[policy.policyKind].join(', ')}.` },
+          ]);
         }
 
         const latest = await repository.findLatestDecision(connection, { userId, purposeCode });

@@ -16,8 +16,16 @@ import { isDatabaseUnavailable, isPoolBusy } from '../db/oracleErrors.js';
 function toPublicError(error) {
   if (error instanceof AppError) return error;
 
+  // Express's router could not decode a %-escape in the URL (for example "/posts/%E0%A4%A").
+  if (error instanceof URIError && error.status === 400) return new AppError(400, 'MALFORMED_URL', 'The address has an invalid %-escape.');
+
   // Errors raised by express.json() while reading the body.
   if (error?.type === 'entity.parse.failed') return new AppError(400, 'MALFORMED_JSON', 'The request body is not valid JSON.');
+  // The client stopped sending the body, or sent fewer bytes than its Content-Length said. This is
+  // the client's side, so it is a 400 and not logged as a server error.
+  if (error?.type === 'request.aborted' || error?.type === 'request.size.invalid') {
+    return new AppError(400, 'BODY_INCOMPLETE', 'The request body was not received completely.');
+  }
   if (error?.type === 'entity.too.large') return new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large.');
   if (error?.type === 'encoding.unsupported' || error?.type === 'charset.unsupported') {
     return new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as UTF-8 JSON.');
@@ -59,7 +67,8 @@ export function errorHandler(logger) {
     // If the response already started, we cannot send a second one. Express's own handler closes it.
     if (res.headersSent) return next(error);
 
-    if (RETRY_AFTER_SECONDS[publicError.code]) res.setHeader('Retry-After', String(RETRY_AFTER_SECONDS[publicError.code]));
+    const retryAfter = publicError.retryAfterSeconds ?? RETRY_AFTER_SECONDS[publicError.code];
+    if (retryAfter) res.setHeader('Retry-After', String(retryAfter));
     const body = { code: publicError.code, message: publicError.message, requestId: req.id };
     if (publicError.details !== undefined) body.details = publicError.details;
     return res.status(publicError.status).json({ error: body });

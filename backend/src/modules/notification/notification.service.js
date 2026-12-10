@@ -216,7 +216,11 @@ export function createNotificationService({ db, repository, consent, clock, emai
           if (problem === 'NOTIFICATION_REQUIRED') {
             throw conflict(problem, 'Required account and order notices cannot be switched off in the app.', { category: change.category, channel: change.channel });
           }
-          if (problem) throw badRequest(problem, 'This category is not offered on this channel.', { category: change.category, channel: change.channel });
+          if (problem) {
+            throw badRequest(problem, 'This category is not offered on this channel.', [
+              { location: 'body', field: 'preferences', issue: `${change.category}:${change.channel}`, message: 'This category is not offered on this channel.' },
+            ]);
+          }
         }
         for (const change of changes) await repository.savePreference(connection, { userId, ...change });
         return loadMatrix(connection, userId);

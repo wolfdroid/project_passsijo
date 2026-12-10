@@ -108,6 +108,7 @@ describeOracle('Slice C1 account experience on Oracle', () => {
 
       const wrongAction = await api.post('/api/v1/me/consents', { purposeCode: 'MARKETING_COMMUNICATIONS', version: marketing.version, action: 'ACCEPT' }).expect(400);
       expect(wrongAction.body.error.code).toBe('CONSENT_ACTION_NOT_ALLOWED');
+      expect(wrongAction.body.error.details).toEqual([expect.objectContaining({ location: 'body', field: 'action', issue: 'NOT_ALLOWED' })]);
 
       const outdated = await api.post('/api/v1/me/consents', { purposeCode: 'MARKETING_COMMUNICATIONS', version: marketing.version + 1, action: 'GRANT' }).expect(409);
       expect(outdated.body.error).toEqual(expect.objectContaining({ code: 'POLICY_VERSION_OUTDATED', details: { currentVersion: marketing.version } }));
@@ -272,6 +273,7 @@ describeOracle('Slice C1 account experience on Oracle', () => {
       expect(locked.body.error.code).toBe('NOTIFICATION_REQUIRED');
       const notOffered = await api.put('/api/v1/me/notification-preferences', { preferences: [{ category: 'ORDER', channel: 'EMAIL', enabled: true }] }).expect(400);
       expect(notOffered.body.error.code).toBe('NOTIFICATION_CHANNEL_NOT_OFFERED');
+      expect(notOffered.body.error.details).toEqual([expect.objectContaining({ location: 'body', field: 'preferences', issue: 'ORDER:EMAIL' })]);
 
       const saved = await api
         .put('/api/v1/me/notification-preferences', {

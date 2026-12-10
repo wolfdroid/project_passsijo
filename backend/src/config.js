@@ -15,7 +15,10 @@ import { z } from 'zod';
 const ONE_DAY_SECONDS = 24 * 60 * 60;
 
 // Helpers for environment variables, which are always strings.
-const int = (min, max, fallback) => z.coerce.number().int().min(min).max(max).default(fallback);
+// An empty value ("DATA_CHECK_EVERY_MINUTES=") counts as not set, so it gets the default.
+// Without this, Number("") is 0, which switches some jobs off without a word.
+const unsetIfEmpty = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
+const int = (min, max, fallback) => z.preprocess(unsetIfEmpty, z.coerce.number().int().min(min).max(max).default(fallback));
 const bool = (fallback) =>
   z.enum(['true', 'false']).default(String(fallback)).transform((value) => value === 'true');
 const required = (name) => z.string({ error: `${name} is required` }).trim().min(1, `${name} is required`);
@@ -56,7 +59,14 @@ const envSchema = z.object({
   LOGIN_RATE_LIMIT_PER_15_MIN: int(1, 10000, 20),
 
   CORS_ORIGINS: z.string().default(''),
-  JSON_BODY_LIMIT: z.string().default('256kb'),
+  // A size like "256kb" or "1mb", at most 10mb (body-parser would read anything else differently).
+  JSON_BODY_LIMIT: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^\d+(b|kb|mb)$/, 'Use a size like "256kb" or "1mb".')
+    .refine((value) => sizeInBytes(value) >= 1024 && sizeInBytes(value) <= 10 * 1024 * 1024, 'Use 1kb to 10mb.')
+    .default('256kb'),
   TRUST_PROXY: z.string().default('false'),
 
   // One-time sign-in codes (slice E1): new devices, and every staff sign-in.
@@ -111,13 +121,22 @@ function splitList(text) {
     .filter(Boolean);
 }
 
-/** TRUST_PROXY accepts "false", "true" or a number of proxy hops. */
+/** "256kb" -> 262144. */
+function sizeInBytes(text) {
+  const match = /^(\d+)(b|kb|mb)$/.exec(text);
+  return match ? Number(match[1]) * { b: 1, kb: 1024, mb: 1024 * 1024 }[match[2]] : Number.NaN;
+}
+
+/**
+ * TRUST_PROXY accepts "false" or the number of proxies in front of the API. "true" is refused: it
+ * trusts every X-Forwarded-For value, so a client could send a new fake address with each request
+ * and never meet the sign-in limit per IP (guide 12).
+ */
 function parseTrustProxy(text) {
   if (text === 'false') return false;
-  if (text === 'true') return true;
   const hops = Number(text);
-  if (Number.isInteger(hops) && hops >= 0) return hops;
-  throw new Error('TRUST_PROXY must be "false", "true" or a whole number of proxy hops');
+  if (text.trim() !== '' && Number.isInteger(hops) && hops >= 0) return hops;
+  throw new Error('TRUST_PROXY must be "false" or the number of proxies in front of the API (for example 1); "true" is not allowed');
 }
 
 /**

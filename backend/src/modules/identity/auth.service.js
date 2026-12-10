@@ -16,7 +16,7 @@
  *
  * The service does not know about HTTP (no req/res). It gets plain values and returns plain values.
  */
-import { AppError, forbidden, serviceUnavailable, unauthorized } from '../../shared/errors.js';
+import { AppError, forbidden, serviceUnavailable, tooManyRequests, unauthorized } from '../../shared/errors.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
   afterWrongCode,
@@ -232,7 +232,7 @@ export function createAuthService({
         throw forbidden('VERIFICATION_UNAVAILABLE', 'We need an e-mail address to send a sign-in code. Please contact support.');
       }
       if (outcome.kind === 'TOO_MANY_CODES') {
-        throw new AppError(429, 'TOO_MANY_CODES', 'Too many sign-in codes were sent. Please wait 15 minutes and try again.');
+        throw tooManyRequests('TOO_MANY_CODES', 'Too many sign-in codes were sent. Please wait 15 minutes and try again.', CODE_WINDOW_SECONDS);
       }
       if (outcome.kind === 'SIGNED_IN') {
         logger.info({ event: 'login_succeeded', userId: user.userId, sessionId: outcome.sessionId });

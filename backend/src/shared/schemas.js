@@ -28,6 +28,21 @@ export const positiveMoney = z
   .refine((value) => value !== '0.00', 'Must be more than zero.');
 
 /**
+ * Short text checked in characters AND in bytes, because the Oracle columns count bytes: 41 "é"
+ * are 41 characters but 82 bytes, and would not fit a VARCHAR2(80). Too long gives 400, never the
+ * database's ORA-12899 (a 500). Trimmed; with `clean: true` it goes through cleanText first.
+ * @param {{ min?: number, max: number, maxBytes?: number, clean?: boolean }} options
+ */
+export function boundedText({ min = 1, max, maxBytes = max, clean = false }) {
+  const checked = z
+    .string()
+    .min(min, `At least ${min} characters.`)
+    .max(max, `At most ${max} characters.`)
+    .refine((value) => utf8Bytes(value) <= maxBytes, `Too long: at most ${maxBytes} bytes (an emoji counts as 4).`);
+  return clean ? z.string().max(max * 4).transform(cleanText).pipe(checked) : z.string().trim().pipe(checked);
+}
+
+/**
  * Plain text: cleaned first (cleanText), then checked in characters AND in bytes, because the
  * Oracle columns count bytes (an emoji takes 4). Optional text that is empty after cleaning is null.
  * Used by the community and research routes.

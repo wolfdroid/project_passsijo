@@ -34,3 +34,10 @@ export const conflict = (code, message, details) => new AppError(409, code, mess
  */
 export const temporaryConflict = (code, message, details) => Object.assign(conflict(code, message, details), { temporary: true });
 export const serviceUnavailable = (code, message) => new AppError(503, code, message);
+
+/**
+ * A 429 "too many in a time window". `retryAfterSeconds` becomes the Retry-After header (guide 11.3):
+ * the longest the client may have to wait before the window lets it in again.
+ */
+export const tooManyRequests = (code, message, retryAfterSeconds, details) =>
+  Object.assign(new AppError(429, code, message, details), { retryAfterSeconds });

@@ -6,6 +6,18 @@
 /** Oracle VARCHAR2 columns here count BYTES (UTF-8): an emoji takes 4 of them. */
 export const utf8Bytes = (text) => Buffer.byteLength(text, 'utf8');
 
+/** Cuts text to at most `maxBytes` UTF-8 bytes without splitting a character in half. */
+export function truncateToBytes(text, maxBytes) {
+  let bytes = 0;
+  let kept = '';
+  for (const character of text) {
+    bytes += utf8Bytes(character);
+    if (bytes > maxBytes) break;
+    kept += character;
+  }
+  return kept;
+}
+
 // Control characters except tab (\u0009) and line feed (\u000A), and invisible characters that
 // can disguise text: zero-width space, the byte-order mark and the bidirectional overrides (which
 // can make "evil.exe" look like "exe.live"). The zero-width joiner stays: emoji need it.
