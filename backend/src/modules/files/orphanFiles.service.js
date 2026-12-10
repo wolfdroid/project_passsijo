@@ -14,7 +14,10 @@
  *   or bns_document_version has its key, whatever that row's status.
  * - Only names this storage makes itself (valid keys) can be removed; anything else in the folder
  *   is counted and left alone. Temporary files have their own cleanup (removeOldTemp).
- * - At most 500 files are looked at per run, so one run stays short.
+ * - At most 500 files are looked at per run, so one run stays short. The next run goes on after
+ *   the last file this one looked at, and starts again from the beginning once it reaches the
+ *   end. (Before, every run looked at the same first 500 old files, so once the storage held more
+ *   than 500, orphans further down were never found.)
  * - Every run that removes something logs each key and writes one audit record
  *   (ORPHAN_FILES_REMOVED, no actor = the system) with the count and the first 20 keys.
  */
@@ -35,13 +38,15 @@ const AUDITED_KEYS = 20; // keeps the audit metadata well under its 4000 bytes
  * @param {number} deps.graceHours
  */
 export function createOrphanFileService({ db, storage, repository, auditRepository, clock, logger, graceHours }) {
+  let cursor = null; // the last key the previous run looked at; null = start from the beginning
   return {
     /**
      * One cleanup run.
      * @returns {Promise<{ checked: number, removed: string[], unknown: number }>}
      */
     async sweep({ limit = MAX_FILES_PER_RUN } = {}) {
-      const { keys, unknown } = await storage.listFiles({ olderThanMs: graceHours * 3600 * 1000, limit });
+      const { keys, unknown, done } = await storage.listFiles({ olderThanMs: graceHours * 3600 * 1000, limit, after: cursor });
+      cursor = done ? null : keys.at(-1);
       const removed = [];
       for (let i = 0; i < keys.length; i += BATCH) {
         const batch = keys.slice(i, i + BATCH);

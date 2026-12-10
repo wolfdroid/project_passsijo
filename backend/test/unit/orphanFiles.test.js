@@ -56,7 +56,49 @@ describe('orphaned-file cleanup', () => {
 
   test('listFiles on a storage folder that does not exist yet finds nothing', async () => {
     const empty = createFileStorage({ root: join(root, 'not-made-yet') });
-    expect(await empty.listFiles({ olderThanMs: DAY_MS, limit: 10 })).toEqual({ keys: [], unknown: 0 });
+    expect(await empty.listFiles({ olderThanMs: DAY_MS, limit: 10 })).toEqual({ keys: [], unknown: 0, done: true });
+  });
+
+  test('listFiles goes on after a given key, in the order of the walk', async () => {
+    const docs = [await stored('docs', 2 * DAY_MS), await stored('docs', 2 * DAY_MS)].sort();
+    const old = await stored('docs-old', 2 * DAY_MS);
+    // As plain text "docs-old/..." sorts before "docs/...", but the walk visits the folder "docs" first.
+    expect(old < docs[0]).toBe(true);
+
+    const all = await storage.listFiles({ olderThanMs: DAY_MS, limit: 100 });
+    expect(all).toEqual({ keys: [...docs, old], unknown: 0, done: true });
+    expect(await storage.listFiles({ olderThanMs: DAY_MS, limit: 1 })).toEqual({ keys: [docs[0]], unknown: 0, done: false });
+    expect((await storage.listFiles({ olderThanMs: DAY_MS, limit: 100, after: docs[0] })).keys).toEqual([docs[1], old]);
+    expect(await storage.listFiles({ olderThanMs: DAY_MS, limit: 100, after: docs[1] })).toEqual({ keys: [old], unknown: 0, done: true });
+    expect(await storage.listFiles({ olderThanMs: DAY_MS, limit: 100, after: old })).toEqual({ keys: [], unknown: 0, done: true });
+  });
+
+  test('more old files than one run looks at cannot hide an orphan', async () => {
+    // Before the fix every run looked at the same first files, so an orphan further down was never removed.
+    const documents = [];
+    for (let i = 0; i < 5; i += 1) documents.push(await stored('documents', 2 * DAY_MS));
+    const orphan = await stored('uploads', 2 * DAY_MS); // "uploads/..." comes after "documents/..."
+    const lookups = [];
+    const service = createOrphanFileService({
+      db: { withConnection: (work) => work({}), withTransaction: (work) => work({}) },
+      storage,
+      repository: {
+        async findReferencedKeys(_connection, keys) {
+          lookups.push(keys);
+          return new Set(documents);
+        },
+      },
+      auditRepository: { addEvent: async () => {} },
+      clock: createFixedClock('2026-12-07T03:00:00.000Z'),
+      graceHours: 24,
+    });
+
+    expect(await service.sweep({ limit: 3 })).toEqual({ checked: 3, removed: [], unknown: 0 });
+    expect(await service.sweep({ limit: 3 })).toEqual({ checked: 3, removed: [orphan], unknown: 0 });
+    expect(await storage.head(orphan)).toBeNull();
+    // The second run reached the end, so the third starts again from the beginning.
+    await service.sweep({ limit: 3 });
+    expect(lookups).toEqual([documents.sort().slice(0, 3), [...documents.slice(3), orphan], documents.slice(0, 3)]);
   });
 
   test('sweep removes only old files that no row points to, and audits the run', async () => {
