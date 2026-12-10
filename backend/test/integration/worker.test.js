@@ -114,14 +114,24 @@ describeOracle('Slice B2 worker on Oracle', () => {
 
   beforeAll(async () => {
     ({ app, db, close, config, logger } = await createOracleTestApp({ envOverrides: { MARKET_DATASET_ID: DATASET }, clock }));
-    // A random trading day in 2027 (calendar ends 2027-12-31, so T+2 always exists).
+    // A random trading day in 2027 (calendar ends 2027-12-31, so T+2 always exists). Days that an
+    // earlier run already wrote quotes on (that day or the next) are skipped while others are left:
+    // their quotes sit at the same test-clock seconds, so the feed would find it "too soon".
     const picked = await db.withConnection(async (connection) => {
       const days = await connection.execute(
-        `SELECT TO_CHAR(session_date, 'YYYY-MM-DD') AS d FROM bns_trading_session
-          WHERE venue_id = 1 AND opens_at IS NOT NULL AND session_date BETWEEN DATE '2027-01-04' AND DATE '2027-11-26'
-          ORDER BY session_date`,
+        `SELECT TO_CHAR(s.session_date, 'YYYY-MM-DD') AS d,
+                CASE WHEN EXISTS (SELECT 1 FROM bns_market_quote q
+                                   WHERE q.dataset_id = :ds AND q.observed_at >= CAST(s.session_date AS TIMESTAMP)
+                                     AND q.observed_at < CAST(s.session_date + 1 AS TIMESTAMP)) THEN 1 ELSE 0 END AS used
+           FROM bns_trading_session s
+          WHERE s.venue_id = 1 AND s.opens_at IS NOT NULL AND s.session_date BETWEEN DATE '2027-01-04' AND DATE '2027-11-26'
+          ORDER BY s.session_date`,
+        { ds: Number(DATASET) },
       );
-      const chosen = days.rows[Math.floor(Math.random() * (days.rows.length - 1))].D;
+      const all = days.rows.slice(0, -1); // the last one has no following day in this range
+      const fresh = all.filter((r, i) => r.USED === '0' && days.rows[i + 1].USED === '0');
+      const pool = fresh.length > 0 ? fresh : all;
+      const chosen = pool[Math.floor(Math.random() * pool.length)].D;
       const following = days.rows[days.rows.findIndex((r) => r.D === chosen) + 1].D;
       return { day: await loadDay(connection, chosen), nextDay: await loadDay(connection, following) };
     });
