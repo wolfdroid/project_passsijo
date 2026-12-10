@@ -42,14 +42,17 @@ export const retryDelaySeconds = (failedAttempts) => Math.min(60 * 2 ** Math.max
 export function statementPeriod(month) {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
   if (!match) throw new Error(`Not a month: ${month}`);
-  const year = Number(match[1]);
-  const monthIndex = Number(match[2]) - 1;
+  const [, yearText, monthText] = match;
+  const year = Number(yearText);
+  const monthIndex = Number(monthText) - 1;
   const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
   const pad = (n) => String(n).padStart(2, '0');
   return {
     month,
-    periodStart: `${year}-${pad(monthIndex + 1)}-01`,
-    periodEnd: `${year}-${pad(monthIndex + 1)}-${pad(lastDay)}`,
+    // Always four digits for the year: the service compares these dates as text, and "50-01-31"
+    // would sort after "2026-..." (a month in the year 50 would then pass the run check).
+    periodStart: `${yearText}-${monthText}-01`,
+    periodEnd: `${yearText}-${monthText}-${pad(lastDay)}`,
     startsAt: new Date(Date.UTC(year, monthIndex, 1, -JAKARTA_OFFSET_HOURS)),
     cutoffAt: new Date(Date.UTC(year, monthIndex + 1, 1, -JAKARTA_OFFSET_HOURS)),
   };

@@ -33,6 +33,13 @@ describe('rules', () => {
     expect(() => statementPeriod('26-11')).toThrow();
   });
 
+  test('the period dates always have a four-digit year, so comparing them as text stays right', () => {
+    // Before the fix, "0050-01" gave periodEnd "50-01-31", which sorts AFTER "2026-12-01" and let a
+    // month in the year 50 pass the "was the run active?" check.
+    expect(statementPeriod('0050-01')).toMatchObject({ periodStart: '0050-01-01', periodEnd: '0050-01-31' });
+    expect(statementPeriod('0999-12').periodEnd < '2026-12-01').toBe(true);
+  });
+
   test('only an order that ended with fills needs a confirmation', () => {
     expect(needsConfirmation({ status: 'FILLED', filledQuantity: 100 })).toBe(true);
     expect(needsConfirmation({ status: 'EXPIRED', filledQuantity: 400 })).toBe(true);
