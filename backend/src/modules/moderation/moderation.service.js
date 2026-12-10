@@ -58,14 +58,18 @@ function restrictionView(events, now) {
     }));
 }
 
+// The audit row keeps at most this many closed report ids (plus the count), so its metadata stays
+// well under the 4000 bytes of metadata_redacted however many people reported the post.
+const AUDITED_REPORT_IDS = 50;
+
 export function createModerationService({ db, repository, communityRepository, outboxRepository, auditRepository, filesService = null, clock }) {
-  async function tellAuthor(connection, { actionId, postId, outcome, now }) {
+  async function tellAuthor(connection, { actionId, postId, outcome, restrictionEndsAt = null, now }) {
     await outboxRepository.addEvent(connection, {
       aggregateType: 'community_post',
       aggregateKey: postId,
       eventType: 'community.moderated',
       dedupeKey: `community.moderated:${actionId}`,
-      payload: { moderationActionId: actionId, postId, outcome },
+      payload: { moderationActionId: actionId, postId, outcome, ...(outcome === 'RESTRICTED' ? { restrictionEndsAt } : {}) },
       availableAt: toDbTimestamp(now),
     });
   }
@@ -274,7 +278,7 @@ export function createModerationService({ db, repository, communityRepository, o
           action === 'RESTRICT'
             ? await grant(connection, { staffUserId: staff.userId, userId: revision.author.userId, ...restriction, reason, sourceActionId: actionId, requestId, now })
             : null;
-        if (plan.outcome) await tellAuthor(connection, { actionId, postId: post.postId, outcome: plan.outcome, now });
+        if (plan.outcome) await tellAuthor(connection, { actionId, postId: post.postId, outcome: plan.outcome, restrictionEndsAt: granted?.endsAt ?? null, now });
 
         const statusAfter = plan.newStatus ?? post.status;
         await auditRepository.addEvent(connection, {
@@ -293,7 +297,8 @@ export function createModerationService({ db, repository, communityRepository, o
             reason,
             before: { status: post.status },
             after: { status: statusAfter },
-            closedReportIds: closedReports,
+            closedReportIds: closedReports.slice(0, AUDITED_REPORT_IDS),
+            closedReportCount: closedReports.length,
             restrictionEventId: granted?.restrictionId ?? null,
           },
         });

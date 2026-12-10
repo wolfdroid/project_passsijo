@@ -205,11 +205,20 @@ export const documentsRepository = {
    * run side by side without taking the same document. Keep the transaction open while the
    * document is made, so the lock holds until it is GENERATED or the attempt is recorded.
    */
-  async lockNextPending(connection, { now }) {
+  async lockNextPending(connection, { now, claimSeconds = 300 }) {
     const result = await connection.execute(
       `SELECT d.generated_document_id
          FROM bns_generated_document d
         WHERE d.status = 'PENDING'
+          -- not claimed by a worker that is still making it (STARTED without an outcome, recently)
+          AND NOT EXISTS (
+                SELECT 1 FROM bns_document_generation_event s
+                 WHERE s.generated_document_id = d.generated_document_id AND s.event_type = 'STARTED'
+                   AND s.occurred_at > ${tsParam('now')} - NUMTODSINTERVAL(:claimSeconds, 'SECOND')
+                   AND NOT EXISTS (
+                         SELECT 1 FROM bns_document_generation_event o
+                          WHERE o.generated_document_id = s.generated_document_id AND o.attempt_no = s.attempt_no
+                            AND o.event_type IN ('SUCCEEDED', 'FAILED')))
           AND NOT EXISTS (
                 SELECT 1 FROM bns_document_generation_event e
                  WHERE e.generated_document_id = d.generated_document_id AND e.event_type = 'FAILED'
@@ -217,7 +226,7 @@ export const documentsRepository = {
                        - NUMTODSINTERVAL(LEAST(60 * POWER(2, e.attempt_no - 1), 3600), 'SECOND'))
           AND ROWNUM <= 5
           FOR UPDATE SKIP LOCKED`,
-      { now },
+      { now, claimSeconds },
     );
     if (result.rows.length === 0) return null;
     return this.findDocument(connection, toId(result.rows[0].GENERATED_DOCUMENT_ID));
@@ -233,12 +242,16 @@ export const documentsRepository = {
     return toCount(result.rows[0].LAST_ATTEMPT);
   },
 
-  /** PENDING -> GENERATED with the stored file. Returns false when the row was not PENDING. */
-  async markGenerated(connection, { documentId, storageKey, sha256 }) {
+  /**
+   * PENDING -> GENERATED with the stored file. Returns false when the row is not PENDING, or when
+   * `attemptNo` is no longer its newest attempt (a slow worker whose claim ran out).
+   */
+  async markGenerated(connection, { documentId, storageKey, sha256, attemptNo }) {
     const result = await connection.execute(
       `UPDATE bns_generated_document SET status = 'GENERATED', storage_key = :storageKey, sha256 = :sha256
-        WHERE generated_document_id = :documentId AND status = 'PENDING'`,
-      { documentId, storageKey, sha256 },
+        WHERE generated_document_id = :documentId AND status = 'PENDING'
+          AND (SELECT MAX(attempt_no) FROM bns_document_generation_event WHERE generated_document_id = :documentId) = :attemptNo`,
+      { documentId, storageKey, sha256, attemptNo },
     );
     return result.rowsAffected === 1;
   },

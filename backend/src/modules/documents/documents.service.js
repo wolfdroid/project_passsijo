@@ -7,17 +7,22 @@
  *      statements are requested by the customer (POST /accounts/{id}/statements).
  *      The unique keys on (order, version) and (run, period, version) make a repeated request
  *      harmless: it finds the existing document instead of adding a second one.
- *   2. The worker job `document_generation` locks one PENDING row (SKIP LOCKED), reads the data up to
- *      the row's cutoff, renders the PDF, stores the file, and only then marks the row GENERATED with
- *      the file's key and SHA-256, all in one transaction. It also adds a `document.ready` outbox
- *      event, which becomes a DOCUMENT_READY notification.
- *   3. If anything fails, the stored file is deleted again, and a STARTED + FAILED event pair is
- *      written. The row stays PENDING and is tried again after 1, 2, 4 … minutes; after
- *      MAX_GENERATION_ATTEMPTS it becomes FAILED. A partial PDF is never marked GENERATED.
+ *   2. The worker job `document_generation` works in three steps, so no row lock or connection is
+ *      held while a PDF is made:
+ *      a. claim: lock one due PENDING row (SKIP LOCKED) and commit a STARTED event for a new attempt.
+ *         Other workers skip a document claimed in the last CLAIM_SECONDS;
+ *      b. read the data up to the row's cutoff, render the PDF and store the file;
+ *      c. finish, fenced: mark the row GENERATED with the file's key and SHA-256 only while it is
+ *         PENDING and this is still its newest attempt, add SUCCEEDED and a `document.ready`
+ *         outbox event (which becomes a DOCUMENT_READY notification), in one transaction.
+ *   3. If anything fails, the stored file is deleted again and a FAILED event is written. The row
+ *      stays PENDING and is tried again after 1, 2, 4 … minutes; after MAX_GENERATION_ATTEMPTS it
+ *      becomes FAILED. A partial PDF is never marked GENERATED. When the finish's commit outcome
+ *      is unknown, the row is read again first: a file the row already points to is kept.
  *
  * Downloads check ownership first, then that the file still matches its saved SHA-256.
- * Known gap: if the process dies after storing the file but before the commit, that file stays
- * on disk without a row pointing to it (it is never served). A cleanup job is left for later.
+ * If the process dies after storing the file but before the finish, that file has no row; the
+ * `orphan_files` job removes it later.
  */
 import { createHash } from 'node:crypto';
 import { conflict, notFound, serviceUnavailable } from '../../shared/errors.js';
@@ -28,6 +33,7 @@ import {
   DOCUMENT_TEMPLATE_VERSION,
   downloadFileName,
   MAX_GENERATION_ATTEMPTS,
+  CLAIM_SECONDS,
   monthOf,
   needsConfirmation,
   statementPeriod,
@@ -82,14 +88,18 @@ export function createDocumentsService({ db, repository, outboxRepository, stora
   }
 
   /** Writes the failed attempt (STARTED + FAILED) and gives up after the last allowed attempt. */
-  async function recordFailure(document, attemptNo, error) {
+  /** The storage key the row points to now (after a commit whose outcome was unknown). */
+  const storedKeyOf = (documentId) => db.withConnection(async (connection) => (await repository.findDocument(connection, documentId))?.storageKey ?? null);
+
+  async function recordFailure(document, attemptNo, error, { started = false } = {}) {
     const at = toDbTimestamp(clock.now());
     const errorCode = String(error.code ?? 'GENERATION_ERROR').slice(0, 40);
     // Keep the message short and free of server paths; it is shown to operators only.
     const errorDetail = String(error.message ?? '').replaceAll(storage.root, '<storage>').slice(0, 300) || null;
     const gaveUp = attemptNo >= MAX_GENERATION_ATTEMPTS;
     await db.withTransaction(async (connection) => {
-      await repository.addEvent(connection, { documentId: document.documentId, attemptNo, eventType: 'STARTED', occurredAt: at });
+      // The claim already saved STARTED for this attempt (unless the claim itself failed).
+      if (!started) await repository.addEvent(connection, { documentId: document.documentId, attemptNo, eventType: 'STARTED', occurredAt: at });
       await repository.addEvent(connection, { documentId: document.documentId, attemptNo, eventType: 'FAILED', occurredAt: at, errorCode, errorDetail });
       if (gaveUp) await repository.markFailed(connection, document.documentId);
     });
@@ -216,24 +226,33 @@ export function createDocumentsService({ db, repository, outboxRepository, stora
      * @returns {Promise<null | { documentId: number, generated: boolean, gaveUp?: boolean }>}
      */
     async generateNext() {
-      let document = null;
-      let attemptNo = 0;
+      // 1. Claim: lock the next due PENDING document and save STARTED for a new attempt. Committed
+      //    at once, so no row lock or connection is held while the PDF is made. A claimed document
+      //    is skipped by other workers for CLAIM_SECONDS (lockNextPending).
+      const claim = await db.withTransaction(async (connection) => {
+        const now = toDbTimestamp(clock.now());
+        const next = await repository.lockNextPending(connection, { now, claimSeconds: CLAIM_SECONDS });
+        if (!next) return null;
+        const attempt = (await repository.lastAttemptNo(connection, next.documentId)) + 1;
+        await repository.addEvent(connection, { documentId: next.documentId, attemptNo: attempt, eventType: 'STARTED', occurredAt: now });
+        return { document: next, attemptNo: attempt };
+      });
+      if (!claim) return null;
+      const { document, attemptNo } = claim;
+
       let storedKey = null;
       try {
+        // 2. Make and store the file outside any transaction.
+        const pdf = await db.withConnection((connection) => render(connection, document));
+        const key = storage.newKey('documents', 'pdf');
+        const saved = await storage.put(key, pdf);
+        storedKey = key;
+
+        // 3. Finish, fenced: only while the document is PENDING and this is still its newest attempt.
         return await db.withTransaction(async (connection) => {
           const now = toDbTimestamp(clock.now());
-          document = await repository.lockNextPending(connection, { now });
-          if (!document) return null;
-          attemptNo = (await repository.lastAttemptNo(connection, document.documentId)) + 1;
-          await repository.addEvent(connection, { documentId: document.documentId, attemptNo, eventType: 'STARTED', occurredAt: now });
-
-          const pdf = await render(connection, document);
-          const key = storage.newKey('documents', 'pdf');
-          const saved = await storage.put(key, pdf);
-          storedKey = key;
-
-          if (!(await repository.markGenerated(connection, { documentId: document.documentId, storageKey: key, sha256: saved.sha256 }))) {
-            throw Object.assign(new Error('Document is no longer PENDING'), { code: 'DOCUMENT_NOT_PENDING' });
+          if (!(await repository.markGenerated(connection, { documentId: document.documentId, storageKey: key, sha256: saved.sha256, attemptNo }))) {
+            throw Object.assign(new Error('Document is no longer PENDING for this attempt'), { code: 'DOCUMENT_NOT_PENDING' });
           }
           await repository.addEvent(connection, { documentId: document.documentId, attemptNo, eventType: 'SUCCEEDED', occurredAt: now });
           await outboxRepository.addEvent(connection, {
@@ -248,11 +267,16 @@ export function createDocumentsService({ db, repository, outboxRepository, stora
           return { documentId: document.documentId, generated: true };
         });
       } catch (error) {
-        // The transaction rolled back: remove the file it stored, so no row points to a missing
-        // file and no file is left without a row.
-        if (storedKey) await storage.delete(storedKey).catch(() => {});
-        if (!document) throw error;
-        const gaveUp = await recordFailure(document, attemptNo, error);
+        // The finish did not happen: remove the stored file, so no file is left without a row.
+        // When the commit's outcome is unknown, look first: if the row already points to this
+        // file, the commit went through and the file must stay.
+        if (storedKey) {
+          const kept = error.code === 'OUTCOME_UNCONFIRMED' && (await storedKeyOf(document.documentId).catch(() => storedKey)) === storedKey;
+          if (kept) return { documentId: document.documentId, generated: true };
+          await storage.delete(storedKey).catch(() => {});
+        }
+        if (error.code === 'DOCUMENT_NOT_PENDING') return { documentId: document.documentId, generated: false, gaveUp: false };
+        const gaveUp = await recordFailure(document, attemptNo, error, { started: true });
         return { documentId: document.documentId, generated: false, gaveUp };
       }
     },
