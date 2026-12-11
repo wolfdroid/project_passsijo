@@ -27,7 +27,7 @@
  * problem (unique key).
  */
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
-import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, MAX_EMAIL_ATTEMPTS, renderEmail } from './email.rules.js';
+import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, isAddressRejected, MAX_EMAIL_ATTEMPTS, renderEmail } from './email.rules.js';
 import { shouldDeliver } from './notification.rules.js';
 
 /**
@@ -55,7 +55,7 @@ export async function emailBlocker(connection, { repository, consent, userId, ty
  * @param {object} [deps.logger]
  * @param {number} [deps.onlyUserId] tests only: send this user's e-mails only
  */
-export function createEmailDeliveryService({ db, repository, consent, mailer, clock, logger, onlyUserId = null }) {
+export function createEmailDeliveryService({ db, repository, consent, mailer, clock, logger, auditRepository = null, onlyUserId = null }) {
   /** Ends an attempt FAILED and queues the next one when allowed. Returns true when the row changed. */
   async function failAttempt(connection, { attempt, retry, claimedAt = null }) {
     const recorded = await repository.finishDelivery(connection, { deliveryId: attempt.deliveryId, status: 'FAILED', claimedAt });
@@ -137,6 +137,22 @@ export function createEmailDeliveryService({ db, repository, consent, mailer, cl
           const recorded = await failAttempt(connection, { attempt, retry, claimedAt });
           // The address is personal data: it is never logged.
           logger?.warn({ event: 'email_failed', ...log, kind, retry, code: failure.code, responseCode: failure.responseCode, claimLost: !recorded });
+          if (recorded && kind === 'PERMANENT' && isAddressRejected(failure)) {
+            const marked = await repository.markEmailBounced(connection, { userId: attempt.userId, email: message.to });
+            if (marked) {
+              logger?.warn({ event: 'email_address_bounced', userId: attempt.userId, responseCode: failure.responseCode });
+              await auditRepository?.addEvent(connection, {
+                actorUserId: null,
+                action: 'EMAIL_ADDRESS_BOUNCED',
+                resourceType: 'app_user',
+                resourceKey: attempt.userId,
+                correlationId: `email-delivery:${deliveryId}`,
+                occurredAt: toDbTimestamp(clock.now()),
+                metadata: { notificationId: attempt.notificationId, responseCode: failure.responseCode ?? null },
+              });
+            }
+            return { deliveryId, sent: false, reason: kind, retry, addressBounced: marked };
+          }
           return { deliveryId, sent: false, reason: kind, retry };
         }
         const recorded = await repository.finishDelivery(connection, {

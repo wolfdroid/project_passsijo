@@ -24,6 +24,8 @@ import { documentsRepository } from './modules/documents/documents.repository.js
 import { createDocumentsService } from './modules/documents/documents.service.js';
 import { createConsentService } from './modules/consent/consent.service.js';
 import { createEmailDeliveryJob } from './modules/notification/email.job.js';
+import { createPushDeliveryJob, createPushDeliveryService } from './modules/notification/push.service.js';
+import { createLogPushSender } from './shared/pushSender.js';
 import { createEmailDeliveryService } from './modules/notification/email.service.js';
 import { notificationRepository } from './modules/notification/notification.repository.js';
 import { createNotificationService, NOTIFYING_EVENT_TYPES } from './modules/notification/notification.service.js';
@@ -70,6 +72,7 @@ const CONFIRMATION_EVENT_TYPES = Object.freeze(['order.filled', 'order.canceled'
  * @param {object} [deps.storage] tests only: the file storage for documents (default: FILE_STORAGE_DIR)
  * @param {object} [deps.mailer]  tests only: the e-mail sender (default: SMTP from the config)
  * @param {object} [deps.scanner] tests only: the virus scanner (default: ClamAV when CLAMAV_HOST is set)
+ * @param {object} [deps.pushSender] tests only: the push sender (default: the log sender when PUSH_ENABLED)
  * @returns {{ name: string, run: () => Promise<object> }[]} the jobs, in tick order
  */
 export function createWorkerJobs({
@@ -82,6 +85,7 @@ export function createWorkerJobs({
   storage = createFileStorage({ root: config.storage.root }),
   mailer = config.email.enabled ? createMailer(config.email) : null,
   scanner = config.scanner ? createClamdScanner(config.scanner) : null,
+  pushSender = config.push.enabled ? createLogPushSender(logger) : null,
 }) {
   const shared = {
     db,
@@ -110,10 +114,14 @@ export function createWorkerJobs({
     logger,
   });
   const emailEnabled = config.email.enabled;
-  const handlers = createOutboxHandlers({ db, clock, repositories, documents, emailEnabled });
+  const pushEnabled = config.push.enabled;
+  const handlers = createOutboxHandlers({ db, clock, repositories, documents, emailEnabled, pushEnabled });
   const consent = createConsentService({ db, repository: repositories.consent ?? consentRepository, clock });
   const email = emailEnabled
-    ? createEmailDeliveryService({ db, repository: repositories.notification ?? notificationRepository, consent, mailer, clock, logger })
+    ? createEmailDeliveryService({ db, repository: repositories.notification ?? notificationRepository, consent, mailer, clock, logger, auditRepository: repositories.audit ?? auditRepository })
+    : null;
+  const push = pushEnabled
+    ? createPushDeliveryService({ db, repository: repositories.notification ?? notificationRepository, consent, sender: pushSender, clock, logger })
     : null;
 
   const files = createFilesService({
@@ -156,6 +164,7 @@ export function createWorkerJobs({
     createOutboxDispatcherJob({ db, repository: outboxRepository, clock, logger, workerConfig: config.worker, handlers }),
     createDocumentJob({ service: documents }),
     ...(email ? [createEmailDeliveryJob({ service: email })] : []),
+    ...(push ? [createPushDeliveryJob({ service: push })] : []),
     ...(scanner ? [createFileScanJob({ service: files })] : []),
     createUploadCleanupJob({ service: files, clock }),
     createOrphanFileJob({ service: orphanFiles, clock, everyMinutes: config.storage.orphanSweepEveryMinutes }),
@@ -169,9 +178,9 @@ export function createWorkerJobs({
  * notification (see notification.service.js). Exported so tests can deliver events the same way.
  * @returns {Record<string, (event) => Promise<object>>} event type -> handler
  */
-export function createNotificationHandlers({ db, clock, repositories = {}, emailEnabled = false }) {
+export function createNotificationHandlers({ db, clock, repositories = {}, emailEnabled = false, pushEnabled = false }) {
   const consent = createConsentService({ db, repository: repositories.consent ?? consentRepository, clock });
-  const notifications = createNotificationService({ db, repository: repositories.notification ?? notificationRepository, consent, clock, emailEnabled });
+  const notifications = createNotificationService({ db, repository: repositories.notification ?? notificationRepository, consent, clock, emailEnabled, pushEnabled });
   return Object.fromEntries(NOTIFYING_EVENT_TYPES.map((eventType) => [eventType, (event) => notifications.notifyFromEvent(event)]));
 }
 
@@ -180,8 +189,8 @@ export function createNotificationHandlers({ db, clock, repositories = {}, email
  * events. Both sides are safe to repeat (unique keys), so a repeated delivery changes nothing.
  * @param {{ documents: ReturnType<typeof createDocumentsService> }} deps
  */
-export function createOutboxHandlers({ db, clock, repositories = {}, documents, emailEnabled = false }) {
-  const handlers = { ...createNotificationHandlers({ db, clock, repositories, emailEnabled }) };
+export function createOutboxHandlers({ db, clock, repositories = {}, documents, emailEnabled = false, pushEnabled = false }) {
+  const handlers = { ...createNotificationHandlers({ db, clock, repositories, emailEnabled, pushEnabled }) };
   for (const eventType of CONFIRMATION_EVENT_TYPES) {
     const notify = handlers[eventType];
     handlers[eventType] = async (event) => {

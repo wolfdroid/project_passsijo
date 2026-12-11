@@ -18,6 +18,7 @@ import { createEmailDeliveryService } from '../../src/modules/notification/email
 import { notificationRepository } from '../../src/modules/notification/notification.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
+import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createNotificationHandlers } from '../../src/workerJobs.js';
 import {
   acceptCurrentTerms,
@@ -101,7 +102,7 @@ describeOracle('Slice C2 e-mail on Oracle', () => {
     ).rows.map((r) => ({ attemptNo: Number(r.ATTEMPT_NO), status: r.STATUS, providerMessageId: r.PROVIDER_MESSAGE_ID, hasSentAt: r.HAS_SENT_AT === '1' }));
 
   const sender = (userId, mailer, repository = notificationRepository) =>
-    createEmailDeliveryService({ db, repository, consent, mailer, clock, logger, onlyUserId: userId });
+    createEmailDeliveryService({ db, repository, consent, mailer, clock, logger, auditRepository, onlyUserId: userId });
 
   beforeAll(async () => {
     ({ app, db, close, logger } = await createOracleTestApp({ envOverrides: { EMAIL_ENABLED: 'true' }, clock }));
@@ -155,6 +156,18 @@ describeOracle('Slice C2 e-mail on Oracle', () => {
     expect(await sender(sari.userId, mailer).sendNext()).toMatchObject({ sent: false, reason: 'SWITCHED_OFF' });
     expect(mailer.sent).toEqual([]);
     expect((await deliveries(sari.userId)).map((d) => d.status)).toEqual(['FAILED']);
+  });
+
+  test('a hard bounce (550 5.1.1) stops further e-mail: the address no longer counts as verified', async () => {
+    const dodi = await customer({ verified: true });
+    expect(await deliverAccountOpened(dodi.accountId)).toMatchObject({ emailQueued: true });
+    const mailer = fakeMailer();
+    mailer.failNext(Object.assign(new Error('550 5.1.1 <x@example.com>: user unknown'), { responseCode: 550, response: '550 5.1.1 user unknown' }));
+    expect(await sender(dodi.userId, mailer).sendNext()).toMatchObject({ sent: false, reason: 'PERMANENT', retry: false, addressBounced: true });
+    const user = await db.withConnection((c) => c.execute('SELECT email_verified_at FROM bns_app_users WHERE user_id = :userId', { userId: dodi.userId }));
+    expect(user.rows[0].EMAIL_VERIFIED_AT).toBeNull();
+    const audit = await db.withConnection((c) => c.execute("SELECT COUNT(*) AS n FROM bns_audit_event WHERE action = 'EMAIL_ADDRESS_BOUNCED' AND resource_key = :userId", { userId: String(dodi.userId) }));
+    expect(Number(audit.rows[0].N)).toBe(1);
   });
 
   test('JOB-02 caveat: if the update after a successful send is lost, the next attempt sends it again with the same Message-ID', async () => {

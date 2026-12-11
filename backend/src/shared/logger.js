@@ -8,6 +8,8 @@
  * writing, so a careless log call cannot leak them.
  */
 
+import { currentRequestId } from './requestContext.js';
+
 const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 };
 
 // Field names that must never be written to the log (compared in lower case).
@@ -22,6 +24,9 @@ const SECRET_KEYS = new Set([
   'cookie',
   'secret',
   'jwtsecret',
+  'jwtprevioussecret',
+  'pass', // Nodemailer's auth.pass (SMTP password)
+  'smtppassword',
 ]);
 
 /** Returns a copy of `value` with secret fields replaced. Handles nested objects and arrays. */
@@ -46,7 +51,9 @@ export function createLogger({ level = 'info', bindings = {}, write = (line) => 
 
   function log(lineLevel, fields) {
     if (LEVELS[lineLevel] < minimum) return;
-    const entry = { time: new Date().toISOString(), level: lineLevel, ...bindings, ...redact(fields) };
+    // Inside a request, the line carries its id unless the caller already gave one.
+    const requestId = currentRequestId();
+    const entry = { time: new Date().toISOString(), level: lineLevel, ...(requestId ? { requestId } : {}), ...bindings, ...redact(fields) };
     try {
       write(JSON.stringify(entry));
     } catch {

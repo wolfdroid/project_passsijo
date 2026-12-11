@@ -479,6 +479,65 @@ components:
         terminalReasonCode: { type: [string, 'null'] }
         filledQuantity: { type: integer }
 
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            reservation:
+              type: [object, 'null']
+              properties:
+                status: { type: string }
+                reservedCash: { type: [string, 'null'] }
+                reservedQuantity: { type: [integer, 'null'] }
+            marketCheck:
+              type: [object, 'null']
+              description: |
+                The market data the order was checked against when it was placed (guide 9.4): the reference
+                price and where it came from (a daily bar with its revision, or the last quote with its time),
+                the day's limits, the rule and fee schedule versions, and the T+2 date a fill that day would
+                settle on. Null for orders placed before this was recorded.
+              properties:
+                datasetId: { type: integer }
+                sessionDate: { type: string, format: date }
+                referenceSource: { type: string, enum: [DAILY_BAR, LAST_QUOTE] }
+                referencePrice: { $ref: '#/components/schemas/Money' }
+                dailyBarId: { type: integer }
+                dailyBarRevision: { type: integer }
+                quoteId: { type: integer }
+                quoteObservedAt: { type: string, format: date-time }
+                lowerLimit: { $ref: '#/components/schemas/Money' }
+                upperLimit: { $ref: '#/components/schemas/Money' }
+                instrumentRuleId: { type: integer }
+                feeScheduleId: { type: integer }
+                settlementDate: { type: string, format: date }
+            fills:
+              type: array
+              items:
+                type: object
+                properties:
+                  fillId: { type: integer }
+                  quantity: { type: integer }
+                  price: { $ref: '#/components/schemas/Money' }
+                  executedAt: { type: string, format: date-time }
+                  settlement:
+                    type: [object, 'null']
+                    description: T+2 settlement of this fill.
+                    properties:
+                      status: { type: string, enum: [PENDING, SETTLED, FAILED] }
+                      dueDate: { type: string, format: date }
+                      dueAt: { type: string, format: date-time }
+                      settledAt: { type: [string, 'null'], format: date-time }
+            events:
+              type: array
+              items:
+                type: object
+                properties:
+                  sequenceNo: { type: integer }
+                  eventType: { type: string }
+                  occurredAt: { type: string, format: date-time }
+                  reasonCode: { type: [string, 'null'] }
+
     PlaceOrderRequest:
       type: object
       additionalProperties: false
@@ -522,6 +581,63 @@ components:
             effectiveAt: { type: string, format: date-time }
             expiresAt: { type: [string, 'null'], format: date-time }
             reason: { type: string }
+            incidentId: { type: [integer, 'null'], description: The incident this switch was made for. }
+
+    StaffUserView:
+      type: object
+      properties:
+        userId: { type: integer }
+        username: { type: string }
+        role: { type: string, enum: [CUSTOMER, STAFF, SYSTEM] }
+        status: { type: string, enum: [ACTIVE, SUSPENDED, CLOSED] }
+        activeSessions: { type: integer }
+        staffRoles:
+          type: array
+          description: Grants not removed yet (also future or expired ones).
+          items:
+            type: object
+            properties:
+              userRoleId: { type: integer }
+              code: { type: string }
+              validFrom: { type: string, format: date-time }
+              expiresAt: { type: [string, 'null'], format: date-time }
+              grantReason: { type: string }
+
+    Incident:
+      type: object
+      properties:
+        incidentId: { type: integer }
+        incidentNumber: { type: string, example: INC-20261210-3F9A1C }
+        severity: { type: string, enum: [SEV1, SEV2, SEV3, SEV4] }
+        summary: { type: string }
+        serviceCode: { type: string, enum: [ORDER_SUBMISSION, SIMULATED_TRANSFERS, AI, COMMUNITY_POSTING, UPLOADS, MARKET_DATA] }
+        environment: { type: string }
+        detectedAt: { type: string, format: date-time }
+        ownerUserId: { type: [integer, 'null'] }
+        status: { type: string, enum: [OPEN, MITIGATED, RESOLVED, CLOSED] }
+        events:
+          type: array
+          description: Only on a single incident (not in the list).
+          items:
+            type: object
+            properties:
+              incidentEventId: { type: integer }
+              eventType: { type: string, enum: [DETECTED, ACKNOWLEDGED, MITIGATION_STARTED, MITIGATED, RECOVERED, CLOSED, NOTE] }
+              actorUserId: { type: [integer, 'null'] }
+              actorType: { type: string, enum: [HUMAN, SYSTEM] }
+              occurredAt: { type: string, format: date-time }
+              detail: { type: [string, 'null'] }
+        switches:
+          type: array
+          description: Only on a single incident. The service switches made for it, oldest first.
+          items:
+            type: object
+            properties:
+              serviceControlEventId: { type: integer }
+              serviceCode: { type: string }
+              action: { type: string, enum: [ENABLE, DISABLE] }
+              effectiveAt: { type: string, format: date-time }
+              actorUserId: { type: integer }
 
     OutboxEvent:
       type: object
@@ -1768,7 +1884,8 @@ paths:
       description: |
         Needs an active TRADING_OPS, SECURITY_OPS or ADMIN grant. Read-only; no customer data.
         `attention` lists what needs a person now: OUTBOX_DEAD, OUTBOX_BACKLOG (waiting longer than
-        `attentionAfterSeconds`), OUTBOX_EXPIRED_CLAIMS, SETTLEMENT_OVERDUE, UNKNOWN_ORDERS,
+        `attentionAfterSeconds`), OUTBOX_EXPIRED_CLAIMS, SETTLEMENT_OVERDUE, UNKNOWN_ORDERS, DOCUMENTS_BACKLOG,
+        DOCUMENTS_FAILED, EMAIL_BACKLOG (after 3900 s), SCAN_BACKLOG, SCANS_FAILED,
         DATA_VIOLATIONS (rows in bns_cek_validasi) and POOL_FULL. The worker's own liveness is on its
         health port (`/health/ready`, default port 3101), not here.
       responses:
@@ -1808,10 +1925,258 @@ paths:
                     properties:
                       newestQuoteAt: { type: [string, 'null'], format: date-time }
                       newestQuoteAgeSeconds: { type: [integer, 'null'] }
+                  documents:
+                    type: object
+                    description: Trade confirmations and statements waiting to be made. DOCUMENTS_BACKLOG after 300 s; DOCUMENTS_FAILED when any gave up.
+                    properties:
+                      pending: { type: integer }
+                      oldestPendingAt: { type: [string, 'null'], format: date-time }
+                      oldestPendingAgeSeconds: { type: [integer, 'null'] }
+                      failed: { type: integer }
+                  email:
+                    type: object
+                    description: E-mail attempts waiting to be sent. EMAIL_BACKLOG only after 3900 s, because retries wait up to an hour on purpose.
+                    properties:
+                      queued: { type: integer }
+                      oldestQueuedAt: { type: [string, 'null'], format: date-time }
+                      oldestQueuedAgeSeconds: { type: [integer, 'null'] }
+                  scans:
+                    type: object
+                    description: Uploads waiting for the virus scan. SCAN_BACKLOG after 300 s; SCANS_FAILED when the scanner gave up on any.
+                    properties:
+                      pending: { type: integer }
+                      oldestPendingAt: { type: [string, 'null'], format: date-time }
+                      oldestPendingAgeSeconds: { type: [integer, 'null'] }
+                      failed: { type: integer }
                   validation: { type: object, properties: { violations: { type: integer } } }
                   databasePool: { type: object, properties: { open: { type: integer }, inUse: { type: integer }, max: { type: integer } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/staff/users:
+    get:
+      tags: [Staff]
+      summary: Find a user by exact username
+      description: Needs SECURITY_OPS or ADMIN. Shows the username, type, status, staff role grants and the number of active sessions; no other personal data.
+      parameters:
+        - { name: username, in: query, required: true, schema: { type: string, maxLength: 50 } }
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}:
+    get:
+      tags: [Staff]
+      summary: One user's status, staff role grants and active sessions
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}/status:
+    put:
+      tags: [Staff]
+      summary: Suspend or reinstate a user
+      description: |
+        SUSPENDED ends every session of the user at once (reason ACCOUNT_DISABLED); sign-in, refresh
+        and every request then refuse them. ACTIVE lets them sign in again. Needs SECURITY_OPS or
+        ADMIN; a staff target needs ADMIN. Nobody may change themselves. Audited as USER_SUSPENDED or
+        USER_REINSTATED with the reason. Closing a user is not offered (open product decision).
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status, reason]
+              properties:
+                status: { type: string, enum: [SUSPENDED, ACTIVE] }
+                reason: { type: string, minLength: 10, maxLength: 400 }
+            example: { status: SUSPENDED, reason: 'Ticket 4411: account takeover reported' }
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+        '409': { description: STATUS_UNCHANGED or USER_CLOSED }
+
+  /api/v1/staff/users/{userId}/sessions/revoke:
+    post:
+      tags: [Staff]
+      summary: Sign a user out everywhere
+      description: Ends every active session and refresh token of the user (reason ADMIN_REVOKED). Audited as USER_SESSIONS_REVOKED. Same roles as the status change.
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+      responses:
+        '200':
+          description: How many sessions ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: integer }
+                  sessionsEnded: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/users/{userId}/roles/{userRoleId}/revoke:
+    post:
+      tags: [Staff]
+      summary: Remove a staff role grant
+      description: |
+        Sets revoked_at on the grant; it stops working on the user's next request. Needs SECURITY_OPS
+        or ADMIN, and ADMIN when the target is staff (always, as only staff have grants) or the grant
+        is ADMIN. Audited as STAFF_ROLE_REVOKED.
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: userRoleId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUserView' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
+        '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/ops/incidents:
+    get:
+      tags: [Staff]
+      summary: List incidents of this environment
+      description: Newest first, at most 100. `openOnly=true` leaves out CLOSED ones. Same roles as the service switches.
+      parameters:
+        - { name: openOnly, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200':
+          description: The incidents.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  environment: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Staff]
+      summary: Open an incident
+      description: |
+        Opens an incident (status OPEN, a DETECTED step) for one service, with the caller as owner,
+        and records INCIDENT_OPENED in the audit log. Same roles as the service switches. The summary
+        is for staff and must not hold customer data. Runbook: docs/runbooks/incident.md.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [severity, summary, serviceCode]
+              properties:
+                severity: { type: string, enum: [SEV1, SEV2, SEV3, SEV4] }
+                summary: { type: string, minLength: 10, maxLength: 400 }
+                serviceCode: { type: string, enum: [ORDER_SUBMISSION, SIMULATED_TRANSFERS, AI, COMMUNITY_POSTING, UPLOADS, MARKET_DATA] }
+            example: { severity: SEV2, summary: 'Quote feed stale for 5 minutes', serviceCode: MARKET_DATA }
+      responses:
+        '201':
+          description: The new incident, with its steps.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/staff/ops/incidents/{incidentId}:
+    get:
+      tags: [Staff]
+      summary: One incident with its steps and the service switches made for it
+      parameters:
+        - { name: incidentId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The incident.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: INCIDENT_NOT_FOUND }
+
+  /api/v1/staff/ops/incidents/{incidentId}/events:
+    post:
+      tags: [Staff]
+      summary: Record a step of an incident
+      description: |
+        MITIGATED sets the status MITIGATED, RECOVERED sets RESOLVED and CLOSED sets CLOSED; the other
+        steps keep the status. A CLOSED incident takes no more steps (409 INCIDENT_CLOSED). Each step is
+        also in the audit log (INCIDENT_STEP).
+      parameters:
+        - { name: incidentId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [eventType, detail]
+              properties:
+                eventType: { type: string, enum: [ACKNOWLEDGED, MITIGATION_STARTED, MITIGATED, RECOVERED, CLOSED, NOTE] }
+                detail: { type: string, minLength: 3, maxLength: 1000 }
+            example: { eventType: MITIGATED, detail: 'MARKET_DATA paused; no fills from stale quotes' }
+      responses:
+        '200':
+          description: The incident after the step.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: INCIDENT_NOT_FOUND }
+        '409': { description: INCIDENT_CLOSED }
 
   /api/v1/staff/ops/service-controls/{serviceCode}:
     put:
@@ -1839,7 +2204,8 @@ paths:
                 action: { type: string, enum: [ENABLE, DISABLE] }
                 reason: { type: string, minLength: 10, maxLength: 400 }
                 expiresAt: { type: string, format: date-time, description: Only for DISABLE; must be in the future. }
-            example: { action: DISABLE, reason: 'Incident 12: quote feed is stale', expiresAt: '2026-12-03T05:00:00Z' }
+                incidentId: { type: integer, minimum: 1, description: 'The incident this switch belongs to: same service, not CLOSED (else 400 INCIDENT_NOT_USABLE). The switch is then listed on the incident with a NOTE step.' }
+            example: { action: DISABLE, reason: 'Incident 12: quote feed is stale', expiresAt: '2026-12-03T05:00:00Z', incidentId: 1012 }
       responses:
         '200':
           description: The new state of the switch.
@@ -1851,7 +2217,7 @@ paths:
                   - type: object
                     properties:
                       environment: { type: string }
-        '400': { description: VALIDATION_FAILED (unknown service, short reason, ONLY_FOR_DISABLE or NOT_IN_FUTURE in details) }
+        '400': { description: VALIDATION_FAILED (unknown service, short reason, ONLY_FOR_DISABLE, NOT_IN_FUTURE or INCIDENT_NOT_USABLE in details) }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -2168,7 +2534,7 @@ paths:
       summary: One order with its history, reservation and fills
       parameters: [{ $ref: '#/components/parameters/OrderId' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderDetail' } } } }
         '404': { description: ORDER_NOT_FOUND, also for orders of other users }
 
   /api/v1/orders/{orderId}/cancel:

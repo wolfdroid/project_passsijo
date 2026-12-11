@@ -9,6 +9,11 @@
  * Only HS256 is accepted, and issuer and audience must match. A token is not trusted on its own:
  * the authenticate middleware also checks the session in the database.
  *
+ * Key change: new tokens are always signed with the current key (JWT_SECRET_HEX), and carry its
+ * key id (`kid`, the first 16 hex characters of the key's SHA-256). While JWT_PREVIOUS_SECRET_HEX
+ * is set, a token signed with the previous key is still accepted, so nobody is signed out when the
+ * key changes. Remove the previous key once the longest access token life (15 minutes) has passed.
+ *
  * Refresh token: 32 random bytes, sent to the client once. The database keeps only its SHA-256
  * hash, so a database leak does not reveal usable tokens.
  */
@@ -28,8 +33,17 @@ const POSITIVE_INTEGER_TEXT = /^[1-9]\d{0,15}$/;
  * @param {number} options.accessTtlSeconds
  * @param {{ now: () => Date }} options.clock
  */
-export function createTokenService({ secret, issuer, audience, accessTtlSeconds, clock }) {
+export function createTokenService({ secret, previousSecret = null, issuer, audience, accessTtlSeconds, clock }) {
+  const keyId = (key) => sha256Hex(key).slice(0, 16);
+  // The keys a token may be signed with, by key id: the current one, and the previous one if set.
+  const keys = new Map([[keyId(secret), secret]]);
+  if (previousSecret) keys.set(keyId(previousSecret), previousSecret);
+  const currentKeyId = keyId(secret);
+
   return {
+    /** The key id new tokens carry (for operators checking a key change). */
+    currentKeyId,
+
     /** Signs a new access token. Returns the token and when it expires. */
     signAccessToken({ userId, sessionId, role }) {
       const issuedAt = clock.now();
@@ -46,6 +60,7 @@ export function createTokenService({ secret, issuer, audience, accessTtlSeconds,
         audience,
         subject: String(userId),
         jwtid: newUuid(),
+        keyid: currentKeyId,
       });
       return { token, expiresAt };
     },
@@ -55,9 +70,13 @@ export function createTokenService({ secret, issuer, audience, accessTtlSeconds,
      * Throws 401 TOKEN_EXPIRED or TOKEN_INVALID.
      */
     verifyAccessToken(token) {
+      // The key named by the token's kid; a token from before kids (no kid) is tried with the current key.
+      const kid = jwt.decode(token, { complete: true })?.header?.kid;
+      const key = kid === undefined ? secret : keys.get(kid);
+      if (!key) throw unauthorized('TOKEN_INVALID', 'Please sign in again.');
       let claims;
       try {
-        claims = jwt.verify(token, secret, {
+        claims = jwt.verify(token, key, {
           algorithms: [ALGORITHM],
           issuer,
           audience,

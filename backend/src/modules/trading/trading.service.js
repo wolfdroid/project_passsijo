@@ -183,7 +183,25 @@ export function createTradingService({
             eventKey: 'submitted',
             eventType: 'SUBMITTED',
             occurredAt: nowText,
-            payload: { estimatedFees: side === 'BUY' ? minorToMoney(value.reservedMinor - value.grossMinor) : null, referenceSource: reference.source },
+            payload: {
+              estimatedFees: side === 'BUY' ? minorToMoney(value.reservedMinor - value.grossMinor) : null,
+              referenceSource: reference.source,
+              // What this order was checked against (guide 9.4: record the snapshot/version used).
+              marketCheck: {
+                datasetId: marketConfig.datasetId,
+                sessionDate: target.session.sessionDate,
+                referenceSource: reference.source,
+                referencePrice: minorToMoney(reference.priceMinor),
+                ...(reference.source === 'DAILY_BAR'
+                  ? { dailyBarId: reference.dailyBarId, dailyBarRevision: reference.revisionNo }
+                  : { quoteId: reference.quoteId, quoteObservedAt: reference.observedAt }),
+                lowerLimit: minorToMoney(limits.lowerMinor),
+                upperLimit: minorToMoney(limits.upperMinor),
+                instrumentRuleId: instrument.rule.instrumentRuleId,
+                feeScheduleId: feeSchedule.feeScheduleId,
+                settlementDate: due.sessionDate,
+              },
+            },
           });
           if (target.status === 'QUEUED') {
             await repository.addOrderEvent(connection, {
@@ -353,14 +371,16 @@ export function createTradingService({
       return db.withConnection(async (connection) => {
         const order = await repository.findOrderForUser(connection, { orderId, userId });
         if (!order) throw notFound('ORDER_NOT_FOUND', 'Order not found.');
-        const [events, reservation, fills] = [
+        const [events, reservation, fills, marketCheck] = [
           await repository.listOrderEvents(connection, orderId),
           await repository.findReservation(connection, orderId),
           await repository.listFills(connection, orderId),
+          await repository.findPlacementCheck(connection, orderId),
         ];
         return {
           ...order,
           reservation: reservation && { status: reservation.status, reservedCash: reservation.reservedCash, reservedQuantity: reservation.reservedQuantity },
+          marketCheck,
           fills,
           events,
         };

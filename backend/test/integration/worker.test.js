@@ -62,6 +62,41 @@ describeOracle('Slice B2 worker on Oracle', () => {
     db.withConnection((c) => marketDataRepository.findDailyBar(c, { instrumentId, datasetId: Number(DATASET), sessionId }));
   const money = (minor) => `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`;
   const place = (body) => api.post('/api/v1/orders', { accountId, paperRunId: runId, orderType: 'LIMIT', timeInForce: 'DAY', ...body });
+  const rows = async (text, binds = {}) => (await db.withConnection((c) => c.execute(text, binds))).rows;
+  const cents = (text) => Math.round(Number(text) * 100);
+
+  /** Inserts a copy of one row (all columns but the id and created_at): the unique keys must refuse it. */
+  const copyRow = (table, idColumn, id) =>
+    db.withTransaction(async (c) => {
+      const columns = (
+        await c.execute(
+          `SELECT column_name FROM user_tab_columns WHERE table_name = :t AND column_name NOT IN (:idColumn, 'CREATED_AT') ORDER BY column_id`,
+          { t: table.toUpperCase(), idColumn: idColumn.toUpperCase() },
+        )
+      ).rows.map((r) => r.COLUMN_NAME).join(', ');
+      await c.execute(`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${idColumn} = :id`, { id });
+    });
+
+  /**
+   * T+n worked out here, independently of findDueSession: walk forward day by day and count only
+   * Monday to Friday dates that the calendar marks as settlement days (TRADE-13).
+   */
+  let settlementDays;
+  async function expectedDue(tradeDate, n) {
+    settlementDays ??= new Set(
+      (await rows(`SELECT TO_CHAR(session_date, 'YYYY-MM-DD') AS d FROM bns_trading_session WHERE venue_id = 1 AND is_settlement_day = 1`)).map((r) => r.D),
+    );
+    const date = new Date(`${tradeDate}T00:00:00Z`);
+    let counted = 0;
+    for (let guard = 0; guard < 40; guard += 1) {
+      const text = date.toISOString().slice(0, 10);
+      const weekday = date.getUTCDay();
+      if (guard > 0 && weekday !== 0 && weekday !== 6 && settlementDays.has(text)) counted += 1;
+      if (counted === n || (n === 0 && guard === 0)) return text;
+      date.setUTCDate(date.getUTCDate() + 1);
+    }
+    return null;
+  }
 
   /** Loads a trading day with its phases (times as Date strings). */
   async function loadDay(connection, sessionDate) {
@@ -79,14 +114,24 @@ describeOracle('Slice B2 worker on Oracle', () => {
 
   beforeAll(async () => {
     ({ app, db, close, config, logger } = await createOracleTestApp({ envOverrides: { MARKET_DATASET_ID: DATASET }, clock }));
-    // A random trading day in 2027 (calendar ends 2027-12-31, so T+2 always exists).
+    // A random trading day in 2027 (calendar ends 2027-12-31, so T+2 always exists). Days that an
+    // earlier run already wrote quotes on (that day or the next) are skipped while others are left:
+    // their quotes sit at the same test-clock seconds, so the feed would find it "too soon".
     const picked = await db.withConnection(async (connection) => {
       const days = await connection.execute(
-        `SELECT TO_CHAR(session_date, 'YYYY-MM-DD') AS d FROM bns_trading_session
-          WHERE venue_id = 1 AND opens_at IS NOT NULL AND session_date BETWEEN DATE '2027-01-04' AND DATE '2027-11-26'
-          ORDER BY session_date`,
+        `SELECT TO_CHAR(s.session_date, 'YYYY-MM-DD') AS d,
+                CASE WHEN EXISTS (SELECT 1 FROM bns_market_quote q
+                                   WHERE q.dataset_id = :ds AND q.observed_at >= CAST(s.session_date AS TIMESTAMP)
+                                     AND q.observed_at < CAST(s.session_date + 1 AS TIMESTAMP)) THEN 1 ELSE 0 END AS used
+           FROM bns_trading_session s
+          WHERE s.venue_id = 1 AND s.opens_at IS NOT NULL AND s.session_date BETWEEN DATE '2027-01-04' AND DATE '2027-11-26'
+          ORDER BY s.session_date`,
+        { ds: Number(DATASET) },
       );
-      const chosen = days.rows[Math.floor(Math.random() * (days.rows.length - 1))].D;
+      const all = days.rows.slice(0, -1); // the last one has no following day in this range
+      const fresh = all.filter((r, i) => r.USED === '0' && days.rows[i + 1].USED === '0');
+      const pool = fresh.length > 0 ? fresh : all;
+      const chosen = pool[Math.floor(Math.random() * pool.length)].D;
       const following = days.rows[days.rows.findIndex((r) => r.D === chosen) + 1].D;
       return { day: await loadDay(connection, chosen), nextDay: await loadDay(connection, following) };
     });
@@ -128,6 +173,19 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(filled.fills).toHaveLength(1);
     expect(filled.reservation.status).toBe('RELEASED');
     expect(filled.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'ACK', 'FILL']);
+    // What the order was checked against when placed, and when its fill settles (guide 9.4, 9.5).
+    const bar = await limitsFor(BNSA, day.sessionId);
+    const t2 = { sessionDate: await expectedDue(day.sessionDate, 2) };
+    expect(filled.marketCheck).toMatchObject({
+      sessionDate: day.sessionDate,
+      referenceSource: 'DAILY_BAR',
+      referencePrice: money(bar.referenceMinor),
+      lowerLimit: money(bar.lowerMinor),
+      upperLimit: money(bar.upperMinor),
+      settlementDate: t2.sessionDate,
+    });
+    expect(filled.marketCheck.dailyBarId).toEqual(expect.any(Number));
+    expect(filled.fills[0].settlement).toMatchObject({ status: 'PENDING', dueDate: t2.sessionDate, settledAt: null });
 
     const c = await cash();
     buyCost = c.unsettledBuyPayables;
@@ -146,6 +204,14 @@ describeOracle('Slice B2 worker on Oracle', () => {
   test('running the worker again does not fill twice (TRADE-05)', async () => {
     const results = await tick();
     expect(results.matching.fills).toBe(0);
+    const { fills } = await order(buyId);
+    expect(fills).toHaveLength(1);
+    // One trade journal for the fill's source key, and the database itself refuses a second fill
+    // with the same execution key or a second journal with the same event key.
+    const journals = await rows('SELECT journal_id FROM bns_ledger_journal WHERE paper_run_id = :runId AND event_key = :key', { runId, key: `fill:${fills[0].fillId}:trade` });
+    expect(journals).toHaveLength(1);
+    await expect(copyRow('bns_execution_fill', 'fill_id', fills[0].fillId)).rejects.toThrow(/ORA-00001/);
+    await expect(copyRow('bns_ledger_journal', 'journal_id', Number(journals[0].JOURNAL_ID))).rejects.toThrow(/ORA-00001/);
     expect((await order(buyId)).fills).toHaveLength(1);
   });
 
@@ -168,13 +234,23 @@ describeOracle('Slice B2 worker on Oracle', () => {
   });
 
   let expiringId;
-  test('an unfilled DAY order expires after the close and its hold is released (TRADE-09)', async () => {
+  test('at the close an unfilled DAY order expires, and a partly filled one keeps its fills (TRADE-06, TRADE-09)', async () => {
     const bar = await limitsFor(BNSA, day.sessionId);
     const before = await cash();
     const res = await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201);
     expiringId = res.body.orderId;
     await tick(); // the market accepts it (WORKING); its limit is too low to fill
     expect((await order(expiringId)).status).toBe('WORKING');
+
+    // TRADE-06: a big order fills in part and is still open at the close.
+    const suryBar = await limitsFor(SURY, day.sessionId);
+    const bigId = (await place({ instrumentId: SURY, side: 'BUY', quantity: 30000, limitPrice: money(suryBar.upperMinor) }).expect(201)).body.orderId;
+    await at(addSeconds(clock.now(), 6).toISOString()); // the next quote interval
+    await tick();
+    const partial = await order(bigId);
+    expect(partial.status).toBe('PARTIALLY_FILLED');
+    const paid = cents((await cash()).unsettledBuyPayables) - cents(before.unsettledBuyPayables);
+    expect(paid).toBeGreaterThan(0);
     // An order the market never accepted before the close (the worker was down): guide 9.5 allows
     // PENDING_ACK -> REJECTED only, never EXPIRED.
     const unacknowledgedId = (await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201)).body.orderId;
@@ -191,7 +267,18 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(rejected).toMatchObject({ status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' });
     expect(rejected.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'REJECTED']);
     expect(rejected.reservation.status).toBe('RELEASED');
-    expect((await cash()).buyingPower).toBe(before.buyingPower);
+
+    // The partly filled order: EXPIRED, its fills and their T+2 settlements stay, only the rest of
+    // the hold is released, and what was bought is still owed.
+    const big = await order(bigId);
+    expect(big).toMatchObject({ status: 'EXPIRED', terminalReasonCode: 'SESSION_END', filledQuantity: partial.filledQuantity });
+    expect(big.fills).toEqual(partial.fills);
+    expect(big.fills.every((f) => f.settlement?.status === 'PENDING')).toBe(true);
+    expect(big.reservation.status).toBe('RELEASED');
+    const after = await cash();
+    expect(after.reservedForBuyOrders).toBe('0.00');
+    expect(cents(after.unsettledBuyPayables) - cents(before.unsettledBuyPayables)).toBe(paid);
+    expect(cents(after.buyingPower)).toBe(cents(before.buyingPower) - paid);
   });
 
   test('an order placed before the open is QUEUED, then activated and acknowledged at the open (TRADE-08)', async () => {
@@ -216,7 +303,8 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const due = await dueOn(2);
     // T+0 is the trade date itself (a settlement day here); T+1 the next settlement day, T+2 the one after.
     expect((await dueOn(0)).sessionDate).toBe(day.sessionDate);
-    expect((await dueOn(1)).sessionDate > day.sessionDate && (await dueOn(1)).sessionDate < due.sessionDate).toBe(true);
+    expect((await dueOn(1)).sessionDate).toBe(await expectedDue(day.sessionDate, 1));
+    expect(due.sessionDate).toBe(await expectedDue(day.sessionDate, 2));
     const dueAt = settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 });
     expect(dueAt.toISOString().slice(11, 16)).toBe('01:00'); // 08:00 WIB
 
@@ -227,10 +315,40 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const first = await tick();
     expect(first.settlement.settled).toBeGreaterThanOrEqual(2); // BNSA buy + SURY partial
     expect((await tick()).settlement.settled).toBe(0); // second run: nothing left (TRADE-05)
+    // One settlement journal per settlement, and the database refuses a copy of it (TRADE-05).
+    const [buyFill] = (await order(buyId)).fills;
+    expect(buyFill.settlement).toMatchObject({ status: 'SETTLED', dueDate: due.sessionDate });
+    const [settlement] = await rows('SELECT trade_settlement_id, settlement_journal_id FROM bns_trade_settlement WHERE fill_id = :fillId', { fillId: buyFill.fillId });
+    expect(await rows('SELECT journal_id FROM bns_ledger_journal WHERE paper_run_id = :runId AND event_key LIKE :key', { runId, key: `settlement:${settlement.TRADE_SETTLEMENT_ID}:%` })).toHaveLength(1);
+    await expect(copyRow('bns_ledger_journal', 'journal_id', Number(settlement.SETTLEMENT_JOURNAL_ID))).rejects.toThrow(/ORA-00001/);
 
     const c = await cash();
     expect(c.unsettledBuyPayables).toBe('0.00');
     expect(await position('BNSA')).toMatchObject({ totalQuantity: 100, settledQuantity: 100, sellableQuantity: 100 });
+  });
+
+  test('T+2 skips weekends and holidays, by an independent count (TRADE-13)', async () => {
+    const days = (await rows("SELECT TO_CHAR(session_date, 'YYYY-MM-DD') AS d FROM bns_trading_session WHERE venue_id = 1 AND is_settlement_day = 1 AND session_date BETWEEN DATE '2027-01-01' AND DATE '2027-12-20' ORDER BY session_date")).map((r) => r.D);
+    const weekday = (d) => new Date(`${d}T00:00:00Z`).getUTCDay();
+    expect(days.some((d) => weekday(d) === 0 || weekday(d) === 6)).toBe(false); // no weekend is a settlement day
+    const dueOf = async (tradeDate) => (await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate, settlementDays: 2 }))).sessionDate;
+
+    // A Friday: T+2 is the next Tuesday or later, never on the weekend.
+    const friday = days.find((d) => weekday(d) === 5);
+    const fridayDue = await dueOf(friday);
+    expect(fridayDue).toBe(await expectedDue(friday, 2));
+    expect((new Date(fridayDue) - new Date(friday)) / 86_400_000).toBeGreaterThanOrEqual(4);
+
+    // A holiday: a weekday that is not a settlement day. Two days before it, T+2 must skip it.
+    const set = new Set(days);
+    const plusDays = (d, n) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+    const holiday = days.map((d) => plusDays(d, 1)).find((d) => weekday(d) >= 1 && weekday(d) <= 5 && !set.has(d));
+    expect(holiday).toBeDefined();
+    const beforeHoliday = days.filter((d) => d < holiday).at(-1);
+    const holidayDue = await dueOf(beforeHoliday);
+    expect(holidayDue).toBe(await expectedDue(beforeHoliday, 2));
+    expect(holidayDue > holiday).toBe(true);
+    expect(holidayDue).not.toBe(holiday);
   });
 
   let sellId;
@@ -239,6 +357,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const dueDay = await db.withConnection((c) => loadDay(c, due.sessionDate));
     await at(addSeconds(new Date(phaseStart(dueDay, 'PRE_OPENING')), 1).toISOString());
     await tick(); // opens the day's bar
+    expect((await order(buyId)).fills[0].settlement).toMatchObject({ status: 'SETTLED', dueDate: due.sessionDate, settledAt: expect.any(String) });
     const bar = await limitsFor(BNSA, dueDay.sessionId);
     const before = await cash();
     sellId = (await place({ instrumentId: BNSA, side: 'SELL', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201)).body.orderId;

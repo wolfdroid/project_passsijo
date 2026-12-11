@@ -38,13 +38,9 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: No .env file is committed
-        working-directory: .
-        run: |
-          if git ls-files | grep -E '(^|/)\.env(\.test)?$'; then
-            echo "::error::A .env file with secrets is committed. Remove it and change those secrets."
-            exit 1
-          fi
+      - name: No secrets in the committed files
+        # .env files, private keys, npm tokens and literal passwords (prints file:line only).
+        run: node scripts/secret-scan.js
 
       - name: Install (exact versions from the lockfile)
         run: npm ci
@@ -56,13 +52,28 @@ jobs:
         run: npm run check:openapi
 
       - name: Unit tests
-        run: npm run test:unit
+        run: npm run test:unit -- --reporters=default --reporters=jest-junit
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ${{ runner.temp }}/junit
+          JEST_JUNIT_OUTPUT_NAME: unit.xml
 
       - name: API tests
-        run: npm run test:api
+        run: npm run test:api -- --reporters=default --reporters=jest-junit
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ${{ runner.temp }}/junit
+          JEST_JUNIT_OUTPUT_NAME: api.xml
 
       - name: No high advisory in what the API and the worker run
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Keep the test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-unit-api
+          path: ${{ runner.temp }}/junit/
+          retention-days: 14
+          if-no-files-found: ignore
 
   oracle:
     name: Oracle, image and contract
@@ -101,6 +112,25 @@ jobs:
 
       - name: Check the image (no database needed)
         run: docker run --rm bions-backend:ci src/selfCheck.js
+
+      - name: No secrets in the image
+        # The same scanner, run with the image's own Node against its /app folder.
+        run: docker run --rm --entrypoint node -v "$PWD/scripts/secret-scan.js:/scan/secret-scan.js:ro" bions-backend:ci /scan/secret-scan.js --dir /app
+
+      - name: Record the image digest
+        # The image is not pushed, so its id (the sha256 digest of its config) identifies it. A release
+        # workflow promotes exactly this digest (guide 19.2).
+        run: |
+          image_id=$(docker image inspect --format '{{.Id}}' bions-backend:ci)
+          revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' bions-backend:ci)
+          schema=$(node -p "require('./src/db/schemaManifest.json').version")
+          printf 'commit=%s\nimage=%s\nschema=%s\n' "$revision" "$image_id" "$schema" > "$RUNNER_TEMP/image.txt"
+          {
+            echo "### Image"
+            echo "| commit | image digest | schema |"
+            echo "| --- | --- | --- |"
+            echo "| \`$revision\` | \`$image_id\` | $schema |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Wait for Oracle
         run: |
@@ -191,7 +221,10 @@ jobs:
           exit 1
 
       - name: Oracle integration tests
-        run: npm run test:integration
+        run: npm run test:integration -- --reporters=default --reporters=jest-junit
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ${{ runner.temp }}/junit
+          JEST_JUNIT_OUTPUT_NAME: integration.xml
 
       - name: Data checks
         run: npm run check:data:test
@@ -227,11 +260,15 @@ jobs:
             echo "::group::$c"; docker logs --tail 100 "$c" 2>&1 || true; echo "::endgroup::"
           done
 
-      - name: Keep the contract report
+      - name: Keep the test reports and the image record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: contract-junit
-          path: ${{ runner.temp }}/contract-junit.xml
+          name: junit-oracle-contract
+          # Reports and the image record only: never the .env.test or api.env files.
+          path: |
+            ${{ runner.temp }}/junit/
+            ${{ runner.temp }}/contract-junit.xml
+            ${{ runner.temp }}/image.txt
           retention-days: 14
           if-no-files-found: ignore

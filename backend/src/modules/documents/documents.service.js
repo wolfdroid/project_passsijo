@@ -24,7 +24,6 @@
  * If the process dies after storing the file but before the finish, that file has no row; the
  * `orphan_files` job removes it later.
  */
-import { createHash } from 'node:crypto';
 import { conflict, notFound, serviceUnavailable } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
 import { toDbTimestamp } from '../../shared/time.js';
@@ -197,8 +196,8 @@ export function createDocumentsService({ db, repository, outboxRepository, stora
     },
 
     /**
-     * The file of one of my documents, checked against its saved SHA-256.
-     * @returns {Promise<{ fileName: string, content: Buffer, sha256: string }>}
+     * The file of one of my documents, checked against its saved SHA-256, as a stream.
+     * @returns {Promise<{ fileName: string, stream: import('node:stream').Readable, size: number, sha256: string }>}
      */
     async download({ userId, documentId }) {
       const document = await db.withConnection((connection) => repository.findDocument(connection, documentId));
@@ -206,19 +205,14 @@ export function createDocumentsService({ db, repository, outboxRepository, stora
       if (document.status !== 'GENERATED') {
         throw conflict('DOCUMENT_NOT_READY', 'This document is not ready yet.', { status: document.status });
       }
-      let content;
+      let opened;
       try {
-        content = await storage.read(document.storageKey);
+        opened = await storage.openVerifiedStream(document.storageKey, document.sha256);
       } catch (error) {
-        logger?.error({ event: 'document_file_missing', documentId, code: error.code });
+        logger?.error({ event: error.code === 'HASH_MISMATCH' ? 'document_file_damaged' : 'document_file_missing', documentId, code: error.code });
         throw serviceUnavailable('DOCUMENT_FILE_UNAVAILABLE', 'The document file cannot be read right now.');
       }
-      const sha256 = createHash('sha256').update(content).digest('hex');
-      if (sha256 !== document.sha256) {
-        logger?.error({ event: 'document_file_damaged', documentId });
-        throw serviceUnavailable('DOCUMENT_FILE_UNAVAILABLE', 'The document file cannot be read right now.');
-      }
-      return { fileName: downloadFileName(document), content, sha256 };
+      return { fileName: downloadFileName(document), ...opened, sha256: document.sha256 };
     },
 
     /**

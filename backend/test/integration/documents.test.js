@@ -35,6 +35,9 @@ import { pageTexts } from '../helpers/pdfText.js';
 const BNSA = 1;
 const DATASET = '2';
 
+/** Reads a download stream into one Buffer (tests only). */
+const readAll = async (stream) => Buffer.concat(await stream.toArray());
+
 describeOracle('Slice C2 documents on Oracle', () => {
   const clock = createFixedClock('2026-12-02T00:00:00.000Z');
   let app;
@@ -174,6 +177,8 @@ describeOracle('Slice C2 documents on Oracle', () => {
     expect(res.headers['cache-control']).toBe('private, no-store');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-document-sha256']).toBe(document.sha256);
+    // Streamed with a known size: the header matches the bytes that arrived.
+    expect(Number(res.headers['content-length'])).toBe(res.body.length);
 
     // DOC-01: the fee total printed is exactly the sum of the saved fee lines of the order's fills.
     const fees = await db.withConnection((c) =>
@@ -252,7 +257,7 @@ describeOracle('Slice C2 documents on Oracle', () => {
     expect(attempts.rows.map((r) => `${r.ATTEMPT_NO}:${r.EVENT_TYPE}`)).toEqual(['1:STARTED', '2:STARTED', '2:SUCCEEDED']);
     const file = await services.documents.download({ userId: owner.userId, documentId: statementId });
     expect(file.fileName).toBe(`BIONS-SIM-statement-${month}-run${runId}-v1.pdf`);
-    const text = pageTexts(file.content).join('\n');
+    const text = pageTexts(await readAll(file.stream)).join('\n');
     expect(text).toContain('Modal awal simulasi');
     expect(text).toContain('BNSA');
 
@@ -282,7 +287,7 @@ describeOracle('Slice C2 documents on Oracle', () => {
     expect(await storage.head(orphan)).toBeNull();
     expect(await storage.head(kept)).not.toBeNull();
     expect(await storage.head(fresh)).not.toBeNull();
-    expect((await services.documents.download({ userId: owner.userId, documentId: confirmationId })).content.length).toBeGreaterThan(0);
+    expect((await readAll((await services.documents.download({ userId: owner.userId, documentId: confirmationId })).stream)).length).toBeGreaterThan(0);
 
     const audit = await db.withConnection(async (c) =>
       (

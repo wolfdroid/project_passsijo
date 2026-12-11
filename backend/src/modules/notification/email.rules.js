@@ -8,6 +8,8 @@
  *   All of this is checked again right before sending.
  * - A temporary failure (SMTP 4xx, connection trouble) is tried again after 1, 2, 4 … minutes,
  *   at most MAX_EMAIL_ATTEMPTS times. A permanent failure (SMTP 5xx, a refused address) is not.
+ *   When the server refuses the address itself (a hard bounce), the address stops counting as
+ *   verified, so nothing more is sent to it (isAddressRejected).
  * - The Message-ID is the same for every attempt of one notification, so if a crash makes the
  *   worker send the same e-mail twice, the copies can be recognised as one message.
  */
@@ -39,6 +41,18 @@ export function classifyMailError(error) {
   if (status >= 400 && status < 500) return 'TRANSIENT';
   if (PERMANENT_CODES.has(error?.code)) return 'PERMANENT';
   return 'TRANSIENT'; // connection refused, timeouts, DNS, TLS: the server may be back soon
+}
+
+/**
+ * Does this permanent failure mean the ADDRESS is bad (a hard bounce), not just this message?
+ * SMTP 550/551/553 and the enhanced status 5.1.x ("5.1.1 user unknown", "5.1.2 bad domain").
+ * Then the address is no longer treated as verified: no more e-mail goes to it until the user
+ * proves an address again (the next sign-in code that arrives verifies it).
+ */
+export function isAddressRejected(error) {
+  const status = Number(error?.responseCode);
+  if (status === 550 || status === 551 || status === 553) return true;
+  return /\b5\.1\.\d+\b/.test(String(error?.response ?? ''));
 }
 
 /** "<bions-notification-1234@bions.example>": one id per notification, the same on every attempt. */

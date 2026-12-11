@@ -24,7 +24,15 @@ export const opsStatusRepository = {
          (SELECT ${tsText('MIN(due_at)')} FROM bns_trade_settlement WHERE status = 'PENDING' AND due_at <= ${tsParam('now')}) AS settlements_oldest_due,
          (SELECT COUNT(*) FROM bns_trade_order WHERE status = 'UNKNOWN') AS unknown_orders,
          (SELECT ${tsText('MIN(uncertain_since)')} FROM bns_trade_order WHERE status = 'UNKNOWN') AS unknown_oldest_since,
-         (SELECT ${tsText('MAX(observed_at)')} FROM bns_market_quote WHERE dataset_id = :datasetId) AS newest_quote_at
+         (SELECT ${tsText('MAX(observed_at)')} FROM bns_market_quote WHERE dataset_id = :datasetId) AS newest_quote_at,
+         (SELECT COUNT(*) FROM bns_generated_document WHERE status = 'PENDING') AS documents_pending,
+         (SELECT ${tsText('MIN(created_at)')} FROM bns_generated_document WHERE status = 'PENDING') AS documents_oldest,
+         (SELECT COUNT(*) FROM bns_generated_document WHERE status = 'FAILED') AS documents_failed,
+         (SELECT COUNT(*) FROM bns_notification_delivery WHERE channel = 'EMAIL' AND status = 'QUEUED') AS email_queued,
+         (SELECT ${tsText('MIN(created_at)')} FROM bns_notification_delivery WHERE channel = 'EMAIL' AND status = 'QUEUED') AS email_oldest,
+         (SELECT COUNT(*) FROM bns_stored_file WHERE status = 'PENDING' AND purged_at IS NULL) AS scans_pending,
+         (SELECT ${tsText('MIN(created_at)')} FROM bns_stored_file WHERE status = 'PENDING' AND purged_at IS NULL) AS scans_oldest,
+         (SELECT COUNT(*) FROM bns_stored_file WHERE status = 'FAILED' AND purged_at IS NULL) AS scans_failed
        FROM dual`,
       { datasetId, now },
     );
@@ -39,6 +47,9 @@ export const opsStatusRepository = {
       settlements: { overdue: toCount(row.SETTLEMENTS_OVERDUE), oldestDueAt: row.SETTLEMENTS_OLDEST_DUE },
       unknownOrders: { count: toCount(row.UNKNOWN_ORDERS), oldestSince: row.UNKNOWN_OLDEST_SINCE },
       market: { newestQuoteAt: row.NEWEST_QUOTE_AT },
+      documents: { pending: toCount(row.DOCUMENTS_PENDING), oldestPendingAt: row.DOCUMENTS_OLDEST, failed: toCount(row.DOCUMENTS_FAILED) },
+      email: { queued: toCount(row.EMAIL_QUEUED), oldestQueuedAt: row.EMAIL_OLDEST },
+      scans: { pending: toCount(row.SCANS_PENDING), oldestPendingAt: row.SCANS_OLDEST, failed: toCount(row.SCANS_FAILED) },
     };
   },
 

@@ -40,10 +40,12 @@ const isDisabled = (event, now) => event?.action === 'DISABLE' && (!event.expire
 const toState = (serviceCode, event, now) => ({
   serviceCode,
   enabled: !isDisabled(event, now),
-  lastChange: event ? { action: event.action, effectiveAt: event.effectiveAt, expiresAt: event.expiresAt, reason: event.reason } : null,
+  lastChange: event
+    ? { action: event.action, effectiveAt: event.effectiveAt, expiresAt: event.expiresAt, reason: event.reason, incidentId: event.incidentId ?? null }
+    : null,
 });
 
-export function createServiceControlsService({ db, repository, auditRepository, clock, environment, logger }) {
+export function createServiceControlsService({ db, repository, auditRepository, clock, environment, logger, incidents = null }) {
   return {
     async getCurrentStates() {
       const now = clock.now();
@@ -62,7 +64,7 @@ export function createServiceControlsService({ db, repository, auditRepository, 
      * Note: ORDER_SUBMISSION stops NEW orders only. Cancels, matching and settlement go on, so
      * customers can still get out of open orders during an incident.
      */
-    async changeControl({ actorUserId, serviceCode, action, reason, expiresAt = null, requestId = 'no-request-id' }) {
+    async changeControl({ actorUserId, serviceCode, action, reason, expiresAt = null, incidentId = null, requestId = 'no-request-id' }) {
       const now = clock.now();
       if (expiresAt && action !== 'DISABLE') {
         throw badRequest('VALIDATION_FAILED', 'Only a DISABLE can have an end time.', [
@@ -85,7 +87,9 @@ export function createServiceControlsService({ db, repository, auditRepository, 
           expiresAt: expiresAt ? toDbTimestamp(new Date(expiresAt)) : null,
           actorUserId,
           reason,
+          incidentId,
         });
+        if (incidentId) await incidents.linkSwitch(connection, { incidentId, serviceCode, action, actorUserId, eventId });
         await auditRepository.addEvent(connection, {
           actorUserId,
           action: 'SERVICE_CONTROL_CHANGED',
@@ -101,6 +105,7 @@ export function createServiceControlsService({ db, repository, auditRepository, 
             action,
             expiresAt,
             reason,
+            incidentId,
           },
         });
         const after = (await repository.findLatestEvents(connection, { environment, now: toDbTimestamp(now) }))

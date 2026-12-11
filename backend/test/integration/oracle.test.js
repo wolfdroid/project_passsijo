@@ -48,7 +48,8 @@ describeOracle('Oracle integration', () => {
 
   test('schema matches what the code expects', async () => {
     const result = await db.withConnection(checkSchema);
-    expect(result).toEqual({ ok: true, missing: [] });
+    // Every table and column of version 1.1, with its type and size; no unknown ones either.
+    expect(result).toEqual({ ok: true, version: '1.1', missing: [], different: [], extra: [] });
   });
 
   test('/health/ready reaches the database', async () => {
@@ -183,6 +184,11 @@ describeOracle('Oracle integration', () => {
     // The new operator signs in with the e-mailed code (every staff sign-in needs one) and reaches a staff route.
     const login = await signInWithCode(app, { username, password: staffPassword, clientType: 'WEB' });
     expect(login.codeRequired).toBe(true);
-    await request(app).get('/api/v1/staff/ops/status').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
+    const status = await request(app).get('/api/v1/staff/ops/status').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
+    // The queue counts come from real tables (documents, e-mail attempts, uploads waiting for a scan).
+    for (const queue of ['documents', 'email', 'scans']) expect(status.body[queue]).toEqual(expect.any(Object));
+    expect(typeof status.body.documents.pending).toBe('number');
+    expect(typeof status.body.email.queued).toBe('number');
+    expect(typeof status.body.scans.failed).toBe('number');
   });
 });

@@ -4,7 +4,7 @@
  * test/integration/email.test.js.
  */
 import { createEmailDeliveryJob } from '../../src/modules/notification/email.job.js';
-import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, emailRetryDelaySeconds, MAX_EMAIL_ATTEMPTS, renderEmail } from '../../src/modules/notification/email.rules.js';
+import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, emailRetryDelaySeconds, isAddressRejected, MAX_EMAIL_ATTEMPTS, renderEmail } from '../../src/modules/notification/email.rules.js';
 import { createEmailDeliveryService } from '../../src/modules/notification/email.service.js';
 import { preferenceMatrix } from '../../src/modules/notification/notification.rules.js';
 import { createFixedClock } from '../../src/shared/clock.js';
@@ -67,6 +67,7 @@ describe('sending', () => {
         return { ...row, interrupted, claimedAt: row.sentAt, userId: 1, title: 'Akun disetujui', body: 'Akun simulasi Anda siap.', deepLink: '/accounts/1', type: ACCOUNT_TYPE };
       },
       emailContact: async () => contact,
+      markEmailBounced: async () => true,
       listPreferences: async () => saved,
       findLanguage: async () => 'id',
       async finishDelivery(_c, { deliveryId, status, providerMessageId = null, claimedAt = null }) {
@@ -131,7 +132,7 @@ describe('sending', () => {
     ]);
 
     const refused = setup({ mailer: { send: async () => Promise.reject(Object.assign(new Error('no such user'), { responseCode: 550 })) } });
-    expect(await refused.service.sendNext()).toEqual({ deliveryId: 1, sent: false, reason: 'PERMANENT', retry: false });
+    expect(await refused.service.sendNext()).toEqual({ deliveryId: 1, sent: false, reason: 'PERMANENT', retry: false, addressBounced: true });
     expect(refused.rows).toHaveLength(1);
   });
 
@@ -165,5 +166,14 @@ describe('sending', () => {
     });
     expect(await ctx.service.sendNext()).toEqual({ deliveryId: 1, sent: true });
     expect(ctx.rows[0].status).toBe('QUEUED');
+  });
+});
+
+describe('hard bounces', () => {
+  test('550/551/553 and 5.1.x mean the address itself is refused; other 5xx do not', () => {
+    expect(isAddressRejected({ responseCode: 550 })).toBe(true);
+    expect(isAddressRejected({ responseCode: 554, response: '554 5.1.2 bad destination domain' })).toBe(true);
+    expect(isAddressRejected({ responseCode: 552, response: '552 5.3.4 message too big' })).toBe(false);
+    expect(isAddressRejected({ responseCode: 421 })).toBe(false);
   });
 });

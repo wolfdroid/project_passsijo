@@ -29,7 +29,7 @@ import { z } from 'zod';
 import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
-import { contentLengthOf, sendUploaded } from '../../shared/http.js';
+import { contentLengthOf, sendFileStream, sendUploaded } from '../../shared/http.js';
 import { idParam, plainText, positiveMoney, safeId } from '../../shared/schemas.js';
 import {
   ACCESS_CLASSES,
@@ -143,14 +143,13 @@ const grantParams = z.object({ documentId: idParam, grantId: idParam }).strict()
 
 /** Sends a PDF as a download (never shown inline). */
 function sendPdf(res, file) {
-  res.set({
+  return sendFileStream(res, file, {
     'Content-Type': 'application/pdf',
     'Content-Disposition': `attachment; filename="${file.fileName}"`,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
     'X-Document-SHA256': file.sha256,
   });
-  res.send(file.content);
 }
 
 export function createResearchRouter({ researchService, filesService, authService, authenticate, config }) {
@@ -176,7 +175,7 @@ export function createResearchRouter({ researchService, filesService, authServic
   });
 
   router.get('/research/:documentId/versions/:versionNo/download', authenticate, validate({ params: versionParams }), async (req, res) => {
-    sendPdf(res, await researchService.download({ ...reader(req), ...req.valid.params }));
+    await sendPdf(res, await researchService.download({ ...reader(req), ...req.valid.params }));
   });
 
   // ───────────── research publishers ─────────────
@@ -253,7 +252,7 @@ export function createResearchRouter({ researchService, filesService, authServic
     publisher,
     validate({ params: versionParams }),
     async (req, res) => {
-      sendPdf(res, await researchService.staffDownload(req.valid.params));
+      await sendPdf(res, await researchService.staffDownload(req.valid.params));
     },
   );
 

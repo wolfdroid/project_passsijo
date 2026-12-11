@@ -20,7 +20,9 @@ async function main() {
     });
     console.log(`Connected. BNS_ tables found: ${tableCount}`);
     if (!schema.ok) {
-      console.error(`Schema is older than this code expects. Missing: ${schema.missing.join(', ')}`);
+      console.error(`Schema does not match version ${schema.version} that this code expects.`);
+      if (schema.missing.length) console.error(`Missing: ${schema.missing.join(', ')}`);
+      if (schema.different.length) console.error(`Different: ${schema.different.join('; ')}`);
       console.error('Fix: rebuild the database with database_template/db/00-run-all.sql');
       process.exitCode = 1;
       return;

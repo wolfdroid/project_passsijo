@@ -37,6 +37,10 @@ import { watchlistsRepository } from './modules/market/watchlists.repository.js'
 import { createWatchlistsService } from './modules/market/watchlists.service.js';
 import { auditRepository } from './modules/ops/audit.repository.js';
 import { outboxRepository } from './modules/ops/outbox.repository.js';
+import { staffUsersRepository } from './modules/identity/staffUsers.repository.js';
+import { createStaffUsersService } from './modules/identity/staffUsers.service.js';
+import { incidentsRepository } from './modules/ops/incidents.repository.js';
+import { createIncidentsService } from './modules/ops/incidents.service.js';
 import { serviceControlsRepository } from './modules/ops/serviceControls.repository.js';
 import { createServiceControlsService } from './modules/ops/serviceControls.service.js';
 import { positionsRepository } from './modules/portfolio/positions.repository.js';
@@ -78,6 +82,8 @@ export const oracleRepositories = Object.freeze({
   audit: auditRepository,
   outbox: outboxRepository,
   serviceControls: serviceControlsRepository,
+  incidents: incidentsRepository,
+  staffUsers: staffUsersRepository,
   opsStatus: opsStatusRepository,
   positions: positionsRepository,
   idempotency: idempotencyRepository,
@@ -112,11 +118,13 @@ export function createServices({
   const passwords = createPasswordService({ cost: config.auth.bcryptCost, minLength: config.auth.passwordMinLength });
   const tokens = createTokenService({
     secret: config.auth.jwtSecret,
+    previousSecret: config.auth.jwtPreviousSecret,
     issuer: config.auth.jwtIssuer,
     audience: config.auth.jwtAudience,
     accessTtlSeconds: config.auth.accessTokenTtlSeconds,
     clock,
   });
+  const incidents = createIncidentsService({ db, repository: repos.incidents, auditRepository: repos.audit, clock, environment: config.bionsEnv });
   const serviceControls = createServiceControlsService({
     db,
     repository: repos.serviceControls,
@@ -124,6 +132,7 @@ export function createServices({
     clock,
     environment: config.bionsEnv,
     logger,
+    incidents,
   });
   const idempotency = createIdempotencyService({ db, repository: repos.idempotency, clock, logger });
   const consent = createConsentService({ db, repository: repos.consent, clock });
@@ -168,10 +177,12 @@ export function createServices({
     passwords,
     tokens,
     serviceControls,
+    incidents,
+    staffUsers: createStaffUsersService({ db, repository: repos.staffUsers, auditRepository: repos.audit, clock, logger }),
     idempotency,
     consent,
     preferences: createPreferencesService({ db, repository: repos.preferences, clock }),
-    notifications: createNotificationService({ db, repository: repos.notification, consent, clock, emailEnabled: config.email.enabled }),
+    notifications: createNotificationService({ db, repository: repos.notification, consent, clock, emailEnabled: config.email.enabled, pushEnabled: config.push.enabled }),
     documents,
     moderation,
     files,

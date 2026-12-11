@@ -15,6 +15,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
+import { sendFileStream } from '../../shared/http.js';
 import { idParam, safeId } from '../../shared/schemas.js';
 import { DOCUMENT_TYPES } from './documents.rules.js';
 
@@ -63,14 +64,13 @@ export function createDocumentsRouter({ documentsService, authenticate }) {
 
   router.get('/documents/:documentId/download', authenticate, validate({ params: documentParams }), async (req, res) => {
     const file = await documentsService.download({ userId: req.auth.userId, ...req.valid.params });
-    res.set({
+    await sendFileStream(res, file, {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${safeFileName(file.fileName)}"`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
       'X-Document-SHA256': file.sha256,
     });
-    res.send(file.content);
   });
 
   return router;

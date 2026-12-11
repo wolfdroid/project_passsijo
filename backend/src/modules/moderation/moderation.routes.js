@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
+import { sendFileStream } from '../../shared/http.js';
 import { idParam, safeId } from '../../shared/schemas.js';
 import { utf8Bytes } from '../../shared/text.js';
 import { GRANTABLE_SCOPES, MAX_RESTRICTION_DAYS, MODERATION_ACTIONS } from './moderation.rules.js';
@@ -72,7 +73,7 @@ export function createModerationRouter({ moderationService, authService, authent
     async (req, res) => {
       const file = await moderationService.downloadAttachment(req.valid.params);
       // Always a download for staff: the browser never renders user content inside the staff tools.
-      res.set({
+      await sendFileStream(res, file, {
         'Content-Type': file.type,
         'Content-Disposition': 'attachment',
         'Content-Security-Policy': "default-src 'none'; sandbox",
@@ -80,7 +81,6 @@ export function createModerationRouter({ moderationService, authService, authent
         'X-Content-Type-Options': 'nosniff',
         'X-Document-SHA256': file.sha256,
       });
-      res.send(file.content);
     },
   );
 
