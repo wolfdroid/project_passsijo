@@ -1,6 +1,6 @@
 # How to run the backend and test it by hand
 
-A short guide for the backend as it is now: slices A to E1 and C3, everything except the AI assistant. For the full first-time setup (installing Docker and Node, creating the database users), see [`README.md`](README.md). For every endpoint, see [`backend/README.md`](backend/README.md).
+A short guide for the backend as it is now: every slice, the later fixes and the staff tools, but not the AI assistant, which is not built. For the full first-time setup (installing Docker and Node, creating the database users), see [`README.md`](README.md). For every endpoint, see [`backend/README.md`](backend/README.md).
 
 All commands are for PowerShell. Run them in the `backend` folder unless a step says otherwise.
 
@@ -187,10 +187,10 @@ Staff users always need a code.
 3. **Expected:** `201`. The cash is held (`GET .../cash` shows less buying power).
 4. **Wrong lot:** `"quantity": 150`. **Expected:** `400 VALIDATION_FAILED` with the issue `INVALID_LOT_MULTIPLE`.
 5. **During trading hours**, with the worker running, wait a few seconds:
-   - `GET /api/v1/orders/{orderId}`. **Expected:** `FILLED` (or `PARTIALLY_FILLED`), with fills.
+   - `GET /api/v1/orders/{orderId}`. **Expected:** `FILLED` (or `PARTIALLY_FILLED`), with fills. Each fill shows its settlement date, and `marketCheck` shows the prices the order was checked against.
    - `GET /api/v1/accounts/{accountId}/positions` shows the shares.
    - `GET /api/v1/accounts/{accountId}/performance` shows equity and profit.
-6. **Cancel:** place another order with a low price, then `POST /api/v1/orders/{orderId}/cancel` (new key, body `{}`). **Expected:** `CANCELLED`, and the hold is released.
+6. **Cancel:** place another order with a low price, then `POST /api/v1/orders/{orderId}/cancel` (new key, body `{}`). **Expected:** `CANCELED`, and the hold is released.
 7. **Outside trading hours** the order stays `QUEUED`. That is correct.
 
 ### Test 5. Market, watchlists, notifications
@@ -239,6 +239,8 @@ As `sim.budi`:
 - As `sim.admin`:
   - `GET /api/v1/staff/ops/status`: backlogs, data checks, what needs attention.
   - `PUT /api/v1/staff/ops/service-controls/ORDER_SUBMISSION` with `{ "action": "DISABLE", "reason": "Manual test of the switch" }` pauses new orders. A customer order then gets `503 SERVICE_PAUSED`. Send `"action": "ENABLE"` afterwards to switch it on again.
+  - `GET /api/v1/staff/users?username=sim.rina`, then `PUT /api/v1/staff/users/{userId}/status` with `{ "status": "SUSPENDED", "reason": "Manual test of suspending" }`. **Expected:** the sessions of `sim.rina` end at once and signing in is refused. Send `"status": "ACTIVE"` with a reason afterwards.
+  - `POST /api/v1/staff/ops/incidents` with `{ "severity": "SEV4", "summary": "Manual test of an incident", "serviceCode": "UPLOADS" }` opens an incident. The steps are in [`docs/runbooks/incident.md`](docs/runbooks/incident.md).
 - As any user:
   - `GET /api/v1/me/devices` lists your devices.
   - `POST /api/v1/me/devices/{deviceId}/revoke` signs that device out.
@@ -286,8 +288,8 @@ npm run test:contract
 | Command | Expected |
 | --- | --- |
 | `npm run lint` | no errors |
-| `npm test` (no database needed) | 232 unit and 95 API tests pass |
-| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 109 pass; 105 without ClamAV |
+| `npm test` (no database needed) | 269 unit and 102 API tests pass |
+| `npm run test:integration` (uses `PASSSIJO_TEST`, not DEV) | 131 pass; 127 without ClamAV |
 | `npm run check:data` | `Data check passed` |
 | `npm run check:openapi` | `OpenAPI check passed` |
 | `npm run test:contract` (needs the API from Part 1 running) | `Status ✓ PASS` |

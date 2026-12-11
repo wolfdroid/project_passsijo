@@ -124,10 +124,10 @@ Tabel atau kolom baru tetap perlu build ulang penuh (`00-run-all.sql`), yang men
 
 | Tabel | Jumlah |
 | --- | --- |
-| `BNS_APP_USERS` | 509 |
+| `BNS_APP_USERS` | 510 |
 | `BNS_AUTH_IDENTITY` | 3 |
 | `BNS_ROLE` | 9 |
-| `BNS_USER_ROLE` | 6 |
+| `BNS_USER_ROLE` | 7 |
 | `BNS_DEVICE` | 4 |
 | `BNS_DEVICE_VERIFICATION` | 4 |
 | `BNS_PUSH_REGISTRATION` | 1 |
@@ -184,6 +184,7 @@ Tabel atau kolom baru tetap perlu build ulang penuh (`00-run-all.sql`), yang men
 | `BNS_TRADE_SETTLEMENT` | 4 |
 | `BNS_GENERATED_DOCUMENT` | 4 |
 | `BNS_DOCUMENT_GENERATION_EVENT` | 4 |
+| `BNS_STORED_FILE` | 3 |
 | `BNS_PUBLIC_PROFILE` | 4 |
 | `BNS_COMMUNITY_POST` | 5 |
 | `BNS_POST_REVISION` | 5 |
@@ -282,13 +283,13 @@ flowchart TB
 
 ## ERD
 
-Gambar di bawah adalah `docs/erd.drawio.png`: 112 tabel dengan semua kolom, dikelompokkan per domain. Gambar ini dan diagram SVG belum memuat empat tabel baru 2 Desember 2026 (perlu Graphviz untuk dibuat ulang); data dictionary, DBML dan `relationships.csv` sudah memuatnya. File PNG ini membawa diagram draw.io di dalamnya, jadi bisa dibuka dan diedit di VS Code (Draw.io Integration). Versi XML-nya ada di `docs/erd.drawio`.
+Gambar di bawah adalah `docs/erd.drawio.png`: 112 tabel dengan semua kolom, dikelompokkan per domain. Gambar ini dan diagram SVG belum memuat enam tabel yang ditambahkan sesudahnya: empat tabel backend (2 Desember 2026), `BNS_STORED_FILE` (slice D2) dan `BNS_PUSH_REGISTRATION` (slice E1). Perlu Graphviz untuk membuatnya ulang; data dictionary, DBML dan `relationships.csv` sudah memuatnya. File PNG ini membawa diagram draw.io di dalamnya, jadi bisa dibuka dan diedit di VS Code (Draw.io Integration). Versi XML-nya ada di `docs/erd.drawio`.
 
 Dokumen lengkap ada di `docs/erd-v1.1/BIONS_ERD_and_Data_Dictionary_v1.1.pdf`: 17 diagram domain, kamus data, registri relasi dan bukti validasi. Daftar perubahan dari starter ada di `docs/starter-changes.md`.
 
 ![ERD](docs/erd.drawio.png)
 
-Relasi utama (seluruh 214 relasi ada di `docs/erd-v1.1/relationships.csv` dan di bagian "Relasi dari tabel ini" pada `docs/data-dictionary.md`):
+Relasi utama (seluruh 216 relasi ada di `docs/erd-v1.1/relationships.csv` dan di bagian "Relasi dari tabel ini" pada `docs/data-dictionary.md`):
 
 | Relasi | Arti |
 | --- | --- |

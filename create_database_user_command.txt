@@ -1,9 +1,19 @@
 Creates the PASSSIJO_DEV database user. Run once in PowerShell, after the oracle-alp container is healthy.
 Replace <DEV_PASSWORD> with your own password. Never commit a real password: keep it only in backend/.env.
 Full setup guide: README.md (step 3).
+The DECLARE block makes the USERS tablespace, which a new database in the "lite" image does not have.
 
 @'
 ALTER SESSION SET CONTAINER = FREEPDB1;
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM dba_tablespaces WHERE tablespace_name = 'USERS';
+  IF n = 0 THEN
+    EXECUTE IMMEDIATE q'[CREATE TABLESPACE users DATAFILE '/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf' SIZE 100M AUTOEXTEND ON NEXT 50M MAXSIZE 4G]';
+  END IF;
+END;
+/
 CREATE USER passsijo_dev IDENTIFIED BY "<DEV_PASSWORD>"
   DEFAULT TABLESPACE users
   TEMPORARY TABLESPACE temp

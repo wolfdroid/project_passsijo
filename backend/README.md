@@ -77,7 +77,7 @@ What is built so far:
 - A sign-in from a device the account has not used before needs a 6-digit code sent by e-mail. Staff need a code at every sign-in, which is their MFA step. The first code also marks the e-mail address as verified.
 - Devices are known by a random key that only the client keeps (the app's secure storage, or an HttpOnly cookie in the browser); the database stores only hashes of keys and codes.
 - Customers list, rename and remove their devices. Removing a device ends its sessions and its push token at once, and it can never sign in again. The owner gets a `NEW_DEVICE_SIGN_IN` notice on every channel.
-- The app registers its FCM push token (one per device; nothing is pushed yet). Logout ends it.
+- The app registers its FCM push token (one per device). Logout ends it. Sending is built but off, and its sender only writes a log line (see 6m).
 - An allow-list of in-app links (`/orders/42`, `/settings/devices`, ...) and a route that tells the app whether this user may open one.
 - E-mail is now required: the API refuses to start without `EMAIL_ENABLED=true` (Mailpit in DEV). The `STAFF_MFA_REQUIRED` switch is gone.
 
@@ -91,6 +91,12 @@ What is built so far:
 - A worker job removes stored files that no row points to (left by a crash), after a grace time, with an audit record.
 - A Bruno contract run against a running API: `npm run test:contract`.
 - The decision log for the guide's D01–D19 is in [`docs/decisions/`](../docs/decisions/README.md).
+
+**Small bugs and guide gaps (10 December 2026)** (see [6m](#6m-guide-gaps-operations-staff-tools-and-delivery), `../log-small-bugs.md` and `../log-guide-gaps.md`)
+- The whole schema is checked at startup, and the JWT key can be changed without signing everyone out.
+- Staff can open incidents, suspend or reinstate a user, end sessions and remove staff roles.
+- An order shows what it was checked against, and each fill shows when it settles.
+- Downloads are streamed, bounced e-mail addresses get no more mail, and push delivery exists behind `PUSH_ENABLED`.
 
 ---
 
@@ -122,7 +128,7 @@ Open `.env` and fill in the values marked as required:
 Then:
 
 ```bash
-npm run db:check    # can we reach Oracle, and is the schema new enough?
+npm run db:check    # can we reach Oracle, and does its schema match this code?
 npm run seed:dev    # give the demo users (sim.budi, sim.sari, sim.admin, ...) DEV_DEMO_PASSWORD
 npm run dev         # start the API on http://localhost:3000 (restarts when files change)
 ```
@@ -141,7 +147,8 @@ Open http://localhost:3000/docs to try the API in the browser.
 | `npm start` | Start the API (production style). Settings come from the environment. |
 | `npm run worker:dev` | Start the background worker and restart it when a file changes. Reads `.env`. |
 | `npm run worker` | Start the background worker (production style). |
-| `npm run db:check` | Check the database connection and schema version, then exit. |
+| `npm run db:check` | Check the database connection and that every table and column is as the code expects, then exit. |
+| `npm run schema:manifest` | Rebuild `src/db/schemaManifest.json` from `database_template/tools/schema_v11.json` after a schema change. No database needed. |
 | `npm run seed:dev` | Set the demo users' password. Only runs when `BIONS_ENV=DEV` or `TEST`. In DEV it also gives the seeded research versions a small PDF and the seeded post attachments a generated file, which the worker then scans (D2). |
 | `npm run seed:test` | The same for the test schema (reads `.env.test`). |
 | `npm run db:build -- --yes` | Rebuild `PASSSIJO_DEV` from `database_template/db` (deletes its data). |
@@ -172,24 +179,26 @@ backend/
     config.js            reads and checks environment variables once
     db/
       oracle.js          connection pool, withConnection, withTransaction, withReadOnlySnapshot
-      schemaCheck.js     refuses to start on an old database schema
+      schemaCheck.js     compares every table and column with schemaManifest.json (made by
+                         schema:manifest); refuses to start when one is missing or different
       oracleErrors.js    recognises Oracle errors (unique constraint, database down)
       dataChecks.js      the data checks behind check:data and db:upgrade
       sqlScript.js       splits a .sql file into statements (";" for SQL, "/" for PL/SQL)
       upgrade.js         db:upgrade: replace views and triggers, prove that no row changed
-    middleware/          request id, logging, JSON-only bodies, validation, authentication,
+    middleware/          request id (also on every log line), logging, JSON-only bodies, validation, authentication,
                          staff roles, origin check, rate limit, 404, error handler
     modules/
       health/            /health/live, /health/ready
       identity/          register, login, refresh, logout, /me, passwords, tokens;
-                         staffProvisioning.js (used by staff:create); display preferences;
+                         staffProvisioning.js (used by staff:create); staffUsers.* (suspend, end
+                         sessions, remove roles); display preferences;
                          devices, sign-in codes and push tokens (device.rules.js, device.repository.js,
                          devices.service.js, signInCode.js for the code e-mail)
       deeplinks/         POST /me/deep-links/check: allow-list plus the owning module's read check
       consent/           terms and consent decisions (consent.rules.js), isPermitted() for other modules
       notification/      in-app notifications from outbox events; templates and switches in
                          notification.rules.js; e-mail copies (email.rules.js, email.service.js,
-                         email.job.js)
+                         email.job.js); push delivery (push.service.js)
       documents/         trade confirmations and monthly statements: rules (periods, totals),
                          PDF rendering (documents.render.js), SQL, routes and the worker job
       support/           customer and staff support cases; SLA and access rules in support.rules.js
@@ -219,7 +228,7 @@ backend/
                          simulator.rules.js holds the pure price, fill and settlement maths.
                          Owns no tables: it uses the market, trading, portfolio and ledger
                          repositories it is given
-      ops/               service switches (and their check), outbox events and their dispatcher,
+      ops/               service switches (and their check), incidents, outbox events and their dispatcher,
                          audit records, the staff status page, the worker health port,
                          the scheduled data check (dataCheck.job.js)
     shared/              small helpers: errors, logger, clock, time, money, ids, pagination;
@@ -227,12 +236,14 @@ backend/
                          http.js (Content-Length, the upload reply);
                          fileStorage.js (private files), mailer.js (SMTP with Nodemailer),
                          virusScanner.js (ClamAV's clamd protocol over TCP), deepLinks.js (the
-                         in-app link allow-list)
+                         in-app link allow-list), requestContext.js (the request id for log lines),
+                         pushSender.js (writes pushes to the log)
   docs/openapi.yaml      the API contract (served at /docs)
   bruno/                 the contract collection run by npm run test:contract
   Dockerfile             the image for the API and the worker (build from the repository root)
   scripts/               db-check.js, db-build.js, db-upgrade.js, seed-dev.js, staff-create.js,
-                         check-data.js, check-openapi.js, contract.js
+                         check-data.js, check-openapi.js, contract.js, schema-manifest.js,
+                         secret-scan.js
   test/
     unit/                pure functions
     api/                 the real app with in-memory fake repositories
@@ -328,7 +339,7 @@ Money from sales that have not settled yet is shown, but cannot be spent or with
 2. The instrument must be active and not suspended.
 3. The quantity must be a multiple of the lot (100 shares).
 4. The price must sit on a valid price step (for example Rp25 above Rp5,000) and inside the daily limits around the reference price.
-5. **BUY:** value plus estimated fees (0.15%) is held from buying power. **SELL:** settled, unheld shares are held.
+5. **BUY:** value plus estimated buy fees is held from buying power. The fees come from the newest `SIM-FEE` version already in force when the order is placed: v1 (0.15% for a buy) until 31 December 2026, v2 (0.13%) from 1 January 2027. The order keeps that schedule for all its fills. **SELL:** settled, unheld shares are held.
 6. During trading phases the order is `PENDING_ACK`; outside them it is `QUEUED` for the next trading day.
 7. The order, its events, the hold, an outbox event and the request receipt are saved together.
 
@@ -348,19 +359,19 @@ It uses the same `.env`, code and database as the API. Every `WORKER_TICK_MS` (1
 
 | # | Job | What it does |
 | --- | --- | --- |
-| 1 | `reconcile_unknown` | An order left `UNKNOWN` is decided from its fill records (filled, partly filled or still working). |
-| 2 | `expire_orders` | A DAY order whose session has closed becomes `EXPIRED`; its hold is released. |
+| 1 | `reconcile_unknown` | An order left `UNKNOWN` is decided from the evidence only: its fills, an `ACK` event, its last confirmed state and the session. It becomes `FILLED`, `PARTIALLY_FILLED` or `WORKING`, goes back to `QUEUED` or `PENDING_ACK` when it was never acknowledged, or ends as `EXPIRED` or `REJECTED` when its session is over. |
+| 2 | `expire_orders` | A DAY order whose session has closed becomes `EXPIRED`; one still in `PENDING_ACK` becomes `REJECTED` (`NOT_ACKNOWLEDGED`). The hold is released. |
 | 3 | `settlement` | Every `PENDING` settlement whose `due_at` has passed is settled (see below). |
 | 4 | `market_feed` | Creates today's daily bar from pre-opening; writes a quote every 5 s during sessions (only while `MARKET_DATA` is on). |
 | 5 | `activate_queued` | A `QUEUED` order whose session has opened goes to `PENDING_ACK`, or is `REJECTED` (suspended stock, price outside today's limits) and its hold released. |
 | 6 | `acknowledge` | `PENDING_ACK` becomes `WORKING`. |
 | 7 | `matching` | `WORKING` / `PARTIALLY_FILLED` orders are compared with the newest quote (no older than 15 s). Each tick takes only the orders that quote can fill, oldest first, up to `WORKER_BATCH_SIZE`, so resting orders never crowd out one that can fill. `noFreshQuote` counts the open orders whose stock has no fresh quote. |
 | 8 | `outbox_dispatcher` | Publishes outbox events. Since C1, events that tell a customer something become in-app notifications first (see 6f); since C2, an order that ended with fills also gets a trade-confirmation request (see 6g). Other events are simply marked `PUBLISHED`. |
-| 9 | `document_generation` | (C2) Makes up to 5 due PDF documents: render, store, mark `GENERATED` (see 6g). |
+| 9 | `document_generation` | (C2) Makes up to 5 due PDF documents: claim, render and store, mark `GENERATED` (see 6g). |
 | 10 | `email_delivery` | (C2) Only when `EMAIL_ENABLED=true`: sends up to 5 due e-mails (see 6g). |
 | 11 | `data_check` | Runs the data checks of `check:data` on the first tick, then every `DATA_CHECK_EVERY_MINUTES` (60; `0` = off). Problems are logged and shown on `/health/worker`. |
 
-Later slices add `file_scan`, `upload_cleanup` and `research_publish` (see 6i) and `orphan_files` (see 6g), all before `data_check`. The full list, in tick order, is at the top of `src/workerJobs.js`.
+Later slices add `push_delivery` (only when `PUSH_ENABLED=true`, see 6m), `file_scan` (only with a scanner), `upload_cleanup` and `research_publish` (see 6i) and `orphan_files` (see 6g), all between `email_delivery` and `data_check`: 16 jobs in total. The order of one tick is the list that `createWorkerJobs` returns in `src/workerJobs.js`.
 
 **Prices.** All users see the same synthetic market. The price moves in a small random walk on valid price steps and never leaves the daily limits. Ask = last price, bid = one step lower. The random numbers come from a hash of stable ids (`draw()` in `simulator.rules.js`), not `Math.random`, so a day can be replayed.
 
@@ -385,7 +396,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 
 **Replaying a DEAD event.** `GET /api/v1/staff/ops/outbox/dead` (TRADING_OPS, SECURITY_OPS or ADMIN) lists them, newest first. `POST /api/v1/staff/ops/outbox/{id}/replay` with `{ "reason": "…" }` (TRADING_OPS or ADMIN, at least 10 characters) puts one back in the queue with the same id, dedupe key and payload and a fresh attempt budget, and writes an `OUTBOX_EVENT_REPLAYED` audit record. Check first whether the effect may already have happened (an e-mail may have gone out before the worker stopped).
 
-**Crash safety.** Timers only wake the worker. What has to happen is always read from the database, so after a stop it catches up on the next tick: overdue settlements, missed expiries, events whose lease ran out. Every step is one transaction with a unique key, so running a job twice (or two workers) never does the work twice.
+**Crash safety.** Timers only wake the worker. What has to happen is always read from the database, so after a stop it catches up on the next tick: overdue settlements, missed expiries, events whose lease ran out. Every step is one transaction with a unique key (the price feed also locks the instrument's daily bar before it writes the next quote), so running a job twice (or two workers) never does the work twice.
 
 > **Running the worker on `PASSSIJO_DEV` changes the seed data.** On its first tick it expires the seeded March 2026 orders, settles the seeded pending settlement, decides `sim.budi`'s `UNKNOWN` order and publishes the waiting outbox events. Rebuild the database (`00-run-all.sql`, then `npm run seed:dev`) to get the original seed back.
 
@@ -410,6 +421,14 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 | `SERVICE_CONTROL_CHANGED` | `PUT /staff/ops/service-controls/{serviceCode}` | the staff user; metadata has the state before, the action, the reason and the end time |
 | `OUTBOX_EVENT_REPLAYED` | `POST /staff/ops/outbox/{id}/replay` | the staff user; metadata has the event type, dedupe key, previous attempts, last error and the reason |
 | `ORPHAN_FILES_REMOVED` | the worker removed stored files that no row points to (see 6g) | none (the worker); metadata has the count, the grace time and up to 20 keys |
+
+Later slices write more actions, also in the same transaction:
+- **sign-in and devices:** `SIGN_IN_CODE_FAILED`, `DEVICE_TRUSTED`, `DEVICE_REVOKED`, `EMAIL_ADDRESS_BOUNCED`;
+- **staff and users:** `STAFF_USER_CREATED`, `STAFF_ROLE_REVOKED`, `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED`;
+- **incidents:** `INCIDENT_OPENED`, `INCIDENT_STEP`;
+- **support, moderation and research:** for example `SUPPORT_CASE_ASSIGNED`, `MODERATION_DECISION` and `RESEARCH_VERSION_PUBLISHED`.
+
+The full list is in the header of `src/modules/ops/audit.repository.js`.
 
 **Service switches.** `SECURITY_OPS` (which manages incidents and service controls) or `ADMIN` can switch `ORDER_SUBMISSION`, `SIMULATED_TRANSFERS`, `MARKET_DATA`, `AI`, `COMMUNITY_POSTING` or `UPLOADS`. The team that runs a service may switch it too, so the operator who sees an incident first can act: `TRADING_OPS` the first three, `AI_OPS` `AI` (guide 10.4). Anyone else gets `403 ROLE_REQUIRED`:
 
@@ -489,7 +508,7 @@ A quote older than the policy's `maxQuoteAgeSeconds` still counts, but sets `val
 | `02a-reference.sql` | Roles, the calendar and session phases, stocks and their rules, simulated market data, policies, fee schedules, catalogues. | `00-run-all.sql` and `00-run-reference.sql` |
 | `02b-demo.sql` | The demo users (`sim.*`), accounts, orders, posts, AI chats and so on. | `00-run-all.sql` only (DEV and TEST) |
 
-The generator refuses to write the files if a reference row points at demo data. A full build is unchanged: 116 tables, 57,848 rows. A reference-only build (`npm run db:build -- --yes --reference`) has 5,892 rows and no users. Create the first operator with:
+The generator refuses to write the files if a reference row points at demo data. A full build is unchanged: 118 tables, 57,858 rows. A reference-only build (`npm run db:build -- --yes --reference`) has 5,896 rows and no users. Create the first operator with:
 
 ```text
 npm run staff:create -- --username ops.ani --email ops.ani@bions.test --role TRADING_OPS --role ADMIN --reason "First operator" [--approval <ticket>]
@@ -544,11 +563,11 @@ C1 uses tables that were already in the schema; it adds no table or column.
 - Each notification is stored once per `(user, dedupe_key)`, so delivering an event twice (outbox delivery is at least once) still gives one notification.
 - `GET /notifications?unreadOnly=true` is paged and includes `unreadCount`. `POST /notifications/{id}/read` and `POST /notifications/read-all` keep the first read time.
 - `GET`/`PUT /me/notification-preferences` holds one switch per category (`ACCOUNT`, `ORDER`, `CASH`, `COMMUNITY`, `RESEARCH`, `SECURITY`, `SUPPORT`, `MARKETING`) and channel (`IN_APP`, `PUSH`, `EMAIL`):
-  - a category that has a required notice is locked on for `IN_APP` (`locked: true`; switching it off gives `NOTIFICATION_REQUIRED`);
+  - a switch is locked on only when every notice of that category on that channel is required (`locked: true`; switching it off gives `NOTIFICATION_REQUIRED`). `COMMUNITY` / `IN_APP` can be switched off: replies then stay away, but a moderation notice about your own content still arrives;
   - `MARKETING` is off by default and needs the marketing consent;
   - a channel a category does not offer is refused (`NOTIFICATION_CHANNEL_NOT_OFFERED`);
   - a `PUT` saves all rows or none.
-- `IN_APP` is always delivered. Since C2, `EMAIL` is delivered too when `EMAIL_ENABLED=true` (see 6g). `PUSH` switches are stored; push tokens are registered since E1, but nothing is pushed yet. `deliveryAvailable` says which channels this server really delivers.
+- `IN_APP` is always delivered. Since C2, `EMAIL` is delivered too when `EMAIL_ENABLED=true` (see 6g). Each channel follows its own switch. `PUSH` switches are stored and push tokens are registered since E1; a push is queued only when `PUSH_ENABLED=true`, and its sender only writes a log line (see 6m). `deliveryAvailable` says which channels this server really delivers.
 
 **Support cases** (`modules/support`).
 - Customers: `POST /support/cases` with `subject`, `category` (`ACCOUNT`, `TRADING`, `FUNDING`, `TECHNICAL`, `AI`, `COMMUNITY`, `OTHER`), `message` and an optional `orderId` or `paperTransferId` of their own (`404 ORDER_NOT_FOUND` / `TRANSFER_NOT_FOUND` otherwise).
@@ -558,7 +577,7 @@ C1 uses tables that were already in the schema; it adds no table or column.
   - Customers can reply while the case is `OPEN` or `ASSIGNED` (`409 CASE_CLOSED` after that). They never see internal notes.
   - Staff get `403 CUSTOMERS_ONLY` on the customer routes.
 - Staff (`SUPPORT` or `ADMIN`): `GET /staff/support/cases?scope=queue|mine|all`.
-  - An agent sees unassigned cases and their own; `ADMIN` sees every case.
+  - The list shows unassigned `OPEN` cases (`queue`), the caller's own `ASSIGNED` cases (`mine`), or both (`all`, the default), for `ADMIN` too. `ADMIN` can open any case by its id.
   - `POST .../assign` takes an unassigned `OPEN` case. When two agents try at once, one wins and the other gets `409 CASE_NOT_ASSIGNABLE`.
   - Only the assigned agent can reply (`visibility` `CUSTOMER` or `INTERNAL`) and resolve; anyone else gets `409 CASE_NOT_ASSIGNED_TO_YOU`.
   - The first `CUSTOMER` reply sets `first_response_at` and sends a `support.replied` notification. Resolving needs a note and sends `support.resolved`.
@@ -584,11 +603,12 @@ C2 adds no table. It needs one generator change (two unique keys on `bns_generat
 - A new statement answers `202` with a `Location` header; asking again answers `200` with the same document.
 - It shows: opening and closing settled cash, receivables and payables (from posted journals); starting cash, top-ups and withdrawals; every trade with its saved fees; and the holdings at the end of the month.
 
-**Making the PDF** (worker job `document_generation`). In one transaction the job:
-1. locks one due `PENDING` row (`SKIP LOCKED`) and writes a `STARTED` event;
-2. reads the data up to the cutoff and renders the PDF with PDFKit (template `SIM-DOC-1`);
-3. stores the file, marks the row `GENERATED` with its storage key and SHA-256, and writes `SUCCEEDED`;
-4. adds a `document.ready` outbox event, which becomes a `DOCUMENT_READY` notification.
+**Making the PDF** (worker job `document_generation`). The PDF is made outside any transaction, so no row stays locked meanwhile:
+1. **Claim.** One short transaction locks one due `PENDING` row (`SKIP LOCKED`) and writes a `STARTED` event. Other workers skip a document that was claimed in the last 5 minutes (`CLAIM_SECONDS`).
+2. **Make.** Read the data up to the cutoff, render the PDF with PDFKit (template `SIM-DOC-1`) and store the file.
+3. **Finish.** A second transaction marks the row `GENERATED` with its storage key and SHA-256, writes `SUCCEEDED`, and adds a `document.ready` outbox event, which becomes a `DOCUMENT_READY` notification. It only works for the attempt that claimed the row, so a late worker cannot overwrite a newer one.
+
+When the outcome of the last commit is unknown, the row is read first and the file is deleted only if the row does not point to it.
 
 Rules for the content:
 - Every page has the banner `SIMULASI - BUKAN DOKUMEN EFEK RESMI` (or the English text, by the user's language), the account and run, and `Halaman X dari Y` / `Page X of Y`. A long table repeats its header row on the next page.
@@ -630,8 +650,8 @@ D1 adds no table: the community tables were already in the schema. It needs one 
 - `GET /profiles/{handle}` shows the handle, display name, bio, badge, counts, and my follow and block state. It never shows the user id, accounts, holdings, consents or support cases.
 - Staff have no profile and cannot write in the community (`403 CUSTOMERS_ONLY`).
 
-**Plain text, saved clean** (`community.rules.js` `cleanText`):
-- Before saving, line breaks become `\n`, and control characters and invisible characters are removed (zero-width space, the byte-order mark, the bidirectional overrides that can make text read backwards). The text is trimmed, and more than one empty line in a row is dropped.
+**Plain text, saved clean** (`cleanText` in `shared/text.js`):
+- Before saving, the text is put in one Unicode form (NFC), line breaks become `\n`, and control characters (except tab and line feed) and invisible characters are removed: zero-width space and non-joiner, soft hyphen, the word joiner and invisible operators, the byte-order mark, and the bidirectional marks and overrides that can make text read backwards. The zero-width joiner is kept, because emoji need it. The text is trimmed, and more than one empty line in a row is dropped.
 - HTML is kept as typed and returned with `textFormat: "PLAIN"`. Clients must show it as text, so `<script>` is only ever seven characters on the screen.
 - Limits are checked in characters and in bytes, because the Oracle columns count bytes (an emoji is 4).
 
@@ -681,7 +701,7 @@ Replies have one level and only a body and a conflict disclosure. A published re
 - Grants and revokes are audited (`USER_RESTRICTION_GRANTED` / `_REVOKED`).
 
 **Notifications** (policy `SIM-NOTIF-3`):
-- `COMMUNITY_REPLY` (category COMMUNITY, optional, in-app and push);
+- `COMMUNITY_REPLY` (category COMMUNITY, optional, in-app and push): switching off COMMUNITY / IN_APP stops reply notices, while moderation notices still arrive;
 - `CONTENT_MODERATED` (required, in-app and e-mail): "your post is being reviewed / was hidden / was removed / is visible again", a warning, or a restriction. The reason is shown in the app, not in the notification.
 
 ## 6i. Uploads and published research (slice D2)
@@ -749,7 +769,7 @@ The tests read codes from a fake mailer (`test/helpers/signIn.js`). There is no 
 
 **My devices** (`devices.service.js`). `GET /me/devices` lists my devices that are not removed, the current one marked. `PATCH /me/devices/{id}` renames one (control and invisible characters are removed). `POST /me/devices/{id}/revoke` removes one: in one transaction the device becomes `REVOKED`, its sessions end (`DEVICE_REVOKED`) with their refresh tokens, and its push token ends; audited as `DEVICE_REVOKED`. Someone else's device is `404 DEVICE_NOT_FOUND`.
 
-**Push tokens.** `PUT /me/push-registration` with `{ provider: "FCM", platform, token }` registers the token of the current device: the same token again only updates `lastSeenAt` (200); a new token replaces the old one (`REPLACED`, 201); a token that was active on another device moves here. Two partial unique indexes keep one `ACTIVE` row per device and per token. The token is stored with its SHA-256 and never returned (only its last 6 characters). It ends on logout, on `DELETE`, and when the device is removed. Sending pushes (FCM) is a later slice.
+**Push tokens.** `PUT /me/push-registration` with `{ provider: "FCM", platform, token }` registers the token of the current device: the same token again only updates `lastSeenAt` (200); a new token replaces the old one (`REPLACED`, 201); a token that was active on another device moves here. Two partial unique indexes keep one `ACTIVE` row per device and per token. The token is stored with its SHA-256 and never returned (only its last 6 characters). It ends on logout, on `DELETE`, and when the device is removed. The worker's `push_delivery` job uses these tokens when `PUSH_ENABLED=true`, but its sender only writes a log line (see 6m).
 
 **Deep links** (`shared/deepLinks.js`). Notifications carry in-app paths. Only the paths on the allow-list are valid: `/home`, `/portfolio`, `/orders`, `/orders/{id}`, `/accounts/{id}`, `/documents/{id}`, `/support/cases/{id}`, `/posts/{id}`, `/research/{id}`, `/notifications`, `/settings/devices`, `/security`. Ids are positive numbers; no query, no fragment, no host, at most 200 characters. The worker refuses to store a notification with any other link. `POST /me/deep-links/check` answers `400 DEEP_LINK_NOT_ALLOWED` for other paths, and otherwise `allowed: true|false` after the same ownership check as the screen itself (someone else's order is `false`).
 
@@ -804,10 +824,44 @@ docker compose -f infra/compose.yml down
 
 | Job | Steps |
 | --- | --- |
-| Lint, unit and API tests | no committed `.env`; `npm ci`; lint; `check:openapi`; unit and API tests; `npm audit --omit=dev --audit-level=high` |
-| Oracle, image and contract | Oracle Free, Mailpit and ClamAV containers; build the image and run its self check; create `passsijo_test`, `db:build:test`, `seed:test`; `test:integration`; `check:data:test`; start the API from the image (`NODE_ENV=production`) and run the Bruno contract against it (the JUnit report is kept 14 days); start the worker from the image |
+| Lint, unit and API tests | secret scan of the committed files; `npm ci`; lint; `check:openapi`; unit and API tests; `npm audit --omit=dev --audit-level=high`; the JUnit reports are kept 14 days |
+| Oracle, image and contract | Oracle Free, Mailpit and ClamAV containers; build the image, run its self check, scan it for secrets and record its digest in the run summary; create `passsijo_test`, `db:build:test`, `seed:test`; `test:integration`; `check:data:test`; start the API from the image (`NODE_ENV=production`) and run the Bruno contract against it; start the worker from the image; the JUnit reports of the integration tests and the contract run are kept 14 days |
 
 Actions are pinned to commit SHAs. The workflow only reads the repository (`contents: read`). Images are built, not pushed: where they go is part of decision D15.
+
+## 6m. Guide gaps: operations, staff tools and delivery
+
+These close items the developer guide asks for that earlier slices left out.
+
+**Schema check** (guide 5.1, 7.1). At startup the API and the worker compare every `BNS_` table and column with `src/db/schemaManifest.json`, made from `database_template/tools/schema_v11.json` (version 1.1). A missing column, or one with another type or size, stops the start; an extra one is reported but allowed. `npm run db:check` does the same on demand. After a schema change, rebuild it and run `npm run schema:manifest`.
+
+**Changing the token key.** Put the new key in `JWT_SECRET_HEX` and the old one in `JWT_PREVIOUS_SECRET_HEX`. New tokens carry a key id and are signed with the new key; tokens signed with the old key keep working until they expire. Remove the old key after 15 minutes (the access token life).
+
+**E-mail.**
+- A real mail server needs `SMTP_USER` and `SMTP_PASSWORD` (both or neither), and only over TLS: `SMTP_SECURE=true` on port 465 or `SMTP_REQUIRE_TLS=true` (STARTTLS) on 587. The settings refuse a password on a plain connection.
+- When the server refuses the address itself (550, 551, 553 or a 5.1.x status), the address is marked not verified, so no more mail goes to it, and an `EMAIL_ADDRESS_BOUNCED` audit record is written. Other failures are retried as before.
+
+**Push notifications.** Off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`). When on, a notification whose type allows PUSH and whose switch is on is queued for the device's push tokens (at most 5) and the worker's `push_delivery` job sends it, retrying up to 5 times. A token the sender reports as invalid is ended. The sender only writes a log line (`push_logged_not_sent`): no FCM or APNs project is connected yet.
+
+**Incidents** (guide 19; runbook `docs/runbooks/incident.md`). The staff who may use the service switches open and follow incidents:
+- `POST /staff/ops/incidents` with a severity (`SEV1`-`SEV4`), a summary (10-400 characters) and the affected service opens one (`INC-20271208-3F9A1C`).
+- `POST /staff/ops/incidents/{id}/events` records a step: `ACKNOWLEDGED`, `MITIGATION_STARTED`, `MITIGATED`, `RECOVERED`, `CLOSED` or a `NOTE`. The status follows (`MITIGATED`, `RESOLVED`, `CLOSED`); a closed incident takes no more steps.
+- A service switch may name `incidentId`. The incident must be for the same service and not closed (else `400 INCIDENT_NOT_USABLE`); the switch then shows in the incident's history and in the service's `lastChange`.
+- Audited as `INCIDENT_OPENED` and `INCIDENT_STEP`. Incident text is for staff and must not hold customer data.
+
+**Staff user tools** (`SECURITY_OPS` or `ADMIN`):
+- `GET /staff/users?username=` finds a user; `GET /staff/users/{userId}` shows the status, the staff roles and how many sessions are open (no password data).
+- `PUT /staff/users/{userId}/status` with `SUSPENDED` or `ACTIVE` and a reason. Suspending ends every session at once.
+- `POST /staff/users/{userId}/sessions/revoke` ends every session without suspending.
+- `POST /staff/users/{userId}/roles/{userRoleId}/revoke` removes a staff role.
+- Changing a staff user, or removing an `ADMIN` role, needs `ADMIN`. Nobody can change themselves (`SELF_CHANGE_NOT_ALLOWED`) or a system user. Audited as `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED` and `STAFF_ROLE_REVOKED`.
+
+**Other changes.**
+- Every log line written while a request runs carries its `requestId`, also from services and repositories.
+- Downloads (documents, attachments, research) are streamed from disk with a `Content-Length`; the SHA-256 is checked in a first pass, so a changed file is never sent.
+- `GET /orders/{orderId}` has `marketCheck`: the reference price and its source (daily bar or quote), the limits, the instrument rule, the fee schedule and the settlement date the order was checked against. Each fill shows its settlement (status, due date, settled time).
+- The staff status page also counts waiting and failed documents, e-mails and file scans, with attention codes `DOCUMENTS_BACKLOG`, `DOCUMENTS_FAILED`, `EMAIL_BACKLOG`, `SCAN_BACKLOG` and `SCANS_FAILED`.
+- `node scripts/secret-scan.js` looks for keys, tokens and passwords in the committed files; CI also runs it on the built image.
 
 ## 7. Endpoints
 
@@ -932,6 +986,15 @@ Actions are pinned to commit SHAs. The workflow only reads the repository (`cont
 | **Recovery fixes** | | |
 | `GET /api/v1/staff/ops/outbox/dead` | staff: TRADING_OPS, SECURITY_OPS or ADMIN | Outbox events the worker gave up on |
 | `POST /api/v1/staff/ops/outbox/{outboxEventId}/replay` | staff: TRADING_OPS or ADMIN | Put one DEAD event back in the queue, with a reason (audited) |
+| `GET /api/v1/staff/ops/incidents` | staff who may switch a service | Incidents, newest first |
+| `POST /api/v1/staff/ops/incidents` | staff who may switch a service | Open an incident (audited) |
+| `GET /api/v1/staff/ops/incidents/{incidentId}` | staff who may switch a service | One incident with its steps and switches |
+| `POST /api/v1/staff/ops/incidents/{incidentId}/events` | staff who may switch a service | Record a step (audited) |
+| `GET /api/v1/staff/users` | staff: SECURITY_OPS or ADMIN | Find a user by username |
+| `GET /api/v1/staff/users/{userId}` | staff: SECURITY_OPS or ADMIN | Status, staff roles and the number of open sessions |
+| `PUT /api/v1/staff/users/{userId}/status` | staff: SECURITY_OPS or ADMIN (ADMIN for staff users) | Suspend or reinstate, with a reason (audited) |
+| `POST /api/v1/staff/users/{userId}/sessions/revoke` | staff: SECURITY_OPS or ADMIN (ADMIN for staff users) | End every session (audited) |
+| `POST /api/v1/staff/users/{userId}/roles/{userRoleId}/revoke` | staff: SECURITY_OPS or ADMIN (ADMIN for an ADMIN role) | Remove a staff role (audited) |
 
 The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
@@ -1024,6 +1087,14 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
   For the orphan cleanup (`documents.test.js`): a PDF stored without a row and made two days old is removed; a young file and a confirmation's file (with its row) stay, the confirmation still downloads, and one `ORPHAN_FILES_REMOVED` audit row is written.
 
+  For the small bugs and the guide gaps:
+  - `worker.test.js`: TRADE-06, a partly filled DAY order expires at the close and keeps its fills and pending settlements; an order never acknowledged is `REJECTED`; T+1 and T+2 against a day-by-day count of the calendar;
+  - `workerKill.test.js` (JOB-01): a real worker process is killed after the claim and after its effect commits; the next worker runs the effect exactly once;
+  - `staffUsers.test.js`, `incidents.test.js` and `push.test.js`: the staff user tools, the incident steps with their switches, and push delivery with a fake sender;
+  - `documents.test.js`: a document claimed by another worker is left alone, and a late worker cannot finish it.
+
+  In CI, `INTEGRATION_REQUIRED=true` turns a skipped test into a failure.
+
   They only run when `.env.test` exists, `INTEGRATION_DB_CONFIRM` equals `DB_USER`, and `DB_USER` ends with `_test`, so they never hit the DEV schema by accident.
 - **Contract** (`bruno/`, `npm run test:contract`): Bruno CLI against a real running API with DEV data (guide 18.1). It checks health, signs in as `sim.budi` (the first run on a machine reads the e-mailed code from Mailpit; later runs use the trusted device), reads the account, cash, stocks, quote, session, documents and notifications, checks seven refusals (no token, staff route, someone else's account, no `Idempotency-Key`, an extra field, a removed route, a token after logout) and their error format, and signs out. It moves no money and places no orders. The password comes from `DEV_DEMO_PASSWORD` in `.env` and is never printed (decision [0007](../docs/decisions/0007-bruno-contract-run.md)).
 
@@ -1034,7 +1105,8 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - A trusted device stays trusted until it is removed; there is no "ask again after N days". The device list does not show IP addresses or places.
 - Sign-in through an external identity provider (`BNS_AUTH_IDENTITY`) is not built yet.
 - Without `npm run worker:dev` running, orders stay `PENDING_ACK` / `QUEUED` and quotes go stale.
-- Notifications are delivered in the app and by e-mail. Push tokens are registered (E1), but FCM sending and websocket delivery are not built yet.
+- Notifications are delivered in the app and by e-mail. Push delivery is built but off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`), and its sender only writes a log line: no FCM or APNs account is connected. Websocket delivery is not built.
+- The AI assistant (guide section 14) is not built at all: no AI routes, no retrieval, no provider. The `AI` service switch and the AI tables exist for later. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
 - A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.
