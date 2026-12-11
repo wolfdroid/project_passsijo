@@ -66,6 +66,7 @@ const CONTACT_LINK = { code: 'SIM-CONTACT-LINK', reasonCode: 'SPAM', score: 0.7,
 function normalizeForMatching(text) {
   const words = text
     .normalize('NFKD')
+    .replace(/\p{Cf}/gu, '') // invisible format characters: soft hyphen, zero-width (non-)joiner, word joiner
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')

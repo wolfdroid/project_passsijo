@@ -16,7 +16,7 @@
  *
  * The service does not know about HTTP (no req/res). It gets plain values and returns plain values.
  */
-import { AppError, forbidden, serviceUnavailable, unauthorized } from '../../shared/errors.js';
+import { AppError, forbidden, serviceUnavailable, tooManyRequests, unauthorized } from '../../shared/errors.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
   afterWrongCode,
@@ -232,7 +232,7 @@ export function createAuthService({
         throw forbidden('VERIFICATION_UNAVAILABLE', 'We need an e-mail address to send a sign-in code. Please contact support.');
       }
       if (outcome.kind === 'TOO_MANY_CODES') {
-        throw new AppError(429, 'TOO_MANY_CODES', 'Too many sign-in codes were sent. Please wait 15 minutes and try again.');
+        throw tooManyRequests('TOO_MANY_CODES', 'Too many sign-in codes were sent. Please wait 15 minutes and try again.', CODE_WINDOW_SECONDS);
       }
       if (outcome.kind === 'SIGNED_IN') {
         logger.info({ event: 'login_succeeded', userId: user.userId, sessionId: outcome.sessionId });
@@ -297,8 +297,12 @@ export function createAuthService({
         }
 
         const newDevice = challenge.deviceStatus !== 'TRUSTED';
+        if (!(await deviceRepository.trustDevice(connection, { deviceId: challenge.deviceId, now: nowText }))) {
+          // Removed between the check above and now: no session on a removed device.
+          await deviceRepository.setChallengeStatus(connection, { verificationId: challenge.verificationId, status: 'CANCELED' });
+          return { kind: 'DEVICE_REVOKED' };
+        }
         await deviceRepository.markVerified(connection, { verificationId: challenge.verificationId, attemptCount: challenge.attemptCount + 1, now: nowText });
-        await deviceRepository.trustDevice(connection, { deviceId: challenge.deviceId, now: nowText });
         await deviceRepository.markEmailVerified(connection, { userId: challenge.userId, now: nowText });
         const session = await startSession(connection, {
           userId: challenge.userId,
@@ -369,6 +373,7 @@ export function createAuthService({
       // The transaction returns an outcome instead of throwing, so that "revoke on reuse" and
       // "mark expired" are committed before we answer with 401.
       const outcome = await db.withTransaction(async (connection) => {
+        await repository.lockSessionOfToken(connection, tokenHash); // session first, then the token
         const stored = await repository.findRefreshTokenForUpdate(connection, tokenHash);
         if (!stored) return { kind: 'INVALID' };
 
@@ -423,6 +428,7 @@ export function createAuthService({
     async logout({ sessionId }) {
       const now = toDbTimestamp(clock.now());
       await db.withTransaction(async (connection) => {
+        await repository.lockSession(connection, sessionId); // session first, then its tokens
         await repository.revokeSession(connection, { sessionId, reason: 'LOGOUT', now });
         await repository.revokeActiveRefreshTokens(connection, { sessionId, now });
         const deviceId = await deviceRepository.sessionDeviceId(connection, sessionId);

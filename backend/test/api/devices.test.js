@@ -142,6 +142,7 @@ describe('wrong, old and expired codes', () => {
     await loginOn(app, TABLET).expect(202);
     const res = await loginOn(app, PHONE).expect(429);
     expect(res.body.error.code).toBe('TOO_MANY_CODES');
+    expect(res.headers['retry-after']).toBe('900'); // the 15-minute window
     clock.advance(15 * 60 * 1000 + 1000);
     await loginOn(app, PHONE).expect(202);
   });

@@ -15,6 +15,7 @@ import { toDbTimestamp } from '../../shared/time.js';
 import { priceLimits } from '../trading/trading.rules.js';
 import { loadMarketDay } from './marketDay.js';
 import { lockOrderWithRun } from './orderLocks.js';
+import { reconciledStatus } from './simulator.rules.js';
 
 export function createOrderLifecycleJobs({
   db,
@@ -141,6 +142,15 @@ export function createOrderLifecycleJobs({
         const { order } = await lockOrderWithRun(connection, repos, ref);
         const open = ['QUEUED', 'PENDING_ACK', 'WORKING', 'PARTIALLY_FILLED'].includes(order?.status);
         if (!open || new Date(order.expiresAt) > now) return false;
+        if (order.status === 'PENDING_ACK') {
+          // The session ended before the market accepted it: guide 9.5 allows only REJECTED here.
+          const rejected = await transition(connection, {
+            order, ref, status: 'REJECTED', eventType: 'REJECTED', eventKey: 'rejected:not-acknowledged', reasonCode: 'NOT_ACKNOWLEDGED',
+            terminalReasonCode: 'NOT_ACKNOWLEDGED', nowText, outboxType: 'order.rejected',
+          });
+          if (rejected) await tradingRepository.releaseReservation(connection, order.orderId);
+          return rejected;
+        }
         const ok = await transition(connection, {
           order, ref, status: 'EXPIRED', eventType: 'EXPIRED', eventKey: 'expired', reasonCode: 'SESSION_END', terminalReasonCode: 'SESSION_END',
           payload: { filledQuantity: order.filledQuantity }, nowText, outboxType: 'order.expired',
@@ -158,18 +168,24 @@ export function createOrderLifecycleJobs({
       const reconciled = await forEachOrder('reconcile_unknown', unknown, async (connection, ref) => {
         const { order } = await lockOrderWithRun(connection, repos, ref);
         if (order?.status !== 'UNKNOWN') return false;
-        const sessionOpen = new Date(order.expiresAt) > now;
-        let status;
-        if (order.filledQuantity >= order.quantity) status = 'FILLED';
-        else if (sessionOpen) status = order.filledQuantity > 0 ? 'PARTIALLY_FILLED' : 'WORKING';
-        else status = 'EXPIRED';
+        const { status, terminalReasonCode } = reconciledStatus({
+          filledQuantity: order.filledQuantity,
+          quantity: order.quantity,
+          sessionOpen: new Date(order.expiresAt) > now,
+          lastConfirmedStatus: order.lastConfirmedStatus,
+          acknowledged: order.acknowledged,
+        });
         const ok = await transition(connection, {
           order, ref, status, eventType: 'STATUS_RECONCILED', eventKey: `reconciled:${order.version}`,
-          reasonCode: 'ENGINE_RECORDS', terminalReasonCode: status === 'EXPIRED' ? 'SESSION_END' : null,
-          payload: { evidence: 'simulator fill records', filledQuantity: order.filledQuantity, decided: status }, nowText,
+          reasonCode: 'ENGINE_RECORDS', terminalReasonCode,
+          payload: {
+            evidence: 'simulator fill records and order events', filledQuantity: order.filledQuantity, acknowledged: order.acknowledged,
+            lastConfirmedStatus: order.lastConfirmedStatus, decided: status,
+          },
+          nowText,
           outboxType: 'order.reconciled',
         });
-        if (ok && ['FILLED', 'EXPIRED'].includes(status)) await tradingRepository.releaseReservation(connection, order.orderId);
+        if (ok && ['FILLED', 'EXPIRED', 'REJECTED'].includes(status)) await tradingRepository.releaseReservation(connection, order.orderId);
         return ok;
       });
       return { reconciled };

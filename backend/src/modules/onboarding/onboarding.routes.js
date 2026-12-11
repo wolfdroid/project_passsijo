@@ -15,11 +15,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireIdempotencyKey, sendIdempotentResult } from '../../middleware/requireIdempotencyKey.js';
 import { validate } from '../../middleware/validate.js';
-import { idParam } from '../../shared/schemas.js';
+import { boundedText, idParam } from '../../shared/schemas.js';
 
 const assessmentBody = z
   .object({
-    questionnaireVersion: z.string().trim().min(1).max(30),
+    questionnaireVersion: boundedText({ max: 30 }),
     // Question ids and option codes; completeness is checked against the questionnaire in the service.
     answers: z
       .record(z.string().regex(/^q\d{1,2}$/, 'Question ids look like "q1".'), z.string().regex(/^[A-Z]$/, 'Option codes are one capital letter.'))
@@ -27,7 +27,7 @@ const assessmentBody = z
   })
   .strict();
 
-const applicationBody = z.object({ accountLabel: z.string().trim().min(1).max(80).optional() }).strict();
+const applicationBody = z.object({ accountLabel: boundedText({ max: 80 }).optional() }).strict();
 const applicationParams = z.object({ applicationId: idParam }).strict();
 
 export function createOnboardingRouter({ onboardingService, authenticate }) {

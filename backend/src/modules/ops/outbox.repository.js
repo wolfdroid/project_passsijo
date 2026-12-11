@@ -46,9 +46,12 @@ export const outboxRepository = {
          FROM bns_outbox_event
         WHERE ((status IN ('PENDING', 'RETRY') AND available_at <= ${tsParam('now')})
                OR (status = 'PROCESSING' AND lease_expires_at < ${tsParam('now')} AND attempt_count < :maxAttempts))
-          AND ROWNUM <= :limit
+        ORDER BY available_at, outbox_event_id
           FOR UPDATE SKIP LOCKED`,
-      { now, limit, maxAttempts },
+      { now, maxAttempts },
+      // Oldest first. With SKIP LOCKED a row is locked when it is fetched, so fetching only
+      // `limit` rows locks only those (ROWNUM would cut before the ORDER BY).
+      { maxRows: limit, prefetchRows: limit, fetchArraySize: limit },
     );
     const claimed = [];
     for (const row of due.rows) {
@@ -99,6 +102,20 @@ export const outboxRepository = {
       { now, maxAttempts, limit, ids: returningId() },
     );
     return (result.outBinds.ids ?? []).map(toId);
+  },
+
+  /**
+   * Renews the lease of one claimed event right before its handler runs, so the events late in a
+   * batch do not run on a lease that started when the whole batch was claimed. Returns false when
+   * the claim is no longer ours (fenced out): then the event must not be handled.
+   */
+  async renewLease(connection, { outboxEventId, claimVersion, leaseUntil }) {
+    const result = await connection.execute(
+      `UPDATE bns_outbox_event SET lease_expires_at = ${tsParam('leaseUntil')}
+        WHERE outbox_event_id = :outboxEventId AND claim_version = :claimVersion AND status = 'PROCESSING'`,
+      { outboxEventId, claimVersion, leaseUntil },
+    );
+    return result.rowsAffected === 1;
   },
 
   /** Marks a claimed event done. Returns false when the claim is no longer ours (fenced out). */

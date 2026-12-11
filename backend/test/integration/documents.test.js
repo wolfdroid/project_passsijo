@@ -17,6 +17,8 @@
 import { mkdtemp, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { documentsRepository } from '../../src/modules/documents/documents.repository.js';
+import { CLAIM_SECONDS } from '../../src/modules/documents/documents.rules.js';
 import { filesRepository } from '../../src/modules/files/files.repository.js';
 import { createOrphanFileService } from '../../src/modules/files/orphanFiles.service.js';
 import { formatDecimal } from '../../src/modules/notification/notification.rules.js';
@@ -229,8 +231,25 @@ describeOracle('Slice C2 documents on Oracle', () => {
     const repeated = await api.post(`/api/v1/accounts/${accountId}/statements`, { month, paperRunId: runId }).expect(200);
     expect(repeated.body.documentId).toBe(statementId);
 
+    // Another worker claimed it a moment ago (STARTED, no outcome yet): it is left alone, so it is
+    // never made twice at the same time and no lock is held while that worker renders.
+    const claimedAt = clock.now().toISOString();
+    await db.withTransaction((c) => documentsRepository.addEvent(c, { documentId: statementId, attemptNo: 1, eventType: 'STARTED', occurredAt: claimedAt }));
+    for (let i = 0; i < 10 && (await services.documents.generateNext()) !== null; i += 1);
+    expect((await services.documents.getDocument({ userId: owner.userId, documentId: statementId })).status).toBe('PENDING');
+    // That claim runs out: the next worker takes it as attempt 2, and the first worker, if it
+    // comes back late, can no longer mark it as made (the finish is fenced by the attempt).
+    await at(addSeconds(clock.now(), CLAIM_SECONDS + 1).toISOString());
     const document = await generateUntilDone(statementId);
     expect(document.status).toBe('GENERATED');
+    const late = await db.withTransaction((c) =>
+      documentsRepository.markGenerated(c, { documentId: statementId, storageKey: 'documents/late.pdf', sha256: '0'.repeat(64), attemptNo: 1 }),
+    );
+    expect(late).toBe(false);
+    const attempts = await db.withConnection((c) =>
+      c.execute('SELECT attempt_no, event_type FROM bns_document_generation_event WHERE generated_document_id = :id AND event_type <> \'REQUESTED\' ORDER BY attempt_no, event_type', { id: statementId }),
+    );
+    expect(attempts.rows.map((r) => `${r.ATTEMPT_NO}:${r.EVENT_TYPE}`)).toEqual(['1:STARTED', '2:STARTED', '2:SUCCEEDED']);
     const file = await services.documents.download({ userId: owner.userId, documentId: statementId });
     expect(file.fileName).toBe(`BIONS-SIM-statement-${month}-run${runId}-v1.pdf`);
     const text = pageTexts(file.content).join('\n');

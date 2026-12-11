@@ -173,13 +173,24 @@ describeOracle('Slice B2 worker on Oracle', () => {
     const before = await cash();
     const res = await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201);
     expiringId = res.body.orderId;
+    await tick(); // the market accepts it (WORKING); its limit is too low to fill
+    expect((await order(expiringId)).status).toBe('WORKING');
+    // An order the market never accepted before the close (the worker was down): guide 9.5 allows
+    // PENDING_ACK -> REJECTED only, never EXPIRED.
+    const unacknowledgedId = (await place({ instrumentId: BNSA, side: 'BUY', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(201)).body.orderId;
+    expect((await order(unacknowledgedId)).status).toBe('PENDING_ACK');
+
     await at(phaseStart(day, 'POST_TRADING'));
     await at(addSeconds(clock.now(), 1).toISOString());
     const results = await tick();
-    expect(results.expire_orders.expired).toBeGreaterThanOrEqual(1);
+    expect(results.expire_orders.expired).toBeGreaterThanOrEqual(2);
     const expired = await order(expiringId);
     expect(expired).toMatchObject({ status: 'EXPIRED', terminalReasonCode: 'SESSION_END' });
     expect(expired.reservation.status).toBe('RELEASED');
+    const rejected = await order(unacknowledgedId);
+    expect(rejected).toMatchObject({ status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' });
+    expect(rejected.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'REJECTED']);
+    expect(rejected.reservation.status).toBe('RELEASED');
     expect((await cash()).buyingPower).toBe(before.buyingPower);
   });
 
@@ -201,7 +212,11 @@ describeOracle('Slice B2 worker on Oracle', () => {
   });
 
   test('T+2 settlement on the due trading day makes cash and shares settled (no double posting)', async () => {
-    const due = await db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays: 2 }));
+    const dueOn = (settlementDays) => db.withConnection((c) => marketRepository.findDueSession(c, { venueId: 1, tradeDate: day.sessionDate, settlementDays }));
+    const due = await dueOn(2);
+    // T+0 is the trade date itself (a settlement day here); T+1 the next settlement day, T+2 the one after.
+    expect((await dueOn(0)).sessionDate).toBe(day.sessionDate);
+    expect((await dueOn(1)).sessionDate > day.sessionDate && (await dueOn(1)).sessionDate < due.sessionDate).toBe(true);
     const dueAt = settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 });
     expect(dueAt.toISOString().slice(11, 16)).toBe('01:00'); // 08:00 WIB
 

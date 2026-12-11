@@ -78,7 +78,7 @@ const replyBody = z.object({ body, conflictDisclosure }).strict();
 const profileBody = z
   .object({
     handle: z.string().trim().toLowerCase().max(40),
-    displayName: plainText({ max: 80, maxBytes: 80 * 4, required: true }),
+    displayName: plainText({ max: 80, maxBytes: 80, required: true }),
     bio: plainText({ max: 500 }),
   })
   .strict();

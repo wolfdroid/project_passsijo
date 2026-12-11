@@ -29,7 +29,12 @@ export const isPoolBusy = (error) => ['NJS-040', 'NJS-076'].includes(String(erro
  */
 export function isDatabaseUnavailable(error) {
   const code = String(error?.code ?? '');
-  const unavailableCodes = ['NJS-040', 'NJS-500', 'NJS-501', 'NJS-503', 'NJS-511', 'NJS-521', 'ORA-12514', 'ORA-12541', 'ORA-01033', 'ORA-03113', 'ORA-03114', 'ORA-03135'];
+  // NJS-510 connect timeout, NJS-518 service not registered yet (typical while the database
+  // restarts), NJS-530 host not found; ORA-01034/01109 database not open, ORA-12528 not accepting.
+  const unavailableCodes = [
+    'NJS-040', 'NJS-500', 'NJS-501', 'NJS-503', 'NJS-510', 'NJS-511', 'NJS-518', 'NJS-521', 'NJS-530',
+    'ORA-01033', 'ORA-01034', 'ORA-01109', 'ORA-03113', 'ORA-03114', 'ORA-03135', 'ORA-12514', 'ORA-12528', 'ORA-12541',
+  ];
   if (unavailableCodes.includes(code)) return true;
   // NJS-123 = call timeout reached (DB_CALL_TIMEOUT_MS)
   return code === 'NJS-123' || code === 'DPI-1067';

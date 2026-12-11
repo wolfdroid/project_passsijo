@@ -11,6 +11,7 @@
  */
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { randomToken, sha256Hex } from '../../shared/crypto.js';
+import { truncateToBytes } from '../../shared/text.js';
 
 /** A device key is 32 random bytes in base64url (43 characters), made by the client or the server. */
 export const DEVICE_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -91,5 +92,6 @@ export function cleanLabel(label) {
   if (label === undefined || label === null) return null;
   // eslint-disable-next-line no-control-regex
   const text = String(label).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim();
-  return text ? text.slice(0, 60) : null;
+  // bns_device.label is VARCHAR2(60) BYTES: cut by bytes, without splitting an emoji in half.
+  return truncateToBytes(text, 60).trim() || null;
 }

@@ -16,7 +16,8 @@ import { idParam } from '../../shared/schemas.js';
 
 const instrumentParams = z.object({ instrumentId: idParam }).strict();
 // Jakarta calendar dates. Both optional: the default is the 30 days up to today.
-const barsQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() }).strict();
+const barDate = z.iso.date().refine((date) => date >= '1900-01-01', 'Use a date from 1900 on.');
+const barsQuery = z.object({ from: barDate.optional(), to: barDate.optional() }).strict();
 
 export function createMarketRouter({ controller, authenticate }) {
   const router = Router();

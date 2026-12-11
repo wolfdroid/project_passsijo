@@ -24,7 +24,7 @@ import { systemClock } from '../../src/shared/clock.js';
 import { createFileStorage } from '../../src/shared/fileStorage.js';
 import { createSilentLogger } from '../../src/shared/logger.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
-import { apiClient, createOracleTestApp, describeOracle, newCustomer } from '../helpers/oracleTestApp.js';
+import { apiClient, createOracleTestApp, describeOracle, newCustomer, scannerTest } from '../helpers/oracleTestApp.js';
 import { signIn } from '../helpers/signIn.js';
 
 const provisionStaffUser = createStaffProvisioning({ auditRepository });
@@ -92,7 +92,6 @@ describeOracle('Slice D2 uploads and research on Oracle', () => {
   const workflow = (who, documentId, versionNo, body) =>
     who.api.post(`/api/v1/staff/research/documents/${documentId}/versions/${versionNo}/workflow`, body);
 
-  const scannerTest = (name, fn) => (process.env.CLAMAV_HOST ? test(name, fn) : test.skip(name, fn));
 
   beforeAll(async () => {
     ({ app, db, close, services, config } = await createOracleTestApp({ envOverrides: { LOGIN_RATE_LIMIT_PER_15_MIN: '1000', UPLOADS_PER_HOUR: '1000' } }));

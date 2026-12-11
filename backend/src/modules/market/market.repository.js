@@ -184,7 +184,8 @@ export const marketRepository = {
   },
 
   /**
-   * The settlement (due) day of a trade: the Nth settlement day AFTER the trade date, counting
+   * The settlement (due) day of a trade: the Nth settlement day AFTER the trade date (T+0: the trade
+   * date itself, if it is a settlement day, else the next one), counting
    * settlement days only, never calendar days (T+2 skips weekends and holidays).
    * Returns null when the calendar does not reach that far: the caller must then stop visibly,
    * never guess a date (developer guide 9.6, acceptance case TRADE-13).
@@ -193,10 +194,11 @@ export const marketRepository = {
     const result = await connection.execute(
       `SELECT session_id, TO_CHAR(session_date, 'YYYY-MM-DD') AS session_date
          FROM bns_trading_session
-        WHERE venue_id = :venueId AND session_date > TO_DATE(:tradeDate, 'YYYY-MM-DD') AND is_settlement_day = 1
+        WHERE venue_id = :venueId AND session_date >= TO_DATE(:tradeDate, 'YYYY-MM-DD') + :fromDay AND is_settlement_day = 1
         ORDER BY session_date
        OFFSET :skip ROWS FETCH NEXT 1 ROWS ONLY`,
-      { venueId, tradeDate, skip: Math.max(settlementDays - 1, 0) },
+      // T+0 settles on the trade date itself (when it is a settlement day); T+N on the Nth after it.
+      { venueId, tradeDate, fromDay: settlementDays > 0 ? 1 : 0, skip: Math.max(settlementDays - 1, 0) },
     );
     const row = result.rows[0];
     return row ? { sessionId: toId(row.SESSION_ID), sessionDate: row.SESSION_DATE } : null;

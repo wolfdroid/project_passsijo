@@ -181,6 +181,26 @@ export const authRepository = {
   },
 
   /**
+   * Locks the session a refresh token belongs to (lock order: session, then its tokens, as in
+   * logout and device removal, so a refresh and a logout can never wait for each other).
+   * Returns false when no token has this hash.
+   */
+  async lockSessionOfToken(connection, tokenHash) {
+    const result = await connection.execute(
+      `SELECT s.auth_session_id FROM bns_auth_session s
+        WHERE s.auth_session_id = (SELECT t.auth_session_id FROM bns_refresh_token t WHERE t.token_hash = :tokenHash)
+          FOR UPDATE`,
+      { tokenHash },
+    );
+    return result.rows.length === 1;
+  },
+
+  /** Locks one session row (lock order: session, then its tokens). */
+  async lockSession(connection, sessionId) {
+    await connection.execute('SELECT auth_session_id FROM bns_auth_session WHERE auth_session_id = :sessionId FOR UPDATE', { sessionId });
+  },
+
+  /**
    * Finds a refresh token by its hash and LOCKS the token row until the transaction ends.
    * The lock makes two refreshes with the same token run one after the other, so only the first
    * can rotate it; the second sees ROTATED and is treated as reuse.

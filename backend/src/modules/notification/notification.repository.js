@@ -86,13 +86,13 @@ export const notificationRepository = {
    * Adds a notification once. Returns the new notification id, or null when one with the same
    * (user, dedupe key) already exists (a repeated delivery of the same event).
    */
-  async insertOnce(connection, { userId, dedupeKey, typeId, title, body, deepLink }) {
+  async insertOnce(connection, { userId, dedupeKey, typeId, title, body, deepLink, readAt = null }) {
     try {
       const result = await connection.execute(
-        `INSERT INTO bns_notification (user_id, dedupe_key, title, body, deep_link, notification_type_id)
-         VALUES (:userId, :dedupeKey, :title, :body, :deepLink, :typeId)
+        `INSERT INTO bns_notification (user_id, dedupe_key, title, body, deep_link, notification_type_id, read_at)
+         VALUES (:userId, :dedupeKey, :title, :body, :deepLink, :typeId, ${tsParam('readAt')})
          RETURNING notification_id INTO :id`,
-        { userId, dedupeKey, title, body, deepLink, typeId, id: returningId() },
+        { userId, dedupeKey, title, body, deepLink, typeId, readAt, id: returningId() },
       );
       return toId(result.outBinds.id[0]);
     } catch (error) {

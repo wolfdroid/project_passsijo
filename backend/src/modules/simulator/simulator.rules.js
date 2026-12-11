@@ -42,11 +42,13 @@ export function nextPrice({ lastMinor, stepRules, limits, model, random }) {
 }
 
 /**
- * Bid and ask around a last price. Ask = last; bid = last minus `bidOffsetSteps` price steps,
- * but never below the lower limit.
+ * Bid and ask around a last price. Ask = last; bid = `bidOffsetSteps` valid prices below it, but
+ * never below the lower limit. Each step down uses the step of the band it lands in: at 5000 the
+ * step is 25 above and 10 below, so one step down is 4990 (4975 would be off the grid).
  */
 export function bidAsk({ priceMinor, stepRules, lowerMinor, bidOffsetSteps = 1 }) {
-  let bid = priceMinor - BigInt(bidOffsetSteps) * tickFor(priceMinor, stepRules);
+  let bid = priceMinor;
+  for (let step = 0; step < bidOffsetSteps && bid > 1n; step += 1) bid = toValidStep(bid - 1n, stepRules);
   if (bid < lowerMinor) bid = lowerMinor;
   return { bidMinor: bid, askMinor: priceMinor };
 }
@@ -74,7 +76,9 @@ export function allocateSellCost({ costBasisMinor, totalQuantity, sellQuantity }
  * SELL: net = value - sell fees; profit or loss = net - allocated cost.
  *       Journal: Dr RECEIVABLE (net) / Cr INVESTMENT_COST (allocated) / REALIZED_PNL (difference).
  *
- * @returns {{ grossMinor, fees, costMinor?, netMinor?, allocatedMinor?, pnlMinor?, lines }}
+ * A SELL whose fees are at least its value returns `feesExceedValue: true` and no lines.
+ *
+ * @returns {{ grossMinor, fees, costMinor?, netMinor?, allocatedMinor?, pnlMinor?, feesExceedValue?, lines }}
  */
 export function fillAccounting({ side, quantity, priceMinor, feeRules, position }) {
   const grossMinor = BigInt(quantity) * priceMinor;
@@ -93,6 +97,8 @@ export function fillAccounting({ side, quantity, priceMinor, feeRules, position 
   }
   const fees = feeBreakdown(grossMinor, feeRules.sell);
   const netMinor = grossMinor - sumMinor(fees);
+  // Fees (with their minimums) as big as the sale: nothing to receive, so no fill is booked.
+  if (netMinor <= 0n) return { grossMinor, fees, netMinor, feesExceedValue: true, lines: [] };
   const allocatedMinor = allocateSellCost({ costBasisMinor: position.costBasisMinor, totalQuantity: position.totalQuantity, sellQuantity: quantity });
   const pnlMinor = netMinor - allocatedMinor;
   const lines = [
@@ -126,6 +132,29 @@ export const settlementLines = ({ side, amountMinor }) =>
  */
 export const settlementDueAt = ({ sessionDate, settlementLocalMinute }) =>
   new Date(new Date(`${sessionDate}T00:00:00+07:00`).getTime() + settlementLocalMinute * 60 * 1000);
+
+/**
+ * The state an UNKNOWN order is reconciled to, from the evidence only (guide 9.5): its fills, whether
+ * the market acknowledged it (an ACK event), its last confirmed state and whether its session is
+ * still open. Never a state the evidence does not support:
+ * - all shares filled -> FILLED; some filled -> PARTIALLY_FILLED, or EXPIRED after the session;
+ * - nothing filled and never acknowledged: back to QUEUED / PENDING_ACK while the session is open
+ *   (the normal jobs carry on from there); after it, QUEUED -> EXPIRED and PENDING_ACK -> REJECTED
+ *   (NOT_ACKNOWLEDGED), the only end states the guide allows from those;
+ * - nothing filled but acknowledged -> WORKING, or EXPIRED after the session.
+ * @returns {{ status: string, terminalReasonCode: string|null }}
+ */
+export function reconciledStatus({ filledQuantity, quantity, sessionOpen, lastConfirmedStatus, acknowledged }) {
+  if (filledQuantity >= quantity) return { status: 'FILLED', terminalReasonCode: null };
+  if (filledQuantity > 0) return sessionOpen ? { status: 'PARTIALLY_FILLED', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+  if (!acknowledged && lastConfirmedStatus === 'QUEUED') {
+    return sessionOpen ? { status: 'QUEUED', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+  }
+  if (!acknowledged && lastConfirmedStatus === 'PENDING_ACK') {
+    return sessionOpen ? { status: 'PENDING_ACK', terminalReasonCode: null } : { status: 'REJECTED', terminalReasonCode: 'NOT_ACKNOWLEDGED' };
+  }
+  return sessionOpen ? { status: 'WORKING', terminalReasonCode: null } : { status: 'EXPIRED', terminalReasonCode: 'SESSION_END' };
+}
 
 /** The intraday phase that contains `now`, or null. */
 export function phaseAt(phases, now) {

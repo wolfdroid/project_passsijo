@@ -34,8 +34,24 @@ if (oracleEnabled && !/_test$/i.test(process.env.DB_USER)) {
   );
 }
 
+/**
+ * INTEGRATION_REQUIRED=true (set in CI) turns a skip into a failure: a run that cannot reach
+ * Oracle or ClamAV must not pass with green "skipped" tests.
+ */
+export const integrationRequired = process.env.INTEGRATION_REQUIRED === 'true';
+if (integrationRequired && !oracleEnabled) {
+  throw new Error('INTEGRATION_REQUIRED=true, but the Oracle settings are missing: set DB_USER and INTEGRATION_DB_CONFIRM (see .env.test.example).');
+}
+
 /** `describe` when enabled, `describe.skip` otherwise. */
 export const describeOracle = oracleEnabled ? describe : describe.skip;
+
+/** A test that needs the ClamAV scanner: skipped without CLAMAV_HOST, unless integration is required. */
+export function scannerTest(name, fn, timeout) {
+  if (process.env.CLAMAV_HOST) return test(name, fn, timeout);
+  if (integrationRequired) return test(name, () => { throw new Error('INTEGRATION_REQUIRED=true, but CLAMAV_HOST is not set.'); });
+  return test.skip(name, fn, timeout);
+}
 
 /** The password of the throwaway customers the tests register (not a secret: test schema only). */
 export const TEST_CUSTOMER_PASSWORD = 'integration-test-passphrase';

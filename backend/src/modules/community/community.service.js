@@ -28,7 +28,7 @@
  * - an edit keeps both lists of the revision it replaces unless it sends new ones.
  */
 import { isUniqueViolation, violatedConstraint } from '../../db/oracleErrors.js';
-import { AppError, badRequest, conflict, forbidden, notFound } from '../../shared/errors.js';
+import { badRequest, conflict, forbidden, notFound, tooManyRequests } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import { authorCanEdit, canView, handleProblem, MAX_POSTS_PER_HOUR, revisionIsPublic } from './community.rules.js';
@@ -225,7 +225,7 @@ export function createCommunityService({ db, repository, moderation, serviceCont
     const now = clock.now();
     const recent = await repository.countPostsSince(connection, { authorProfileId: profile.profileId, since: toDbTimestamp(addSeconds(now, -3600)) });
     if (recent >= MAX_POSTS_PER_HOUR) {
-      throw new AppError(429, 'TOO_MANY_POSTS', `You can write at most ${MAX_POSTS_PER_HOUR} posts and replies per hour.`, { limit: MAX_POSTS_PER_HOUR });
+      throw tooManyRequests('TOO_MANY_POSTS', `You can write at most ${MAX_POSTS_PER_HOUR} posts and replies per hour.`, 3600, { limit: MAX_POSTS_PER_HOUR });
     }
     const resolved = parent ? { topicIds: [], instrumentIds: [] } : await resolveTags(connection, tags);
 

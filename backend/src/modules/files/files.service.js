@@ -14,7 +14,7 @@
  * connection, so the check and their write happen in one transaction.
  */
 import { createHash } from 'node:crypto';
-import { AppError, conflict, notFound, serviceUnavailable } from '../../shared/errors.js';
+import { AppError, conflict, notFound, serviceUnavailable, tooManyRequests } from '../../shared/errors.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
   ALLOWED_TYPES,
@@ -54,7 +54,7 @@ export function createFilesService({ db, repository, communityRepository, storag
         const since = toDbTimestamp(addSeconds(now(), -3600));
         const recent = await repository.countUploadsSince(connection, { userId, since });
         if (recent >= config.uploads.perHour) {
-          throw new AppError(429, 'TOO_MANY_UPLOADS', `At most ${config.uploads.perHour} uploads per hour.`);
+          throw tooManyRequests('TOO_MANY_UPLOADS', `At most ${config.uploads.perHour} uploads per hour.`, 3600);
         }
       });
 

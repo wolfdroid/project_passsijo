@@ -19,14 +19,14 @@ import { z } from 'zod';
 import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
-import { idParam, safeId } from '../../shared/schemas.js';
+import { boundedText, idParam, safeId } from '../../shared/schemas.js';
 import { CUSTOMER_CATEGORIES } from './support.rules.js';
 
 const caseParams = z.object({ caseId: idParam }).strict();
-const messageText = z.string().trim().min(1).max(4000);
+const messageText = boundedText({ max: 4000, clean: true });
 const openBody = z
   .object({
-    subject: z.string().trim().min(5).max(400),
+    subject: boundedText({ min: 5, max: 400, clean: true }),
     category: z.enum(CUSTOMER_CATEGORIES),
     message: messageText,
     orderId: safeId.optional(),
@@ -35,7 +35,7 @@ const openBody = z
   .strict();
 const replyBody = z.object({ body: messageText }).strict();
 const staffReplyBody = z.object({ body: messageText, visibility: z.enum(['CUSTOMER', 'INTERNAL']) }).strict();
-const resolveBody = z.object({ note: z.string().trim().min(10).max(4000) }).strict();
+const resolveBody = z.object({ note: boundedText({ min: 10, max: 4000, clean: true }) }).strict();
 const staffListQuery = pageQuerySchema.extend({ scope: z.enum(['queue', 'mine', 'all']).default('all') }).strict();
 
 export function createSupportRouter({ supportService, authService, authenticate, config }) {

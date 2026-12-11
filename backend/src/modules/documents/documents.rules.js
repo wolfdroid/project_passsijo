@@ -19,6 +19,8 @@ export const FINAL_ORDER_STATUSES = Object.freeze(['FILLED', 'CANCELED', 'EXPIRE
 
 /** After this many failed attempts a document is marked FAILED and the worker stops trying. */
 export const MAX_GENERATION_ATTEMPTS = 5;
+/** How long a worker's claim on a document lasts; after that another worker may try it again. */
+export const CLAIM_SECONDS = 300;
 
 const JAKARTA_OFFSET_HOURS = 7; // Asia/Jakarta has no daylight saving time
 

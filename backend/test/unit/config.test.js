@@ -48,7 +48,7 @@ describe('loadConfig', () => {
     expect(config.auth.secureCookies).toBe(true);
   });
 
-  test('TRUST_PROXY accepts false, true or a hop count', () => {
+  test('TRUST_PROXY accepts false or a hop count', () => {
     expect(loadConfig({ ...TEST_ENV, TRUST_PROXY: '1' }).http.trustProxy).toBe(1);
     expect(() => loadConfig({ ...TEST_ENV, TRUST_PROXY: 'maybe' })).toThrow(/TRUST_PROXY/);
   });

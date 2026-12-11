@@ -165,12 +165,21 @@ describeOracle('Slice B1 trading loop on Oracle', () => {
     const before = await cash();
     const orderId = placed[0];
     const canceled = await api.post(`/api/v1/orders/${orderId}/cancel`, {}).expect(200);
-    expect(canceled.body).toMatchObject({ status: 'CANCELED', terminalReasonCode: 'CUSTOMER_CANCEL', version: 2 });
+    expect(canceled.body).toMatchObject({ status: 'CANCELED', terminalReasonCode: 'CUSTOMER_CANCEL' });
+    // Guide 9.5: during trading hours the order was PENDING_ACK; it is acknowledged first, never
+    // moved straight to CANCELED (outside them it was QUEUED, which may be canceled directly).
+    const history = (await api.get(`/api/v1/orders/${orderId}`).expect(200)).body.events.map((e) => e.eventType);
+    const wasPending = history.includes('ACK');
+    expect(canceled.body.version).toBe(wasPending ? 3 : 2);
+    if (wasPending) expect(history.indexOf('ACK')).toBeLessThan(history.indexOf('CANCEL_CONFIRMED'));
     const after = await cash();
     expect(Number(after.buyingPower) - Number(before.buyingPower)).toBeCloseTo(540810, 2);
 
     const again = await api.post(`/api/v1/orders/${orderId}/cancel`, {}).expect(409);
     expect(again.body.error.code).toBe('ORDER_NOT_CANCELABLE');
+    // An old version does not change the answer: the order is finished, and that is what counts.
+    const stale = await api.post(`/api/v1/orders/${orderId}/cancel`, { expectedVersion: 1 }).expect(409);
+    expect(stale.body.error.code).toBe('ORDER_NOT_CANCELABLE');
     const detail = await api.get(`/api/v1/orders/${orderId}`).expect(200);
     expect(detail.body.reservation.status).toBe('RELEASED');
     expect(detail.body.events.map((e) => e.eventType)).toEqual(expect.arrayContaining(['CANCEL_REQUESTED', 'CANCEL_CONFIRMED', 'CANCEL_REJECTED']));

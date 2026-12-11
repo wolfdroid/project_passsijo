@@ -51,8 +51,12 @@ export function shouldDeliver(type, saved, consentGiven, channel = 'IN_APP') {
 export function preferenceMatrix(types, saved, consents, deliveredChannels = ['IN_APP']) {
   const byCategory = new Map();
   for (const type of types) {
-    const entry = byCategory.get(type.category) ?? { channels: new Set(), required: false, security: false, purpose: null };
-    for (const channel of type.allowedChannels) entry.channels.add(channel);
+    const entry = byCategory.get(type.category) ?? { channels: new Set(), switchable: new Set(), required: false, security: false, purpose: null };
+    for (const channel of type.allowedChannels) {
+      entry.channels.add(channel);
+      // A channel can be switched off when at least one type on it is not forced through.
+      if (!isSecurityNotice(type) && !(isRequired(type) && channel === 'IN_APP')) entry.switchable.add(channel);
+    }
     entry.required ||= isRequired(type);
     entry.security ||= isSecurityNotice(type);
     entry.purpose ??= type.requiredConsentPurpose;
@@ -64,7 +68,9 @@ export function preferenceMatrix(types, saved, consents, deliveredChannels = ['I
     if (!entry) continue;
     for (const channel of CHANNELS) {
       if (!entry.channels.has(channel)) continue;
-      const locked = entry.security || (entry.required && channel === 'IN_APP');
+      // Locked only when every type of the category on this channel is delivered anyway. Turning
+      // COMMUNITY / IN_APP off stops reply notices; moderation notices still arrive.
+      const locked = !entry.switchable.has(channel);
       rows.push({
         category,
         channel,
@@ -162,8 +168,8 @@ const TEMPLATES = {
     en: (f) => ({ title: 'New reply to your post', body: `@${f.replierHandle} replied to your post. Open the app to read it.` }),
   },
   CONTENT_MODERATED: {
-    id: (f) => MODERATION_TEXT[f.outcome].id(f.isReply ? 'Balasan' : 'Postingan'),
-    en: (f) => MODERATION_TEXT[f.outcome].en(f.isReply ? 'reply' : 'post'),
+    id: (f) => MODERATION_TEXT[f.outcome].id(f.isReply ? 'Balasan' : 'Postingan', f),
+    en: (f) => MODERATION_TEXT[f.outcome].en(f.isReply ? 'reply' : 'post', f),
   },
   // Slice E1. Sent on every channel, so the owner hears about it even if someone else signed in.
   NEW_DEVICE_SIGN_IN: {
@@ -184,6 +190,9 @@ function deviceText({ clientType, label }, language) {
   if (!label) return language === 'en' ? kind : `${kind} baru`;
   return language === 'en' ? `${kind} on "${label}"` : `${kind} di "${label}"`;
 }
+
+/** "2026-12-10 14:30" in Jakarta time (UTC+7, no daylight saving). */
+const jakartaDateTime = (iso) => new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
 /** CONTENT_MODERATED texts per outcome; `what` is "Postingan"/"Balasan" (id) or "post"/"reply" (en). */
 const MODERATION_TEXT = {
@@ -208,8 +217,18 @@ const MODERATION_TEXT = {
     en: (what) => ({ title: 'Warning from a moderator', body: `A moderator warned you about your ${what}. Open the app to see why.` }),
   },
   RESTRICTED: {
-    id: () => ({ title: 'Akses komunitas Anda dibatasi', body: 'Moderator membatasi akses Anda untuk sementara. Buka aplikasi untuk detailnya.' }),
-    en: () => ({ title: 'Your community access is limited', body: 'A moderator limited what you can do for a while. Open the app for the details.' }),
+    id: (_what, f) => ({
+      title: 'Akses komunitas Anda dibatasi',
+      body: f.restrictionEndsAt
+        ? `Moderator membatasi akses Anda sampai ${jakartaDateTime(f.restrictionEndsAt)} WIB. Buka aplikasi untuk detailnya.`
+        : 'Moderator membatasi akses Anda sampai pembatasan ini dicabut. Buka aplikasi untuk detailnya.',
+    }),
+    en: (_what, f) => ({
+      title: 'Your community access is limited',
+      body: f.restrictionEndsAt
+        ? `A moderator limited what you can do until ${jakartaDateTime(f.restrictionEndsAt)} WIB. Open the app for the details.`
+        : 'A moderator limited what you can do until the restriction is lifted. Open the app for the details.',
+    }),
   },
 };
 

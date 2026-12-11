@@ -13,10 +13,10 @@ import { z } from 'zod';
 import { requireStaffRole } from '../../middleware/requireStaffRole.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuerySchema, pageResponse } from '../../shared/pagination.js';
-import { idParam } from '../../shared/schemas.js';
+import { boundedText, idParam } from '../../shared/schemas.js';
 
 const replayParams = z.object({ outboxEventId: idParam }).strict();
-const replayBody = z.object({ reason: z.string().trim().min(10).max(400) }).strict();
+const replayBody = z.object({ reason: boundedText({ min: 10, max: 400 }) }).strict();
 
 export function createOutboxOpsRouter({ outboxOpsService, authService, authenticate, config }) {
   const router = Router();

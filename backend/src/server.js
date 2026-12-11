@@ -67,6 +67,12 @@ async function main() {
     readiness.setReady(true);
     logger.info({ event: 'server_started', host: config.http.host, port: config.http.port });
   });
+  // The port is taken, or the address does not exist: say so and stop, instead of running on
+  // without a server.
+  server.on('error', (error) => {
+    logger.error({ event: 'server_listen_failed', host: config.http.host, port: config.http.port, code: error.code, message: error.message });
+    shutdown('listenError', 1);
+  });
 
   let shuttingDown = false;
   async function shutdown(signal, exitCode = 0) {

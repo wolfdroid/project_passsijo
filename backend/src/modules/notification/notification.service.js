@@ -110,7 +110,12 @@ export function createNotificationService({ db, repository, consent, clock, emai
       }
       case 'community.moderated': {
         const decision = await repository.moderationFacts(connection, p.moderationActionId);
-        return decision && { userId: decision.userId, typeCode: 'CONTENT_MODERATED', facts: { ...decision, outcome: p.outcome }, deepLink: `/posts/${decision.postId}` };
+        return decision && {
+          userId: decision.userId,
+          typeCode: 'CONTENT_MODERATED',
+          facts: { ...decision, outcome: p.outcome, restrictionEndsAt: p.restrictionEndsAt ?? null },
+          deepLink: `/posts/${decision.postId}`,
+        };
       }
       case 'security.new_device': {
         const device = await repository.deviceFacts(connection, p.deviceId);
@@ -133,7 +138,7 @@ export function createNotificationService({ db, repository, consent, clock, emai
   return {
     /**
      * Outbox handler. Returns what happened (for logs and tests):
-     * { notified: true, notificationId, emailQueued }
+     * { notified: true, notificationId, emailQueued, inApp }
      * | { notified: false, reason: 'NOT_APPLICABLE' | 'DUPLICATE' | 'SWITCHED_OFF' }
      */
     async notifyFromEvent(event) {
@@ -149,7 +154,11 @@ export function createNotificationService({ db, repository, consent, clock, emai
         const consentGiven = type.requiredConsentPurpose
           ? await consent.isPermitted(connection, { userId: plan.userId, purposeCode: type.requiredConsentPurpose })
           : true;
-        if (!shouldDeliver(type, saved, consentGiven, 'IN_APP')) return { notified: false, reason: 'SWITCHED_OFF' };
+        // Each channel follows its own switch. The e-mail copy hangs off the notification row, so
+        // when only e-mail is wanted the row is still written, but already read (no in-app alert).
+        const inApp = shouldDeliver(type, saved, consentGiven, 'IN_APP');
+        const email = emailEnabled && !(await emailBlocker(connection, { repository, consent, userId: plan.userId, type }));
+        if (!inApp && !email) return { notified: false, reason: 'SWITCHED_OFF' };
 
         const language = await repository.findLanguage(connection, plan.userId);
         const { title, body } = renderNotification(plan.typeCode, plan.facts, language);
@@ -160,17 +169,14 @@ export function createNotificationService({ db, repository, consent, clock, emai
           title,
           body,
           deepLink: plan.deepLink,
+          readAt: inApp ? null : toDbTimestamp(clock.now()),
         });
         if (!notificationId) return { notified: false, reason: 'DUPLICATE' };
 
         // The e-mail copy is queued in the same transaction, so it exists exactly when the
         // notification does. email.service.js checks the rules again right before sending.
-        let emailQueued = false;
-        if (emailEnabled && !(await emailBlocker(connection, { repository, consent, userId: plan.userId, type }))) {
-          await repository.queueDelivery(connection, { notificationId, channel: 'EMAIL', attemptNo: 1, createdAt: toDbTimestamp(clock.now()) });
-          emailQueued = true;
-        }
-        return { notified: true, notificationId, emailQueued };
+        if (email) await repository.queueDelivery(connection, { notificationId, channel: 'EMAIL', attemptNo: 1, createdAt: toDbTimestamp(clock.now()) });
+        return { notified: true, notificationId, emailQueued: email, inApp };
       });
     },
 
@@ -216,7 +222,11 @@ export function createNotificationService({ db, repository, consent, clock, emai
           if (problem === 'NOTIFICATION_REQUIRED') {
             throw conflict(problem, 'Required account and order notices cannot be switched off in the app.', { category: change.category, channel: change.channel });
           }
-          if (problem) throw badRequest(problem, 'This category is not offered on this channel.', { category: change.category, channel: change.channel });
+          if (problem) {
+            throw badRequest(problem, 'This category is not offered on this channel.', [
+              { location: 'body', field: 'preferences', issue: `${change.category}:${change.channel}`, message: 'This category is not offered on this channel.' },
+            ]);
+          }
         }
         for (const change of changes) await repository.savePreference(connection, { userId, ...change });
         return loadMatrix(connection, userId);

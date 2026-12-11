@@ -14,7 +14,8 @@
  * however many such orders wait, a newer order that can fill is still reached on the same tick.
  *
  * Each fill is ONE transaction, after locking run -> cash -> position -> order -> reservation and
- * checking everything again:
+ * checking again, with the clock read at that moment: the order's state and expiry, the matching
+ * phase, the quote's age and a suspension of the instrument. Then:
  *   fill + fee lines + balanced trade journal + position change + smaller hold + T+2 settlement row
  *   + order status/event + outbox event.
  * The fill key is "quote:<quote id>", unique per order, so a retry or a second worker can never
@@ -46,11 +47,19 @@ export function createMatchingJob({
   const repos = { accountsRepository, executionRepository, positionsRepository };
 
   /** Tries to fill one order from one quote. Returns 'FILLED', 'PARTIAL' or a reason it did not. */
-  async function fillOne(ref, quote, policy, now) {
-    const nowText = toDbTimestamp(now);
+  async function fillOne(ref, quote, policy) {
     return db.withTransaction(async (connection) => {
       const { run, position, order } = await lockOrderWithRun(connection, repos, ref);
       if (!run || run.runStatus !== 'ACTIVE' || !order) return 'SKIPPED';
+      // A tick can take a while, so the time, the phase, the quote's age and a suspension are
+      // checked again for each fill, after the locks (guide 9.6).
+      const now = clock.now();
+      const nowText = toDbTimestamp(now);
+      const day = await loadMarketDay(connection, { marketRepository, venueId: marketConfig.venueId, now });
+      if (!day?.phase?.allowsMatching || day.session.sessionId !== ref.sessionId) return 'PHASE_ENDED';
+      if ((now.getTime() - new Date(quote.observedAt).getTime()) / 1000 > policy.maxQuoteAgeSeconds) return 'QUOTE_STALE';
+      const instrument = await tradingRepository.findInstrumentForOrder(connection, { instrumentId: order.instrumentId, now: nowText });
+      if (!instrument || instrument.isSuspended) return 'INSTRUMENT_SUSPENDED';
       if (!['WORKING', 'PARTIALLY_FILLED'].includes(order.status) || new Date(order.expiresAt) <= now) return 'SKIPPED';
       const executionKey = `quote:${quote.quoteId}`;
       if (await executionRepository.fillExists(connection, { orderId: order.orderId, executionKey })) return 'ALREADY_FILLED_FROM_QUOTE';
@@ -74,6 +83,10 @@ export function createMatchingJob({
         return 'SKIPPED';
       }
       const money = fillAccounting({ side: order.side, quantity, priceMinor, feeRules: order.feeRules, position });
+      if (money.feesExceedValue) {
+        logger.warn({ event: 'fill_skipped_fees_exceed_value', orderId: order.orderId, quantity });
+        return 'FEES_EXCEED_VALUE';
+      }
 
       // BUY: actual cost + hold for the rest must still fit (fee rounding can differ by a few sen).
       let newHoldMinor = 0n;
@@ -217,7 +230,7 @@ export function createMatchingJob({
       for (const ref of setup.orders) {
         const quote = setup.quotes.get(ref.instrumentId);
         try {
-          const outcome = await fillOne(ref, quote, setup.policy, now);
+          const outcome = await fillOne(ref, quote, setup.policy);
           if (outcome === 'FILLED' || outcome === 'PARTIAL') result.fills += 1;
           else if (outcome === 'INSUFFICIENT_CASH') result.insufficientCash += 1;
           else if (outcome === 'CALENDAR_MISSING') result.calendarMissing += 1;

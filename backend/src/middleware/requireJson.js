@@ -12,9 +12,11 @@ import { AppError } from '../shared/errors.js';
 const METHODS_WITH_BODY = new Set(['POST', 'PUT', 'PATCH']);
 
 export function requireJson({ rawBodyPaths = [] } = {}) {
-  const rawPaths = new Set(rawBodyPaths);
+  // The router ignores letter case and a trailing slash, so this check does too.
+  const normal = (path) => path.replace(/\/+$/, '').toLowerCase();
+  const rawPaths = new Set(rawBodyPaths.map(normal));
   return (req, _res, next) => {
-    if (req.method === 'POST' && rawPaths.has(req.path)) return next();
+    if (req.method === 'POST' && rawPaths.has(normal(req.path))) return next();
     const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'] !== undefined;
     if (METHODS_WITH_BODY.has(req.method) && hasBody && !req.is('application/json')) {
       return next(new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as application/json.'));

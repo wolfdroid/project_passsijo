@@ -117,8 +117,9 @@ export const executionRepository = {
     const result = await connection.execute(
       `SELECT o.order_id, o.status, o.version, o.side, o.quantity, o.limit_price, o.instrument_id, o.paper_run_id,
               o.client_order_key, TO_CHAR(s.session_date, 'YYYY-MM-DD') AS session_date, ${tsText('o.expires_at')} AS expires_at,
-              i.venue_id, r.settlement_days, r.lot_size, fs.rules AS fee_rules,
-              (SELECT NVL(SUM(f.quantity), 0) FROM bns_execution_fill f WHERE f.order_id = o.order_id) AS filled_quantity
+              i.venue_id, r.settlement_days, r.lot_size, fs.rules AS fee_rules, o.last_confirmed_status,
+              (SELECT NVL(SUM(f.quantity), 0) FROM bns_execution_fill f WHERE f.order_id = o.order_id) AS filled_quantity,
+              (SELECT COUNT(*) FROM bns_order_event e WHERE e.order_id = o.order_id AND e.event_type = 'ACK') AS ack_events
          FROM bns_trade_order o
          JOIN bns_trading_session s ON s.session_id = o.session_id
          JOIN bns_instrument i ON i.instrument_id = o.instrument_id
@@ -146,6 +147,8 @@ export const executionRepository = {
       lotSize: toCount(row.LOT_SIZE),
       feeRules: parseJson(row.FEE_RULES),
       filledQuantity: toCount(row.FILLED_QUANTITY),
+      lastConfirmedStatus: row.LAST_CONFIRMED_STATUS,
+      acknowledged: toCount(row.ACK_EVENTS) > 0,
     };
   },
 

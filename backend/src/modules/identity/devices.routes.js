@@ -12,10 +12,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { notFound } from '../../shared/errors.js';
-import { idParam } from '../../shared/schemas.js';
+import { boundedText, idParam } from '../../shared/schemas.js';
 
 const deviceParams = z.object({ deviceId: idParam }).strict();
-export const deviceLabel = z.string().trim().min(1).max(60);
+export const deviceLabel = boundedText({ max: 60 });
 const renameBody = z.object({ label: deviceLabel }).strict();
 const emptyBody = z.object({}).strict();
 
