@@ -5,7 +5,7 @@ import Button from '../components/atoms/Button';
 import AppHeader from '../components/molecules/AppHeader';
 import BottomActionBar from '../components/molecules/BottomActionBar';
 import Disclosure from '../components/molecules/Disclosure';
-import Divider from '../components/molecules/Divider';
+import InfoNote from '../components/molecules/InfoNote';
 import InlineError from '../components/molecules/InlineError';
 import Notice from '../components/molecules/Notice';
 import OrderReviewDetails from '../components/molecules/OrderReviewDetails';
@@ -22,7 +22,7 @@ import { colors, space } from '../theme';
 import { formatDateTimeWib, formatShortDate, formatTimeWib } from '../utils/datetime';
 import { isOrderRefusal, orderErrorMessage, plainError } from '../utils/errors';
 import { formatInteger, formatRupiah } from '../utils/money';
-import { LOT_SIZE } from '../utils/orders';
+import { LOT_SIZE, remainingAfterOrder } from '../utils/orders';
 import { texts } from '../utils/texts';
 
 /**
@@ -66,15 +66,20 @@ export default function ReviewOrderScreen({ navigation, route }) {
   const isRefused = isOrderRefusal(estimate.error) && !isRunClosed;
   const canSend = data != null;
 
-  // Dana yang tersedia sekarang (seperti web): daya beli untuk Beli, saham yang bisa dijual untuk Jual.
+  // Sisa setelah order diterima: daya beli − dana ditahan (Beli) atau lot bisa dijual − lot order (Jual).
   const cash = useCash(isSell ? null : accountId, reloadKey);
   const holding = usePosition(isSell ? accountId : null, instrumentId, reloadKey);
-  let funds = null;
-  if (isSell && holding.updatedAt != null) {
-    funds = texts.sellableValue(formatInteger(Math.floor((holding.data?.position.sellableQuantity ?? 0) / lotSize)));
-  } else if (!isSell) {
-    funds = formatRupiah(cash.data?.buyingPower ?? null);
-  }
+  const rest = remainingAfterOrder({
+    side,
+    buyingPower: cash.data?.buyingPower ?? null,
+    reserved: data?.estimatedTotal ?? null,
+    sellableQuantity: holding.updatedAt != null ? (holding.data?.position.sellableQuantity ?? 0) : null,
+    quantity,
+    lotSize,
+  });
+  let remaining = null;
+  if (rest && 'lots' in rest) remaining = texts.lotsValue(formatInteger(rest.lots));
+  else if (rest) remaining = formatRupiah(rest.money);
 
   // Frame I8: selama menunggu server, keluar dari layar (tombol kembali, gestur, Android back) ditahan.
   useEffect(
@@ -123,25 +128,17 @@ export default function ReviewOrderScreen({ navigation, route }) {
   const accountLine = accountLabel && paperRunId != null ? texts.accountLine(accountLabel, runNumber) : null;
   const expires = data?.expiresAt ? formatDateTimeWib(data.expiresAt) : '';
 
+  // Tanpa tombol "Ubah" di header: tombol kembali sudah membawa ke form dengan isian yang sama.
   const header = (
-    <AppHeader
-      variant="stack"
-      title={texts.orderTitle(side, symbol)}
-      onBack={() => navigation.goBack()}
-      rightAction={{
-        text: texts.edit,
-        label: texts.editOrder,
-        onPress: () => navigation.goBack(),
-        disabled: isSubmitting,
-      }}
-    />
+    <AppHeader variant="stack" title={texts.orderTitle(side, symbol)} onBack={() => navigation.goBack()} />
   );
 
   return (
     <Screen
       header={header}
-      fullWidth
       noBottomInset
+      contentTop={space.s12}
+      background={colors.canvas}
       footer={
         <BottomActionBar reason={blockedReason}>
           <Button
@@ -156,38 +153,27 @@ export default function ReviewOrderScreen({ navigation, route }) {
         </BottomActionBar>
       }
     >
-      <View style={styles.hero}>
-        <ReviewHero
-          side={side}
-          symbol={symbol}
-          name={name ?? null}
-          lots={lots}
-          limitPrice={limitPrice}
-          total={data?.estimatedTotal ?? null}
-          isLoading={estimate.isLoading}
-        />
-      </View>
+      <ReviewHero
+        side={side}
+        symbol={symbol}
+        name={name ?? null}
+        lots={lots}
+        limitPrice={limitPrice}
+        total={data?.estimatedTotal ?? null}
+        isLoading={estimate.isLoading}
+      />
 
       {estimate.error && !isRefused ? (
-        <View style={styles.padded}>
-          <InlineError
-            title={texts.previewErrorTitle}
-            error={estimate.error}
-            onRetry={isRunClosed ? reloadAccount : estimate.refetch}
-          />
-        </View>
+        <InlineError
+          title={texts.previewErrorTitle}
+          error={estimate.error}
+          onRetry={isRunClosed ? reloadAccount : estimate.refetch}
+        />
       ) : null}
-
-      {sendError ? (
-        <View style={styles.padded}>
-          <Notice kind="error" title={texts.sendFailedTitle} body={orderErrorMessage(sendError)} />
-        </View>
-      ) : null}
-
-      {isRefused ? (
-        <View style={styles.padded}>
-          <Notice kind="error" title={texts.issuesTitle} body={orderErrorMessage(estimate.error)} />
-        </View>
+      {sendError ? <Notice kind="error" title={texts.sendFailedTitle} body={orderErrorMessage(sendError)} /> : null}
+      {isRefused ? <Notice kind="error" title={texts.issuesTitle} body={orderErrorMessage(estimate.error)} /> : null}
+      {data?.firstStatus === 'QUEUED' ? (
+        <Notice kind="info" title={texts.queuedTitle} body={texts.queuedBody(formatShortDate(data.sessionDate))} />
       ) : null}
 
       <OrderReviewDetails
@@ -198,15 +184,11 @@ export default function ReviewOrderScreen({ navigation, route }) {
         accountLine={accountLine}
         estimate={data}
         isLoading={estimate.isLoading}
-        funds={funds}
+        remaining={remaining}
       />
 
-      <Divider kind="section" />
-      <View style={styles.notices}>
-        {data?.firstStatus === 'QUEUED' ? (
-          <Notice kind="info" title={texts.queuedTitle} body={texts.queuedBody(formatShortDate(data.sessionDate))} />
-        ) : null}
-        <Notice kind="info" title={texts.simOrderTitle} body={texts.simOrderBody} />
+      <View style={styles.notes}>
+        <InfoNote text={texts.simOrderNote} />
         {data?.asOf ? (
           <View style={styles.asOf}>
             <AppText variant="caption" color={colors.textSubtle}>
@@ -217,37 +199,29 @@ export default function ReviewOrderScreen({ navigation, route }) {
       </View>
 
       {data ? (
-        <>
-          <Divider />
+        <View style={styles.whatNext}>
           <Disclosure title={texts.whatNextTitle} onPress={() => setWhatNextOpen(true)} />
           <WhatNextSheet
             visible={isWhatNextOpen}
             onClose={() => setWhatNextOpen(false)}
             steps={isSell ? texts.whatNextSellSteps(expires) : texts.whatNextSteps(expires)}
           />
-        </>
+        </View>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    paddingTop: space.s12,
-    paddingHorizontal: space.s20,
-  },
-  padded: {
-    paddingTop: space.s16,
-    paddingHorizontal: space.s20,
-  },
-  /** Pemberitahuan dipisah dari rincian angka oleh jeda bagian, lalu diberi ruang 20. */
-  notices: {
-    paddingTop: space.s20,
-    paddingBottom: space.s20,
-    paddingHorizontal: space.s20,
-    gap: space.s12,
+  notes: {
+    gap: space.s8,
   },
   asOf: {
     paddingHorizontal: space.s4,
+  },
+  /** Disclosure membawa padding 20 sendiri; batalkan padding konten supaya tautan sejajar kartu. */
+  whatNext: {
+    marginTop: space.s8,
+    marginHorizontal: -space.s20,
   },
 });

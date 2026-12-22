@@ -47,12 +47,13 @@ export function postTimeLine(post, now = Date.now()) {
 }
 
 /**
- * Baris waktu detail (frame C2): "10 Des 2026, 12.05 WIB. Diedit, versi 2".
- * @param {{ publishedAt: string|null, updatedAt: string, edited: boolean, revisionNo: number }} post
+ * Baris waktu detail (frame C2): "10 Des 2026, 12.05 WIB, diedit". Nomor versi tidak ditampilkan:
+ * bagi pembaca cukup tahu bahwa tulisan pernah diubah.
+ * @param {{ publishedAt: string|null, updatedAt: string, edited: boolean }} post
  */
 export function postDetailLine(post) {
   const when = formatDateTimeWib(post.publishedAt ?? post.updatedAt);
-  return post.edited ? texts.postEditedLong(when, post.revisionNo) : when;
+  return post.edited ? texts.postEditedShort(when) : when;
 }
 
 /** Label tombol suka: "Suka (12)" atau "Disukai (8)" bila saya sudah menyukai. */

@@ -16,6 +16,7 @@ import { request } from './apiClient';
  *   author: PostAuthor, isMine: boolean, revisionNo: number, edited: boolean, publishedAt: string|null,
  *   updatedAt: string, content: PostContent, symbols: string[], topics: Array<{ slug: string, name: string }>,
  *   replyCount: number, reactions: { LIKE: number, USEFUL: number }, myReaction: 'LIKE'|'USEFUL'|null,
+ *   sponsorship?: { sponsored: boolean, sponsorName: string|null },
  *   moderation?: { action: string, reason: string } | null }} CommunityPost
  * @typedef {{ data: CommunityPost[], page: number, pageSize: number, total: number }} PostPage
  * @typedef {{ handle: string, displayName: string, bio: string|null, badge: string }} MyProfile

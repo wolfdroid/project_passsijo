@@ -45,10 +45,7 @@ test('relative time and post time lines follow frame C1/C2 wording', () => {
   assert.equal(u.relativeTime(null, NOW), '');
   const post = { publishedAt: '2026-12-17T02:00:00Z', updatedAt: '2026-12-17T03:00:00Z', edited: true, revisionNo: 2 };
   assert.equal(u.postTimeLine(post, NOW), '5 jam lalu, diedit');
-  assert.equal(
-    u.postDetailLine({ ...post, publishedAt: '2026-12-10T05:05:00Z' }),
-    '10 Des 2026, 12.05 WIB. Diedit, versi 2',
-  );
+  assert.equal(u.postDetailLine({ ...post, publishedAt: '2026-12-10T05:05:00Z' }), '10 Des 2026, 12.05 WIB, diedit');
   assert.equal(
     u.postDetailLine({ ...post, edited: false, publishedAt: '2026-12-10T05:05:00Z' }),
     '10 Des 2026, 12.05 WIB',

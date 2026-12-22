@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '../../theme';
-import { formatInteger, formatPrice, priceChange } from '../../utils/money';
+import { formatPriceTimeWib } from '../../utils/datetime';
+import { formatInteger, formatPrice, formatRupiah, priceChange } from '../../utils/money';
 import { texts } from '../../utils/texts';
 import StepperField from './StepperField';
 
@@ -14,12 +15,20 @@ const priceDisplay = (digits) => (digits ? formatPrice(`${digits}.00`, { cents: 
  * Kartu isian harga limit dan jumlah lot di form order (frame I5). Dipisah dari layar supaya layar tetap
  * ringkas; semua nilai tetap string dan validasi tetap di layar (utils/orderValidation).
  *
+ * Harga terakhir tampil di tombol pintas "Harga terakhir 6.175" (tidak lagi kotak terpisah). Dana yang tersedia
+ * tampil di bawah Jumlah sebelum pengguna memilih lot: daya beli (Beli) atau saham yang bisa dijual (Jual),
+ * dengan peringatan amber bila belum cukup untuk 1 lot.
+ *
  * @param {object} props
  * @param {'BUY'|'SELL'} props.side
  * @param {string} props.priceDigits Harga limit dalam rupiah bulat, mis. "5600".
  * @param {string} props.lotsDigits
  * @param {number} props.lotSize
  * @param {string|null} props.lastPrice Harga terakhir (string uang server).
+ * @param {string|null} [props.observedAt] Waktu harga terakhir.
+ * @param {boolean} [props.isQuoteOld=false] Harga terakhir basi: keterangan amber di bawah harga.
+ * @param {string|null} [props.buyingPower] Beli: daya beli (string uang server), null bila belum dimuat.
+ * @param {boolean} [props.isShort=false] Dana atau saham belum cukup untuk 1 lot.
  * @param {string|null} props.maxLots Lot terbanyak untuk "Maks", atau null.
  * @param {string|null} props.tickText Kelipatan harga terformat, mis. "25".
  * @param {string|null} props.range Rentang harga yang berlaku, dari texts.priceRangeFor().
@@ -37,6 +46,10 @@ export default function OrderEntryCard({
   lotsDigits,
   lotSize,
   lastPrice,
+  observedAt = null,
+  isQuoteOld = false,
+  buyingPower = null,
+  isShort = false,
   maxLots,
   tickText,
   range,
@@ -58,11 +71,19 @@ export default function OrderEntryCard({
     lotPresets.push({ key: 'max', label: texts.maxLotsChip(formatInteger(Number(maxLots))), value: maxLots });
   }
 
+  const isSell = side === 'SELL';
+  const money = formatRupiah(buyingPower);
   let lotsHelp = texts.lotsHelpEmpty(lotSize);
-  if (maxLots) {
+  if (isShort) lotsHelp = isSell ? texts.sellNoneHelp : texts.buyShortHelp(money);
+  else if (maxLots) {
     const shown = formatInteger(Number(maxLots));
-    lotsHelp = side === 'SELL' ? texts.sellMaxHelp(shown) : texts.buyMaxHelp(shown);
+    lotsHelp = isSell ? texts.sellMaxHelp(shown) : texts.buyMaxHelp(money, shown);
   }
+
+  const time = observedAt ? formatPriceTimeWib(observedAt) : null;
+  const priceHelp = [isQuoteOld && time ? texts.lastPriceOldHelp(time) : null, texts.priceRuleHelp(tickText, range)]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <View style={styles.card}>
@@ -79,7 +100,7 @@ export default function OrderEntryCard({
             ? [
                 {
                   key: 'last',
-                  label: texts.lastPriceChip,
+                  label: texts.lastPriceChip(formatPrice(lastPrice, { cents: false })),
                   isActive: priceDigits === lastDigits,
                   onPress: () => onChangePrice(lastDigits),
                 },
@@ -87,7 +108,8 @@ export default function OrderEntryCard({
             : []
         }
         presetsLabel={texts.pricePresets}
-        help={texts.priceRuleHelp(tickText, range)}
+        help={priceHelp}
+        helpColor={isQuoteOld ? colors.amber : colors.textSubtle}
         error={priceError}
       />
 
@@ -109,6 +131,7 @@ export default function OrderEntryCard({
         }))}
         presetsLabel={texts.lotPresets}
         help={lotsHelp}
+        helpColor={isShort ? colors.amber : colors.textSubtle}
         error={lotsError}
       />
     </View>

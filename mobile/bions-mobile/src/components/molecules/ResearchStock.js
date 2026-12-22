@@ -1,44 +1,61 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuote } from '../../hooks/useStockData';
 import { colors, space } from '../../theme';
 import { formatPrice } from '../../utils/money';
 import { texts } from '../../utils/texts';
 import AppText from '../atoms/AppText';
-import Button from '../atoms/Button';
+import Icon from '../atoms/Icon';
 
 /**
- * Satu saham yang disebut riset (frame L2 "Saham di tulisan ini"): kode, nama + harga terakhir, lalu tombol
- * sekunder "Buka halaman <kode>". Tidak ada tombol beli langsung: order dibuat dari Detail saham.
+ * Satu saham yang disebut riset (frame L2 "Saham di tulisan ini"), dipakai di dalam DetailCard: kode, nama,
+ * harga terakhir, dan panah. Seluruh baris membuka Detail saham. Tidak ada tombol beli langsung.
  *
  * @param {object} props
  * @param {string} props.symbol
  * @param {{ instrumentId: number, name: string } | null | undefined} props.instrument Null bila kode tidak ada di pasar.
  * @param {number} props.reloadKey
  * @param {(instrument: any) => void} props.onOpen
+ * @param {boolean} [props.divided=false] Bukan baris pertama: garis tipis di atasnya.
  * @returns {JSX.Element}
  */
-export default function ResearchStock({ symbol, instrument, reloadKey, onOpen }) {
-  if (!instrument) return <StockText symbol={symbol} detail={texts.researchStockUnknown} />;
-  return <KnownStock symbol={symbol} instrument={instrument} reloadKey={reloadKey} onOpen={onOpen} />;
+export default function ResearchStock({ symbol, instrument, reloadKey, onOpen, divided = false }) {
+  if (!instrument) {
+    return (
+      <View style={[styles.row, divided && styles.divided]}>
+        <StockText symbol={symbol} detail={texts.researchStockUnknown} />
+      </View>
+    );
+  }
+  return <KnownStock symbol={symbol} instrument={instrument} reloadKey={reloadKey} onOpen={onOpen} divided={divided} />;
 }
 
 /** Saham yang ada di pasar simulasi: harga terakhir dimuat dari /quote. */
-function KnownStock({ symbol, instrument, reloadKey, onOpen }) {
+function KnownStock({ symbol, instrument, reloadKey, onOpen, divided }) {
   const quote = useQuote(instrument.instrumentId, reloadKey);
   const last = formatPrice(quote.data?.lastPrice ?? null);
   return (
-    <View style={styles.wrapper}>
-      <StockText symbol={symbol} detail={last ? texts.researchStockLine(instrument.name, last) : instrument.name} />
-      <Button variant="secondary" title={texts.researchOpenStock(symbol)} onPress={() => onOpen(instrument)} />
-    </View>
+    <Pressable
+      onPress={() => onOpen(instrument)}
+      accessibilityRole="button"
+      accessibilityLabel={[texts.researchOpenStock(symbol), instrument.name, last].filter(Boolean).join(', ')}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
+    >
+      <StockText symbol={symbol} detail={instrument.name} />
+      {last ? (
+        <AppText variant="bodyStrong" tabular>
+          {last}
+        </AppText>
+      ) : null}
+      <Icon name="caret-right" size={20} color={colors.textSubtle} />
+    </Pressable>
   );
 }
 
 function StockText({ symbol, detail }) {
   return (
-    <View>
+    <View style={styles.text}>
       <AppText variant="label">{symbol}</AppText>
-      <AppText variant="small" color={colors.textSubtle}>
+      <AppText variant="small" color={colors.textSubtle} numberOfLines={2}>
         {detail}
       </AppText>
     </View>
@@ -46,7 +63,22 @@ function StockText({ symbol, detail }) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
+  row: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: space.s12,
+    paddingVertical: space.s12,
+  },
+  divided: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  text: {
+    flex: 1,
+    gap: space.s4,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

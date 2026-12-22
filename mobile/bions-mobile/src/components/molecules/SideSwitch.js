@@ -9,8 +9,9 @@ const SIDES = [
 ];
 
 /**
- * Pilih sisi order (frame I12a "Pilih sisi"): latar sunken, padding 4; sisi aktif terisi
- * (Beli teal gelap, Jual merah) dengan teks putih tebal. Tinggi segmen 40 + bingkai 4 = 48.
+ * Pilih sisi order (frame I12a "Pilih sisi"): bingkai putih bergaris di atas latar canvas (sunken terlalu
+ * samar di canvas), padding 4; sisi aktif terisi (Beli teal gelap, Jual merah) dengan teks putih tebal.
+ * Tinggi segmen 40 + bingkai 4 + garis = 50.
  *
  * @param {object} props
  * @param {'BUY'|'SELL'} props.value
@@ -54,7 +55,9 @@ const styles = StyleSheet.create({
     gap: space.s4,
     padding: space.s4,
     borderRadius: radius.r12,
-    backgroundColor: colors.sunken,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   segment: {
     flex: 1,

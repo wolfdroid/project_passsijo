@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useAuthorRelation } from '../../hooks/useCommunityData';
 import { setFollow } from '../../services/communityService';
-import { colors, minTouchSize, space } from '../../theme';
+import { colors, minTouchSize, radius, space } from '../../theme';
 import { errorMessage } from '../../utils/errors';
 import { texts } from '../../utils/texts';
 import AppText from '../atoms/AppText';
+import Icon from '../atoms/Icon';
 
 /**
- * Tombol teks "Ikuti" / "Mengikuti" (frame C1/C2) untuk penulis postingan.
+ * Tombol kapsul "Ikuti" / "Mengikuti" (frame C1/C2) untuk penulis postingan. "Ikuti" berlatar teal muda dengan
+ * ikon tambah; "Mengikuti" bergaris tepi dengan ikon centang, supaya status dan aksinya sama-sama terbaca.
+ * Area tekan tetap 48 dp; kapsulnya 28.
  * Status awal dari GET /profiles/{handle}; setelah ditekan, status dari jawaban PUT/DELETE /follow
  * (tanpa optimistic update). Tidak tampil sampai status diketahui, atau bila saya memblokir penulis.
  *
@@ -37,9 +40,7 @@ export default function FollowButton({ author, enabled, needsProfile = false, re
         accessibilityHint={texts.followHint(author.displayName)}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <AppText variant="small" color={colors.link}>
-          {texts.follow}
-        </AppText>
+        <Pill following={false} />
       </Pressable>
     );
   }
@@ -71,10 +72,21 @@ export default function FollowButton({ author, enabled, needsProfile = false, re
       accessibilityState={{ selected: following, disabled: isBusy }}
       style={({ pressed }) => [styles.button, (pressed || isBusy) && styles.pressed]}
     >
-      <AppText variant="small" color={following ? colors.textSubtle : colors.link}>
+      <Pill following={following} />
+    </Pressable>
+  );
+}
+
+/** @param {{ following: boolean }} props */
+function Pill({ following }) {
+  const color = following ? colors.textMuted : colors.tealDark;
+  return (
+    <View style={[styles.pill, following ? styles.pillFollowing : styles.pillFollow]}>
+      <Icon name={following ? 'check' : 'plus'} size={14} color={color} />
+      <AppText variant="captionStrong" color={color}>
         {following ? texts.following : texts.follow}
       </AppText>
-    </Pressable>
+    </View>
   );
 }
 
@@ -84,7 +96,23 @@ const styles = StyleSheet.create({
     minWidth: minTouchSize,
     justifyContent: 'center',
     alignItems: 'flex-end',
-    paddingLeft: space.s8,
+  },
+  pill: {
+    height: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s4,
+    paddingHorizontal: space.s8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  pillFollow: {
+    borderColor: colors.tealTint,
+    backgroundColor: colors.tealTint,
+  },
+  pillFollowing: {
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surface,
   },
   pressed: {
     opacity: 0.5,

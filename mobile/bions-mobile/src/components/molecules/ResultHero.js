@@ -53,7 +53,7 @@ export default function ResultHero({ tone, title, body, badge, announce = true, 
   );
 }
 
-/** Badge kecil berikon (komponen "Nada=*"): mis. "Ditolak server", "Hasil belum pasti". */
+/** Badge kecil berikon (komponen "Nada=*"): mis. "Ditolak", "Hasil belum pasti". */
 export function ToneBadge({ tone, label }) {
   const style = TONES[tone];
   return (

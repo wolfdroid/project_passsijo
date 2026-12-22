@@ -46,7 +46,9 @@ const styles = StyleSheet.create({
     gap: space.s8,
     padding: space.s16,
     borderRadius: radius.r16,
-    backgroundColor: colors.canvas,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   titleRow: {
     flexDirection: 'row',

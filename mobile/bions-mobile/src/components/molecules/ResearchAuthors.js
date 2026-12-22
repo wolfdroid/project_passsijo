@@ -3,50 +3,51 @@ import { colors, space } from '../../theme';
 import { texts } from '../../utils/texts';
 import AppText from '../atoms/AppText';
 import Avatar from '../atoms/Avatar';
-import SectionHeader from './SectionHeader';
 
 /**
  * Penulis satu versi riset beserta pengungkapan konflik kepentingan (data ResearchAuthor; tidak ada di frame L2,
- * ditambahkan karena pengungkapan wajib terbaca).
+ * ditambahkan karena pengungkapan wajib terbaca). Dipakai di dalam kartu "Tentang riset".
  *
  * @param {object} props
  * @param {import('../../services/researchService').ResearchAuthor[]} props.authors
+ * @param {boolean} [props.divided=false] Ada baris lain di atasnya: garis tipis pemisah.
  * @returns {JSX.Element}
  */
-export default function ResearchAuthors({ authors }) {
+export default function ResearchAuthors({ authors, divided = false }) {
   return (
-    <View>
-      <SectionHeader title={texts.researchAuthorsTitle} />
-      <View style={styles.list}>
-        {authors.map((author) => {
-          const role = texts.researchAuthorRole[author.role] ?? author.role;
-          return (
-            <View key={`${author.authorId}-${author.role}`} style={styles.row}>
-              <Avatar name={author.displayName} />
-              <View style={styles.text}>
-                <AppText variant="small">{author.displayName}</AppText>
-                <AppText variant="caption" color={colors.textSubtle}>
-                  {[role, author.organization].filter(Boolean).join(', ')}
+    <View style={[styles.list, divided && styles.divided]}>
+      {authors.map((author) => {
+        const role = texts.researchAuthorRole[author.role] ?? author.role;
+        return (
+          <View key={`${author.authorId}-${author.role}`} style={styles.row}>
+            <Avatar name={author.displayName} />
+            <View style={styles.text}>
+              <AppText variant="label">{author.displayName}</AppText>
+              <AppText variant="caption" color={colors.textSubtle}>
+                {[role, author.organization].filter(Boolean).join(', ')}
+              </AppText>
+              {author.conflictDisclosure ? (
+                <AppText variant="caption" color={colors.textMuted}>
+                  {texts.researchDisclosure(author.conflictDisclosure)}
                 </AppText>
-                {author.conflictDisclosure ? (
-                  <AppText variant="caption" color={colors.textMuted}>
-                    {texts.researchDisclosure(author.conflictDisclosure)}
-                  </AppText>
-                ) : null}
-              </View>
+              ) : null}
             </View>
-          );
-        })}
-      </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: {
-    paddingBottom: space.s16,
-    paddingHorizontal: space.s20,
+    paddingVertical: space.s12,
     gap: space.s16,
+  },
+  divided: {
+    marginTop: space.s4,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
   row: {
     flexDirection: 'row',

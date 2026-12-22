@@ -204,6 +204,7 @@ export default function OrderResultScreen({ navigation, route }) {
       header={<AppHeader title={texts.resultTitle} onBack={backToStock} backIcon="x" backLabel={texts.close} />}
       fullWidth
       noBottomInset
+      background={colors.canvas}
       footer={
         <BottomActionBar stacked reason={isUncertain && misses >= RESEND_AFTER ? texts.resendNote : null}>
           {actions}

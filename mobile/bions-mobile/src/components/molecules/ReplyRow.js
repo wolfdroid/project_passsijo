@@ -48,7 +48,7 @@ export default function ReplyRow({ reply }) {
 }
 
 const styles = StyleSheet.create({
-  /** Frame C2 "Balasan": padding 12/20, avatar 36, jarak 12. */
+  /** Frame C2 "Balasan" di dalam kotak putih (ListBoxRow): padding 12/20 (sejajar judul kotak), avatar 36, jarak 12. */
   row: {
     flexDirection: 'row',
     gap: space.s12,

@@ -21,7 +21,16 @@ import { colors, space } from '../theme';
 import { formatDateTimeWib, formatWhenWib } from '../utils/datetime';
 import { errorMessage, orderErrorMessage, plainError } from '../utils/errors';
 import { formatPrice, formatRupiah } from '../utils/money';
-import { canCancel, fillProgress, fillTotals, formatLots, LOT_SIZE, orderHold, orderTimeline } from '../utils/orders';
+import {
+  canCancel,
+  fillProgress,
+  fillsValue,
+  fillTotals,
+  formatLots,
+  LOT_SIZE,
+  orderHold,
+  orderTimeline,
+} from '../utils/orders';
 import { texts } from '../utils/texts';
 
 /** Pemeriksaan ulang setelah batal dikirim: tiap 5 detik, paling lama 2 menit. */
@@ -143,6 +152,7 @@ export default function OrderDetailScreen({ navigation, route }) {
   const isProcessing = isOpen && (cancel.phase === 'processing' || order.cancelRequestedAt != null);
   const sentIso = order.submittedAt ?? order.queuedAt ?? null;
   const { average, fees } = fillTotals(order);
+  const filled = order.filledQuantity > 0 ? (order.fillSummary?.filledValue ?? fillsValue(order.fills ?? [])) : null;
 
   let note = null;
   if (order.status === 'UNKNOWN') note = texts.unknownOrderBody;
@@ -209,6 +219,7 @@ export default function OrderDetailScreen({ navigation, route }) {
       header={header}
       fullWidth
       noBottomInset
+      background={colors.canvas}
       footer={footer}
       refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={colors.tealDark} />}
     >
@@ -246,6 +257,7 @@ export default function OrderDetailScreen({ navigation, route }) {
         order={order}
         lotSize={lotSize}
         average={average}
+        filled={filled}
         fees={fees}
         held={held}
         timeline={timeline}
@@ -279,7 +291,7 @@ const styles = StyleSheet.create({
     padding: space.s20,
   },
   hero: {
-    paddingTop: space.s16,
+    paddingTop: space.s12,
     paddingHorizontal: space.s20,
   },
   notices: {

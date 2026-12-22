@@ -16,7 +16,7 @@ const SIDE_TONES = {
 };
 
 /**
- * Kartu daftar order (frame I14). Kiri: label sisi + kode, "1 lot · limit 6.150,00", jam kirim.
+ * Kartu daftar order (frame I14). Kiri: label sisi + kode, "1 lot, limit 6.150,00", jam kirim.
  * Kanan: nilai order (limit × jumlah, BigInt) dan badge status (ikon + teks). Terisi sebagian →
  * bilah progres; Ditolak → alasan di baris merah. Order selesai memakai teks lebih redup supaya order
  * yang masih berjalan menonjol. Ditekan membuka Detail order. Tanggal ada di judul kelompok.

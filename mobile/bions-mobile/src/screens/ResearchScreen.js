@@ -1,58 +1,72 @@
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import AppText from '../components/atoms/AppText';
 import Skeleton from '../components/atoms/Skeleton';
-import Divider from '../components/molecules/Divider';
+import ChipGroup from '../components/molecules/ChipGroup';
 import EmptyState from '../components/molecules/EmptyState';
+import InfoNote from '../components/molecules/InfoNote';
 import InlineError from '../components/molecules/InlineError';
+import { ListBoxBottom, ListBoxLine, ListBoxRow, ListBoxTop } from '../components/molecules/ListBox';
 import PageHeader from '../components/molecules/PageHeader';
 import Pager from '../components/molecules/Pager';
 import ResearchRow, { ResearchFeature } from '../components/molecules/ResearchRow';
 import Screen from '../components/molecules/Screen';
-import SectionHeader from '../components/molecules/SectionHeader';
 import StaleNotice from '../components/molecules/StaleNotice';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useUnreadCount } from '../hooks/useHomeData';
 import { RESEARCH_PAGE_SIZE, useResearchList } from '../hooks/useResearchData';
 import { colors, space } from '../theme';
+import { RESEARCH_TYPES, researchTypeLabel } from '../utils/research';
 import { texts } from '../utils/texts';
 
 /**
- * Tab Riset (frame L1): riset terbit terbaru dulu, berpaginasi. Di halaman 1, riset pertama tampil sebagai
- * "Riset utama" dan sisanya di bawah "Riset lainnya". Urutan state: memuat → error → kosong → isi (+ basi).
+ * Tab Riset (frame L1): riset terbit terbaru dulu, berpaginasi, bisa disaring per jenis (server,
+ * ?documentType=). Di halaman 1, riset pertama tampil sebagai kartu besar dan sisanya di kotak
+ * "Riset lainnya". Urutan state: memuat → error → kosong → isi (+ basi).
  *
- * Params tab: { page?: number }.
+ * Params tab: { page?: number, type?: string } (type = documentType atau 'all').
  *
  * @returns {JSX.Element}
  */
 export default function ResearchScreen({ navigation, route }) {
   const page = route.params?.page ?? 1;
+  const type = route.params?.type ?? 'all';
   const reloadKey = useFocusReload();
   const [pullTick, setPullTick] = useState(0);
   const unread = useUnreadCount(reloadKey);
-  const list = useResearchList(page, reloadKey + pullTick);
+  const list = useResearchList(page, reloadKey + pullTick, type === 'all' ? null : type);
   const data = list.data;
 
   const open = (item) => navigation.navigate('ResearchDetail', { documentId: item.documentId, title: item.title });
   const featured = page === 1 && data?.data.length ? data.data[0] : null;
   const rows = data ? data.data.slice(featured ? 1 : 0) : [];
+  const chips = [{ key: 'all', label: texts.researchAllTypes }].concat(
+    RESEARCH_TYPES.map((key) => ({ key, label: researchTypeLabel(key) })),
+  );
 
   const header = (
-    <View>
+    <View style={styles.header}>
+      <ChipGroup
+        scroll
+        inset={space.s20}
+        label={texts.researchTypeFilter}
+        items={chips}
+        value={type}
+        onChange={(next) => navigation.setParams({ type: next, page: 1 })}
+      />
       {data && list.error ? (
         <View style={styles.padded}>
           <StaleNotice updatedAt={list.updatedAt} error={list.error} onRetry={list.refetch} />
         </View>
       ) : null}
       {featured ? <ResearchFeature item={featured} onPress={open} /> : null}
-      {featured && rows.length ? <SectionHeader title={texts.researchOthers} /> : null}
+      {rows.length ? <ListBoxTop title={featured ? texts.researchOthers : null} /> : null}
     </View>
   );
 
   let empty = null;
   if (!data && list.isLoading) {
     empty = (
-      <View>
+      <View style={styles.padded}>
         {[0, 1, 2].map((row) => (
           <View key={row} style={styles.skeleton}>
             <Skeleton width="80%" height={20} />
@@ -67,26 +81,27 @@ export default function ResearchScreen({ navigation, route }) {
         <InlineError title={texts.researchErrorTitle} error={list.error} onRetry={list.refetch} />
       </View>
     );
-  } else if (data && !featured) {
+  } else if (data && !featured && !rows.length) {
     empty = (
-      <View style={styles.emptyState}>
-        <EmptyState icon="book-open-text" title={texts.researchEmptyTitle} body={texts.researchEmptyBody} />
-      </View>
+      <EmptyState
+        icon="book-open-text"
+        title={type === 'all' ? texts.researchEmptyTitle : texts.researchFilterEmptyTitle}
+        body={type === 'all' ? texts.researchEmptyBody : texts.researchFilterEmptyBody}
+      />
     );
   }
 
   const footer = data ? (
-    <View>
+    <View style={styles.footer}>
+      {rows.length ? <ListBoxBottom /> : null}
       <Pager
         page={data.page}
         pageSize={data.pageSize ?? RESEARCH_PAGE_SIZE}
         total={data.total}
         onChange={(next) => navigation.setParams({ page: next })}
       />
-      <View style={styles.note}>
-        <AppText variant="caption" color={colors.textSubtle}>
-          {texts.researchListNote}
-        </AppText>
+      <View style={styles.padded}>
+        <InfoNote text={texts.researchListNote} />
       </View>
     </View>
   ) : null;
@@ -104,10 +119,15 @@ export default function ResearchScreen({ navigation, route }) {
       scroll={false}
     >
       <FlatList
+        style={styles.list}
         data={rows}
         keyExtractor={(item) => String(item.documentId)}
-        renderItem={({ item }) => <ResearchRow item={item} onPress={open} />}
-        ItemSeparatorComponent={Divider}
+        renderItem={({ item }) => (
+          <ListBoxRow>
+            <ResearchRow item={item} onPress={open} />
+          </ListBoxRow>
+        )}
+        ItemSeparatorComponent={ListBoxLine}
         ListHeaderComponent={header}
         ListEmptyComponent={featured ? null : empty}
         ListFooterComponent={footer}
@@ -124,21 +144,22 @@ export default function ResearchScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  list: {
+    backgroundColor: colors.canvas,
+  },
+  header: {
+    paddingTop: space.s16,
+    gap: space.s16,
+  },
   padded: {
-    padding: space.s20,
+    paddingHorizontal: space.s20,
   },
   skeleton: {
     gap: space.s8,
     paddingVertical: space.s16,
-    paddingHorizontal: space.s20,
   },
-  emptyState: {
-    paddingTop: space.s32,
-  },
-  /** Frame L1: catatan di bawah daftar, padding 12/20. */
-  note: {
-    paddingTop: space.s12,
+  footer: {
     paddingBottom: space.s32,
-    paddingHorizontal: space.s20,
+    gap: space.s8,
   },
 });

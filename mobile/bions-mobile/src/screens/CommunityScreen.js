@@ -1,12 +1,8 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import AppText from '../components/atoms/AppText';
-import Avatar from '../components/atoms/Avatar';
-import Skeleton from '../components/atoms/Skeleton';
-import ChipGroup from '../components/molecules/ChipGroup';
-import Divider from '../components/molecules/Divider';
-import EmptyState from '../components/molecules/EmptyState';
-import InlineError from '../components/molecules/InlineError';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import CommunityComposer from '../components/molecules/CommunityComposer';
+import CommunityFeedState from '../components/molecules/CommunityFeedState';
+import InfoNote from '../components/molecules/InfoNote';
 import PageHeader from '../components/molecules/PageHeader';
 import Pager from '../components/molecules/Pager';
 import PostCard from '../components/molecules/PostCard';
@@ -19,7 +15,7 @@ import { useFocusReload } from '../hooks/useFocusReload';
 import { useUnreadCount } from '../hooks/useHomeData';
 import { usePostActions } from '../hooks/usePostActions';
 import { useCommunityStore } from '../store/useCommunityStore';
-import { colors, radius, space } from '../theme';
+import { colors, space } from '../theme';
 import { texts } from '../utils/texts';
 
 /**
@@ -64,84 +60,31 @@ export default function CommunityScreen({ navigation, route }) {
 
   const shownToast = localToast ?? toast;
   const header = (
-    <View>
-      <View style={styles.top}>
+    <View style={styles.header}>
+      <CommunityComposer
+        displayName={profile?.displayName}
+        onCompose={compose}
+        scope={scope}
+        onChangeScope={(next) => navigation.setParams({ scope: next, page: 1 })}
+      >
         {shownToast ? <Toast message={shownToast} onHide={hideToast} /> : null}
-        <View style={styles.composer}>
-          <Avatar name={profile?.displayName} />
-          <Pressable
-            onPress={compose}
-            accessibilityRole="button"
-            accessibilityLabel={texts.communityComposerPrompt}
-            style={({ pressed }) => [styles.prompt, pressed && styles.pressed]}
-          >
-            <AppText color={colors.textSubtle}>{texts.communityComposerPrompt}</AppText>
-          </Pressable>
-        </View>
-        <ChipGroup
-          label={texts.communityFilterLabel}
-          items={[
-            { key: 'all', label: texts.communityLatest },
-            { key: 'following', label: texts.communityFollowing },
-          ]}
-          value={scope}
-          onChange={(next) => navigation.setParams({ scope: next, page: 1 })}
-        />
         {data && feed.error ? (
           <StaleNotice updatedAt={feed.updatedAt} error={feed.error} onRetry={feed.refetch} />
         ) : null}
-      </View>
-      <Divider kind="section" />
+      </CommunityComposer>
     </View>
   );
 
-  let empty = null;
-  if (!data && feed.isLoading) {
-    empty = (
-      <View>
-        {[0, 1].map((row) => (
-          <View key={row} style={styles.skeleton}>
-            <Skeleton width="40%" height={16} />
-            <Skeleton width="90%" height={16} />
-            <Skeleton width="70%" height={16} />
-          </View>
-        ))}
-      </View>
-    );
-  } else if (!data && feed.error) {
-    empty = (
-      <View style={styles.padded}>
-        <InlineError title={texts.communityErrorTitle} error={feed.error} onRetry={feed.refetch} />
-      </View>
-    );
-  } else if (data) {
-    const following = scope === 'following';
-    empty = (
-      <View style={styles.emptyState}>
-        <EmptyState
-          icon="users-three"
-          title={following ? texts.communityFollowingEmptyTitle : texts.communityEmptyTitle}
-          body={following ? texts.communityFollowingEmptyBody : texts.communityEmptyBody}
-          actionLabel={following ? undefined : texts.communityWrite}
-          onAction={following ? undefined : compose}
-        />
-      </View>
-    );
-  }
-
   const footer = data ? (
-    <View>
-      {posts.length ? <Divider kind="section" /> : null}
+    <View style={styles.footer}>
       <Pager
         page={data.page.page}
         pageSize={data.page.pageSize ?? COMMUNITY_PAGE_SIZE}
         total={data.page.total}
         onChange={(next) => navigation.setParams({ page: next })}
       />
-      <View style={styles.note}>
-        <AppText variant="caption" color={colors.textSubtle}>
-          {texts.communityNote}
-        </AppText>
+      <View style={styles.padded}>
+        <InfoNote text={texts.communityNote} />
       </View>
     </View>
   ) : null;
@@ -160,6 +103,7 @@ export default function CommunityScreen({ navigation, route }) {
       scroll={false}
     >
       <FlatList
+        style={styles.list}
         data={posts}
         keyExtractor={(item) => String(item.postId)}
         renderItem={({ item }) => {
@@ -176,9 +120,9 @@ export default function CommunityScreen({ navigation, route }) {
             />
           );
         }}
-        ItemSeparatorComponent={() => <Divider kind="section" />}
+        ItemSeparatorComponent={Gap}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty}
+        ListEmptyComponent={<CommunityFeedState feed={feed} scope={scope} onCompose={compose} />}
         ListFooterComponent={footer}
         refreshControl={
           <RefreshControl
@@ -200,43 +144,27 @@ export default function CommunityScreen({ navigation, route }) {
   );
 }
 
+/** Jarak antarkartu postingan. */
+function Gap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
-  /** Frame C1: penulis cepat + filter, padding 8/20/16, jarak 12. */
-  top: {
-    paddingTop: space.s8,
-    paddingBottom: space.s16,
-    paddingHorizontal: space.s20,
-    gap: space.s12,
-  },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s12,
-  },
-  prompt: {
-    flex: 1,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: space.s16,
-    borderRadius: radius.pill,
+  list: {
     backgroundColor: colors.canvas,
   },
-  pressed: {
-    opacity: 0.7,
+  header: {
+    paddingBottom: space.s16,
+  },
+  gap: {
+    height: space.s12,
   },
   padded: {
-    padding: space.s20,
-  },
-  skeleton: {
-    gap: space.s8,
-    padding: space.s20,
-  },
-  emptyState: {
-    paddingTop: space.s32,
-  },
-  note: {
-    paddingTop: space.s12,
-    paddingBottom: space.s32,
     paddingHorizontal: space.s20,
+  },
+  footer: {
+    paddingTop: space.s8,
+    paddingBottom: space.s32,
+    gap: space.s8,
   },
 });

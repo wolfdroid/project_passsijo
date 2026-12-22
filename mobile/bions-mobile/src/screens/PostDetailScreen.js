@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import AppText from '../components/atoms/AppText';
 import Skeleton from '../components/atoms/Skeleton';
 import AppHeader from '../components/molecules/AppHeader';
-import Divider from '../components/molecules/Divider';
 import FollowButton from '../components/molecules/FollowButton';
 import InlineError from '../components/molecules/InlineError';
+import { ListBoxBottom, ListBoxLine, ListBoxRow, ListBoxTop } from '../components/molecules/ListBox';
 import PostCard from '../components/molecules/PostCard';
+import ReplyBar from '../components/molecules/ReplyBar';
 import ReplyRow from '../components/molecules/ReplyRow';
 import ReportSheet from '../components/molecules/ReportSheet';
 import Screen from '../components/molecules/Screen';
@@ -16,12 +17,13 @@ import { useInstrumentDirectory, usePost, useReplies } from '../hooks/useCommuni
 import { useFocusReload } from '../hooks/useFocusReload';
 import { usePostActions } from '../hooks/usePostActions';
 import { useCommunityStore } from '../store/useCommunityStore';
-import { colors, radius, space } from '../theme';
+import { colors, space } from '../theme';
 import { texts } from '../utils/texts';
 
 /**
- * Detail postingan (frame C2, C2c, C3, C3b): postingan dengan versi, tombol Ikuti, balasan (yang disembunyikan
- * moderator tampil sebagai keterangan), lalu kolom "Tulis balasan" yang menempel di bawah.
+ * Detail postingan (frame C2, C2c, C3, C3b) di atas latar canvas: kartu postingan dengan tombol Ikuti, kotak putih
+ * berisi balasan (yang disembunyikan moderator tampil sebagai keterangan), lalu kolom "Tulis balasan" yang menempel
+ * di bawah. Laporkan hanya ada di baris aksi kartu, sama seperti di feed (tidak ada menu titik tiga).
  * Params: { postId, toast? }.
  *
  * @returns {JSX.Element}
@@ -56,21 +58,7 @@ export default function PostDetailScreen({ navigation, route }) {
     navigation.setParams({ toast: undefined });
   }, [navigation]);
 
-  const header = (
-    <AppHeader
-      title={texts.postTitle}
-      onBack={() => navigation.goBack()}
-      rightAction={
-        post && !post.isMine && canReply
-          ? {
-              icon: 'dots-three',
-              label: texts.postReport,
-              onPress: () => setReportTarget({ postId, revisionNo: post.revisionNo }),
-            }
-          : undefined
-      }
-    />
-  );
+  const header = <AppHeader title={texts.postTitle} onBack={() => navigation.goBack()} />;
 
   if (!post) {
     return (
@@ -118,48 +106,45 @@ export default function PostDetailScreen({ navigation, route }) {
         onReport={() => setReportTarget({ postId, revisionNo: post.revisionNo })}
         symbolAction={symbolAction}
       />
-      <Divider kind="section" />
-      <View style={styles.repliesTitle} accessibilityRole="header">
-        <AppText variant="sectionTitle">{texts.repliesTitle(replies.data?.total ?? post.replyCount ?? 0)}</AppText>
-      </View>
+      <View style={styles.repliesGap} />
+      <ListBoxTop title={texts.repliesTitle(replies.data?.total ?? post.replyCount ?? 0)} />
       {replies.error && !replies.data ? (
-        <View style={styles.padded}>
-          <InlineError title={texts.repliesErrorTitle} error={replies.error} onRetry={replies.refetch} />
-        </View>
+        <ListBoxRow>
+          <View style={styles.padded}>
+            <InlineError title={texts.repliesErrorTitle} error={replies.error} onRetry={replies.refetch} />
+          </View>
+        </ListBoxRow>
       ) : null}
     </View>
   );
 
-  const footer = canReply ? (
-    <View style={styles.replyBar}>
-      <Pressable
-        onPress={writeReply}
-        accessibilityRole="button"
-        accessibilityLabel={texts.writeReply}
-        style={({ pressed }) => [styles.replyField, pressed && styles.pressed]}
-      >
-        <AppText color={colors.textSubtle}>{texts.writeReply}</AppText>
-      </Pressable>
-    </View>
-  ) : null;
+  const footer = canReply ? <ReplyBar onPress={writeReply} /> : null;
 
   return (
     <Screen header={header} scroll={false} footer={footer}>
       <FlatList
         data={replyList}
         keyExtractor={(item) => String(item.postId)}
-        renderItem={({ item }) => <ReplyRow reply={item} />}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item }) => (
+          <ListBoxRow>
+            <ReplyRow reply={item} />
+          </ListBoxRow>
+        )}
+        ItemSeparatorComponent={ListBoxLine}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
           replies.data ? (
-            <View style={styles.padded}>
-              <AppText variant="small" color={colors.textSubtle}>
-                {texts.repliesEmpty}
-              </AppText>
-            </View>
+            <ListBoxRow>
+              <View style={styles.padded}>
+                <AppText variant="small" color={colors.textSubtle}>
+                  {texts.repliesEmpty}
+                </AppText>
+              </View>
+            </ListBoxRow>
           ) : null
         }
+        ListFooterComponent={ListBoxBottom}
+        style={styles.canvas}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl
@@ -186,44 +171,22 @@ const styles = StyleSheet.create({
     gap: space.s8,
   },
   notices: {
-    paddingTop: space.s8,
+    paddingBottom: space.s12,
     paddingHorizontal: space.s20,
     gap: space.s8,
   },
-  repliesTitle: {
-    paddingTop: space.s16,
-    paddingBottom: space.s4,
-    paddingHorizontal: space.s20,
+  repliesGap: {
+    height: space.s16,
   },
   padded: {
     paddingHorizontal: space.s20,
     paddingVertical: space.s12,
   },
-  list: {
-    paddingBottom: space.s24,
-  },
-  /** Balasan dipisah garis tipis yang sejajar margin layar (frame C2). */
-  separator: {
-    height: 1,
-    marginHorizontal: space.s20,
-    backgroundColor: colors.line,
-  },
-  /** Frame C2 "Tulis balasan": kolom kapsul 48 yang menempel di bawah, garis atas. */
-  replyBar: {
-    paddingVertical: space.s8,
-    paddingHorizontal: space.s20,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  replyField: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: space.s16,
-    borderRadius: radius.pill,
+  canvas: {
     backgroundColor: colors.canvas,
   },
-  pressed: {
-    opacity: 0.7,
+  list: {
+    paddingTop: space.s16,
+    paddingBottom: space.s24,
   },
 });

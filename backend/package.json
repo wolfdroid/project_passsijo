@@ -20,6 +20,7 @@
     "db:upgrade:test": "node --env-file=.env.test scripts/db-upgrade.js",
     "seed:dev": "node --env-file=.env scripts/seed-dev.js",
     "seed:test": "node --env-file=.env.test scripts/seed-dev.js",
+    "seed:market": "node --env-file=.env scripts/seed-market-history.js",
     "staff:create": "node --env-file=.env scripts/staff-create.js",
     "staff:create:test": "node --env-file=.env.test scripts/staff-create.js",
     "check:data": "node --env-file=.env scripts/check-data.js",

@@ -11,19 +11,20 @@ import DetailCard, { DetailRow } from './DetailCard';
  * GET /orders/estimate; app tidak menghitung biaya atau total. Selama estimasi dimuat tampil skeleton;
  * tanpa estimasi (ditolak atau gagal) angka tampil "Belum tersedia", bukan nol.
  *
- * Disusun dalam tiga kartu yang dibaca berurutan (sama dengan kartu di form order):
- * 1) "Rincian order", ditutup Nilai order; 2) "Biaya dan dana": biaya, total, dan dana yang tersedia sekarang;
- * 3) dari akun mana.
+ * Dua kartu yang dibaca berurutan:
+ * 1) "Rincian order": apa yang dikirim dan dari akun mana;
+ * 2) "Biaya dan dana", disusun seperti struk: nilai order + biaya = total (dana ditahan untuk Beli, dana bersih
+ *    untuk Jual), lalu sisa daya beli atau sisa saham yang bisa dijual bila order ini diterima.
  *
  * @param {object} props
- * @param {'BUY'|'SELL'} [props.side='BUY'] Jual: total = "Estimasi dana bersih", dana = saham yang bisa dijual.
+ * @param {'BUY'|'SELL'} [props.side='BUY']
  * @param {string} props.limitPrice
  * @param {number} props.quantity Lembar.
  * @param {number} props.lotSize
  * @param {string|null} props.accountLine Mis. "Akun Simulasi Budi, Run 1".
  * @param {import('../../services/orderService').OrderEstimate|null} props.estimate
  * @param {boolean} [props.isLoading=false] Estimasi sedang dimuat (skeleton).
- * @param {string|null} [props.funds] Daya beli (Beli) atau saham bisa dijual (Jual) saat ini, sudah diformat.
+ * @param {string|null} [props.remaining] Sisa daya beli (Beli) atau sisa lot bisa dijual (Jual), sudah diformat.
  * @returns {JSX.Element}
  */
 export default function OrderReviewDetails({
@@ -34,7 +35,7 @@ export default function OrderReviewDetails({
   accountLine,
   estimate,
   isLoading = false,
-  funds = null,
+  remaining = null,
 }) {
   const isSell = side === 'SELL';
   const lots = Math.floor(quantity / lotSize);
@@ -53,39 +54,31 @@ export default function OrderReviewDetails({
           label={texts.quantityLabel}
           value={texts.quantityValue(formatInteger(lots), formatInteger(quantity))}
         />
-        <DetailRow
-          label={texts.orderValue}
-          value={formatRupiah(estimate?.grossValue ?? null)}
-          strong
-          pending={pending}
-          divided
-        />
+        <DetailRow label={texts.accountLabel} value={accountLine} divided />
       </DetailCard>
 
       <DetailCard title={texts.reviewMoneySection}>
+        <DetailRow label={texts.orderValue} value={formatRupiah(estimate?.grossValue ?? null)} pending={pending} />
         <DetailRow label={texts.feeEstimate} value={formatRupiah(estimate?.estimatedFees ?? null)} pending={pending} />
         <DetailRow
           label={isSell ? texts.netProceeds : texts.reservedCash}
           value={formatRupiah(estimate?.estimatedTotal ?? null)}
           strong
           pending={pending}
+          divided
         />
-        <DetailRow label={isSell ? texts.sellableLabel : texts.buyingPower} value={funds} divided />
-      </DetailCard>
-
-      <DetailCard>
-        <DetailRow label={texts.accountLabel} value={accountLine} />
+        <DetailRow
+          label={isSell ? texts.remainingSellable : texts.remainingBuyingPower}
+          value={remaining}
+          pending={pending}
+        />
       </DetailCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  /** Ruang bawah 24 supaya kartu Akun tidak menempel ke jeda bagian abu di bawahnya. */
   wrapper: {
-    paddingTop: space.s20,
-    paddingBottom: space.s24,
-    paddingHorizontal: space.s20,
-    gap: space.s20,
+    gap: space.s16,
   },
 });

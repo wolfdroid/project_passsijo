@@ -10,6 +10,7 @@ import Skeleton from '../atoms/Skeleton';
  * Ringkasan teratas Tinjau order (frame I7): sisi + kode saham, nama, kalimat order, lalu angka utama
  * (dana yang akan ditahan untuk Beli, estimasi dana bersih untuk Jual) dalam ukuran besar.
  * Angka utama berasal dari GET /orders/estimate; tanpa estimasi tampil "Belum tersedia", bukan nol.
+ * Kartu putih bergaris di atas latar canvas, sama dengan kartu rincian di bawahnya.
  *
  * @param {object} props
  * @param {'BUY'|'SELL'} props.side
@@ -64,7 +65,9 @@ const styles = StyleSheet.create({
     gap: space.s8,
     padding: space.s16,
     borderRadius: radius.r16,
-    backgroundColor: colors.canvas,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   titleRow: {
     flexDirection: 'row',

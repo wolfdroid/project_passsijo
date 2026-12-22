@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '../../theme';
 import AppText from '../atoms/AppText';
 
@@ -11,11 +11,13 @@ import AppText from '../atoms/AppText';
  * @param {Array<{ key: string, label: string }>} props.items
  * @param {string} props.value
  * @param {(key: string) => void} props.onChange
+ * @param {boolean} [props.scroll=false] Satu baris yang bisa digeser ke samping (banyak chip), bukan dibungkus.
+ * @param {number} [props.inset=0] Jarak kiri-kanan isi saat scroll, supaya chip pertama sejajar margin layar.
  * @returns {JSX.Element}
  */
-export default function ChipGroup({ label, items, value, onChange }) {
-  return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
+export default function ChipGroup({ label, items, value, onChange, scroll = false, inset = 0 }) {
+  const chips = (
+    <View style={[styles.row, scroll && styles.noWrap]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {items.map((item) => {
         const isActive = item.key === value;
         return (
@@ -39,6 +41,12 @@ export default function ChipGroup({ label, items, value, onChange }) {
       })}
     </View>
   );
+  if (!scroll) return chips;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset }}>
+      {chips}
+    </ScrollView>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -46,6 +54,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.s8,
+  },
+  noWrap: {
+    flexWrap: 'nowrap',
   },
   chip: {
     minHeight: 36,

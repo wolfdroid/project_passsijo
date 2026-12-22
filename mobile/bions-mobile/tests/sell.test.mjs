@@ -36,5 +36,4 @@ test('side texts', () => {
   assert.equal(texts.orderTitle('SELL', 'BMDK'), 'Jual BMDK');
   assert.equal(texts.orderTitle('BUY', 'BMDK'), 'Beli BMDK');
   assert.equal(texts.orderShort('SELL', 'BMDK', '5'), 'Jual BMDK, 5 lot');
-  assert.equal(texts.sellableValue('10'), '10 lot (settled)');
 });

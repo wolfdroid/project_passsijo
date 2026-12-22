@@ -18,6 +18,7 @@ import SimulationBanner from './SimulationBanner';
  * @param {number} [props.contentTop=28] Jarak atas isi. Frame A1 memakai 28.
  * @param {import('react').ReactElement} [props.refreshControl] Gestur tarik untuk memuat ulang.
  * @param {import('react').ReactNode} [props.footer] Isi tetap di bawah, di luar area gulir.
+ * @param {string} [props.background] Warna latar area gulir, mis. colors.canvas untuk layar berkartu.
  * @param {boolean} [props.scroll=true] false: isi mengurus gulirnya sendiri (FlatList), supaya FlatList
  *   tidak bersarang di ScrollView vertikal (guide §5.1). fullWidth, contentTop, dan refreshControl diabaikan.
  * @param {import('react').ReactNode} props.children
@@ -33,6 +34,7 @@ export default function Screen({
   refreshControl,
   footer,
   scroll = true,
+  background,
   children,
 }) {
   const edges = noBottomInset ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom'];
@@ -43,6 +45,7 @@ export default function Screen({
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         {scroll ? (
           <ScrollView
+            style={background ? { backgroundColor: background } : undefined}
             contentContainerStyle={fullWidth ? styles.fullWidth : [styles.content, { paddingTop: contentTop }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}

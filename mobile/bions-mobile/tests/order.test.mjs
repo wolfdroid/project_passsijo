@@ -151,3 +151,18 @@ test('maxLots: beli dibatasi daya beli, jual dibatasi lembar yang bisa dijual', 
   assert.equal(maxLots({ side: 'SELL', priceDigits: '5600', lotSize: 100, sellableQuantity: 1250 }), '12');
   assert.equal(maxLots({ side: 'SELL', priceDigits: '5600', lotSize: 100, sellableQuantity: null }), null);
 });
+
+test('remainingAfterOrder: sisa daya beli dan sisa lot bisa dijual', async () => {
+  const { remainingAfterOrder } = await import('../src/utils/orders.js');
+  assert.deepEqual(
+    remainingAfterOrder({ side: 'BUY', buyingPower: '188687.00', reserved: '142213.50', quantity: 100 }),
+    {
+      money: '46473.50',
+    },
+  );
+  assert.equal(remainingAfterOrder({ side: 'BUY', buyingPower: '100.00', reserved: '142213.50', quantity: 100 }), null);
+  assert.equal(remainingAfterOrder({ side: 'BUY', buyingPower: null, reserved: '1.00', quantity: 100 }), null);
+  assert.deepEqual(remainingAfterOrder({ side: 'SELL', sellableQuantity: 1000, quantity: 300 }), { lots: 7 });
+  assert.equal(remainingAfterOrder({ side: 'SELL', sellableQuantity: 100, quantity: 300 }), null);
+  assert.equal(remainingAfterOrder({ side: 'SELL', sellableQuantity: null, quantity: 300 }), null);
+});

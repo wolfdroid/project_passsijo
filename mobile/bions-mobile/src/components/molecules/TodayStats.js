@@ -5,10 +5,11 @@ import { formatPrice, toCents } from '../../utils/money';
 import { formatLots } from '../../utils/orders';
 import { texts } from '../../utils/texts';
 import AppText from '../atoms/AppText';
+import StatusPill from '../atoms/StatusPill';
 import SectionHeader from './SectionHeader';
 
 /** Warna titik status perdagangan; status tetap tertulis, tidak hanya warna. */
-const STATUS_DOT = { TRADING: colors.gain, HALTED: colors.amber, SUSPENDED: colors.loss, CLOSED: colors.textSubtle };
+const STATUS_TONE = { TRADING: 'done', HALTED: 'waiting', SUSPENDED: 'error', CLOSED: 'neutral' };
 
 /**
  * "Statistik hari ini" (frame I3b) dalam satu kartu: rentang harian (terendah–tertinggi) dengan penanda
@@ -38,7 +39,7 @@ export default function TodayStats({ dayBar, dayLabel, bars, periodLabel, tradin
             <Cell label={texts.statOpen} value={formatPrice(dayBar?.open)} />
             <Cell label={texts.statPrevClose} value={formatPrice(dayBar?.previousClose)} />
             <Cell label={texts.statVolume} value={dayBar ? formatLots(dayBar.volume) : null} />
-            <Cell label={texts.statTradingStatus} value={statusLabel} dot={STATUS_DOT[tradingStatus]} />
+            <Cell label={texts.statTradingStatus} value={statusLabel} tone={STATUS_TONE[tradingStatus] ?? 'neutral'} />
             <Cell label={texts.statRange(periodLabel)} value={priceRange(bars)} wide />
           </View>
         </View>
@@ -75,7 +76,7 @@ function DayRange({ low, high, last }) {
   );
 }
 
-function Cell({ label, value, dot = null, wide = false, alignRight = false }) {
+function Cell({ label, value, tone = null, wide = false, alignRight = false }) {
   const align = alignRight ? 'right' : 'left';
   return (
     <View
@@ -86,12 +87,13 @@ function Cell({ label, value, dot = null, wide = false, alignRight = false }) {
       <AppText variant="caption" color={colors.textSubtle} align={align}>
         {label}
       </AppText>
-      <View style={styles.valueRow}>
-        {dot && value ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-        <AppText variant="valueStrong" color={value ? colors.text : colors.textSubtle} align={align} fit>
+      {tone && value ? (
+        <StatusPill label={value} tone={tone} />
+      ) : (
+        <AppText variant="valueStrong" color={value ? colors.text : colors.textSubtle} align={align} fit tabular>
           {value ?? texts.notAvailable}
         </AppText>
-      </View>
+      )}
     </View>
   );
 }
@@ -101,7 +103,6 @@ const MARKER = 14;
 const styles = StyleSheet.create({
   outer: {
     paddingHorizontal: space.s20,
-    paddingBottom: space.s20,
   },
   card: {
     padding: space.s16,
@@ -161,15 +162,5 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingRight: 0,
     paddingLeft: space.s8,
-  },
-  valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.pill,
   },
 });

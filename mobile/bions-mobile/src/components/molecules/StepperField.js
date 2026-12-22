@@ -26,6 +26,7 @@ const STEP_SIZE = 40;
  * @param {Array<{ key: string, label: string, isActive: boolean, onPress: () => void }>} [props.presets]
  * @param {string} [props.presetsLabel] Label kelompok pilihan cepat untuk pembaca layar.
  * @param {string|null} [props.help] Teks bantuan saat tidak ada error.
+ * @param {string} [props.helpColor=colors.textSubtle] Mis. amber bila bantuan berisi peringatan (dana belum cukup).
  * @param {string|null} [props.error] Pesan error (role alert, ikon + teks, tidak hanya warna).
  * @param {boolean} [props.editable=true]
  * @returns {JSX.Element}
@@ -41,6 +42,7 @@ export default function StepperField({
   presets = [],
   presetsLabel,
   help,
+  helpColor = colors.textSubtle,
   error,
   editable = true,
 }) {
@@ -96,7 +98,7 @@ export default function StepperField({
           </View>
         </View>
       ) : help ? (
-        <AppText variant="caption" color={colors.textSubtle}>
+        <AppText variant="caption" color={helpColor}>
           {help}
         </AppText>
       ) : null}

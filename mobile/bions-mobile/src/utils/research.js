@@ -11,6 +11,9 @@ const TYPE_LABELS = {
   EDUCATION: 'Edukasi',
 };
 
+/** Jenis riset untuk chip saringan (urutan tampil), sesuai enum documentType di openapi. */
+export const RESEARCH_TYPES = ['MARKET_BRIEF', 'TRADING_IDEA', 'COMPANY', 'SECTOR', 'DISCLOSURE', 'EDUCATION'];
+
 /** Label jenis riset, mis. EDUCATION → "Edukasi". Jenis baru tampil apa adanya. */
 export function researchTypeLabel(documentType) {
   return TYPE_LABELS[documentType] ?? documentType ?? '';

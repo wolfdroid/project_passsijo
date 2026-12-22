@@ -42,6 +42,7 @@ Tab aktif hanya **Beranda** dan **Investasi** (guide §6.1). Riset, Komunitas, d
 > Jual, "Mulai run baru", dan tab Profil di tabel ini **dibuka kembali** dan dijadwalkan di Fase 2 (Tahap 13–20).
 > Persen harian di daftar dan kartu indeks tetap mengikuti guide sampai pemilik memutuskan lain (lihat §9).
 > **Pembaruan 22 Des 2026:** pemilik menyetujui persen harian di daftar Pasar. Kartu indeks tetap tidak ditampilkan.
+> Setelah sesi hari ini selesai, perubahan harian tetap tampil sebagai "penutupan hari ini" walau harga ditandai basi (pilihan pemilik, 22 Des 2026). Berlaku di Detail saham dan Pasar. Saat offline atau sebelum bar hari ini ada, tetap disembunyikan.
 
 | Desain | Guide | Yang dibangun |
 | --- | --- | --- |
@@ -209,6 +210,18 @@ FlatList untuk daftar, tidak ada hex di luar `theme/`. Endpoint di bawah sudah a
 2. Tinjau jual (I12b): "Saham ditahan saat order diterima", estimasi biaya dari `/orders/estimate`, dropdown biaya seperti Beli.
 3. Hasil (I12c) dan pemulihan respons hilang memakai `orderSubmission` yang sama (satu kunci per niat).
 4. Tombol Jual di Detail saham (bila punya posisi) dan di baris Portofolio, menggantikan "Lihat saham".
+5. Alur order dirapikan (revisi 1.9), Beli dan Jual sama:
+   - Form: latar canvas, segmen Beli | Jual putih bergaris, jenis order jadi satu baris "Limit, berlaku hari ini".
+     Harga terakhir pindah ke tombol pintas "Harga terakhir 6.175" (kotak harga terakhir dihapus); harga basi
+     tampil sebagai keterangan amber di bawah harga. Daya beli atau saham yang bisa dijual tampil di bawah Jumlah
+     sebelum lot dipilih, dengan peringatan amber bila belum cukup untuk 1 lot. Ringkasan tinggal "Nilai order".
+   - Tinjau: kepala jadi kartu putih; pemberitahuan antrean langsung di bawahnya. Kartu "Rincian order" (termasuk
+     Akun, berlaku "Hanya sesi 23 Des" tanpa "(DAY)") dan kartu "Biaya dan dana" seperti struk: nilai order,
+     biaya, total, lalu **Sisa daya beli** (daya beli − dana ditahan, BigInt) atau **Sisa bisa dijual** (lot).
+     Pemberitahuan simulasi jadi catatan kecil. Tombol "Ubah" di header dihapus; tombol kembali sudah ke form.
+   - Hasil: latar canvas saja. Detail order: kepala kartu putih; "Dana ditahan" (Beli) atau "Saham ditahan" (Jual);
+     "Nilai terisi"/"Nilai terjual"; catatan settle mengikuti sisi; riwayat tanpa kata "server" dan dengan teks
+     untuk peristiwa DISPATCHED, STATUS_RECONCILED, dan CANCEL_CONFIRMED.
 
 ### Tahap 15 — Dana virtual
 
@@ -234,6 +247,13 @@ FlatList untuk daftar, tidak ada hex di luar `theme/`. Endpoint di bawah sudah a
 4. Unduh/buka PDF: `expo-file-system` + `expo-sharing` **disetujui pemilik 17 Des 2026**. `expo-web-browser`
    tidak bisa dipakai karena unduhan butuh header login (Bearer).
 5. X1 "Tanya tentang riset" (asisten AI) tidak dibangun: tidak ada di prototipe (GAP-B04).
+6. **Pembaruan 22 Des 2026:** L1 dirapikan di atas latar canvas: chip jenis riset (Semua, Ringkasan pasar, Ide trading,
+   Perusahaan, Sektor, Keterbukaan informasi, Edukasi) yang menyaring di server lewat `?documentType=`, kartu riset
+   terbaru di atas, lalu kotak "Riset lainnya" dengan ikon per jenis. Jenis tanpa riset menampilkan "Belum ada riset jenis ini".
+7. **Pembaruan 22 Des 2026:** L2 dirapikan: tombol "Buka riset (PDF)" naik ke kepala di bawah judul, karena isi riset
+   hanya ada di PDF. Bila PDF belum tersedia, tombol diganti catatan abu-abu (bukan tombol mati). Kotak info "Lampiran"
+   dihapus. Saham yang dibahas jadi baris yang bisa diketuk (kode, nama, harga, panah); periode, lisensi, dan penulis
+   digabung dalam kartu "Tentang riset".
 
 ### Tahap 17 — Komunitas
 
@@ -250,6 +270,12 @@ FlatList untuk daftar, tidak ada hex di luar `theme/`. Endpoint di bawah sudah a
 5. C3: lembar alasan laporan (Spam atau iklan, Menjanjikan untung pasti, Menyerang pribadi …) → C3b toast.
 6. Tombol "Ikuti": endpoint `PUT|DELETE /profiles/{handle}/follow` **ternyata ada** (dicek ulang 18 Des); dipasang di Detail postingan.
 7. Tautan notifikasi `/posts/{id}` dibuka ke C2.
+8. **Pembaruan 22 Des 2026:** C1 dirapikan: kepala putih berisi kotak "Bagikan ide atau pertanyaan" dan filter
+   Terbaru | Diikuti, lalu setiap postingan menjadi kartu di atas latar canvas. Detail postingan dan profil belum diubah.
+9. **Pembaruan 22 Des 2026:** C2 dirapikan: tombol titik tiga di kepala dihapus (keputusan pemilik), Laporkan tinggal di
+   baris aksi seperti di feed. "Ikuti"/"Mengikuti" jadi kapsul dengan ikon. Waktu tanpa nomor versi ("…, diedit").
+   Postingan bersponsor (`sponsorship.sponsored`) diberi label "Bersponsor: <nama sponsor>" di feed dan detail. Balasan
+   ada di kotak putih di atas latar canvas. Profil komunitas (formulir) tidak diubah.
 
 ### Tahap 18 — Dokumen
 
@@ -413,3 +439,8 @@ Daftar ini mencatat bagian desain atau guide yang tidak muncul di mobile, besert
 | 1.4 | 18 Des 2026 | Audit desain vs figcraft: lembar I7b "Setelah order dikirim" (3 langkah + ikon kalender dari file desain) dan kepala Pantauan I2 (nama daftar + jumlah saham). Perbaikan red box FlatList di Riset/Komunitas. |
 | 1.5 | 22 Des 2026 | Rapikan tampilan Beranda, Portofolio, Order, dan Pasar. Pasar: papan sesi bursa dan persen harian di daftar (disetujui pemilik); kartu indeks tetap tidak ditampilkan. |
 | 1.6 | 22 Des 2026 | Menyamakan app dengan backend: istirahat siang di papan sesi, harga dan batas harga dari hari bursa terakhir/berikutnya, pencarian saham di server, imbal hasil run, Jual nonaktif bila 0 lot bisa dijual, dan nama pengguna tidak lagi terisi otomatis. |
+| 1.7 | 22 Des 2026 | Detail saham dirapikan: kepala harga dengan chip perubahan dan status sesi, kartu grafik, posisi, statistik, dan aturan di atas latar canvas. Perubahan penutupan tampil setelah sesi selesai (Detail saham dan Pasar). |
+| 1.8 | 22 Des 2026 | Riset dan Komunitas dirapikan (daftar saja): chip jenis riset dengan saring di server, kartu riset terbaru, kotak "Riset lainnya"; kartu postingan dan kepala composer di Komunitas. Detail riset, Detail postingan, dan Profil komunitas menyusul. |
+| 1.9 | 22 Des 2026 | Detail riset dan Detail postingan dirapikan: tombol PDF di kepala riset, kartu saham dan "Tentang riset"; postingan tanpa menu titik tiga, tombol Ikuti berbentuk kapsul, label Bersponsor, balasan dalam kotak putih. |
+| 1.10 | 23 Des 2026 | Alur order (form, Tinjau, Hasil, Detail order) dirapikan di atas latar canvas: daya beli di bawah Jumlah, struk biaya dengan sisa daya beli di Tinjau, Detail order sesuai sisi Beli/Jual. Lihat Tahap 14 butir 5. |
+| 1.11 | 23 Des 2026 | Revisi 1.7–1.10 digabung dengan main tim (revisi 1.6): perubahan harga Detail saham dan Pasar memakai hari bursa terakhir (`dayChange`), menggantikan aturan "penutupan" sendiri; Detail order Jual menampilkan "Saham ditahan" dari server. |

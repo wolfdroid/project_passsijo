@@ -1,19 +1,50 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, space } from '../../theme';
+import { colors, radius, space } from '../../theme';
 import { formatDateWib } from '../../utils/datetime';
 import { researchByline, researchTypeLabel } from '../../utils/research';
 import { texts } from '../../utils/texts';
 import AppText from '../atoms/AppText';
 import Avatar from '../atoms/Avatar';
+import Icon from '../atoms/Icon';
+import SymbolChip from '../atoms/SymbolChip';
 
-/** Baris kedua: jenis riset dan saham yang dibahas (pengganti ringkasan; API tidak mengirim ringkasan). */
-function topicLine(item) {
-  const symbols = item.symbols?.length ? item.symbols.join(', ') : null;
-  return [researchTypeLabel(item.documentType), symbols].filter(Boolean).join(' · ');
+/** Ikon dan warna kotak per jenis riset; jenis baru memakai baris terakhir. */
+const TYPE_STYLE = {
+  MARKET_BRIEF: { icon: 'chart-line-up', tone: colors.shortcutTeal },
+  TRADING_IDEA: { icon: 'sparkle', tone: colors.shortcutLime },
+  COMPANY: { icon: 'file-text', tone: colors.shortcutSky },
+  SECTOR: { icon: 'circle-half', tone: colors.shortcutMint },
+  DISCLOSURE: { icon: 'receipt', tone: colors.shortcutSky },
+  EDUCATION: { icon: 'book-open-text', tone: colors.shortcutMint },
+};
+const DEFAULT_STYLE = { icon: 'file-text', tone: colors.tealTint };
+
+/** @param {string} documentType */
+function typeStyle(documentType) {
+  return TYPE_STYLE[documentType] ?? DEFAULT_STYLE;
 }
 
 /**
- * Satu riset di daftar (frame L1 "Riset lainnya"): judul tebal, topik, lalu penerbit, tanggal, versi.
+ * Label jenis riset dengan ikon (kartu riset terbaru dan Detail riset).
+ *
+ * @param {{ documentType: string }} props
+ * @returns {JSX.Element}
+ */
+export function ResearchTypePill({ documentType }) {
+  const style = typeStyle(documentType);
+  return (
+    <View style={[styles.typePill, { backgroundColor: style.tone }]}>
+      <Icon name={style.icon} size={14} color={colors.tealDark} />
+      <AppText variant="caption" color={colors.tealDark}>
+        {researchTypeLabel(documentType)}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * Baris riset di daftar (frame L1), dipakai di dalam ListBoxRow: kotak ikon jenis, judul (maks. 2 baris),
+ * jenis dan kode saham, lalu penerbit, tanggal, versi.
  *
  * @param {object} props
  * @param {import('../../services/researchService').ResearchListItem} props.item
@@ -21,26 +52,38 @@ function topicLine(item) {
  * @returns {JSX.Element}
  */
 export default function ResearchRow({ item, onPress }) {
+  const style = typeStyle(item.documentType);
+  const topic = [researchTypeLabel(item.documentType), item.symbols?.length ? item.symbols.join(', ') : null]
+    .filter(Boolean)
+    .join(', ');
   return (
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
+      accessibilityLabel={`${item.title}, ${topic}, ${researchByline(item)}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <AppText variant="bodyStrong">{item.title}</AppText>
-      <AppText variant="small" color={colors.textMuted}>
-        {topicLine(item)}
-      </AppText>
-      <AppText variant="caption" color={colors.textSubtle}>
-        {researchByline(item)}
-      </AppText>
+      <View style={[styles.tile, { backgroundColor: style.tone }]}>
+        <Icon name={style.icon} size={20} color={colors.tealDark} />
+      </View>
+      <View style={styles.text}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
+          {item.title}
+        </AppText>
+        <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
+          {topic}
+        </AppText>
+        <AppText variant="caption" color={colors.textSubtle} numberOfLines={1}>
+          {researchByline(item)}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
 
 /**
- * Riset utama di atas daftar (frame L1 "Riset utama"): latar teal muda, tanggal + versi, judul besar, topik,
- * lalu penerbit dengan avatar dan jumlah lampiran.
+ * Kartu riset terbaru di atas daftar (frame L1): jenis, judul besar, kode saham,
+ * lalu penerbit dengan tanggal terbit, versi, dan status lampiran.
  *
  * @param {object} props
  * @param {import('../../services/researchService').ResearchListItem} props.item
@@ -50,27 +93,40 @@ export default function ResearchRow({ item, onPress }) {
 export function ResearchFeature({ item, onPress }) {
   const version = item.currentVersion;
   const hasFile = Boolean(version?.file?.available);
+  const published = version?.publishedAt
+    ? texts.researchFeaturedLine(formatDateWib(version.publishedAt), version.versionNo)
+    : null;
   return (
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
+      accessibilityLabel={[item.title, researchTypeLabel(item.documentType), published].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.feature, pressed && styles.pressed]}
     >
-      {version?.publishedAt ? (
-        <AppText variant="caption" color={colors.tealDark}>
-          {texts.researchFeaturedLine(formatDateWib(version.publishedAt), version.versionNo)}
-        </AppText>
-      ) : null}
+      <ResearchTypePill documentType={item.documentType} />
+
       <AppText variant="title">{item.title}</AppText>
-      <AppText color={colors.textMuted}>{topicLine(item)}</AppText>
+
+      {item.symbols?.length ? (
+        <View style={styles.chips}>
+          {item.symbols.map((symbol) => (
+            <SymbolChip key={symbol} symbol={symbol} />
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.rule} />
       <View style={styles.author}>
         <Avatar name={item.publisher} />
-        <View style={styles.flex}>
-          <AppText variant="small">{item.publisher}</AppText>
+        <View style={styles.text}>
+          <AppText variant="label">{item.publisher}</AppText>
           <AppText variant="caption" color={colors.textSubtle}>
-            {hasFile ? texts.researchAttachments(1) : texts.researchNoAttachment}
+            {[published, hasFile ? texts.researchAttachments(1) : texts.researchNoAttachment]
+              .filter(Boolean)
+              .join('. ')}
           </AppText>
         </View>
+        <Icon name="caret-right" size={20} color={colors.textSubtle} />
       </View>
     </Pressable>
   );
@@ -78,23 +134,54 @@ export function ResearchFeature({ item, onPress }) {
 
 const styles = StyleSheet.create({
   row: {
-    gap: space.s4,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.s12,
     paddingVertical: space.s16,
-    paddingHorizontal: space.s20,
+    paddingHorizontal: space.s16,
+  },
+  tile: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.r12,
+  },
+  text: {
+    flex: 1,
+    gap: space.s4,
   },
   feature: {
+    marginHorizontal: space.s20,
+    padding: space.s16,
+    gap: space.s12,
+    borderRadius: radius.r16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  typePill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s4,
+    paddingVertical: space.s4,
+    paddingHorizontal: space.s8,
+    borderRadius: radius.pill,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space.s8,
-    padding: space.s20,
-    backgroundColor: colors.tealTint,
+  },
+  rule: {
+    height: 1,
+    backgroundColor: colors.line,
   },
   author: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s12,
-    paddingTop: space.s4,
-  },
-  flex: {
-    flex: 1,
   },
   pressed: {
     opacity: 0.7,

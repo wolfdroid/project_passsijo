@@ -9,8 +9,8 @@ import StatusPill from '../atoms/StatusPill';
 import SymbolChip from '../atoms/SymbolChip';
 
 /**
- * Kartu postingan (frame C1 feed, C2 detail): avatar + nama + waktu, isi teks biasa, chip saham,
- * lalu Suka · Balas · Laporkan (ikon + teks).
+ * Kartu postingan (frame C1 feed, C2 detail) di atas latar canvas: avatar + nama + waktu, label "Bersponsor"
+ * bila ada sponsor, isi teks biasa, chip saham, lalu Suka · Balas · Laporkan (ikon + teks).
  * - Postingan saya yang ditinjau: label "Menunggu tinjauan" + kotak keterangan, tanpa aksi.
  * - Postingan saya yang disembunyikan moderator: keterangan, tanpa aksi.
  * - Tulisan sendiri tidak punya tombol Laporkan (server menolak CANNOT_REPORT_OWN_POST).
@@ -42,6 +42,7 @@ export default function PostCard({
   const name = post.isMine ? texts.postYou : post.author.displayName;
   const when = variant === 'detail' ? postDetailLine(post) : postTimeLine(post);
   const liked = post.myReaction === 'LIKE';
+  const sponsor = post.sponsorship?.sponsored ? texts.postSponsored(post.sponsorship.sponsorName) : null;
 
   const head = (
     <View style={styles.top}>
@@ -60,6 +61,7 @@ export default function PostCard({
         ) : null}
         {moderation ? null : authorAction}
       </View>
+      {sponsor ? <StatusPill label={sponsor} tone="neutral" /> : null}
       <AppText>{post.content.body}</AppText>
       {moderation ? (
         <View style={styles.note}>
@@ -147,11 +149,15 @@ function Action({ icon, iconColor = colors.textMuted, label, onPress, disabled =
 }
 
 const styles = StyleSheet.create({
-  /** Frame C1 "Postingan": padding 16/20, jarak 12. */
+  /** Kartu terpisah di atas latar canvas (feed dan detail): margin 20, padding 16, jarak 12. */
   card: {
+    marginHorizontal: space.s20,
     paddingTop: space.s16,
-    paddingHorizontal: space.s20,
+    paddingHorizontal: space.s16,
     gap: space.s12,
+    borderRadius: radius.r16,
+    borderWidth: 1,
+    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
   cardEnd: {
@@ -182,7 +188,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s16,
-    paddingBottom: space.s4,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
   action: {
     minHeight: minTouchSize,

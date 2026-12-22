@@ -18,13 +18,14 @@ import { request } from './apiClient';
 /**
  * Riset yang boleh saya baca, terbit terbaru dulu.
  *
- * @param {{ page?: number, pageSize?: number, symbol?: string }} query
+ * @param {{ page?: number, pageSize?: number, symbol?: string, documentType?: string }} query
  * @param {AbortSignal} [signal]
  * @returns {Promise<{ data: ResearchListItem[], page: number, pageSize: number, total: number }>}
  */
-export async function listResearch({ page = 1, pageSize = 20, symbol } = {}, signal) {
+export async function listResearch({ page = 1, pageSize = 20, symbol, documentType } = {}, signal) {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (symbol) query.set('symbol', symbol);
+  if (documentType) query.set('documentType', documentType);
   const body = await request(`/research?${query.toString()}`, { signal });
   return {
     data: body?.data ?? [],
