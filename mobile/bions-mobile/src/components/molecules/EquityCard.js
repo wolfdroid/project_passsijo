@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { largeTextRow, space, useTheme } from '../../theme';
-import { formatDateWib } from '../../utils/datetime';
 import { moneySign, toCents } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Button from '../atoms/Button';
@@ -16,7 +15,7 @@ import InlineError from './InlineError';
 
 /**
  * Kartu "Total ekuitas" di Beranda, dengan isi dan urutan seperti di web: ekuitas dan laba bersih, komposisi kas dan
- * saham, daya beli, lalu modal bersih, laba/rugi terealisasi, dan awal run. "Dana ditahan" hanya ada di HP: tanpa itu
+ * saham, daya beli, lalu modal bersih dan laba/rugi terealisasi. "Dana ditahan" hanya ada di HP: tanpa itu
  * daya beli tampak tidak cocok dengan kas. Nilai yang tidak dikirim server tampil "Belum tersedia", bukan nol.
  *
  * @param {object} props
@@ -25,7 +24,6 @@ import InlineError from './InlineError';
  * @param {any} props.error
  * @param {boolean} props.isLoading
  * @param {boolean} props.hidden Saldo disembunyikan (hooks/useBalanceVisibility).
- * @param {string|null} props.runStartedAt
  * @param {() => void} props.onToggleHidden
  * @param {() => void} props.onRetry
  * @param {() => void} props.onAddFunds
@@ -37,7 +35,6 @@ export default function EquityCard({
   error,
   isLoading,
   hidden,
-  runStartedAt,
   onToggleHidden,
   onRetry,
   onAddFunds,
@@ -99,7 +96,6 @@ export default function EquityCard({
           signed
           hidden={hidden}
         />
-        <Figure label={texts.equityRunSince} text={runStartedAt ? formatDateWib(runStartedAt) : texts.notAvailable} />
       </DoubleTapArea>
 
       <Button title={texts.exploreMarket} onPress={onExplore} />
@@ -107,8 +103,8 @@ export default function EquityCard({
   );
 }
 
-/** Satu baris keterangan dan nilainya: uang (`value`) atau teks (`text`). */
-function Figure({ label, value, text, color, signed = false, hidden = false }) {
+/** Satu baris keterangan dan jumlah uangnya. */
+function Figure({ label, value, color, signed = false, hidden = false }) {
   const { colors, layoutScale } = useTheme();
   const isLarge = layoutScale > 1.1;
   return (
@@ -116,13 +112,7 @@ function Figure({ label, value, text, color, signed = false, hidden = false }) {
       <View style={isLarge ? largeTextRow.label : styles.flex}>
         <AppText color={colors.ink2}>{label}</AppText>
       </View>
-      {text ? (
-        <AppText variant="bodyStrong" align="right">
-          {text}
-        </AppText>
-      ) : (
-        <MoneyText value={value} variant="bodyStrong" color={color} signed={signed} hidden={hidden} />
-      )}
+      <MoneyText value={value} variant="body" color={color} signed={signed} hidden={hidden} />
     </View>
   );
 }

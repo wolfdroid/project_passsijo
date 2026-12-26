@@ -1,52 +1,45 @@
 import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
-import { priceRange } from '../../utils/market';
 import { formatInteger, formatPrice, toCents } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Card from '../atoms/Card';
+import FactGrid from './FactGrid';
 import SectionHeader from './SectionHeader';
 
-/** Warna titik status perdagangan; status tetap tertulis, tidak hanya warna. */
-const STATUS_DOT = { TRADING: 'gain', HALTED: 'warning', SUSPENDED: 'loss', CLOSED: 'ink3' };
-
 /**
- * "Statistik hari ini" (frame I3b) dalam satu kartu: rentang harian (terendah–tertinggi) dengan penanda
- * harga terakhir, lalu kisi dua kolom: pembukaan, tutup sebelumnya, volume, status, dan rentang periode grafik.
- * Tanpa harga hari ini, isinya hari bursa terakhir dan judulnya menyebut tanggalnya.
- * Nilai yang belum ada → "Belum tersedia".
+ * "Harga hari ini", lima angka seperti di web: rentang harian (terendah–tertinggi) dengan penanda harga terakhir, lalu
+ * pembukaan, penutupan lalu, dan volume. Tanpa harga hari ini, isinya hari bursa terakhir dan judulnya menyebut
+ * tanggalnya.
  *
  * @param {object} props
  * @param {import('../../services/instrumentService').Bar|null} props.dayBar Dari latestPricedBar().
  * @param {string|null} props.dayLabel Tanggal `dayBar` bila bukan hari ini, mis. "10 Des".
- * @param {import('../../services/instrumentService').Bar[]|null} props.bars Bar periode grafik.
- * @param {string} props.periodLabel
- * @param {string|undefined} props.tradingStatus
+ * @param {boolean} props.isRunning Sesi hari ini masih berjalan, jadi angkanya masih bisa berubah.
  * @param {string|null} [props.lastPrice] Untuk penanda di bilah rentang harian.
+ * @param {import('react').ReactNode} [props.children] Isi tambahan di bawah angka, di kartu yang sama.
  * @returns {JSX.Element}
  */
-export default function TodayStats({ dayBar, dayLabel, bars, periodLabel, tradingStatus, lastPrice = null }) {
-  const { colors, styles, layoutScale } = useTheme(makeStyles);
-  const statusLabel = texts.tradingStatus[tradingStatus] ?? null;
+export default function TodayStats({ dayBar, dayLabel, isRunning, lastPrice = null, children }) {
+  const { styles } = useTheme(makeStyles);
   return (
     <Card flush>
-      <SectionHeader title={dayLabel ? texts.statsTitleOn(dayLabel) : texts.statsTitle} />
+      <SectionHeader
+        title={dayLabel ? texts.statsTitleOn(dayLabel) : texts.statsTitle}
+        meta={isRunning && !dayLabel ? texts.statsRunning : undefined}
+      />
       <View style={styles.card}>
         <DayRange low={dayBar?.low ?? null} high={dayBar?.high ?? null} last={lastPrice ?? dayBar?.close} />
         <View style={styles.rule} />
-        <View style={styles.grid}>
-          <Cell label={texts.statOpen} value={formatPrice(dayBar?.open)} />
-          <Cell label={texts.statPrevClose} value={formatPrice(dayBar?.previousClose)} />
-          <Cell label={texts.statVolume} value={dayBar ? formatInteger(dayBar.volume) : null} />
-          <Cell
-            label={texts.statTradingStatus}
-            value={statusLabel}
-            dot={colors[STATUS_DOT[tradingStatus]]}
-            wide={layoutScale > 1.1}
-          />
-          <Cell label={texts.statRange(periodLabel)} value={priceRange(bars)} wide />
-        </View>
+        <FactGrid
+          facts={[
+            { label: texts.statOpen, value: formatPrice(dayBar?.open) },
+            { label: texts.statPrevClose, value: formatPrice(dayBar?.previousClose) },
+            { label: texts.statVolume, value: dayBar ? formatInteger(dayBar.volume) : null },
+          ]}
+        />
       </View>
+      {children}
     </Card>
   );
 }
@@ -80,26 +73,21 @@ function DayRange({ low, high, last }) {
   );
 }
 
-function Cell({ label, value, dot = null, wide = false, alignRight = false }) {
+function Cell({ label, value, alignRight = false }) {
   const { colors, styles } = useTheme(makeStyles);
   const align = alignRight ? 'right' : 'left';
   return (
     <View
-      style={[styles.cell, wide && styles.wide, alignRight && styles.right]}
+      style={[styles.cell, alignRight && styles.right]}
       accessible
       accessibilityLabel={`${label}: ${value ?? texts.notAvailable}`}
     >
-      <AppText variant="caption" color={colors.ink3} align={align}>
+      <AppText variant="caption" color={colors.ink2} align={align}>
         {label}
       </AppText>
-      <View style={styles.valueRow}>
-        {dot && value ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-        <View style={styles.value}>
-          <AppText variant="valueStrong" color={value ? colors.ink : colors.ink3} align={align} fit>
-            {value ?? texts.notAvailable}
-          </AppText>
-        </View>
-      </View>
+      <AppText color={value ? colors.ink : colors.ink3} align={align} tabular fit>
+        {value ?? texts.notAvailable}
+      </AppText>
     </View>
   );
 }
@@ -146,35 +134,14 @@ const makeStyles = (colors) => StyleSheet.create({
     height: 1,
     backgroundColor: colors.line,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: space.s16,
-  },
   cell: {
     width: '50%',
     gap: space.s4,
     paddingRight: space.s8,
   },
-  wide: {
-    width: '100%',
-  },
   right: {
     alignItems: 'flex-end',
     paddingRight: 0,
     paddingLeft: space.s8,
-  },
-  valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s8,
-  },
-  value: {
-    flexShrink: 1,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.pill,
   },
 });

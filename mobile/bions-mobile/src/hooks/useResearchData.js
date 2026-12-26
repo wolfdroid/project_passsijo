@@ -12,12 +12,13 @@ const INSTRUMENT_LOOKUP_SIZE = 100;
 /**
  * Daftar riset per halaman, terbit terbaru dulu.
  * @param {number} page
+ * @param {string|null} documentType Null = semua jenis.
  * @param {number} reloadKey
  */
-export function useResearchList(page, reloadKey) {
+export function useResearchList(page, documentType, reloadKey) {
   return useRequest(
-    (signal) => researchService.listResearch({ page, pageSize: RESEARCH_PAGE_SIZE }, signal),
-    `research:${page}`,
+    (signal) => researchService.listResearch({ page, pageSize: RESEARCH_PAGE_SIZE, documentType }, signal),
+    `research:${documentType ?? 'all'}:${page}`,
     { reloadKey },
   );
 }

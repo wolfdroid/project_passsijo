@@ -17,10 +17,11 @@ import ProfileStats from './ProfileStats';
  * @param {object} props
  * @param {import('../../services/communityService').PublicProfile} props.profile
  * @param {import('../../services/communityService').Relation|null} props.relation
+ * @param {(kind: 'followers'|'following') => void} props.onOpenList
  * @param {import('react').ReactNode} [props.children] Tombol: Ikuti dan Blokir, atau Edit profil.
  * @returns {JSX.Element}
  */
-export default function ProfileHeader({ profile, relation, children }) {
+export default function ProfileHeader({ profile, relation, onOpenList, children }) {
   const { colors, styles } = useTheme(makeStyles);
   const badge = texts.postAuthorBadge[profile.badge] ?? null;
   return (
@@ -47,7 +48,7 @@ export default function ProfileHeader({ profile, relation, children }) {
         ) : null}
         {profile.bio ? <AppText>{profile.bio}</AppText> : null}
         <View style={styles.stats}>
-          <ProfileStats stats={profile.stats} />
+          <ProfileStats stats={profile.stats} onOpen={onOpenList} />
         </View>
         {children}
       </View>

@@ -3,12 +3,15 @@ import { texts } from '../../i18n/texts';
 import { space, useTheme } from '../../theme';
 import { formatDateTimeWib } from '../../utils/datetime';
 import { formatPrice } from '../../utils/money';
-import { formatLots } from '../../utils/orders';
+import { fillProgress, formatLots } from '../../utils/orders';
 import AppText from '../atoms/AppText';
+import LotBar from '../atoms/LotBar';
 import OrderStatusBadge from '../atoms/OrderStatusBadge';
+import StockLogo from '../atoms/StockLogo';
 
 /**
- * Baris order di Beranda: "Beli BNSA", "1 lot, limit 5.350,00", waktu kirim, dan status. Ditekan membuka Detail order.
+ * Baris order di Beranda: "Beli BNSA", "1 lot, limit 5.350,00", waktu kirim, status, dan
+ * lot yang sudah terisi. Ditekan membuka Detail order.
  *
  * @param {object} props
  * @param {import('../../services/orderService').OrderSummary} props.order
@@ -19,26 +22,30 @@ export default function OrderLine({ order, onPress }) {
   const { colors, styles } = useTheme(makeStyles);
   const title = `${texts.orderSide(order.side)} ${order.symbol}`;
   const line = texts.orderLine(formatLots(order.quantity), formatPrice(order.limitPrice) ?? texts.notAvailable);
+  const progress = fillProgress(order.quantity, order.filledQuantity);
+  const filled = texts.fillProgress(progress.filledLots, progress.totalLots);
   const when = formatDateTimeWib(order.submittedAt ?? order.queuedAt);
   return (
     <Pressable
       onPress={() => onPress(order)}
       accessibilityRole="button"
-      accessibilityLabel={[title, line, texts.orderStatus[order.status], when].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, line, texts.orderStatus[order.status], filled, when].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={styles.head}>
-        <AppText variant="bodyStrong">{title}</AppText>
-        <OrderStatusBadge status={order.status} />
-      </View>
-      <AppText variant="small" color={colors.ink2}>
-        {line}
-      </AppText>
-      {when ? (
-        <AppText variant="caption" color={colors.ink3}>
-          {when}
+      <StockLogo symbol={order.symbol} />
+      <View style={styles.lines}>
+        <View style={styles.head}>
+          <AppText variant="bodyStrong">{title}</AppText>
+          <OrderStatusBadge status={order.status} />
+        </View>
+        <AppText variant="small" color={colors.ink2}>
+          {line}
         </AppText>
-      ) : null}
+        <LotBar progress={progress} />
+        <AppText variant="caption" color={colors.ink3}>
+          {[filled, when].filter(Boolean).join(' · ')}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
@@ -46,10 +53,14 @@ export default function OrderLine({ order, onPress }) {
 const makeStyles = (colors) =>
   StyleSheet.create({
     row: {
-      minHeight: 68,
-      gap: 2,
+      flexDirection: 'row',
+      gap: space.s12,
       paddingVertical: space.s12,
       paddingHorizontal: space.s20,
+    },
+    lines: {
+      flex: 1,
+      gap: space.s4,
     },
     pressed: {
       backgroundColor: colors.bg,
@@ -62,6 +73,5 @@ const makeStyles = (colors) =>
       justifyContent: 'space-between',
       columnGap: space.s12,
       rowGap: space.s4,
-      paddingBottom: 2,
     },
   });

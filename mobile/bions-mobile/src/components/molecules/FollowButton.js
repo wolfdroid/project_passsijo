@@ -16,18 +16,19 @@ import AppText from '../atoms/AppText';
  * @param {{ handle: string, displayName: string }} props.author
  * @param {boolean} props.enabled false bila ini tulisan saya atau profil saya belum jelas.
  * @param {boolean} [props.needsProfile=false] Saya belum punya profil: "Ikuti" tampil dan mengarahkan ke pembuatan profil.
- * @param {number} props.reloadKey
+ * @param {import('../../services/communityService').Relation} [props.known] Hubungan yang sudah diketahui dari daftar; profilnya tidak dibaca lagi.
+ * @param {number} [props.reloadKey]
  * @param {() => void} props.onNeedProfile
  * @returns {JSX.Element | null}
  */
-export default function FollowButton({ author, enabled, needsProfile = false, reloadKey, onNeedProfile }) {
+export default function FollowButton({ author, enabled, needsProfile = false, known, reloadKey, onNeedProfile }) {
   const { colors } = useTheme();
-  const relationQuery = useAuthorRelation(author.handle, enabled && !needsProfile, reloadKey);
-  const [relation, setRelation] = useState(null);
+  const relationQuery = useAuthorRelation(author.handle, enabled && !needsProfile && !known, reloadKey);
+  const [relation, setRelation] = useState(known ?? null);
   const [isBusy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  useEffect(() => setRelation(relationQuery.data), [relationQuery.data]);
+  useEffect(() => setRelation(known ?? relationQuery.data), [known, relationQuery.data]);
 
   if (enabled && needsProfile) {
     return (

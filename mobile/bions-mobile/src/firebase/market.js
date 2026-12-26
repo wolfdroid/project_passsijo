@@ -18,10 +18,16 @@ const HOLIDAYS = ['01-01', '05-01', '06-01', '08-17', '12-25', '12-31'];
 const BANDS = [{ below: 200, tick: 1 }, { below: 500, tick: 2 }, { below: 2000, tick: 5 }, { below: 5000, tick: 10 }, { tick: 25 }];
 const BASE_PRICE = { 1: 5500, 2: 1250, 3: 640, 4: 3200 };
 
-const INSTRUMENTS = ['A', 'B', 'C', 'D'].map((letter, index) => ({
+/** Kode, nama, dan logo yang sama dengan mode demo web. */
+const INSTRUMENTS = [
+  ['BNSA', 'PT Bank Nusa Sentosa Tbk (SIM)'],
+  ['BMDK', 'PT Bank Mandala Kencana Tbk (SIM)'],
+  ['TLNK', 'PT Telenusa Indonesia Tbk (SIM)'],
+  ['PNGN', 'PT Pangan Nusantara Tbk (SIM)'],
+].map(([symbol, name], index) => ({
   instrumentId: index + 1,
-  symbol: `DEMO-${letter}`,
-  name: `Saham sintetis ${letter}`,
+  symbol,
+  name,
   status: 'ACTIVE',
   assetType: 'EQUITY',
   currency: 'IDR',
@@ -188,6 +194,8 @@ export function firstMatch({ instrumentId, date, side, limit, after, now }) {
 // ---------------------------------------------------------------------------------------------- jawaban endpoint
 
 export const findInstrument = (instrumentId) => INSTRUMENTS.find((item) => item.instrumentId === instrumentId) ?? null;
+/** Data yang tersimpan sebelum 26 Des 2026 masih menyebut DEMO-A sampai DEMO-D. */
+export const currentNames = (text) => text.replace(/DEMO-([A-D])/g, (_, letter) => INSTRUMENTS['ABCD'.indexOf(letter)].symbol);
 export const isSymbol = (symbol) => INSTRUMENTS.some((item) => item.symbol === symbol);
 
 export function quoteOf(instrumentId, now) {

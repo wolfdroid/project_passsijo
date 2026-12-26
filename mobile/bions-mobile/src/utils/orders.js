@@ -253,6 +253,30 @@ export function orderValue(limitPrice, quantity) {
 }
 
 /**
+ * Sisa setelah order diterima, untuk Tinjau. Beli: daya beli − dana yang ditahan. Jual: lot yang masih bisa dijual.
+ * Null bila data belum ada atau hasilnya negatif: server menolak order itu, jadi angka minus tidak berguna.
+ *
+ * @param {object} input
+ * @param {'BUY'|'SELL'} input.side
+ * @param {string|null} [input.buyingPower] Beli: daya beli sekarang.
+ * @param {string|null} [input.reserved] Beli: `estimatedTotal` dari estimasi.
+ * @param {number|null} [input.sellableQuantity] Jual: lembar yang bisa dijual sekarang.
+ * @param {number} input.quantity Lembar order ini.
+ * @param {number} [input.lotSize=LOT_SIZE]
+ * @returns {{ money: string }|{ lots: number }|null}
+ */
+export function remainingAfterOrder({ side, buyingPower, reserved, sellableQuantity, quantity, lotSize = LOT_SIZE }) {
+  if (side === 'SELL') {
+    if (sellableQuantity == null || quantity > sellableQuantity) return null;
+    return { lots: Math.floor((sellableQuantity - quantity) / lotSize) };
+  }
+  const power = toCents(buyingPower);
+  const held = toCents(reserved);
+  if (power === null || held === null || held > power) return null;
+  return { money: fromCents(power - held) };
+}
+
+/**
  * Jumlah order per saringan (Semua / Terbuka / Selesai) untuk seluruh run, dari `counts` GET /orders.
  *
  * @param {{ all: number, open: number, finished: number }|null|undefined} counts

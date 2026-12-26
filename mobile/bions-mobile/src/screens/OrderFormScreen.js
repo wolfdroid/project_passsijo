@@ -119,7 +119,10 @@ export default function OrderFormScreen({ navigation, route }) {
   const range = limits
     ? texts.priceRangeFor(
       limits.sessionDate === jakartaDate() ? null : formatShortDate(limits.sessionDate),
-      `${formatPrice(limits.lower, { cents: false })}–${formatPrice(limits.upper, { cents: false })}`,
+      texts.rulePriceLimitValue(
+        formatPrice(limits.lower, { cents: false }),
+        formatPrice(limits.upper, { cents: false }),
+      ),
     )
     : null;
   const tickText = check.tick ? formatPrice(check.tick, { cents: false }) : null;

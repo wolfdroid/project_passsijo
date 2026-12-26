@@ -48,6 +48,7 @@ Nama pengguna disimpan di Authentication sebagai `u-<nama>@users.bions.example`,
 - Paket gratis tidak punya kode server. Saldo dan pemeriksaan order dihitung di HP, jadi pengguna yang paham teknis bisa mengubah saldo virtualnya sendiri. Cukup untuk dev, tidak untuk produksi.
 - Tidak ada kode verifikasi email, pemulihan password, moderator, atau petugas bantuan.
 - Dokumen dan laporan bulanan belum tersedia; riset contoh tidak punya PDF.
+- Asisten belajar hanya punya jawaban tetap untuk pertanyaan contoh, tanpa AI.
 - Gambar tidak bisa dilampirkan di postingan, karena penyimpanan file Firebase tidak dipakai.
 - Order terisi sekaligus, tidak sebagian. Libur bursa hanya libur bertanggal tetap.
 - Balasan komunitas tidak membuat notifikasi.

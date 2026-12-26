@@ -6,6 +6,25 @@ const PASSWORD_MAX_BYTES = 72;
 const USERNAME = /^[a-z0-9._]{3,50}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Huruf besar/kecil dibaca dari perubahan hurufnya, karena \p{Lu} belum tentu didukung Hermes. */
+const isUpper = (char) => char !== char.toLowerCase();
+const isLower = (char) => char !== char.toUpperCase();
+
+/**
+ * Syarat kata sandi kuat, sama dengan daftar di web. Panjangnya dari server; tiga lainnya lebih ketat dari server.
+ * @param {string} password
+ * @returns {Array<{ id: 'length'|'case'|'number'|'symbol', isMet: boolean }>}
+ */
+export function passwordRules(password) {
+  const chars = Array.from(password);
+  return [
+    { id: 'length', isMet: chars.length >= PASSWORD_MIN },
+    { id: 'case', isMet: chars.some(isUpper) && chars.some(isLower) },
+    { id: 'number', isMet: /\d/.test(password) },
+    { id: 'symbol', isMet: chars.some((char) => !isUpper(char) && !isLower(char) && !/[\d\s]/.test(char)) },
+  ];
+}
+
 /** Panjang UTF-8 tanpa TextEncoder (belum tentu ada di semua versi Hermes). */
 export function utf8Length(text) {
   let bytes = 0;
@@ -25,8 +44,8 @@ export function checkRegister({ username, email, password }) {
   const issues = {};
   if (!USERNAME.test(username)) issues.username = texts.registerUsernameRule;
   if (!EMAIL.test(email)) issues.email = texts.registerEmailRule;
-  if (Array.from(password).length < PASSWORD_MIN) issues.password = texts.registerPasswordShort(PASSWORD_MIN);
-  else if (utf8Length(password) > PASSWORD_MAX_BYTES) issues.password = texts.registerPasswordLong;
+  if (utf8Length(password) > PASSWORD_MAX_BYTES) issues.password = texts.registerPasswordLong;
+  else if (passwordRules(password).some((rule) => !rule.isMet)) issues.password = texts.registerPasswordWeak;
   return issues;
 }
 

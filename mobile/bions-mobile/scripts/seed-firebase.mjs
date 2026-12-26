@@ -37,11 +37,11 @@ const POSTS = [
     [['arif_s', 'Kalau order dibatalkan, kas yang ditahan langsung kembali.']]],
   ['raka_demo', 4, 'Minggu ini saya menulis alasan sebelum mengirim order. Ternyata dua dari lima order tidak punya alasan yang jelas, jadi tidak saya kirim.', [], ['nadia_p', 'arif_s'],
     [['nadia_p', 'Ide bagus. Alasannya ditulis di mana?'], ['raka_demo', 'Di buku catatan biasa. Satu kalimat saja sudah cukup.']]],
-  ['dimas_w', 3, 'Saya memulai dari arus kas, baru ke laba. Laba yang naik tanpa kas yang ikut naik perlu ditanya sebabnya.', ['DEMO-A'], ['raka_demo', 'nadia_p', 'arif_s'],
+  ['dimas_w', 3, 'Saya memulai dari arus kas, baru ke laba. Laba yang naik tanpa kas yang ikut naik perlu ditanya sebabnya.', ['BNSA'], ['raka_demo', 'nadia_p', 'arif_s'],
     [['nadia_p', 'Arus kas operasi dilihat di bagian mana laporannya?'], ['dimas_w', 'Di laporan arus kas, kelompok pertama. Bandingkan dengan laba bersih pada periode yang sama.']]],
   ['arif_s', 2, 'Catatan latihan minggu ini: coba bagi dana jadi tiga order kecil, bukan satu order besar.', [], ['nadia_p'],
     [['raka_demo', 'Saya coba minggu depan. Perlu dihitung juga biayanya kalau order dipecah.']]],
-  ['nadia_p', 1, 'Order beli DEMO-B saya kedaluwarsa karena limitnya di bawah harga. Kalian pasang limit berapa?', ['DEMO-B'], ['raka_demo', 'dimas_w'],
+  ['nadia_p', 1, 'Order beli BMDK saya kedaluwarsa karena limitnya di bawah harga. Kalian pasang limit berapa?', ['BMDK'], ['raka_demo', 'dimas_w'],
     [['dimas_w', 'Saya biasanya lihat dulu jarak bid dan ask. Limit yang terlalu jauh di bawah bid jarang terisi di hari yang sama.'],
       ['arif_s', 'Satu atau dua langkah harga di bawah harga terakhir. Kalau tidak terisi, saya anggap memang belum waktunya.']]],
 ];

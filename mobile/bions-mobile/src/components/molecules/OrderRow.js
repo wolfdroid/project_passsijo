@@ -9,10 +9,11 @@ import { fillProgress, formatLots, OPEN_STATUSES, orderValue } from '../../utils
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 import OrderStatusBadge from '../atoms/OrderStatusBadge';
+import StockLogo from '../atoms/StockLogo';
 import FillProgress from './FillProgress';
 
 /**
- * Kartu daftar order (frame I14). Kiri: "Beli DEMO-A" (jingga) atau "Jual DEMO-A" (hijau) seperti di web,
+ * Kartu daftar order (frame I14). Kiri: "Beli BNSA" (jingga) atau "Jual BNSA" (hijau) seperti di web,
  * "1 lot · limit 6.150,00", jam kirim.
  * Kanan: nilai order (limit × jumlah, BigInt) dan badge status (ikon + teks). Terisi sebagian →
  * bilah progres; Ditolak → alasan di baris merah. Order selesai memakai teks lebih redup supaya order
@@ -50,13 +51,14 @@ function OrderRow({ order, onPress }) {
     >
       <View style={styles.main}>
         <View style={styles.row}>
-          <AppText variant="bodyStrong" color={sideColor}>
-            {`${sideLabel} ${order.symbol}`}
-          </AppText>
-          {value ? (
-            <AppText variant="bodyStrong" color={mainColor}>
-              {value}
+          <View style={styles.identity}>
+            <StockLogo symbol={order.symbol} size={24} />
+            <AppText variant="bodyStrong" color={sideColor}>
+              {`${sideLabel} ${order.symbol}`}
             </AppText>
+          </View>
+          {value ? (
+            <AppText color={mainColor}>{value}</AppText>
           ) : null}
         </View>
         <AppText variant="small" color={colors.ink3}>
@@ -119,6 +121,11 @@ const makeStyles = (colors) => StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: space.s12,
     rowGap: space.s4,
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s8,
   },
   flex: {
     flex: 1,

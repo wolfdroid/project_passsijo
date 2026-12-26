@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import MainTabs from './MainTabs';
 import { texts } from '../i18n/texts';
+import AssistantScreen from '../screens/AssistantScreen';
 import CommunityProfileScreen from '../screens/CommunityProfileScreen';
 import ComposeScreen from '../screens/ComposeScreen';
 import ConsentsScreen from '../screens/ConsentsScreen';
 import DevicesScreen from '../screens/DevicesScreen';
 import DocumentsScreen from '../screens/DocumentsScreen';
+import FollowListScreen from '../screens/FollowListScreen';
 import HelpScreen from '../screens/HelpScreen';
 import NewSupportCaseScreen from '../screens/NewSupportCaseScreen';
 import OnboardingConsentScreen from '../screens/OnboardingConsentScreen';
@@ -72,6 +74,8 @@ export default function RootNavigator() {
           <Stack.Screen name="Compose" component={ComposeScreen} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="CommunityProfile" component={CommunityProfileScreen} />
           <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
+          <Stack.Screen name="FollowList" component={FollowListScreen} />
+          <Stack.Screen name="Assistant" component={AssistantScreen} />
           <Stack.Screen name="Documents" component={DocumentsScreen} />
           <Stack.Screen name="Help" component={HelpScreen} />
           <Stack.Screen name="SupportCase" component={SupportCaseScreen} />

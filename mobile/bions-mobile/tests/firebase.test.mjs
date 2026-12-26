@@ -20,6 +20,7 @@ const community = await import('../src/services/communityService.js');
 const support = await import('../src/services/supportService.js');
 const notifications = await import('../src/services/notificationService.js');
 const research = await import('../src/services/researchService.js');
+const education = await import('../src/services/educationService.js');
 const watchlists = await import('../src/services/watchlistService.js');
 const documents = await import('../src/services/documentService.js');
 const market = await import('../src/firebase/market.js');
@@ -208,7 +209,7 @@ test('dana virtual: batas harian, penarikan, dan perubahan bersamaan dari HP lai
 
 test('pasar: harga tetap untuk waktu yang sama, di dalam batas dan pada fraksi', async () => {
   await join('budi');
-  const list = await instruments.listInstruments({ q: 'demo-a' });
+  const list = await instruments.listInstruments({ q: 'bnsa' });
   assert.equal(list.total, 1);
   const session = await instruments.getTodaySession();
   assert.equal(session.phases.filter((phase) => phase.allowsMatching).length, 2);
@@ -237,7 +238,7 @@ test('komunitas: profil unik, tulis, balas, suka, ikuti, blokir, lapor', async (
   await rejects(community.createPost(text), 'PROFILE_REQUIRED');
   await rejects(community.saveMyProfile({ handle: 'admin_x', displayName: 'X' }), 'HANDLE_NOT_ALLOWED');
   await community.saveMyProfile({ handle: 'budi', displayName: 'Budi' });
-  const post = await community.createPost({ ...text, symbols: ['DEMO-A'] });
+  const post = await community.createPost({ ...text, symbols: ['BNSA'] });
   assert.equal(post.isMine, true);
   await rejects(community.createPost({ ...text, symbols: ['XXX'] }), 'UNKNOWN_TAG');
   await rejects(community.reportPost(post.postId, { revisionNo: 1, reasonCode: 'SPAM' }), 'CANNOT_REPORT_OWN_POST');
@@ -261,11 +262,17 @@ test('komunitas: profil unik, tulis, balas, suka, ikuti, blokir, lapor', async (
   assert.equal((await community.setFollow('budi', true)).following, true);
   assert.equal((await community.getFeed({ scope: 'following' })).total, 1);
   assert.equal((await community.getProfile('budi')).stats.followers, 1);
+  const followers = await community.getFollowList('budi', 'followers');
+  assert.deepEqual(followers.data, [{ handle: 'sari_2', displayName: 'Sari', badge: 'NONE', isMe: true, relation: null }]);
+  const [followed] = (await community.getFollowList('sari_2', 'following')).data;
+  assert.deepEqual(followed.relation, { handle: 'budi', following: true, followedBy: false, blocking: false });
+  assert.equal((await community.getFollowList('budi', 'following')).total, 0);
   await community.reportPost(post.postId, { revisionNo: 1, reasonCode: 'SPAM', detail: null });
   await rejects(community.reportPost(post.postId, { revisionNo: 1, reasonCode: 'SPAM' }), 'ALREADY_REPORTED');
   const blocked = await community.setBlock('budi', true);
   assert.deepEqual(blocked, { handle: 'budi', following: false, followedBy: false, blocking: true });
   assert.equal((await community.getFeed({})).total, 0);
+  assert.equal((await community.getFollowList('budi', 'followers')).total, 0);
   await rejects(community.setFollow('budi', true), 'BLOCKED');
   assert.equal((await community.setLike(post.postId, false)).reactions.LIKE, 0);
 });
@@ -279,12 +286,14 @@ test('pengaturan, perangkat, pantauan, bantuan, riset, dokumen', async () => {
   await rejects(me.updateNotificationPreferences([{ category: 'SECURITY', channel: 'IN_APP', enabled: false }]), 'NOTIFICATION_REQUIRED');
   const list = await watchlists.createWatchlist('Utama');
   await watchlists.addWatchlistItem(list.watchlistId, 2);
-  assert.equal((await watchlists.getWatchlists())[0].items[0].symbol, 'DEMO-B');
+  assert.equal((await watchlists.getWatchlists())[0].items[0].symbol, 'BMDK');
   assert.equal(await watchlists.removeWatchlistItem(list.watchlistId, 2), null);
   const opened = await support.createCase({ subject: 'S', category: 'OTHER', message: 'M' });
   assert.equal((await support.addMessage(opened.caseId, 'Lagi')).messages.length, 2);
   assert.equal((await support.listCases({})).data[0].messages, undefined);
-  assert.equal((await research.listResearch({ symbol: 'DEMO-A' })).total, 2);
+  assert.equal((await research.listResearch({ symbol: 'BNSA' })).total, 2);
+  assert.equal((await research.listResearch({ documentType: 'EDUCATION' })).total, 2);
+  assert.equal((await research.listResearch({ documentType: 'DISCLOSURE' })).total, 0);
   assert.equal((await research.getResearch(101)).currentVersion.file.available, false);
   const { accountId } = await openAccount();
   assert.equal((await documents.listDocuments({ accountId })).total, 0);
@@ -340,4 +349,24 @@ test('tanpa EXPO_PUBLIC_BACKEND: mode dev memakai Firebase, app yang dibangun me
     process.env.EXPO_PUBLIC_BACKEND = chosen;
     delete globalThis.__DEV__;
   }
+});
+
+test('kode saham lama di data tersimpan tampil dengan kode sekarang', () => {
+  assert.equal(market.currentNames('Order DEMO-B terisi, bukan DEMO-D'), 'Order BMDK terisi, bukan PNGN');
+});
+
+test('asisten: tiap pertanyaan contoh dijawab dalam kedua bahasa, lainnya tidak ditemukan', async () => {
+  await join('budi');
+  for (const [language, { assistantTexts }] of Object.entries({
+    id: await import('../src/i18n/id/assistant.js'), en: await import('../src/i18n/en/assistant.js'),
+  })) {
+    const titles = [];
+    for (const question of assistantTexts.assistantSamples) {
+      const answer = await education.askQuestion({ question, language, history: [] });
+      assert.equal(answer.status, 'ANSWERED', question);
+      titles.push(answer.citations[0].sectionTitle);
+    }
+    assert.equal(new Set(titles).size, 4);
+  }
+  assert.equal((await education.askQuestion({ question: 'Cuaca besok?', language: 'id', history: [] })).status, 'NOT_FOUND');
 });

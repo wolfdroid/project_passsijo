@@ -27,7 +27,6 @@ function LabCard() {
       error={null}
       isLoading={false}
       hidden={hidden}
-      runStartedAt="2026-12-03T02:00:00.000Z"
       onToggleHidden={() => setHidden((value) => !value)}
       onRetry={() => {}}
       onAddFunds={() => {}}

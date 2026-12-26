@@ -9,6 +9,7 @@ import {
   stepPrice,
 } from '../src/utils/orderValidation.js';
 import { orderIssueMessage } from '../src/utils/errors.js';
+import { remainingAfterOrder } from '../src/utils/orders.js';
 
 // Bentuk priceStepRules dari server (trading.rules.js).
 const rules = {
@@ -141,6 +142,19 @@ test('server issue details (real backend shape) map to messages', () => {
     issues.map((item) => orderIssueMessage({ ...item, code: item.issue })),
     ['Jumlah harus kelipatan 1 lot (100 lembar).', 'Harga harus kelipatan 25.'],
   );
+});
+
+test('remainingAfterOrder: sisa daya beli dan sisa lot, null bila tidak cukup atau belum dimuat', () => {
+  const buy = { side: 'BUY', quantity: 100 };
+  assert.deepEqual(remainingAfterOrder({ ...buy, buyingPower: '188687.00', reserved: '142213.50' }), { money: '46473.50' });
+  assert.deepEqual(remainingAfterOrder({ ...buy, buyingPower: '100.00', reserved: '100.00' }), { money: '0.00' });
+  assert.equal(remainingAfterOrder({ ...buy, buyingPower: '100.00', reserved: '142213.50' }), null);
+  assert.equal(remainingAfterOrder({ ...buy, buyingPower: null, reserved: '1.00' }), null);
+  const sell = { side: 'SELL', quantity: 300 };
+  assert.deepEqual(remainingAfterOrder({ ...sell, sellableQuantity: 1000 }), { lots: 7 });
+  assert.deepEqual(remainingAfterOrder({ ...sell, sellableQuantity: 300 }), { lots: 0 });
+  assert.equal(remainingAfterOrder({ ...sell, sellableQuantity: 100 }), null);
+  assert.equal(remainingAfterOrder({ ...sell, sellableQuantity: null }), null);
 });
 
 test('maxLots: beli dibatasi daya beli, jual dibatasi lembar yang bisa dijual', () => {

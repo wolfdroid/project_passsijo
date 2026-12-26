@@ -5,6 +5,7 @@ import { largeTextRow, space, useTheme } from '../../theme';
 import { formatPrice, formatRupiah, HIDDEN_MONEY, moneySign } from '../../utils/money';
 import { formatLots } from '../../utils/orders';
 import AppText from '../atoms/AppText';
+import StockLogo from '../atoms/StockLogo';
 import Divider from './Divider';
 import SectionCard from './SectionCard';
 
@@ -59,19 +60,22 @@ export default function HomePositions({ holdings, hidden, onSelect, onSeeAll }) 
               accessibilityHint={texts.positionHint}
               style={({ pressed }) => [styles.row, isLarge && largeTextRow.row, pressed && styles.pressed]}
             >
-              <View style={isLarge ? largeTextRow.label : styles.flex}>
-                <AppText variant="bodyStrong">{holding.symbol}</AppText>
-                <AppText variant="small" color={colors.ink2}>
-                  {[lots, price].filter(Boolean).join(' · ')}
-                </AppText>
-                {holding.isStale ? (
-                  <AppText variant="caption" color={colors.warning}>
-                    {texts.marketPriceStale}
+              <View style={[styles.identity, isLarge ? largeTextRow.label : styles.flex]}>
+                <StockLogo symbol={holding.symbol} />
+                <View style={[styles.flex, styles.lines]}>
+                  <AppText variant="bodyStrong">{holding.symbol}</AppText>
+                  <AppText variant="small" color={colors.ink2}>
+                    {[lots, price].filter(Boolean).join(' · ')}
                   </AppText>
-                ) : null}
+                  {holding.isStale ? (
+                    <AppText variant="caption" color={colors.warning}>
+                      {texts.marketPriceStale}
+                    </AppText>
+                  ) : null}
+                </View>
               </View>
               <View style={styles.right}>
-                <AppText variant="bodyStrong" align="right">
+                <AppText align="right">
                   {hidden ? HIDDEN_MONEY : value}
                 </AppText>
                 {profit ? (
@@ -103,8 +107,15 @@ const makeStyles = (colors) =>
       paddingVertical: space.s8,
       paddingHorizontal: space.s20,
     },
+    identity: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.s12,
+    },
     flex: {
       flex: 1,
+    },
+    lines: {
       gap: 2,
     },
     right: {

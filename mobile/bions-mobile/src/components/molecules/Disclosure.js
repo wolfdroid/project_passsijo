@@ -5,15 +5,16 @@ import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 
 /**
- * Baris tautan yang bisa dibuka-tutup (frame I7 "Apa yang terjadi setelah dikirim?").
+ * Baris yang bisa dibuka-tutup: aturan perdagangan, sumber jawaban asisten, dan "Apa yang terjadi setelah dikirim?".
  *
  * @param {object} props
  * @param {string} props.title
- * @param {string[]} [props.items] Poin isi, ditampilkan bernomor (mode lipat).
+ * @param {string} [props.subtitle]
+ * @param {import('react').ReactNode} [props.children] Isi yang dilipat.
  * @param {() => void} [props.onPress] Bila ada, baris membuka lembar (mis. I7b) alih-alih melipat isi.
  * @returns {JSX.Element}
  */
-export default function Disclosure({ title, items = [], onPress }) {
+export default function Disclosure({ title, subtitle, children, onPress }) {
   const { colors } = useTheme();
   const [isOpen, setOpen] = useState(false);
   return (
@@ -26,26 +27,18 @@ export default function Disclosure({ title, items = [], onPress }) {
       >
         <View style={styles.flex}>
           <AppText color={colors.ink}>{title}</AppText>
+          {subtitle ? (
+            <AppText variant="small" color={colors.ink2}>
+              {subtitle}
+            </AppText>
+          ) : null}
         </View>
         {/* File desain tidak punya caret-up: caret-down diputar. */}
         <View style={isOpen ? styles.flipped : null}>
           <Icon name="caret-down" size={20} color={colors.ink} />
         </View>
       </Pressable>
-      {isOpen ? (
-        <View style={styles.body}>
-          {items.map((item, index) => (
-            <View key={item} style={styles.item}>
-              <AppText variant="small" color={colors.ink3}>{`${index + 1}.`}</AppText>
-              <View style={styles.flex}>
-                <AppText variant="small" color={colors.ink2}>
-                  {item}
-                </AppText>
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {isOpen ? <View style={styles.body}>{children}</View> : null}
     </View>
   );
 }
@@ -70,11 +63,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: space.s4,
     paddingHorizontal: space.s20,
-    paddingBottom: space.s24,
-    gap: space.s12,
-  },
-  item: {
-    flexDirection: 'row',
+    paddingBottom: space.s16,
     gap: space.s8,
   },
 });

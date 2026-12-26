@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import AppText from '../components/atoms/AppText';
 import Skeleton from '../components/atoms/Skeleton';
+import AssistantCard from '../components/molecules/AssistantCard';
+import ChipGroup from '../components/molecules/ChipGroup';
 import EmptyState from '../components/molecules/EmptyState';
 import InlineError from '../components/molecules/InlineError';
 import AppBar from '../components/molecules/AppBar';
@@ -18,21 +19,25 @@ import { RESEARCH_PAGE_SIZE, useResearchList } from '../hooks/useResearchData';
 import { texts } from '../i18n/texts';
 import { cardMargin, space, useTheme } from '../theme';
 
+/** Kunci chip "Semua jenis"; tidak dikirim ke server. */
+const ALL = 'all';
+
 /**
- * Tab Riset, dengan susunan seperti di web: panel judul, riset terbaru sebagai kartu besar di halaman 1, lalu kartu
- * "Riset lainnya". Terbit terbaru dulu, berpaginasi. Urutan state: memuat → error → kosong → isi (+ basi).
+ * Tab Riset, dengan susunan seperti di web: panel judul, saringan jenis, riset terbaru sebagai kartu besar di
+ * halaman 1, lalu kartu "Riset lainnya". Terbit terbaru dulu, berpaginasi. Urutan state: memuat → error → kosong → isi (+ basi).
  *
- * Params tab: { page?: number }.
+ * Params tab: { page?: number, type?: string } (type = documentType; tanpa type = semua jenis).
  *
  * @returns {JSX.Element}
  */
 export default function ResearchScreen({ navigation, route }) {
   const { colors } = useTheme();
   const page = route.params?.page ?? 1;
+  const type = route.params?.type ?? null;
   const reloadKey = useFocusReload();
   const [pullTick, setPullTick] = useState(0);
   const appBar = useAppBar(navigation, reloadKey);
-  const list = useResearchList(page, reloadKey + pullTick);
+  const list = useResearchList(page, type, reloadKey + pullTick);
   const data = list.data;
 
   const open = (item) => navigation.navigate('ResearchDetail', { documentId: item.documentId, title: item.title });
@@ -42,6 +47,18 @@ export default function ResearchScreen({ navigation, route }) {
   const header = (
     <View style={styles.header}>
       <PageHero title={texts.researchTitle} intro={texts.heroResearch} surface="surfaceLavender" />
+      <View style={styles.padded}>
+        <ChipGroup
+          scroll
+          label={texts.researchTypeFilter}
+          items={[
+            { key: ALL, label: texts.researchAllTypes },
+            ...Object.entries(texts.researchTypes).map(([key, label]) => ({ key, label })),
+          ]}
+          value={type ?? ALL}
+          onChange={(key) => navigation.setParams({ type: key === ALL ? undefined : key, page: 1 })}
+        />
+      </View>
       {data && list.error ? (
         <View style={styles.padded}>
           <StaleNotice updatedAt={list.updatedAt} error={list.error} onRetry={list.refetch} />
@@ -75,7 +92,11 @@ export default function ResearchScreen({ navigation, route }) {
   } else if (data && !featured) {
     empty = (
       <View style={styles.emptyState}>
-        <EmptyState icon="book-open-text" title={texts.researchEmptyTitle} body={texts.researchEmptyBody} />
+        <EmptyState
+          icon="book-open-text"
+          title={type ? texts.researchFilterEmptyTitle : texts.researchEmptyTitle}
+          body={type ? texts.researchFilterEmptyBody : texts.researchEmptyBody}
+        />
       </View>
     );
   }
@@ -89,10 +110,8 @@ export default function ResearchScreen({ navigation, route }) {
         total={data.total}
         onChange={(next) => navigation.setParams({ page: next })}
       />
-      <View style={styles.note}>
-        <AppText variant="caption" color={colors.ink3}>
-          {texts.researchListNote}
-        </AppText>
+      <View style={styles.assistant}>
+        <AssistantCard onPress={() => navigation.navigate('Assistant')} />
       </View>
     </View>
   ) : null;
@@ -141,10 +160,8 @@ const styles = StyleSheet.create({
   emptyState: {
     paddingTop: space.s32,
   },
-  /** Frame L1: catatan di bawah daftar, padding 12/20. */
-  note: {
+  assistant: {
     paddingTop: space.s12,
     paddingBottom: space.s32,
-    paddingHorizontal: space.s20,
   },
 });

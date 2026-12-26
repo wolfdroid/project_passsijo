@@ -5,6 +5,7 @@ import { minTouchSize, radius, space, useTheme } from '../../theme';
 import { formatPrice } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
+import StockLogo from '../atoms/StockLogo';
 
 /**
  * Baris saham (komponen "Pantau=Tanpa/Ya", tinggi 68). Dipakai di Pasar dan pemilih saham.
@@ -22,7 +23,7 @@ import Icon from '../atoms/Icon';
  * @returns {JSX.Element}
  */
 export default function StockRow({ item, onPress, watch, market = false, change = null, isDelayed = false }) {
-  const { colors, ripple, styles, layoutScale } = useTheme(makeStyles);
+  const { colors, ripple, styles } = useTheme(makeStyles);
   const isCompact = useUiStore((s) => s.prefs.compactRows);
   const price = formatPrice(item.quote?.lastPrice);
   const tradingStatus = item.quote?.tradingStatus;
@@ -54,6 +55,7 @@ export default function StockRow({ item, onPress, watch, market = false, change 
           pressed && styles.pressed,
         ]}
       >
+        <StockLogo symbol={item.symbol} size={isCompact ? 24 : 40} />
         <View style={[styles.identity, isCompact && styles.tight]}>
           <View style={styles.symbolRow}>
             <AppText variant="label" numberOfLines={1}>
@@ -67,7 +69,7 @@ export default function StockRow({ item, onPress, watch, market = false, change 
               </View>
             ) : null}
           </View>
-          <AppText variant="small" color={colors.ink3} numberOfLines={layoutScale > 1.25 ? 2 : 1}>
+          <AppText variant="small" color={colors.ink3} numberOfLines={2}>
             {item.name}
           </AppText>
         </View>

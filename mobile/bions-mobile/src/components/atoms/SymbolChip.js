@@ -4,7 +4,7 @@ import AppText from './AppText';
 import Icon from './Icon';
 
 /**
- * Chip kode saham di postingan (frame C1 "DEMO-A"): latar tealTint, teks 12 tealDark.
+ * Chip kode saham di postingan (frame C1): latar tealTint, teks 12 tealDark.
  * Dengan `onPress` membuka Detail saham; dengan `onRemove` (penulis C4) tampil tombol hapus.
  * Area sentuh diperluas ke 48 dp lewat hitSlop.
  *

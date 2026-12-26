@@ -4,6 +4,7 @@
  */
 import { getOrCreateDeviceKey } from '../services/secureStorage';
 import * as community from './community';
+import { answerQuestion } from './education';
 import { firebaseConfig } from './config';
 import { fail } from './failure';
 import * as ledger from './ledger';
@@ -44,6 +45,8 @@ function openUser(ctx) {
   const read = async ({ isSigningIn = false } = {}) => {
     const row = await ctx.db.get(path);
     const user = row ? row.data : me.newUser({ uid: ctx.uid, username: usernameOf(ctx.email), email: null, now: ctx.now });
+    for (const order of user.orders ?? []) order.symbol = market.currentNames(order.symbol);
+    for (const item of user.notifications ?? []) item.title = market.currentNames(item.title);
     if (!isSigningIn && me.isRemoved(user, me.deviceMark(await getOrCreateDeviceKey()))) fail(401, 'SESSION_ENDED');
     return { row, user };
   };
@@ -264,6 +267,8 @@ const ROUTES = [
   ['POST', '/uploads', () => fail(503, 'UPLOADS_DISABLED')], // Firebase dipakai tanpa penyimpanan file
   ['GET', '/profiles/:handle', community.publicProfile],
   ['GET', '/profiles/:handle/posts', community.profilePosts],
+  ['GET', '/profiles/:handle/followers', (ctx) => community.followList(ctx, 'from')],
+  ['GET', '/profiles/:handle/following', (ctx) => community.followList(ctx, 'to')],
   ['PUT', '/profiles/:handle/follow', (ctx) => community.setRelation(ctx, 'follows', true)],
   ['DELETE', '/profiles/:handle/follow', (ctx) => community.setRelation(ctx, 'follows', false)],
   ['PUT', '/profiles/:handle/block', (ctx) => community.setRelation(ctx, 'blocks', true)],
@@ -277,9 +282,11 @@ const ROUTES = [
   ['POST', '/notifications/read-all', (ctx) => ctx.changeUser((user) => me.readAllNotifications(user, ctx.now))],
   ['POST', '/notifications/:notificationId/read', (ctx) => ctx.changeUser((user) => me.readNotification(user, ctx.params.notificationId, ctx.now))],
 
-  ['GET', '/research', (ctx) => ctx.page(listResearch(ctx.query.symbol))],
+  ['GET', '/research', (ctx) => ctx.page(listResearch(ctx.query))],
   ['GET', '/research/:documentId', (ctx) => readResearch(ctx.params.documentId)],
   ['GET', '/research/:documentId/versions/:versionNo/download', () => fail(409, 'FILE_NOT_AVAILABLE')],
+
+  ['POST', '/ai/education/questions', answerQuestion],
 
   ['GET', '/support/cases', async (ctx) => ctx.page(me.casesView(await ctx.readUser()))],
   ['POST', '/support/cases', (ctx) => ctx.changeUser((user) => me.openCase(user, ctx.body, ctx.now))],

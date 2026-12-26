@@ -55,7 +55,7 @@ export default function CompositionBar({ cash, stocks, hidden }) {
           </View>
           <AppText color={colors.ink2}>{percent(part)}</AppText>
           <View style={styles.amount}>
-            <AppText variant="bodyStrong" align="right" fit>
+            <AppText align="right" fit>
               {hidden ? HIDDEN_MONEY : formatRupiah(part.value)}
             </AppText>
           </View>

@@ -5,6 +5,7 @@ import { formatPrice } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 import Skeleton from '../atoms/Skeleton';
+import StockLogo from '../atoms/StockLogo';
 
 /**
  * Pita "Pantauan" di atas Beranda, seperti di web: saham dari semua daftar pantauan dengan harga dan perubahan
@@ -47,6 +48,7 @@ export default function WatchStrip({ query, items, changeOf, onSelect, onManage 
           accessibilityLabel={[item.symbol, item.name, price, change?.percent].filter(Boolean).join(', ')}
           style={({ pressed }) => [styles.item, pressed && styles.pressed]}
         >
+          <StockLogo symbol={item.symbol} size={24} />
           <AppText variant="label">{item.symbol}</AppText>
           <AppText variant="small" color={colors.ink2} tabular>
             {price}

@@ -6,7 +6,6 @@ import Skeleton from '../components/atoms/Skeleton';
 import AppHeader from '../components/molecules/AppHeader';
 import InfoRow from '../components/molecules/InfoRow';
 import InlineError from '../components/molecules/InlineError';
-import Notice from '../components/molecules/Notice';
 import ResearchAttachment from '../components/molecules/ResearchAttachment';
 import ResearchAuthors from '../components/molecules/ResearchAuthors';
 import ResearchCover from '../components/molecules/ResearchCover';
@@ -21,7 +20,7 @@ import { texts } from '../i18n/texts';
 import { openResearchPdf } from '../services/researchFile';
 import { cardMargin, space, useTheme } from '../theme';
 import { errorMessage } from '../utils/errors';
-import { researchTypeLabel, researchVersionLine } from '../utils/research';
+import { researchVersionLine } from '../utils/research';
 
 const NO_SYMBOLS = [];
 
@@ -104,9 +103,7 @@ export default function ResearchDetailScreen({ navigation, route }) {
           <View accessibilityRole="header">
             <AppText variant="section">{doc.title}</AppText>
           </View>
-          <Notice kind="info" title={texts.researchAttachmentTitle} body={texts.researchContentNote} />
           <View>
-            <InfoRow label={texts.researchType} value={researchTypeLabel(doc.documentType)} />
             {version?.reportingPeriod ? <InfoRow label={texts.researchPeriod} value={version.reportingPeriod} /> : null}
             {doc.licenseReference ? <InfoRow label={texts.researchLicense} value={doc.licenseReference} /> : null}
           </View>
@@ -120,6 +117,13 @@ export default function ResearchDetailScreen({ navigation, route }) {
               isBusy={isDownloading}
               onOpen={openPdf}
             />
+            {version.file?.available ? (
+              <View style={styles.pdfNote}>
+                <AppText variant="small" color={colors.ink2}>
+                  {texts.researchContentNote}
+                </AppText>
+              </View>
+            ) : null}
           </SectionCard>
         ) : null}
 
@@ -178,6 +182,9 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  pdfNote: {
+    paddingHorizontal: space.s20,
   },
   stocks: {
     paddingTop: space.s8,

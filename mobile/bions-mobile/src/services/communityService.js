@@ -154,6 +154,18 @@ export function getProfilePosts(handle, { page = 1, pageSize = 10 } = {}, signal
   return request(`/profiles/${encodeURIComponent(handle)}/posts?${params}`, { signal });
 }
 
+/**
+ * @param {string} handle
+ * @param {'followers'|'following'} kind
+ * @param {{ page?: number, pageSize?: number }} query
+ * @returns {Promise<{ data: Array<{ handle: string, displayName: string, badge: string, isMe: boolean, relation: Relation|null }>,
+ *   page: number, pageSize: number, total: number }>} Terbaru dulu, tanpa orang yang diblokir atau memblokir saya.
+ */
+export function getFollowList(handle, kind, { page = 1, pageSize = 20 } = {}, signal) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return request(`/profiles/${encodeURIComponent(handle)}/${kind}?${params}`, { signal });
+}
+
 /** @returns {Promise<Relation>} Ikuti (PUT) atau berhenti mengikuti (DELETE); keduanya aman diulang. */
 export function setFollow(handle, follow, signal) {
   return request(`/profiles/${encodeURIComponent(handle)}/follow`, { method: follow ? 'PUT' : 'DELETE', signal });
