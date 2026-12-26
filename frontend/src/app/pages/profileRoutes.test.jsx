@@ -220,6 +220,70 @@ describe('/app/community/profiles/:handle, a public profile', () => {
     expect(writes.map((write) => write.call)).toEqual(['PUT /profiles/nadia_p/follow', 'DELETE /profiles/nadia_p/follow']);
   });
 
+  it('the number of followers opens the people behind it: a link to each, a button to follow or stop, page by page', async () => {
+    open('/app/community/profiles/nadia_p');
+    await person('Nadia P.');
+    await press('48 Pengikut');
+    const dialog = screen.getByRole('dialog', { name: 'Pengikut' });
+    await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(20));
+    expect(within(dialog).getByText('Halaman 1 dari 3')).toBeInTheDocument();
+    await press('Berikutnya', within(dialog));
+    expect(await within(dialog).findByText('Halaman 2 dari 3')).toBeInTheDocument();
+    await press('Berikutnya', within(dialog)); // the oldest follower is on the last page
+    expect(await within(dialog).findByRole('link', { name: /Ayu A\./ })).toHaveAttribute('href', '/app/community/profiles/ayu_a');
+    await press('Ikuti Ayu A.', within(dialog));
+    await press('Mengikuti Ayu A.', within(dialog)); // still in the list, now with the other button
+    expect(await within(dialog).findByRole('button', { name: 'Ikuti Ayu A.' })).toBeInTheDocument();
+    expect(writes.map((write) => write.call)).toEqual(['PUT /profiles/ayu_a/follow', 'DELETE /profiles/ayu_a/follow']);
+    await press('Tutup', within(dialog));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '48 Pengikut' })).toHaveFocus();
+  });
+
+  it('on my own page, somebody I stop following stays in the list until it closes, and my number goes down; a name opens that profile', async () => {
+    open('/app/profile');
+    await person('Raka D.');
+    await press('8 Mengikuti');
+    const dialog = screen.getByRole('dialog', { name: 'Mengikuti' });
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Mengikuti Dimas W.', description: 'Berhenti mengikuti' }));
+    expect(await within(dialog).findByRole('button', { name: 'Ikuti Dimas W.' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: '7 Mengikuti', hidden: true })).toBeInTheDocument()); // on the page behind
+    await userEvent.click(within(dialog).getByRole('link', { name: /Dimas W\./ }));
+    await person('Dimas W.');
+    expect(currentLocation()).toBe('/app/community/profiles/dimas_analis');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('in a list: a change that failed is said at that person, I have no button, and a blocked profile opens no list', async () => {
+    server.use(http.delete(apiPath('/profiles/:handle/follow'), () => errorResponse({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'x' }), { once: true }));
+    open('/app/community/profiles/dimas_analis');
+    await person('Dimas W.');
+    await press('1.285 Pengikut');
+    const dialog = screen.getByRole('dialog', { name: 'Pengikut' });
+    const me = (await within(dialog).findByText('@raka_demo')).closest('li');
+    expect(within(me).queryByRole('button')).not.toBeInTheDocument();
+    const other = within(dialog).getAllByRole('listitem')[1]; // somebody I follow already
+    await userEvent.click(within(other).getByRole('button', { name: /^Mengikuti/ }));
+    expect(await within(other).findByRole('alert')).toHaveTextContent(/Coba lagi/);
+    expect(within(other).getByRole('button', { name: /^Mengikuti/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await press('Blokir');
+    await press('Blokir', within(screen.getByRole('dialog')));
+    await screen.findByText('Postingan disembunyikan.');
+    expect(screen.queryByRole('button', { name: /Pengikut/ })).not.toBeInTheDocument();
+  });
+
+  it('a list that can not be read can be asked for again', async () => {
+    server.use(http.get(apiPath('/profiles/:handle/following'), () => errorResponse({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'x' }), { once: true }));
+    open('/app/community/profiles/nadia_p');
+    await person('Nadia P.');
+    await press('32 Mengikuti');
+    const dialog = screen.getByRole('dialog', { name: 'Mengikuti' });
+    expect(await within(dialog).findByText('Daftar orang tidak dapat dimuat')).toBeInTheDocument();
+    await press('Coba lagi', within(dialog));
+    expect(await within(dialog).findByText('@raka_demo')).toBeInTheDocument();
+  });
+
   it('a block is asked first, ends the follow and hides the posts; opening it brings the posts back, not the follow', async () => {
     open('/app/community/profiles/dimas_analis');
     await screen.findByRole('article', { name: /Tiga angka/ });
@@ -276,6 +340,10 @@ describe('/app/community/profiles/:handle, a public profile', () => {
     await person('Nadia P.');
     expect(screen.getByRole('link', { name: 'Buat profil' })).toHaveAttribute('href', '/app/profile');
     expect(screen.queryByRole('button', { name: 'Ikuti' })).not.toBeInTheDocument();
+    await press('48 Pengikut');
+    expect((await screen.findAllByRole('listitem')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Ikuti/ })).not.toBeInTheDocument();
+    await press('Tutup');
     await screen.findByText(/Order beli BMDK saya kedaluwarsa/);
     expect(screen.queryByRole('button', { name: /Suka/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pilihan untuk postingan nomor 201' }));

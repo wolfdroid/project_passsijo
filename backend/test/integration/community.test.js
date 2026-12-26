@@ -351,6 +351,32 @@ describeOracle('Slice D1 community and moderation on Oracle', () => {
     expect(await feedIds(troll.api)).toContain(post.postId);
   });
 
+  test('follow lists: who is behind the counts, with my own follow state, and nobody blocked either way', async () => {
+    const [author, fan, second, noProfile] = [await member(), await member(), await member(), await newCustomer(app, { acceptTerms: false })];
+    const list = async (viewer, handle, name, query = '') => (await viewer.get(`/api/v1/profiles/${handle}/${name}${query}`).expect(200)).body;
+    const handles = (body) => body.data.map((person) => person.handle);
+    await fan.api.put(`/api/v1/profiles/${author.handle}/follow`).expect(200);
+    await second.api.put(`/api/v1/profiles/${author.handle}/follow`).expect(200);
+    await author.api.put(`/api/v1/profiles/${second.handle}/follow`).expect(200);
+
+    const followers = await list(author.api, author.handle, 'followers');
+    expect(followers).toEqual(expect.objectContaining({ page: 1, pageSize: 20, total: 2 }));
+    expect(followers.data[0]).toEqual({ handle: second.handle, displayName: expect.any(String), badge: 'NONE', isMe: false, relation: { handle: second.handle, following: true, followedBy: true, blocking: false } });
+    expect(followers.data[1].relation).toEqual({ handle: fan.handle, following: false, followedBy: true, blocking: false });
+    expect(handles(await list(author.api, author.handle, 'followers', '?page=2&pageSize=1'))).toEqual([fan.handle]);
+    expect(handles(await list(fan.api, author.handle, 'following'))).toEqual([second.handle]);
+    expect((await list(fan.api, author.handle, 'followers')).data[1]).toEqual(expect.objectContaining({ handle: fan.handle, isMe: true, relation: null }));
+    expect((await list(apiClient(app, noProfile.accessToken), author.handle, 'followers')).data.map((person) => person.relation)).toEqual([null, null]);
+    await author.api.get('/api/v1/profiles/tidak_ada_orang/followers').expect(404);
+
+    // The second blocks the fan: each is gone from what the other sees, and the fan sees no list of the second at all.
+    await second.api.put(`/api/v1/profiles/${fan.handle}/block`).expect(200);
+    expect(await list(fan.api, author.handle, 'followers')).toEqual(expect.objectContaining({ total: 1, data: [expect.objectContaining({ handle: fan.handle })] }));
+    expect(handles(await list(second.api, author.handle, 'followers'))).toEqual([second.handle]);
+    expect(await list(fan.api, second.handle, 'followers')).toEqual(expect.objectContaining({ total: 0, data: [] }));
+    expect((await list(author.api, author.handle, 'followers')).total).toBe(2);
+  });
+
   test('the hourly limit and the COMMUNITY_POSTING switch', async () => {
     const author = await member();
     const results = [];

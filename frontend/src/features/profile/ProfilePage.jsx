@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EmptyState, ErrorState, LoadingState, StaleNotice } from '../../components/index.js';
+import { FollowPopup } from './FollowPopup.jsx';
 import { BlockDialog, ReportDialog } from './ProfileDialogs.jsx';
 import { ProfileForm } from './ProfileForm.jsx';
 import { ProfileHeader } from './ProfileHeader.jsx';
@@ -34,12 +35,13 @@ function WithoutProfile({ profile, making, saving, onSave }) {
  * @param {object} props
  * @param {{ status: 'loading' | 'error' | 'none' | 'notFound' | 'ready', data: object | null, error: any, stale: boolean, retry: () => void, retrying: boolean }} props.profile
  * @param {object} props.posts see ProfilePosts
+ * @param {object} props.follows see useProfilePage
  * @param {object} props.actions see useProfilePage
  * @param {boolean} [props.editing] my own page: the form is open
  * @param {((open: boolean) => void) | null} [props.onEditingChange] null on the public page
  * @param {(page: number) => void} props.onPageChange
  */
-export function ProfilePage({ profile, posts, actions, editing = false, onEditingChange = null, onPageChange }) {
+export function ProfilePage({ profile, posts, follows, actions, editing = false, onEditingChange = null, onPageChange }) {
   const t = useT(PROFILE_MESSAGES);
   const [dialog, setDialog] = useState(null); // { kind: 'block' } | { kind: 'report', post }
   const [saved, setSaved] = useState(false);
@@ -80,10 +82,12 @@ export function ProfilePage({ profile, posts, actions, editing = false, onEditin
         editing={formOpen}
         onEdit={own ? () => { setSaved(false); onEditingChange(true); } : null}
         onBlock={() => open({ kind: 'block' })}
+        onOpenFollows={(list) => { actions.clearMessages(); follows.open(list); }}
       />
       {saved && !formOpen ? <p role="status" className="rounded-md bg-gain-soft px-4 py-3 text-label text-gain">{t('page.saved')}</p> : null}
       {formOpen ? <ProfileForm profile={person} saving={saving} onSave={save} onCancel={closeForm} /> : null}
       <ProfilePosts section={posts} isMe={person.isMe} canReact={person.isMe || person.relation !== null} actions={actions} onPageChange={onPageChange} onReport={(post) => open({ kind: 'report', post })} />
+      {follows.view ? <FollowPopup follows={follows} actions={actions} /> : null}
       {dialog?.kind === 'block' ? <BlockDialog name={person.displayName} pending={actions.pending.block === true} message={actions.messages.block} onConfirm={block} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'report' ? <ReportDialog post={dialog.post} pending={actions.pending.report === true} message={actions.messages.report} onReport={actions.report} onClose={() => setDialog(null)} /> : null}
     </div>

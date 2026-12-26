@@ -1037,6 +1037,27 @@ components:
         followedBy: { type: boolean }
         blocking: { type: boolean }
 
+    FollowPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              handle: { type: string }
+              displayName: { type: string }
+              badge: { type: string, enum: [NONE, OFFICIAL, APPROVED_ANALYST] }
+              isMe: { type: boolean }
+              relation:
+                description: My follow state towards this person (null when it is me or I have no profile).
+                oneOf:
+                  - $ref: '#/components/schemas/Relation'
+                  - type: 'null'
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
     PostContent:
       type: object
       description: Plain text, exactly as saved (see textFormat). Show it as text, never as HTML.
@@ -3719,6 +3740,34 @@ paths:
         - $ref: '#/components/parameters/PageSize'
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PostPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: PROFILE_NOT_FOUND }
+
+  /api/v1/profiles/{handle}/followers:
+    get:
+      tags: [Community]
+      summary: Who follows a profile (newest first)
+      description: Never people I blocked or who blocked me, so `total` can be lower than the number on the profile. Empty when the profile and I blocked each other.
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FollowPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: PROFILE_NOT_FOUND }
+
+  /api/v1/profiles/{handle}/following:
+    get:
+      tags: [Community]
+      summary: Whom a profile follows (newest first)
+      description: Never people I blocked or who blocked me, so `total` can be lower than the number on the profile. Empty when the profile and I blocked each other.
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FollowPage' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: PROFILE_NOT_FOUND }
 

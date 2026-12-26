@@ -32,6 +32,16 @@ describe('createProfileApi', () => {
     await expect(createProfileApi({ get: async () => ({ data: publicProfile('arif_s') }) }).getProfile({ handle: 'nadia_p' })).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
+  it('asks for one page of the people behind a number, and refuses an answer that is not one', async () => {
+    const people = [{ handle: 'arif_s', displayName: 'Arif S.', badge: 'NONE', isMe: false, relation: { ...relation, handle: 'arif_s' }, userId: 9 }, { handle: 'raka', displayName: 'R', badge: 'NONE', isMe: true, relation: null }];
+    const get = vi.fn(async () => ({ data: { data: people, page: 1, pageSize: 20, total: 2 } }));
+    const answer = await createProfileApi({ get }).listFollows({ handle: 'nadia_p', list: 'followers', page: 1, pageSize: 20 });
+    expect(get).toHaveBeenCalledWith('/profiles/nadia_p/followers', { signal: undefined, query: { page: 1, pageSize: 20 } });
+    expect(answer.people[0]).toEqual({ handle: 'arif_s', displayName: 'Arif S.', badge: 'NONE', isMe: false, relation: { ...relation, handle: 'arif_s' } });
+    people[1].isMe = 'ya';
+    await expect(createProfileApi({ get }).listFollows({ handle: 'nadia_p', list: 'followers', page: 1, pageSize: 20 })).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+
   it('never asks for an impossible handle', async () => {
     const get = vi.fn();
     const api = createProfileApi({ get });

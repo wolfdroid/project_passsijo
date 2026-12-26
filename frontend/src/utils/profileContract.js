@@ -116,6 +116,22 @@ export function normalizePublicProfile(body) {
   };
 }
 
+/** GET /profiles/{handle}/followers and /following: one page of people. `relation` is null for me, and for a viewer without a profile. */
+export function normalizeFollowPage(body) {
+  const answer = object(body, 'page');
+  const people = array(answer.data, 'data').map((value) => {
+    const person = object(value, 'person');
+    return {
+      handle: handle(person.handle),
+      displayName: text(person.displayName, 'displayName', { max: 200 }),
+      badge: badge(person.badge),
+      isMe: flag(person.isMe, 'isMe'),
+      relation: person.relation === null || person.relation === undefined ? null : normalizeRelation(person.relation),
+    };
+  });
+  return { people, page: id(answer.page, 'page'), pageSize: id(answer.pageSize, 'pageSize'), total: whole(answer.total, 'total') };
+}
+
 const reactionCounts = (value) => {
   const counts = object(value, 'reactions');
   return { LIKE: whole(counts.LIKE, 'LIKE'), USEFUL: whole(counts.USEFUL, 'USEFUL') };

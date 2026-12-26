@@ -47,8 +47,9 @@ function RelationActions({ profile, actions, onBlock }) {
  * @param {boolean} [props.editing] the form is already open below
  * @param {(() => void) | null} [props.onEdit] on my own page: open the form there. Without it, my profile links to that page
  * @param {() => void} props.onBlock asks first (BlockDialog)
+ * @param {(list: 'followers' | 'following') => void} props.onOpenFollows opens the people behind a number (FollowPopup)
  */
-export function ProfileHeader({ profile, actions, editing = false, onEdit = null, onBlock }) {
+export function ProfileHeader({ profile, actions, editing = false, onEdit = null, onBlock, onOpenFollows }) {
   const t = useT(PROFILE_MESSAGES);
   let action = <RelationActions profile={profile} actions={actions} onBlock={onBlock} />;
   if (profile.isMe) {
@@ -70,7 +71,7 @@ export function ProfileHeader({ profile, actions, editing = false, onEdit = null
         {profile.relation?.followedBy ? <StatusBadge tone="netral" className="mt-3">{t('followsYou')}</StatusBadge> : null}
         {profile.bio ? <p className="mt-4 max-w-col-major whitespace-pre-line break-words text-body text-ink">{profile.bio}</p> : null}
         <div className="mt-6">
-          <ProfileStats stats={profile.stats} size="page" />
+          <ProfileStats stats={profile.stats} size="page" onOpen={profile.relation?.blocking ? null : onOpenFollows} />
         </div>
       </div>
     </section>

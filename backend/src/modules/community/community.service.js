@@ -340,6 +340,25 @@ export function createCommunityService({ db, repository, moderation, serviceCont
       });
     },
 
+    /** GET /profiles/{handle}/followers and /following: people the viewer blocked, or who blocked them, are left out (so `blocking` is always false here). */
+    async listFollows({ userId, handle, list, page }) {
+      return db.withReadOnlySnapshot(async (connection) => {
+        const target = await repository.findProfileByHandle(connection, handle);
+        if (!target) throw profileNotFound();
+        const viewer = await viewerProfileId(connection, userId);
+        const filter = { list, profileId: target.profileId, viewerProfileId: viewer };
+        const total = await repository.countFollows(connection, filter);
+        const people = await repository.listFollows(connection, { ...filter, ...toOffset(page) });
+        return {
+          total,
+          data: people.map(({ profileId, following, followedBy, ...person }) => {
+            const isMe = profileId === viewer;
+            return { ...person, isMe, relation: viewer === null || isMe ? null : { handle: person.handle, following, followedBy, blocking: false } };
+          }),
+        };
+      });
+    },
+
     follow: ({ userId, role, handle }) => changeRelation({ userId, role, handle, relationType: 'FOLLOW', add: true }),
     unfollow: ({ userId, role, handle }) => changeRelation({ userId, role, handle, relationType: 'FOLLOW', add: false }),
     block: ({ userId, role, handle }) => changeRelation({ userId, role, handle, relationType: 'BLOCK', add: true }),

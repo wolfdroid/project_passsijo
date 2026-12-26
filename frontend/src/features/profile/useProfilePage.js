@@ -9,7 +9,43 @@ import { useWrites } from './useWrites.js';
 /** Posts of one page of a profile (the contract allows 1..100). */
 export const POSTS_PAGE_SIZE = 5;
 
-/** What both pages share once there is a profile: its posts (GET /profiles/{handle}/posts) and what can be done there. */
+/** People of one page of a follow list. */
+const FOLLOWS_PAGE_SIZE = 20;
+
+/**
+ * The people behind the numbers of a profile (GET /profiles/{handle}/followers | following): read when their list is opened, forgotten when it is closed.
+ * shortcut: pages are counted by offset, so after somebody on my own page 1 is unfollowed page 2 starts one person later; use a cursor when people report missing names.
+ */
+function useFollowList({ handle, run, refreshProfile }) {
+  const who = useAuthContext();
+  const [view, setView] = useState(null); // { list: 'followers' | 'following', page }
+  const [answers, setAnswers] = useState({}); // handle -> what the server answered to a follow since the list was opened
+  const load = ({ signal }) => getProfileApi().listFollows({ handle, ...view, pageSize: FOLLOWS_PAGE_SIZE, signal });
+  const read = profileSection(useReadResource(load, { key: `profile:follows:${handle}:${view?.list}:${view?.page}`, enabled: view !== null, ...who }), 'error');
+  const data = read.data && {
+    people: read.data.people.map((person) => ({ ...person, relation: answers[person.handle] ?? person.relation })),
+    page: read.data.page,
+    pageCount: Math.max(1, Math.ceil(read.data.total / read.data.pageSize)),
+  };
+  return {
+    view,
+    section: { ...read, data },
+    open: (list) => {
+      setAnswers({});
+      setView({ list, page: 1 });
+    },
+    go: (page) => setView((current) => ({ ...current, page })),
+    close: () => setView(null),
+    follow: async (person, on) => {
+      const result = await run(`follow:${person.handle}`, (generation) => getCommunityWriteApi().setFollow({ handle: person.handle, on, generation }));
+      if (!result.ok) return;
+      setAnswers((current) => ({ ...current, [person.handle]: result.answer }));
+      refreshProfile(); // the numbers
+    },
+  };
+}
+
+/** What both pages share once there is a profile: its posts (GET /profiles/{handle}/posts), the people behind its numbers, and what can be done there. */
 function useProfileParts(profile, page) {
   const person = profile.status === 'ready' ? profile.data : null;
   const handle = person?.handle ?? null;
@@ -22,6 +58,8 @@ function useProfileParts(profile, page) {
     enabled: handle !== null,
     run,
   });
+
+  const follows = useFollowList({ handle, run, refreshProfile });
 
   // What a change answered, shown until the next read of the same thing says it itself.
   const [relation, setRelation] = useState({ of: null, value: null });
@@ -59,7 +97,7 @@ function useProfileParts(profile, page) {
     };
   }, [pending, messages, clearMessages, run, person, handle, react, refreshProfile, refreshPosts]);
 
-  return { profile: person === null ? profile : { ...profile, data: { ...person, relation: relationNow } }, posts, actions };
+  return { profile: person === null ? profile : { ...profile, data: { ...person, relation: relationNow } }, posts, follows, actions };
 }
 
 /** My own profile page. @param {{ page: number }} options */

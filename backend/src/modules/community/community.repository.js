@@ -52,12 +52,28 @@ const POST_FROM = `
   JOIN bns_public_profile pr ON pr.profile_id = p.author_profile_id
   JOIN bns_post_revision r ON r.post_id = p.post_id AND r.revision_no = p.current_revision_no`;
 
-/** Neither side blocked the other. Binds :viewer (null when the viewer has no profile). */
-const NOT_BLOCKED = `NOT EXISTS (
+/** Neither side blocked the other. Binds :viewer (null when the viewer has no profile); `other` is the SQL of the other profile's id. */
+const notBlocked = (other) => `NOT EXISTS (
     SELECT 1 FROM bns_profile_relation b
      WHERE b.relation_type = 'BLOCK'
-       AND ((b.actor_profile_id = :viewer AND b.target_profile_id = p.author_profile_id)
-         OR (b.actor_profile_id = p.author_profile_id AND b.target_profile_id = :viewer)))`;
+       AND ((b.actor_profile_id = :viewer AND b.target_profile_id = ${other})
+         OR (b.actor_profile_id = ${other} AND b.target_profile_id = :viewer)))`;
+const NOT_BLOCKED = notBlocked('p.author_profile_id');
+
+/** Which end of a follow the profile is, and which end its list shows. */
+const FOLLOW_LISTS = {
+  followers: { own: 'target_profile_id', listed: 'actor_profile_id' },
+  following: { own: 'actor_profile_id', listed: 'target_profile_id' },
+};
+/** Empty when the viewer and the profile itself blocked each other, like its posts. */
+const followListFrom = (list) => `
+  FROM bns_profile_relation f JOIN bns_public_profile pp ON pp.profile_id = f.${FOLLOW_LISTS[list].listed}
+ WHERE f.${FOLLOW_LISTS[list].own} = :profileId AND f.relation_type = 'FOLLOW'
+   AND ${notBlocked('pp.profile_id')} AND ${notBlocked(':profileId')}`;
+/** 1 when the first profile follows the second. */
+const follows = (actor, target) => `CASE WHEN EXISTS (
+    SELECT 1 FROM bns_profile_relation r
+     WHERE r.actor_profile_id = ${actor} AND r.target_profile_id = ${target} AND r.relation_type = 'FOLLOW') THEN 1 ELSE 0 END`;
 
 function mapRevision(row) {
   return {
@@ -170,6 +186,31 @@ export const communityRepository = {
     );
     const row = result.rows[0];
     return { followers: toCount(row.FOLLOWERS), following: toCount(row.FOLLOWING), posts: toCount(row.POSTS) };
+  },
+
+  /** @param {{ list: 'followers' | 'following', profileId: number, viewerProfileId: number | null }} filter */
+  async countFollows(connection, { list, profileId, viewerProfileId }) {
+    const result = await connection.execute(`SELECT COUNT(*) AS n ${followListFrom(list)}`, { profileId, viewer: viewerProfileId });
+    return toCount(result.rows[0].N);
+  },
+
+  /** The people of one page, newest follow first, with the follows between each of them and the viewer. */
+  async listFollows(connection, { list, profileId, viewerProfileId, offset, limit }) {
+    const result = await connection.execute(
+      `SELECT pp.profile_id, pp.handle, pp.display_name, pp.badge_type,
+              ${follows(':viewer', 'pp.profile_id')} AS is_followed, ${follows('pp.profile_id', ':viewer')} AS follows_viewer
+       ${followListFrom(list)}
+        ORDER BY f.created_at DESC, f.profile_relation_id DESC OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY`,
+      { profileId, viewer: viewerProfileId, offset, limit },
+    );
+    return result.rows.map((r) => ({
+      profileId: toId(r.PROFILE_ID),
+      handle: r.HANDLE,
+      displayName: r.DISPLAY_NAME,
+      badge: r.BADGE_TYPE,
+      following: toBoolean(r.IS_FOLLOWED),
+      followedBy: toBoolean(r.FOLLOWS_VIEWER),
+    }));
   },
 
   /** Follow and block relations between two profiles, both directions. */

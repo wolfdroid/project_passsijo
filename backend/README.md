@@ -661,6 +661,7 @@ D1 adds no table: the community tables were already in the schema. It needs one 
 **Profiles.** A customer makes a public profile with `PUT /me/profile` before writing, following or reacting. Reading needs no profile.
 - The handle is 3-30 lower-case letters, digits or `_`. A handle that looks official (it contains bions, bni, admin, official, resmi, moderator, support, staff, system or sistem) is refused (`400 HANDLE_NOT_ALLOWED`), and a taken one gives `409 HANDLE_TAKEN`.
 - `GET /profiles/{handle}` shows the handle, display name, bio, badge, counts, and my follow and block state. It never shows the user id, accounts, holdings, consents or support cases.
+- `GET /profiles/{handle}/followers` and `/following` list the people behind the counts, newest follow first, with my follow state for each. People I blocked, or who blocked me, are left out, so the list can be shorter than the count.
 - Staff have no profile and cannot write in the community (`403 CUSTOMERS_ONLY`).
 
 **Plain text, saved clean** (`cleanText` in `shared/text.js`):
@@ -969,6 +970,7 @@ These close items the developer guide asks for that earlier slices left out.
 | `GET /api/v1/me/profile`, `PUT /api/v1/me/profile` | signed in; writing: customer | My public profile with its cover (`coverCode`) (201 created, 200 changed) |
 | `GET /api/v1/profiles/{handle}` | signed in | A public profile with counts and my follow/block state |
 | `GET /api/v1/profiles/{handle}/posts` | signed in | Its published posts, newest first |
+| `GET /api/v1/profiles/{handle}/followers`, `/following` | signed in | Who follows it, whom it follows |
 | `PUT`/`DELETE /api/v1/profiles/{handle}/follow` | customer with a profile | Follow / unfollow |
 | `PUT`/`DELETE /api/v1/profiles/{handle}/block` | customer with a profile | Block / unblock |
 | `GET /api/v1/community/topics` | signed in | Active topics |
