@@ -42,7 +42,7 @@ describe('refusal rules', () => {
   });
 
   test('no question that the lessons answer is refused', () => {
-    expect(ANSWERABLE).toHaveLength(47);
+    expect(ANSWERABLE).toHaveLength(56);
     expect(ANSWERABLE.filter((item) => isOutOfScope(item.question))).toEqual([]);
   });
 });

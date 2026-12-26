@@ -3,7 +3,7 @@ source_code: SIMULATOR_RULES
 title: "Aturan Simulator BIONS"
 publisher: "Tim BIONS (simulasi)"
 license_reference: "Internal: aturan simulator BIONS, versi 2.0 (diambil dari BIONS Developer Guide dan README backend)"
-version: "2.1"
+version: "2.2"
 canonical_url: null
 ---
 
@@ -61,6 +61,12 @@ Pesanan yang dibuat di luar jam sesi perdagangan berstatus QUEUED dan dikirim ke
 - REJECTED: pesanan ditolak, misalnya karena saham sedang disuspensi atau harga di luar batas harga hari itu. Dana atau saham yang ditahan dilepas.
 - UNKNOWN: status belum pasti. Sistem memeriksanya lagi dari catatan pengisian.
 
+## Cara membatalkan pesanan
+
+Pesanan bisa dibatalkan selama belum selesai, yaitu saat statusnya QUEUED, PENDING_ACK, WORKING, atau PARTIALLY_FILLED. Yang dibatalkan hanya lembar yang belum terisi. Lembar yang sudah terisi tetap menjadi transaksi. Dana atau saham yang ditahan untuk sisa pesanan langsung dilepas.
+
+Pembatalan tidak bisa diurungkan. Pesanan berstatus UNKNOWN baru bisa dibatalkan setelah statusnya pasti. Harga dan jumlah pada pesanan tidak bisa diubah. Kalau ingin mengubahnya, batalkan pesanan itu lalu buat pesanan baru.
+
 ## Dana dan saham yang ditahan
 
 Saat pesanan beli dibuat, nilai pesanan ditambah perkiraan biaya ditahan dari dana yang bisa dipakai. Saat pesanan jual dibuat, lembar saham yang akan dijual ditahan sehingga tidak bisa dijual dua kali. Penahanan dilepas ketika pesanan terisi, dibatalkan, ditolak, atau berakhir.
@@ -85,6 +91,30 @@ Biaya jual lebih tinggi karena sudah termasuk pajak 0,1%. Tidak ada biaya minimu
 
 Harga simulasi bergerak acak dalam batas harian. Semua pengguna melihat harga yang sama. Harga ini tidak mengikuti kondisi pasar nyata, sehingga tidak bisa dipakai sebagai acuan keputusan investasi. Pembelian terisi di harga jual pasar simulasi (ask). Penjualan terisi di harga beli pasar simulasi (bid).
 
+## Harga rata-rata, laba, dan rugi
+
+Harga rata-rata adalah total biaya beli saham yang kamu miliki dibagi jumlah lembarnya. Biaya transaksi ikut dihitung. Contoh: 100 lembar dibeli di harga Rp5.000 dengan biaya Rp750, jadi harga rata-ratanya Rp5.007,50.
+
+- Laba atau rugi belum terealisasi: nilai saham yang masih kamu miliki di harga terakhir dikurangi biaya belinya. Angkanya ikut berubah saat harga berubah.
+- Laba atau rugi terealisasi: uang hasil penjualan setelah biaya dikurangi biaya beli rata-rata saham yang dijual.
+
+Kalau harga belum berubah, saham yang baru dibeli sudah terlihat rugi sedikit karena biaya beli ikut dihitung.
+
+## Menambah dan menarik dana simulasi
+
+Dana di BIONS adalah uang virtual, jadi tidak ada uang sungguhan yang berpindah. Penambahan dan penarikan dana langsung selesai. Total penambahan dana paling banyak Rp100.000.000 per hari.
+
+Tidak semua kas bisa ditarik. Yang belum bisa ditarik adalah dana yang ditahan untuk pesanan beli, dana untuk pembelian yang belum settlement, dan uang hasil penjualan yang belum settlement. Menambah dana bukan keuntungan, jadi laba dan rugi tidak berubah.
+
+## Konfirmasi transaksi dan laporan bulanan
+
+Dokumen simulasi berupa PDF dan ada di halaman Dokumen.
+
+- Konfirmasi transaksi dibuat otomatis setelah pesanan berakhir, asalkan ada lembar yang terisi.
+- Laporan bulanan berisi saldo awal dan akhir, dana yang masuk dan keluar, semua transaksi dengan biayanya, serta saham yang dimiliki di akhir bulan. Laporan ini tidak dibuat otomatis: harus diminta dulu, dan baru bisa diminta setelah bulan itu selesai. Saat ini hanya aplikasi mobile yang bisa memintanya, untuk bulan lalu.
+
+Setiap halaman bertanda simulasi. Dokumen ini bukan dokumen efek resmi.
+
 ## Run simulasi dan memulai run baru
 
 Run adalah satu putaran latihan di simulator, dengan kas, saham, dan riwayatnya sendiri. Setiap run dimulai dengan dana simulasi Rp100.000.000. Memulai run baru menutup run yang sedang berjalan dan tidak bisa diurungkan. Riwayat run lama tetap tersimpan.
@@ -96,3 +126,11 @@ Run baru hanya bisa dimulai setelah tidak ada lagi pesanan yang masih terbuka, t
 Profil risiko adalah hasil dari 5 pertanyaan tentang tujuan, jangka waktu, dan pengalamanmu. Hasilnya Konservatif, Moderat, atau Agresif, dan berlaku 12 bulan. Profil risiko yang masih berlaku diperlukan untuk membuka akun simulasi.
 
 Profil ini hanya untuk latihan. Hasilnya tidak membatasi saham yang bisa kamu beli dan bukan penilaian kesesuaian investasi yang resmi.
+
+## Aturan komunitas
+
+- Bahas idenya, bukan orangnya. Kritik boleh, menyerang pribadi tidak.
+- Jangan menjanjikan untung. Tulisan yang menjanjikan hasil pasti ditahan sampai diperiksa moderator.
+- Jaga data pribadi. Jangan bagikan nomor rekening, kode OTP, atau alamat.
+
+Selama ditahan, tulisan hanya bisa dilihat penulisnya. Moderator bisa menyembunyikan atau menghapus tulisan, dan membatasi akun untuk menulis. Kamu bisa membuat paling banyak 10 postingan dan balasan per jam.
