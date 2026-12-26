@@ -39,6 +39,8 @@ const READS = [
   ['my profile', (token) => get(token, '/me/profile')],
   ['a profile', (token) => get(token, '/profiles/nadia_p')],
   ['its posts', (token) => get(token, '/profiles/nadia_p/posts')],
+  ['its followers', (token) => get(token, '/profiles/nadia_p/followers')],
+  ['whom it follows', (token) => get(token, '/profiles/nadia_p/following')],
 ];
 const WRITES = [
   ['save my profile', (token) => send('put', token, '/me/profile', { handle: 'tamu_baru', displayName: 'Tamu Baru' })],

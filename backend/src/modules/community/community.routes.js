@@ -7,6 +7,8 @@
  *   PUT    /api/v1/me/profile                     body: { handle, displayName, bio? }   201 created / 200 changed
  *   GET    /api/v1/profiles/:handle               a public profile with counts and my follow/block state
  *   GET    /api/v1/profiles/:handle/posts         its published posts, newest first
+ *   GET    /api/v1/profiles/:handle/followers     who follows it, newest first, with my follow state for each
+ *   GET    /api/v1/profiles/:handle/following     whom it follows, the same way
  *   PUT    /api/v1/profiles/:handle/follow        follow (again: no change)      DELETE: unfollow
  *   PUT    /api/v1/profiles/:handle/block         block (also ends follows)      DELETE: unblock
  *
@@ -150,6 +152,14 @@ export function createCommunityRouter({ communityService, moderationService, aut
     const result = await communityService.profilePosts({ ...who(req), ...req.valid.params, page: { page, pageSize } });
     res.json(pageResponse(result.data, { page, pageSize }, result.total));
   });
+
+  for (const list of ['followers', 'following']) {
+    router.get(`/profiles/:handle/${list}`, authenticate, validate({ params: handleParams, query: pageQuerySchema }), async (req, res) => {
+      const page = req.valid.query;
+      const result = await communityService.listFollows({ ...who(req), ...req.valid.params, list, page });
+      res.json(pageResponse(result.data, page, result.total));
+    });
+  }
 
   for (const [path, add, remove] of [
     ['follow', 'follow', 'unfollow'],

@@ -35,7 +35,7 @@ import { watchlistHandlers } from './watchlists.js';
  *   /orders, /orders/{id}, /orders/estimate, POST /orders, /requests/{key}
  *   /accounts/{id}/positions, /accounts/{id}/cash, /accounts/{id}/performance
  *   /market/indices, /research, /feed   (Batch 9b: what the customer Beranda reads)
- *   /me/profile, /profiles/{handle}, /profiles/{handle}/posts, and what a customer changes there   (handlers/community.js)
+ *   /me/profile, /profiles/{handle}, /profiles/{handle}/posts, /followers, /following, and what a customer changes there   (handlers/community.js)
  *   GET /watchlists   (Batch 10d: the Pantauan strip)
  *   POST /watchlists, POST /watchlists/{id}/items, DELETE /watchlists/{id}/items/{instrumentId}   (Batch 17b: non-trading writes, in memory; handlers/watchlists.js)
  *   GET /accounts/{id}/documents, GET /documents/{id}/download   (Batch 17b: reading only; handlers/documents.js)

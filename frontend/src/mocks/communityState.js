@@ -4,7 +4,7 @@ import { checkProfileInput, REACTIONS, REPORT_DETAIL_MAX, REPORT_REASONS } from 
 import { utf8ByteLength } from '../utils/textLimits.js';
 import { clone, errorResponse, fieldIssue, jsonResponse, notFound, validationError } from './http.js';
 import { MOCK_NOW } from './data/anchor.js';
-import { feed, profiles as seedProfiles, replies as seedReplies, topics as knownTopics } from './data/community.js';
+import { feed, follows as seedFollows, profiles as seedProfiles, replies as seedReplies, topics as knownTopics } from './data/community.js';
 import { postPictures } from './data/postPictures.js';
 import { instruments } from './data/instruments.js';
 
@@ -13,7 +13,7 @@ import { instruments } from './data/instruments.js';
  * of the mock.
  *
  * The checks, their order and their codes follow backend/src/modules/community (read only): a profile is needed to follow, block and react (409 PROFILE_REQUIRED), not to report; a block ends follows both ways and
- * hides both people's posts from each other; repeating a call changes nothing; one report per customer and revision. ASUMSI: every caller is a customer, and the numbers of people outside the dataset never change.
+ * hides both people's posts from each other; repeating a call changes nothing; one report per customer and revision. ASUMSI: every caller is a customer.
  *
  * Writing: at most 10 posts and replies in an hour, an edit names the revision it started from, and a text that promises a sure profit is HELD_FOR_REVIEW. ASUMSI: only that screening rule of the backend is here, the
  * clock stands still (so "an hour" is "since the page was loaded"), and nobody ever decides about a held post.
@@ -52,7 +52,7 @@ export function resetCommunity({ ownProfile = true } = {}) {
   written = new Map();
   pastRevisions = new Map();
   profiles = clone(seedProfiles).filter((profile) => ownProfile || profile.userId !== 1);
-  follows = new Set(ownProfile ? ['1>103', '101>1'] : []);
+  follows = new Set(seedFollows.filter((pair) => ownProfile || !pair.includes(1)).map((pair) => pair.join('>')));
   blocks = new Set();
   reactions = new Map(ownProfile ? [['1:202', 'USEFUL']] : []);
   reports = new Map();
@@ -165,13 +165,34 @@ export function readProfile(userId, handle) {
     badge: target.badge,
     joinedAt: target.createdAt,
     stats: {
-      followers: target.outsideFollowers + [...follows].filter((key) => key.endsWith(ending)).length,
-      following: target.outsideFollowing + [...follows].filter((key) => key.startsWith(starting)).length,
+      followers: [...follows].filter((key) => key.endsWith(ending)).length,
+      following: [...follows].filter((key) => key.startsWith(starting)).length,
       posts: posts.filter((post) => post.parentPostId === null && isPublic(post) && post.authorUserId === target.userId).length,
     },
     isMe,
     relation: isMe || !viewer ? null : relationOf(userId, target),
   });
+}
+
+/**
+ * The people behind the numbers of a profile, newest follow first, or null when nobody has this handle. As in the backend: without the people this viewer blocked or who blocked them, and empty when that is the profile itself.
+ * @param {'followers' | 'following'} list
+ */
+export function listFollows(userId, handle, list) {
+  const target = profileByHandle(handle);
+  if (!target) return null;
+  if (blockedEitherWay(userId, target.userId)) return [];
+  const hasProfile = profileOfUser(userId) !== null;
+  return [...follows]
+    .reverse()
+    .map((key) => key.split('>').map(Number))
+    .filter(([from, to]) => (list === 'followers' ? to : from) === target.userId)
+    .map(([from, to]) => profileOfUser(list === 'followers' ? from : to))
+    .filter((person) => !blockedEitherWay(userId, person.userId))
+    .map((person) => {
+      const isMe = person.userId === userId;
+      return { handle: person.handle, displayName: person.displayName, badge: person.badge, isMe, relation: isMe || !hasProfile ? null : relationOf(userId, person) };
+    });
 }
 
 /** The shape and the lengths of the profile body (what the backend's validation checks BEFORE the service): a refusal, or null. */
@@ -201,7 +222,7 @@ export function saveMyProfile(userId, input) {
     Object.assign(existing, body);
     return jsonResponse(asMine(existing));
   }
-  const created = { userId, ...body, badge: 'NONE', createdAt: MOCK_NOW, outsideFollowers: 0, outsideFollowing: 0 };
+  const created = { userId, ...body, badge: 'NONE', createdAt: MOCK_NOW };
   profiles.push(created);
   return jsonResponse(asMine(created), { status: 201 });
 }

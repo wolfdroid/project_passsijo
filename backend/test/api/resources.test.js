@@ -137,6 +137,8 @@ describe('community and moderation (input checks; the Oracle test covers the res
     await request(app).put('/api/v1/me/profile').send({ handle: 'budi_x', displayName: 'Budi' }).expect(401);
     await request(app).post('/api/v1/posts').send({ body: 'x', conflictDisclosure: 'Tidak ada' }).expect(401);
     await request(app).put('/api/v1/profiles/budi_sim/follow').expect(401);
+    await request(app).get('/api/v1/profiles/budi_sim/followers').expect(401);
+    await request(app).get('/api/v1/profiles/budi_sim/following').expect(401);
     await request(app).post('/api/v1/posts/1/reports').send({ revisionNo: 1, reasonCode: 'SPAM' }).expect(401);
     await request(app).get('/api/v1/staff/moderation/queue').expect(401);
   });

@@ -1,7 +1,7 @@
 import { http } from 'msw';
 import { FEED_SCOPES, isTopicSlug } from '../../utils/postContract.js';
 import { isProfileHandle } from '../../utils/profileContract.js';
-import { editPost, listRevisions, listTopics, profileExists, readAttachment, readMyProfile, readPost, readProfile, receiveUpload, refuseInvalidWrite, reportPost, saveMyProfile, setReaction, setRelation, visiblePosts, visibleReplies, writePost } from '../communityState.js';
+import { editPost, listFollows, listRevisions, listTopics, profileExists, readAttachment, readMyProfile, readPost, readProfile, receiveUpload, refuseInvalidWrite, reportPost, saveMyProfile, setReaction, setRelation, visiblePosts, visibleReplies, writePost } from '../communityState.js';
 import { findMockUserById } from '../auth/index.js';
 import { apiPath, errorResponse, fieldIssue, jsonResponse, notFound, paginate, parseId, readPagination, validationError } from '../http.js';
 import { withScenario } from '../scenarios.js';
@@ -15,7 +15,7 @@ import { authenticateBearer } from './bearer.js';
  *   POST /posts, GET and PUT /posts/{id}           write, read and edit a post or reply (the contract has no route that deletes one)
  *   GET, POST /posts/{id}/replies                  oldest first; answer a post
  *   GET  /me/profile, PUT /me/profile              my profile (404 until there is one); create or change it
- *   GET  /profiles/{handle}, /profiles/{handle}/posts
+ *   GET  /profiles/{handle}, /profiles/{handle}/posts, /profiles/{handle}/followers, /profiles/{handle}/following
  *   PUT, DELETE /profiles/{handle}/follow, /profiles/{handle}/block, /posts/{id}/reaction
  *   POST /posts/{id}/reports
  *   POST /uploads                                  the raw file of a picture (PNG, JPEG, WebP), for a post to name
@@ -69,6 +69,13 @@ const onPost = (resolve, options = {}) =>
     if (options.writes && roleOf(auth.userId) !== 'CUSTOMER') return refuseNonCustomer(info.request, options.kind ?? null);
     return resolve({ ...info, userId: auth.userId, postId });
   });
+/** One page of the people who follow a profile, or whom it follows. */
+const answerFollows = ({ request, userId, handle, empty }, list) => {
+  const pagination = readPagination(new URL(request.url).searchParams);
+  if (pagination.details) return validationError(pagination.details);
+  const people = listFollows(userId, handle, list);
+  return people === null ? notFound('PROFILE_NOT_FOUND', 'Profile not found.') : jsonResponse(paginate(empty ? [] : people, pagination));
+};
 const WRITES = { writes: true };
 const WRITES_OF = (kind) => ({ writes: true, kind });
 
@@ -146,6 +153,9 @@ export const communityHandlers = [
       return jsonResponse(paginate(empty ? [] : visiblePosts(userId, { handle }), pagination));
     }),
   ),
+
+  http.get(apiPath('/profiles/:handle/followers'), onProfile((info) => answerFollows(info, 'followers'))),
+  http.get(apiPath('/profiles/:handle/following'), onProfile((info) => answerFollows(info, 'following'))),
 
   http.put(apiPath('/profiles/:handle/follow'), onProfile(({ userId, handle }) => setRelation(userId, handle, 'follow', true), WRITES)),
   http.delete(apiPath('/profiles/:handle/follow'), onProfile(({ userId, handle }) => setRelation(userId, handle, 'follow', false), WRITES)),

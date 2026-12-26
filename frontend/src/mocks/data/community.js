@@ -4,13 +4,36 @@ import { deepFreeze } from './freeze.js';
  * The community dataset: public profiles (schema PublicProfile), topics, published top-level posts, newest first, and their replies, oldest first (schema CommunityPost). Fictional people and invented posts; the
  * two newest posts have the words of the FigCraft "Beranda" frame. Plain text only (textFormat PLAIN). What the customer writes, and who follows, blocks and reacts, is kept in src/mocks/communityState.js.
  *
- * ASUMSI: handles, badges, times and the follower numbers of people outside the dataset are invented; every post is PUBLISHED. Raka (userId 1) is the customer of the dataset.
+ * ASUMSI: handles, badges, times and follows are invented; every post is PUBLISHED. Raka (userId 1) is the customer of the dataset.
  */
+
+// The people behind the follower numbers: they write nothing. 25 first names and 26 letters share no factor, so the pairs repeat only after 650 people; a second round gets a number.
+const FIRST_NAMES = ['Ayu', 'Bagus', 'Citra', 'Dewi', 'Eko', 'Fajar', 'Gita', 'Hana', 'Indra', 'Joko', 'Kartika', 'Lestari', 'Made', 'Nina', 'Oki', 'Putri', 'Rizky', 'Sari', 'Tono', 'Utami', 'Vina', 'Wahyu', 'Yanti', 'Zaki', 'Bayu'];
+const crowd = Array.from({ length: 1284 }, (_, index) => {
+  const name = FIRST_NAMES[index % 25];
+  const letter = String.fromCharCode(65 + ((index * 7) % 26));
+  return { userId: 10_001 + index, handle: `${name}_${letter}${index < 650 ? '' : 2}`.toLowerCase(), displayName: `${name} ${letter}.`, bio: null, badge: 'NONE', createdAt: '2026-09-01T02:00:00Z' };
+});
+
 export const profiles = deepFreeze([
-  { userId: 1, handle: 'raka_demo', displayName: 'Raka D.', bio: 'Belajar investasi sedikit demi sedikit. Suka mencatat alasan di balik setiap order latihan.', badge: 'NONE', createdAt: '2026-09-14T02:00:00Z', outsideFollowers: 12, outsideFollowing: 7 },
-  { userId: 101, handle: 'nadia_p', displayName: 'Nadia P.', bio: 'Pemula yang rajin bertanya. Fokus ke saham bank dan cara memasang limit.', badge: 'NONE', createdAt: '2026-08-03T04:30:00Z', outsideFollowers: 48, outsideFollowing: 31 },
-  { userId: 102, handle: 'arif_s', displayName: 'Arif S.', bio: null, badge: 'NONE', createdAt: '2026-10-21T08:15:00Z', outsideFollowers: 9, outsideFollowing: 14 },
-  { userId: 103, handle: 'dimas_analis', displayName: 'Dimas W.', bio: 'Analis yang disetujui BIONS. Menulis cara membaca laporan keuangan, bukan rekomendasi pribadi.', badge: 'APPROVED_ANALYST', createdAt: '2026-06-01T03:00:00Z', outsideFollowers: 1284, outsideFollowing: 22 },
+  { userId: 1, handle: 'raka_demo', displayName: 'Raka D.', bio: 'Belajar investasi sedikit demi sedikit. Suka mencatat alasan di balik setiap order latihan.', badge: 'NONE', createdAt: '2026-09-14T02:00:00Z' },
+  { userId: 101, handle: 'nadia_p', displayName: 'Nadia P.', bio: 'Pemula yang rajin bertanya. Fokus ke saham bank dan cara memasang limit.', badge: 'NONE', createdAt: '2026-08-03T04:30:00Z' },
+  { userId: 102, handle: 'arif_s', displayName: 'Arif S.', bio: null, badge: 'NONE', createdAt: '2026-10-21T08:15:00Z' },
+  { userId: 103, handle: 'dimas_analis', displayName: 'Dimas W.', bio: 'Analis yang disetujui BIONS. Menulis cara membaca laporan keuangan, bukan rekomendasi pribadi.', badge: 'APPROVED_ANALYST', createdAt: '2026-06-01T03:00:00Z' },
+  ...crowd,
+]);
+
+/** [userId, how many of the crowd follow them, how many of the crowd they follow] */
+const CROWD_FOLLOWS = [[1, 12, 7], [101, 48, 31], [102, 9, 14], [103, 1284, 22]];
+
+/** Who follows whom, [follower, followed] by user id, oldest first. */
+export const follows = deepFreeze([
+  ...CROWD_FOLLOWS.flatMap(([userId, followers, following]) => [
+    ...crowd.slice(0, followers).map((person) => [person.userId, userId]),
+    ...crowd.slice(-following).map((person) => [userId, person.userId]),
+  ]),
+  [1, 103],
+  [101, 1],
 ]);
 
 const handleOf = new Map(profiles.map((profile) => [profile.handle, profile]));
