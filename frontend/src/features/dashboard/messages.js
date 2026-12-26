@@ -114,8 +114,9 @@ export const DASHBOARD_MESSAGES = defineMessages({
     'research.all': 'Semua riset',
     'research.loading': 'Memuat riset…',
     'research.empty': 'Belum ada riset yang terbit.',
-    'research.assistant': 'Asisten riset AI',
-    'research.assistantText': 'Nanti Anda bisa bertanya tentang riset yang sudah terbit, lengkap dengan sumbernya.',
+    'research.assistant': 'Asisten belajar AI',
+    'research.assistantText': 'Tanya dasar investasi dan aturan simulator. Jawabannya lengkap dengan sumber.',
+    'research.ask': 'Tanya asisten',
     'research.soon': 'Segera hadir',
   },
   en: {
@@ -228,8 +229,9 @@ export const DASHBOARD_MESSAGES = defineMessages({
     'research.all': 'All research',
     'research.loading': 'Loading research…',
     'research.empty': 'No research published yet.',
-    'research.assistant': 'AI research assistant',
-    'research.assistantText': 'Later you can ask about published research, with its sources.',
+    'research.assistant': 'AI learning assistant',
+    'research.assistantText': 'Ask about investing basics and the simulator rules. Every answer shows its sources.',
+    'research.ask': 'Ask the assistant',
     'research.soon': 'Coming soon',
   },
 });

@@ -297,9 +297,9 @@ describe('StaffLayout', () => {
 });
 
 describe('Coming soon', () => {
-  it('the AI research assistant is announced as "Segera hadir" with no action', () => {
+  it('without VITE_ENABLE_AI the AI learning assistant is announced as "Segera hadir" with no action', () => {
     renderApp('/app/research', { user: CUSTOMER });
-    const card = screen.getByRole('region', { name: 'Asisten riset AI, segera hadir' });
+    const card = screen.getByRole('region', { name: 'Asisten belajar AI, segera hadir' });
     expect(within(card).getByText('Segera hadir')).toBeInTheDocument();
     expect(within(card).queryAllByRole('button')).toHaveLength(0);
     expect(within(card).queryAllByRole('link')).toHaveLength(0);

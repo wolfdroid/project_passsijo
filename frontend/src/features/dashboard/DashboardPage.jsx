@@ -16,8 +16,9 @@ import { ResearchCard } from './ResearchCard.jsx';
  *
  * @param {object} props
  * @param {Record<string, { status: string, data: any, stale: boolean, error: unknown, retry: () => void }>} props.sections one state per card, from useDashboardData()
+ * @param {boolean} [props.assistantReady=false] whether this build offers the AI learning assistant
  */
-export function DashboardPage({ sections }) {
+export function DashboardPage({ sections, assistantReady = false }) {
   return (
     <div className="flex flex-col gap-6">
       <DashboardHero account={sections.hero.data} />
@@ -31,7 +32,7 @@ export function DashboardPage({ sections }) {
       </div>
       <NextStepCards />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
-        <ResearchCard section={sections.research} />
+        <ResearchCard section={sections.research} assistantReady={assistantReady} />
         <CommunityCard section={sections.community} />
       </div>
     </div>

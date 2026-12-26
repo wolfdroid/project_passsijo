@@ -142,12 +142,12 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
     expect(within(item).getByText('Status belum dikenal')).toBeInTheDocument();
   });
 
-  it('research and community rows show their text; the AI assistant is announced, not offered', () => {
+  it('research and community rows show their text; the AI assistant is announced, not offered, in a build without it', () => {
     show();
     const research = card('Riset terbaru');
     expect(within(research).getByText('Membaca order limit')).toBeInTheDocument();
     expect(within(research).getByText('Tim Riset BIONS, 8 Des 2026, versi 2')).toBeInTheDocument();
-    expect(within(research).getByText('Asisten riset AI').closest('a')).toBeNull();
+    expect(within(research).getByText('Asisten belajar AI').closest('a')).toBeNull();
     expect(within(research).getByText('Segera hadir')).toBeInTheDocument();
     const community = card('Diskusi komunitas');
     expect(within(community).getByText(/Nadia P\./)).toBeInTheDocument();

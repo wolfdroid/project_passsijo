@@ -126,6 +126,7 @@ describe('the mock layer stays separate from the app', () => {
       else if (rel(path) === 'src/mocks/handlers/ownership.js') expect(posts).toEqual(['/notifications/read-all']); // Batch 18c: the ownership gate answers "nothing to mark" for a customer who owns no notifications; it submits nothing
       else if (rel(path) === 'src/mocks/handlers/onboarding.js') expect(posts.sort()).toEqual([...ONBOARDING_POST_PATHS].sort());
       else if (rel(path) === 'src/mocks/handlers/support.js') expect(posts.sort()).toEqual([...SUPPORT_POST_PATHS].sort());
+      else if (rel(path) === 'src/mocks/handlers/education.js') expect(posts).toEqual(['/ai/education/questions']); // a question to the learning assistant: it changes nothing
       else if (rel(path) === 'src/mocks/handlers/consents.js') expect(posts.sort()).toEqual([...CONSENT_POST_PATHS].sort());
       else expect(posts, rel(path)).toEqual([]);
     }

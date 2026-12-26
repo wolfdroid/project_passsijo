@@ -29,6 +29,7 @@ export const REDIRECT_ALLOWLIST = Object.freeze([
   '/app/documents',
   '/app/research',
   '/app/research/:researchId',
+  '/app/education',
   '/app/community',
   '/app/community/posts/:postId',
   '/app/community/profiles/:handle',

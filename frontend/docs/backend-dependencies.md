@@ -292,7 +292,7 @@ Sejak Batch 9b Beranda membaca data lewat service frontend (`src/services/dashbo
 | DASH-08 | Riset terbaru (judul, penerbit, versi, waktu terbit) | `GET /api/v1/research?page=1&pageSize=2` | CONNECTED (MOCK); NOT VERIFIED |
 | DASH-09 | Diskusi komunitas terbaru | **`GET /api/v1/feed?page=1&pageSize=2`** (koreksi: entri 9a menyebut `GET /posts`, yang di OpenAPI hanya `POST` untuk menulis; membaca memakai `/feed`) | CONNECTED (MOCK); NOT VERIFIED |
 | DASH-10 | Strip "Pantauan" di layout | `GET /api/v1/watchlists`, `.../items` | NOT CONNECTED pada 9b (strip masih kerangka). Catatan penelusuran (pemulihan dokumentasi 2026-12-16): strip Pantauan dikerjakan kemudian di Batch 10d (`PantauanStrip`, lihat MKT-12 dan MKT-22); status baris ini dipertahankan sebagai catatan historis 9b. |
-| DASH-11 | Asisten riset AI ("Segera hadir") | Tidak ada; `VITE_ENABLE_AI=false` | DEFERRED (tanpa interaksi) |
+| DASH-11 | Asisten belajar AI (`/app/education`): tanya jawab dari materi belajar, bukan dari riset yang terbit | `POST /ai/education/questions`; tampil bila `VITE_ENABLE_AI=true`, selain itu "Segera hadir" | CONNECTED (MOCK); NOT VERIFIED dengan Gemini |
 | DASH-12 | Pindah akun | Hanya satu akun | DEFERRED (informasi saja) |
 | DASH-13 | "Modal awal run" | **Nilai kas awal tidak dapat dibaca lewat GET**: hanya ada di respons `POST /accounts/{id}/runs`. `performance.netContributions` (kas awal + tambah dana − tarik dana) dipakai sebagai "Modal bersih run" | PERBEDAAN dengan prototype (dua baris 9a diganti: Modal bersih run, Laba/rugi terealisasi) |
 | DASH-14 | Jumlah lot (posisi dan order) | `GET /api/v1/instruments?pageSize=100` (`lotSize`). Bila instrumen di luar 100 pertama atau `lotSize` null, layar menulis jumlah lembar | NOT VERIFIED; batas 100 instrumen |
@@ -652,7 +652,7 @@ Diperiksa ulang terhadap `main` pada 21 Desember 2026: semua masih belum tersedi
 | Gambar cover dan avatar profil | Kontrak tidak punya gambar; frontend memilih satu dari empat ilustrasi | A36 (`mock-assumptions.md`) |
 | "Riset yang sering dirujuk" di samping Komunitas | Tidak ada endpoint (dibiarkan tidak tampil) | Desain FigCraft |
 | Menghapus postingan sendiri | Tidak ada endpoint | — |
-| Asisten riset AI ("Segera hadir") | Tidak ada | DASH-11 |
+| Tanya jawab AI tentang riset yang terbit atau portofolio | Tidak ada; hanya asisten belajar (`POST /ai/education/questions`) | DASH-11 |
 | Akun asli ("segera hadir") | Hanya akun simulasi | — |
 | Halaman staf "Log audit" dan "Peran & akses" | Tidak ada endpoint audit log; alat pengguna staf (status, sesi, peran) hanya ada di cabang di luar `main` (INTG-03) | — |
 
@@ -693,7 +693,8 @@ Backend dan database sekarang bisa menyimpan dan mengirim data dari 9.1 dan 9.3.
 | Riset sering dirujuk | Selesai | `GET /research/most-cited?days=30&limit=5`. |
 | Hapus postingan | Selesai | `DELETE /posts/{postId}` (penulis saja, 204). Postingan hilang untuk semua orang; riwayatnya tetap disimpan. |
 | Log audit, Peran & akses | Selesai | `GET /staff/audit-events` (COMPLIANCE, SECURITY_OPS, ADMIN) dan `GET /staff/role-grants`; mencabut peran lewat `POST /staff/users/{id}/roles/{userRoleId}/revoke`. Memberi peran tetap lewat perintah `npm run staff:create`. |
-| Asisten AI, akun asli | Tetap "segera hadir" | Sesuai keputusan, tidak ada backend. |
+| Asisten AI | Sebagian (26 Desember 2026) | Asisten belajar dibangun: lihat DASH-11. |
+| Akun asli | Tetap "segera hadir" | Sesuai keputusan, tidak ada backend. |
 
 ### 9.6 Audit sisi pelanggan (22 Desember 2026, `main` di `63ec06d`)
 
@@ -708,7 +709,7 @@ Ringkasnya: setiap layar pelanggan di desain sudah punya halaman, kecuali Dana v
 | CUS-01 | Dana virtual (`/app/funding`) dan tombol "Tarik dana" di Portofolio | Placeholder; tombol nonaktif. Ditunda atas keputusan user (FE-FUND-01). | Siap: `GET/POST /accounts/{id}/transfers` |
 | CUS-02 | Halaman depan publik (`/`) | Placeholder; desain tidak punya frame untuk halaman ini | Tidak perlu |
 | CUS-03 | Lupa sandi | Hanya teks di halaman Masuk. Teks itu menyuruh menghubungi Bantuan, padahal Bantuan hanya bisa dibuka setelah masuk. | Tidak ada endpoint |
-| CUS-04 | Asisten riset AI; masuk lewat BIONS dan pindah mode (`A · 12`) | "Segera hadir", sesuai keputusan | Tidak ada |
+| CUS-04 | Masuk lewat BIONS dan pindah mode (`A · 12`). Asisten belajar AI sudah dibangun: lihat DASH-11. | "Segera hadir", sesuai keputusan | Tidak ada |
 
 #### b. Sudah dibangun, masih "Belum tersedia", padahal backend sudah mengirim datanya
 

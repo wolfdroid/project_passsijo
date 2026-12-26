@@ -19,7 +19,7 @@ import { errorResponse } from './http.js';
 
 export const SCENARIO_NAMES = Object.freeze(['success', 'slow', 'error', 'empty', 'refreshServiceError']);
 export const ERROR_STATUSES = Object.freeze([401, 403, 409, 429, 500, 503]);
-export const SCENARIO_DOMAINS = Object.freeze(['auth', 'user', 'accounts', 'instruments', 'market', 'orders', 'positions', 'cash', 'performance', 'research', 'community', 'watchlists', 'documents', 'notifications', 'settings', 'support']);
+export const SCENARIO_DOMAINS = Object.freeze(['auth', 'user', 'accounts', 'instruments', 'market', 'orders', 'positions', 'cash', 'performance', 'research', 'community', 'watchlists', 'documents', 'notifications', 'settings', 'support', 'education']);
 export const DEFAULT_DELAY_MS = 1500;
 
 const KNOWN_KEYS = new Set(['name', 'delayMs', 'status', 'code', 'retryAfterSeconds', 'domains']);
