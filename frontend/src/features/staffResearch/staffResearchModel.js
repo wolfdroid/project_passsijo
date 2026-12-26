@@ -14,8 +14,8 @@ export const TYPE_WORDS = Object.freeze({ TRADING_IDEA: 'Ide trading', MARKET_BR
 export const typeWord = (type) => TYPE_WORDS[type] ?? type;
 export const ACCESS_WORDS = Object.freeze({
   PUBLIC: { label: 'Publik', about: 'Semua nasabah yang masuk dapat membacanya begitu ada versi terbit.' },
-  ENTITLED: { label: 'Berhak (perlu hibah akses)', about: 'Hanya nasabah yang Anda beri hibah akses yang dapat membacanya.' },
-  INTERNAL: { label: 'Internal', about: 'Hanya staf yang dapat membacanya; nasabah tidak.' },
+  ENTITLED: { label: 'Hanya yang diberi izin baca', about: 'Hanya nasabah yang Anda beri izin baca yang dapat membacanya.' },
+  INTERNAL: { label: 'Internal (hanya staf)', about: 'Hanya staf yang dapat membacanya; nasabah tidak.' },
 });
 export const accessWord = (access) => ACCESS_WORDS[access]?.label ?? access;
 
@@ -27,6 +27,16 @@ export const FILE_STATUS_HELP = Object.freeze({
   BLOCKED: 'Berkas tidak dapat dipakai. Unggah PDF lain.',
   FAILED: 'Berkas tidak dapat dipakai. Unggah PDF lain.',
 });
+
+/** What a scan state MEANS and whether the file can be used: only CLEAN is "Ya". A pending file is "Belum", a blocked or failed one is "Tidak", and a state this app does not know counts as not safe. */
+export const FILE_MEANING = Object.freeze({
+  PENDING: 'Berkas belum dinyatakan aman. Pemindaian berjalan di server.',
+  CLEAN: 'Berkas lolos pemindaian virus.',
+  BLOCKED: 'Pemindaian menemukan ancaman. Berkas tidak boleh dipakai.',
+  FAILED: 'Pemindaian tidak selesai, jadi berkas tidak dinyatakan aman.',
+});
+export const fileMeaning = (status) => FILE_MEANING[status] ?? 'Status berkas tidak dikenal; dianggap belum aman.';
+export const fileUsableWord = (status) => (status === 'CLEAN' ? 'Ya' : status === 'PENDING' ? 'Belum' : 'Tidak');
 
 export const ROLE_WORDS = Object.freeze({ LEAD: 'Penulis utama', CO_AUTHOR: 'Penulis pendamping', REVIEWER: 'Peninjau' });
 export const AUTHOR_TYPE_WORDS = Object.freeze({ INTERNAL_ANALYST: 'Analis internal', EXTERNAL_ANALYST: 'Analis eksternal', EDITORIAL: 'Redaksi' });
@@ -77,14 +87,14 @@ export function describeResearchRefusal(error, kind) {
     if (code === 'INVALID_AUTHORS') return { message: 'Daftar penulis ditolak: tiap penulis sekali, tepat satu penulis utama, dan semuanya aktif. Tidak ada yang diubah.' };
     if (code === 'INVALID_IDEAS') return { message: 'Ide trading ditolak server. Tidak ada yang diubah.' };
     if (code === 'SCHEDULE_IN_PAST') return { message: 'Waktu terbit terjadwal sudah lewat menurut server. Pilih waktu di masa depan. Tidak ada yang diubah.' };
-    if (code === 'INVALID_PERIOD') return { message: 'Periode hibah ditolak: waktu berakhir harus setelah waktu mulai. Tidak ada yang diubah.' };
+    if (code === 'INVALID_PERIOD') return { message: 'Periode izin baca ditolak: waktu berakhir harus setelah waktu mulai. Tidak ada yang diubah.' };
     if (code === 'INVALID_AUTHOR_USER') return { message: 'Akun yang ditautkan ke penulis harus akun staf. Tidak ada yang diubah.' };
     return { message: 'Server menolak isian ini. Periksa isiannya, lalu coba lagi. Tidak ada yang diubah.' };
   }
   if (error?.status === 404) {
     if (code === 'USER_NOT_FOUND') return { message: 'Tidak ada pengguna aktif dengan ID itu. Aplikasi tidak mencari pengguna; server yang menentukan. Tidak ada yang diubah.' };
     if (code === 'FILE_NOT_FOUND') return { message: 'Berkas itu tidak ditemukan atau bukan unggahan Anda. Unggah PDF lagi atau pakai berkas Anda sendiri. Tidak ada yang diubah.' };
-    if (code === 'GRANT_NOT_FOUND') return { message: 'Hibah itu tidak ditemukan. Tidak ada yang diubah.', refreshHelps: true };
+    if (code === 'GRANT_NOT_FOUND') return { message: 'Izin baca itu tidak ditemukan. Tidak ada yang diubah.', refreshHelps: true };
     return { message: 'Dokumen atau versi tidak ditemukan. Tidak ada yang diubah.', refreshHelps: true };
   }
   if (error?.status === 409) {
@@ -95,9 +105,9 @@ export function describeResearchRefusal(error, kind) {
     if (code === 'INVALID_WORKFLOW_STATE') return { message: 'Langkah ini tidak cocok dengan keadaan versi sekarang (mungkin publisher lain baru mengubahnya). Tidak ada yang diubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true };
     if (code === 'FILE_NOT_CLEAN') return { message: 'PDF versi ini belum lolos pemindaian, jadi langkah ini ditolak. Tidak ada yang diubah. Muat ulang status berkas.', refreshHelps: true };
     if (code === 'NOT_YET_DUE') return { message: 'Versi ini dijadwalkan terbit nanti; belum waktunya. Tidak ada yang diubah.', refreshHelps: true };
-    if (code === 'NOT_ENTITLED_DOCUMENT') return { message: 'Hibah akses hanya untuk dokumen berkelas "Berhak". Dokumen ini berkelas lain. Tidak ada yang diubah.', refreshHelps: true };
-    if (code === 'GRANT_EXISTS') return { message: 'Pengguna ini sudah punya hibah yang berlaku atau akan berlaku untuk dokumen ini. Tidak ada yang diubah. Muat ulang daftar hibah.', refreshHelps: true };
-    if (code === 'GRANT_ALREADY_REVOKED') return { message: 'Hibah ini sudah dicabut (mungkin oleh publisher lain). Tidak ada yang Anda ubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true };
+    if (code === 'NOT_ENTITLED_DOCUMENT') return { message: 'Izin baca hanya untuk dokumen yang diatur "Hanya yang diberi izin baca". Dokumen ini diatur lain. Tidak ada yang diubah.', refreshHelps: true };
+    if (code === 'GRANT_EXISTS') return { message: 'Pengguna ini sudah punya izin baca yang berlaku atau akan berlaku untuk dokumen ini. Tidak ada yang diubah. Muat ulang daftar izin baca.', refreshHelps: true };
+    if (code === 'GRANT_ALREADY_REVOKED') return { message: 'Izin baca ini sudah dicabut (mungkin oleh publisher lain). Tidak ada yang Anda ubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true };
     return { message: 'Keadaan sudah berubah sehingga permintaan ini ditolak. Tidak ada yang diubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true };
   }
   return { message: 'Server menolak permintaan ini. Tidak ada yang diubah.' };
@@ -109,8 +119,8 @@ export const UNCERTAIN_WORDS = Object.freeze({
   document: 'Hasil pembuatan atau perubahan dokumen belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Periksa daftar dokumen (hanya baca). Dokumen berjudul sama di sana adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya. Mengirim lagi dapat membuat dokumen ganda.',
   version: 'Hasil penyimpanan versi belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Muat ulang dokumen (hanya baca). Draf yang tampak di sana adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya (publisher lain bisa saja membuatnya).',
   workflow: 'Hasil langkah alur kerja belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang. Muat ulang dokumen (hanya baca). Status yang tampak sama di sana adalah petunjuk, bukan bukti bahwa Anda penyebabnya (publisher lain bisa saja mengambil langkah yang sama). Mengulang langkah adalah keputusan baru yang memerlukan konfirmasi baru.',
-  grant: 'Hasil pemberian hibah belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Muat ulang daftar hibah (hanya baca). Hibah yang sudah ada di sana tidak membuktikan permintaan mana yang membuatnya.',
-  revoke: 'Hasil pencabutan hibah belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan alasan Anda tetap ada. Muat ulang daftar hibah (hanya baca). Hibah yang tampak dicabut adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya.',
+  grant: 'Hasil pemberian izin baca belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Muat ulang daftar izin baca (hanya baca). Izin baca yang sudah ada di sana tidak membuktikan permintaan mana yang membuatnya.',
+  revoke: 'Hasil pencabutan izin baca belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan alasan Anda tetap ada. Muat ulang daftar izin baca (hanya baca). Izin baca yang tampak dicabut adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya.',
   author: 'Hasil penambahan penulis belum pasti: jawaban server tidak diterima atau tidak dapat dibaca. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Muat ulang daftar penulis (hanya baca). Penulis bernama sama di sana adalah petunjuk, bukan bukti. Mengirim lagi dapat membuat penulis ganda.',
 });
 
@@ -119,8 +129,8 @@ export const SUCCESS_WORDS = Object.freeze({
   document: 'Dokumen tersimpan (dikonfirmasi server).',
   version: 'Versi tersimpan (dikonfirmasi server).',
   workflow: 'Langkah alur kerja tercatat (dikonfirmasi server).',
-  grant: 'Hibah akses tercatat (dikonfirmasi server).',
-  revoke: 'Hibah akses dicabut (dikonfirmasi server). Berlaku seketika.',
+  grant: 'Izin baca tercatat (dikonfirmasi server).',
+  revoke: 'Izin baca dicabut (dikonfirmasi server). Berlaku seketika.',
   author: 'Penulis ditambahkan (dikonfirmasi server).',
 });
 
@@ -152,3 +162,81 @@ export const draftOfVersion = (version) => ({ fileId: version.file ? String(vers
 
 /** A short text that changes when what the publisher looked at changes (the statuses, the file states, the events and the grants): a confirmation opened on another stamp can not send. */
 export const documentStamp = (document) => JSON.stringify([document.documentId, document.status, document.accessClass, document.versions.map((version) => [version.versionNo, version.status, version.file?.fileId ?? null, version.file?.status ?? null, version.events.length])]);
+
+/** The tabs of a document page, in order. The key is what the address carries (`?tab=versi`); anything else is the first tab. */
+export const DOCUMENT_TABS = Object.freeze([
+  { key: 'ringkasan', label: 'Ringkasan' },
+  { key: 'versi', label: 'Versi' },
+  { key: 'akses', label: 'Akses baca' },
+  { key: 'riwayat', label: 'Riwayat' },
+]);
+export const tabKeyOf = (value) => (DOCUMENT_TABS.some((tab) => tab.key === value) ? value : DOCUMENT_TABS[0].key);
+
+export const STAGE_STATE_WORDS = Object.freeze({ done: 'Selesai', now: 'Sekarang', next: 'Belum', wait: 'Menunggu', blocked: 'Bermasalah' });
+
+/** Every workflow event of every version of a document, newest first (the server's own events; the document's creation is not an event the contract carries). */
+export function historyOf(document) {
+  return document.versions
+    .flatMap((version) => version.events.map((event, index) => ({ ...event, versionNo: version.versionNo, order: index })))
+    .sort((a, b) => (Date.parse(b.occurredAt) - Date.parse(a.occurredAt)) || (b.versionNo - a.versionNo) || (b.order - a.order));
+}
+
+/**
+ * Where ONE version stands on its way to the customers, in plain words, drawn only from what the server sent (the state, the file, who submitted it, the schedule) and from the same rule the buttons use (`workflowStepsFor`).
+ * It is a guide, never a decision: a stage shown as "Belum" does not mean it will happen, and nothing here sends anything. Submitting is not approving, and approving is not publishing.
+ * @param {object} version
+ * @param {{ userId?: number } | null} user
+ * @param {{ steps: { action: string, available: boolean, why: string | null }[], submitter?: string | null }} extra
+ * @returns {{ stages: { key: string, label: string, state: string }[], now: string, next: string, who: string, needs: string, after: string } | null}
+ */
+export function stageGuideOf(version, user, { steps, submitter = null }) {
+  const stage = (key, label, state) => ({ key, label, state });
+  const file = version.file;
+  const fileState = version.fileIsClean ? 'done' : !file ? 'next' : file.status === 'PENDING' ? 'wait' : 'blocked';
+  const needsFile = version.fileIsClean ? 'Berkas lolos pemindaian (sudah terpenuhi).' : !file ? 'Satu berkas PDF yang lolos pemindaian (belum ada).' : `Berkas harus lolos pemindaian. Sekarang: ${fileStatusWord(file.status)}.`;
+  const me = typeof user?.userId === 'number' ? user.userId : null;
+  const mine = version.submittedByUserId !== null && version.submittedByUserId === me;
+  switch (version.status) {
+    case 'DRAFT':
+    case 'CHANGES_REQUESTED':
+      return {
+        stages: [stage('draft', 'Draf', 'now'), stage('file', 'Pemeriksaan berkas', fileState), stage('review', 'Peninjauan', 'next'), stage('approval', 'Persetujuan', 'next'), stage('published', 'Terbit', 'next')],
+        now: version.status === 'DRAFT' ? `Versi ${version.versionNo} masih draf.` : `Versi ${version.versionNo} dikembalikan untuk diubah.`,
+        next: version.fileIsClean ? 'Ajukan versi ini untuk ditinjau.' : 'Tunggu berkas lolos pemindaian, lalu ajukan untuk ditinjau.',
+        who: 'Penerbit riset yang menyiapkan versi ini.',
+        needs: needsFile,
+        after: 'Versi masuk tinjauan dan tidak dapat diubah selama ditinjau. Anda tidak dapat menyetujuinya sendiri.',
+      };
+    case 'IN_REVIEW':
+      return {
+        stages: [stage('draft', 'Draf', 'done'), stage('file', 'Pemeriksaan berkas', version.fileIsClean ? 'done' : fileState), stage('review', 'Peninjauan', 'now'), stage('approval', 'Persetujuan', 'next'), stage('published', 'Terbit', 'next')],
+        now: `Versi ${version.versionNo} menunggu tinjauan${submitter ? `. Diajukan oleh ${submitter}` : ''}.`,
+        next: 'Setujui versi ini, atau minta perubahan.',
+        who: mine ? 'Anda yang mengajukan versi ini, jadi publisher lain yang harus menanggapinya (aturan empat mata).' : 'Anda dapat menanggapi karena bukan yang mengajukan.',
+        needs: needsFile,
+        after: 'Disetujui berarti siap terbit; belum terlihat nasabah. Menerbitkan adalah langkah terpisah.',
+      };
+    case 'APPROVED': {
+      const due = steps.find((step) => step.action === 'publish')?.why === 'NOT_YET_DUE';
+      return {
+        stages: [stage('draft', 'Draf', 'done'), stage('file', 'Pemeriksaan berkas', 'done'), stage('review', 'Peninjauan', 'done'), stage('approval', 'Persetujuan', 'done'), stage('published', 'Terbit', 'now')],
+        now: `Versi ${version.versionNo} disetujui, belum terbit.`,
+        next: due ? 'Menunggu waktu terbit terjadwal; tombol Terbitkan aktif setelah waktunya.' : 'Terbitkan versi ini bila sudah waktunya.',
+        who: 'Penerbit riset menekan Terbitkan. Aplikasi tidak menerbitkan sendiri.',
+        needs: needsFile,
+        after: 'Nasabah yang berhak dapat membaca dan mengunduh versi ini.',
+      };
+    }
+    case 'PUBLISHED':
+      return {
+        stages: [stage('draft', 'Draf', 'done'), stage('file', 'Pemeriksaan berkas', 'done'), stage('review', 'Peninjauan', 'done'), stage('approval', 'Persetujuan', 'done'), stage('published', 'Terbit', 'done')],
+        now: `Versi ${version.versionNo} sudah terbit.`,
+        next: 'Tidak ada langkah berikutnya, kecuali menarik versi ini dari terbitan.',
+        who: 'Penerbit riset.',
+        needs: 'Alasan penarikan (wajib).',
+        after: 'Versi tidak lagi dapat dibaca nasabah.',
+      };
+    default:
+      return null;
+  }
+}

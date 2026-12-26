@@ -358,7 +358,8 @@ describe('the dead outbox: contract fields only, paginated, manual refresh', () 
   it('lists the newest first with the fields of the contract, no payload, and the pagination', async () => {
     open('/staff/status-layanan', 'admin_bayu');
     const item = (await screen.findByRole('heading', { level: 3, name: 'Pekerjaan #523' }, FIRST)).closest('li');
-    for (const label of ['Jenis peristiwa', 'Kunci identitas', 'Kategori galat terakhir', 'Percobaan terakhir']) expect(within(item).getByText(label)).toBeInTheDocument();
+    for (const label of ['Jenis tugas', 'Terkait', 'Alasan gagal', 'Percobaan', 'Gagal terakhir']) expect(within(item).getByText(label)).toBeInTheDocument();
+    expect(within(item).queryByText('Kunci identitas')).not.toBeInTheDocument(); // the identity key is in the replay dialog, not on the card
     expect(within(item).getAllByText('Gagal permanen').length).toBeGreaterThan(0);
     expect(document.body).not.toHaveTextContent(/payload|isi pesan/i);
     expect(screen.getAllByRole('heading', { level: 3, name: /^Pekerjaan #/ })).toHaveLength(20);
@@ -582,5 +583,82 @@ describe('sessions: nothing of one staff member is there for the next', () => {
     await act(async () => { await delay(300); });
     expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1);
     expect(staffOpsWritesForTests()).toEqual([]);
+  });
+});
+
+describe('UX-1B.5: the role sentence, one title, the six cards and the failed jobs of the final design', () => {
+  const role = () => document.querySelector('[data-ops-role]');
+  const classes = (element) => element.className.split(/\s+/).filter((name) => /grid-cols/.test(name));
+
+  it.each([
+    ['ops_trading_aji', /^Peran Anda: Operasi trading\. Anda dapat melihat status layanan, melihat tugas yang gagal, mengirim ulang tugas yang gagal, melihat saklar layanan, mengubah Pengiriman order, Transfer simulasi, Data pasar\. Layanan lain hanya bisa dilihat\.$/],
+    ['ops_keamanan_tio', /^Peran Anda: Keamanan\. Anda dapat melihat status layanan, melihat tugas yang gagal, melihat saklar layanan, mengubah keenam layanan\. Mengirim ulang tugas hanya untuk Operasi trading dan Admin\.$/],
+    ['admin_bayu', /^Peran Anda: Admin\. Anda dapat melihat status layanan, melihat tugas yang gagal, mengirim ulang tugas yang gagal, melihat saklar layanan, mengubah keenam layanan\.$/],
+  ])('%s: the sentence says what the permission helpers allow, on the status page and on the controls page', async (username, words) => {
+    const view = open('/staff/status-layanan', username);
+    await heading('Status layanan');
+    expect(role().textContent).toMatch(words);
+    view.unmount();
+    open('/staff/kontrol-simulasi', username);
+    await heading('Kontrol simulasi');
+    expect(role().textContent).toMatch(words);
+  });
+
+  it('AI_OPS: the sentence says only the AI switch can be changed and that status and failed jobs are not available; the page has no replay and no status request', async () => {
+    open('/staff/kontrol-simulasi', 'ops_ai_maya');
+    await heading('Kontrol simulasi');
+    expect(role().textContent).toBe('Peran Anda: Operasi AI. Anda dapat melihat saklar layanan, mengubah Asisten AI. Layanan lain hanya bisa dilihat. Status layanan dan tugas yang gagal tidak tersedia untuk peran ini.');
+    await card('Asisten AI');
+    expect(calls.filter((call) => call.path.startsWith('/staff/ops') && call.path !== '/staff/ops/service-controls')).toEqual([]);
+  });
+
+  it.each([['/staff/status-layanan', 'Status layanan', 'Status Layanan'], ['/staff/kontrol-simulasi', 'Kontrol simulasi', 'Kontrol Simulasi']])('%s has ONE h1, kept for assistive technology and not drawn twice (the visible title is the Staff header)', async (path, h1, headerTitle) => {
+    open(path, 'admin_bayu');
+    const title = await heading(h1);
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([title]);
+    expect(title.className).toContain('sr-only');
+    expect(title).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByText(headerTitle, { selector: 'p' })).toBeInTheDocument();
+  });
+
+  it('each control card shows the service code as plain text next to its words state, and the state is a word (Menyala or Mati), never colour alone', async () => {
+    open('/staff/kontrol-simulasi', 'admin_bayu');
+    for (const [label, code] of [['Pengiriman order', 'ORDER_SUBMISSION'], ['Transfer simulasi', 'SIMULATED_TRANSFERS'], ['Asisten AI', 'AI'], ['Posting komunitas', 'COMMUNITY_POSTING'], ['Unggahan berkas', 'UPLOADS'], ['Data pasar', 'MARKET_DATA']]) {
+      const item = await card(label);
+      expect(within(item).getByText(code)).toBeInTheDocument();
+      expect(within(item).getByText(/^(Menyala|Mati)$/)).toBeInTheDocument();
+    }
+  });
+
+  it('one column until 1280 px: the control cards are two columns from md and three from xl, the status groups and the failed jobs open two columns only from xl', async () => {
+    const view = open('/staff/kontrol-simulasi', 'admin_bayu');
+    await card('Data pasar');
+    expect(classes(screen.getByRole('list', { name: 'Saklar layanan' }))).toEqual(['md:grid-cols-2', 'xl:grid-cols-3']);
+    view.unmount();
+    open('/staff/status-layanan', 'admin_bayu');
+    await screen.findByRole('heading', { level: 3, name: 'Pekerjaan #523' }, FIRST);
+    expect(classes(screen.getByRole('heading', { level: 3, name: 'Antrean kirim' }).closest('section').parentElement)).toEqual(['xl:grid-cols-2']);
+    expect(classes(screen.getByRole('list', { name: 'Tugas yang gagal permanen' }))).toEqual(['xl:grid-cols-2']);
+  });
+
+  it('the status page: the data check says Lolos or Ada pelanggaran in words, and "Lihat tugas yang gagal" moves to the failed jobs for the roles that may read them', async () => {
+    open('/staff/status-layanan', 'ops_trading_aji');
+    await heading('Status layanan');
+    const check = (await screen.findByRole('heading', { level: 3, name: 'Pemeriksaan data' }, FIRST)).closest('section');
+    expect(within(check).getByText(/^(Lolos|Ada pelanggaran)$/)).toBeInTheDocument();
+    const jump = await screen.findByRole('button', { name: 'Lihat tugas yang gagal' }, FIRST);
+    await userEvent.click(jump);
+    expect(screen.getByRole('heading', { level: 2, name: 'Tugas sistem yang gagal' })).toHaveFocus();
+    expect(writes()).toEqual([]);
+  });
+
+  it('the failed jobs card says the job, what it is about, why it failed and when; the replay dialog shows the full identity of the exact job before confirming', async () => {
+    open('/staff/status-layanan', 'ops_trading_aji');
+    const item = (await screen.findByRole('heading', { level: 3, name: 'Pekerjaan #523' }, FIRST)).closest('li');
+    await userEvent.click(within(item).getByRole('button', { name: 'Kirim ulang #523' }));
+    const box = await dialog();
+    expect(within(box).getByRole('heading', { name: 'Kirim ulang pekerjaan #523?' })).toBeInTheDocument();
+    for (const label of ['Jenis tugas', 'Terkait', 'Kunci identitas', 'Alasan gagal', 'Gagal terakhir', 'Dibuat']) expect(within(box).getByText(label)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
   });
 });

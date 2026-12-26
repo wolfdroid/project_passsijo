@@ -108,11 +108,11 @@ describe('/app/market/:instrumentId, Detail saham (Batch 10a)', () => {
   });
 
   it('an anonymous visitor, a staff member and SYSTEM never see an instrument', async () => {
-    renderApp('/app/market/1', { status: 'anonymous' });
+    const anonymous = renderApp('/app/market/1', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    anonymous.unmount(); // really unmount: a tree left mounted would follow the next session to /staff, whose Dashboard now reads (UX-1B.3)
     resetAuthStoreForTests();
-    document.body.innerHTML = '';
     renderApp('/app/market/1', { user: STAFF });
     expect(await screen.findByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();
     expect(screen.queryByText('Grafik harga harian')).not.toBeInTheDocument();

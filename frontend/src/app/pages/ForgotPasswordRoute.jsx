@@ -4,11 +4,11 @@ import { SignedInRedirect } from './SignedInRedirect.jsx';
 
 const RouterLink = ({ to, className, children }) => <Link to={to} className={className}>{children}</Link>;
 
-/** Route element of /forgot-password. Somebody already signed in has nothing to recover and is moved on, as from /login. */
-export function ForgotPasswordRoute() {
+/** Route element of /forgot-password and, with `staff`, of /forgot-password/staff. Somebody already signed in has nothing to recover and is moved on, as from /login. */
+export function ForgotPasswordRoute({ staff = false }) {
   return (
     <SignedInRedirect>
-      <ForgotPasswordPage Link={RouterLink} />
+      <ForgotPasswordPage Link={RouterLink} staff={staff} />
     </SignedInRedirect>
   );
 }

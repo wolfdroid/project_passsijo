@@ -15,6 +15,7 @@ export function ServiceControlCard({ control, canSwitch, disabled, onSwitch }) {
         <h3 className="text-sub font-bold text-ink">{info.label}</h3>
         <StatusBadge tone={control.enabled ? 'aktif' : 'turun'}>{control.enabled ? 'Menyala' : 'Mati'}</StatusBadge>
       </div>
+      <p className="break-all font-mono text-caption text-ink-2">{control.serviceCode}</p>
       <p className="text-label text-ink-2">{info.about}</p>
       <p className="text-label text-ink">{describeLastChange(control.lastChange)}</p>
       {control.lastChange ? <p className="min-w-0 break-words text-caption text-ink-2">Alasan terakhir: {control.lastChange.reason}</p> : null}

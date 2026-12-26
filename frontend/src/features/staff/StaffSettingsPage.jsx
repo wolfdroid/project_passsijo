@@ -7,7 +7,7 @@ const ROW = 'grid gap-1 border-t border-line py-4 sm:grid-cols-[240px_minmax(0,1
 
 /**
  * "Pengaturan" (FigCraft "Staf · Pengaturan"): what the session says about this account (the user name and the ACTIVE grants, from GET /me) and how the session is protected. Read only: the server offers no staff setting to change,
- * so "Preferensi" says so in words and draws no switch, field or button. It fetches nothing.
+ * so "Preferensi" says so in words and draws no switch, field or button. It fetches nothing. The visible title is the layout header; the h1 repeats it for assistive technology only.
  *
  * @param {object} props
  * @param {string} props.username
@@ -18,8 +18,8 @@ export function StaffSettingsPage({ username, grants }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div>
-        <h1 className="text-page font-bold text-ink">Pengaturan</h1>
-        <p className="mt-1 text-body text-ink-2">Informasi akun dan sesi staf. Pengaturan lain belum tersedia.</p>
+        <h1 className="sr-only">Pengaturan</h1>
+        <p className="text-body text-ink-2">Informasi akun dan sesi staf. Pengaturan lain belum tersedia.</p>
       </div>
       <section aria-labelledby="akun-staf" className={CARD}>
         <h2 id="akun-staf" className="text-body font-bold text-ink">Akun staf</h2>
@@ -65,7 +65,7 @@ export function StaffSettingsPage({ username, grants }) {
       <section aria-labelledby="preferensi" className={CARD}>
         <h2 id="preferensi" className="text-body font-bold text-ink">Preferensi</h2>
         <p className="mt-1 text-label text-ink-2">Pengaturan tampilan dan notifikasi konsol staf.</p>
-        <p className="mt-4 rounded-md bg-bg p-5 text-body text-ink-2">Belum ada pengaturan yang bisa diubah. Pengaturan tampilan dan notifikasi untuk staf belum tersedia.</p>
+        <p className="mt-4 rounded-md border border-line bg-bg p-5 text-body text-ink-2">Belum ada pengaturan yang bisa diubah. Pengaturan tampilan dan notifikasi untuk staf belum tersedia.</p>
       </section>
     </div>
   );

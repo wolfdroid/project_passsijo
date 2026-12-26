@@ -21,7 +21,7 @@ describe('layers', () => {
   });
 
   it('only the hook reaches the staff service; the service reaches the transport; the router stays in src/app', () => {
-    expect(src.filter((file) => production(file) && /getStaffSummaryApi/.test(code(file))).sort()).toEqual(['src/features/staff/useStaffAttention.js', 'src/services/staffServices.js']);
+    expect(src.filter((file) => production(file) && /getStaffSummaryApi/.test(code(file))).sort()).toEqual(['src/services/staffServices.js']);
     expect(src.filter((file) => production(file) && /staffReadTransport/.test(code(file))).sort()).toEqual(['src/services/staffServices.js']);
     expect(src.filter((file) => production(file) && /from ['"]react-router/.test(read(file)) && /staff/i.test(file)).sort()).toEqual(['src/app/StaffGrantGuard.jsx', 'src/app/layouts/StaffLayout.jsx', 'src/app/pages/StaffRoutes.jsx'].sort());
   });

@@ -135,6 +135,17 @@ export function checkDecisionDraft(draft) {
   return found;
 }
 
+/**
+ * What a decision does to the post of THIS revision NOW, in one sentence for the list of choices (from its present status: the same plan that the confirmation shows). KEEP is never worded as "no action": on a held or hidden post (and only on
+ * its latest revision, which the list already enforces) it brings the post back to "Tampil".
+ */
+export function describeDecisionEffect(action, revision) {
+  const plan = consequenceOf(action, revision);
+  const post = plan.postAfter === null ? 'Status postingan tidak berubah.' : `Status postingan: ${statusWord(revision.post.status)} → ${statusWord(plan.postAfter)}.`;
+  const reports = plan.closes === 'post' ? 'Laporan terbuka pada semua revisi ditutup' : 'Laporan terbuka pada revisi ini ditutup';
+  return `${post} ${reports} sebagai "${reportStatusWord(plan.reports)}".`;
+}
+
 /** The lines of a confirmation: what the decision does to the post, to the reports and to the author, in words. */
 export function describeConsequences(draft, revision) {
   const plan = consequenceOf(draft.action, revision);

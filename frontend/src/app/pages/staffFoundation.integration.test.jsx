@@ -22,6 +22,17 @@ let calls;
 const observe = ({ request }) => calls.push({ method: request.method, path: new URL(request.url).pathname.replace('/api/v1', '') });
 const staffCalls = () => calls.filter((call) => call.path.startsWith('/staff'));
 const FIRST = { timeout: 4000 };
+/** A complete answer of GET /staff/ops/status (the dashboard reads the whole status now, not only the attention list). */
+const statusBody = (attention = [], asOf = '2026-12-13T03:15:00Z') => ({
+  asOf, attention, attentionAfterSeconds: null,
+  outbox: { due: 0, oldestDueAt: null, oldestDueAgeSeconds: null, expiredClaims: 0, dead: 0 },
+  settlements: { overdue: 0, oldestDueAt: null, oldestDueAgeSeconds: null },
+  unknownOrders: { count: 0, oldestSince: null, oldestAgeSeconds: null },
+  market: { newestQuoteAt: null, newestQuoteAgeSeconds: null },
+  validation: { violations: 0 },
+  databasePool: { open: 1, inUse: 0, max: 10 },
+});
+const statusCalls = () => staffCalls().filter((call) => call.path === '/staff/ops/status');
 
 beforeEach(() => {
   resetAuthStoreForTests();
@@ -42,34 +53,35 @@ const open = (path, user) => renderApp(path, { user });
 const nav = () => screen.getByRole('navigation', { name: 'Navigasi staf' });
 const menu = () => within(nav()).getAllByRole('link').map((link) => link.textContent);
 const heading = (name) => screen.findByRole('heading', { level: 1, name }, FIRST);
+const home = () => heading(/^Selamat (pagi|siang|sore|malam)/); // UX-1B.3F: the greeting is the h1 of the Dashboard
 
 describe('the menu follows the grants of the session', () => {
   it.each([
-    ['sinta_ops', ['Ringkasan', 'Dukungan', 'Log audit', 'Peran dan akses']],
-    ['moderator_dina', ['Ringkasan', 'Moderasi', 'Log audit', 'Peran dan akses']],
-    ['penerbit_hadi', ['Ringkasan', 'Penerbitan riset', 'Log audit', 'Peran dan akses']],
-    ['ops_trading_aji', ['Ringkasan', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']],
-    ['ops_ai_maya', ['Ringkasan', 'Kontrol simulasi', 'Log audit', 'Peran dan akses']],
-    ['ops_keamanan_tio', ['Ringkasan', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']],
-    ['admin_bayu', ['Ringkasan', 'Dukungan', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']],
-    ['staf_multi_sari', ['Ringkasan', 'Moderasi', 'Dukungan', 'Log audit', 'Peran dan akses']],
-    ['staf_lain', ['Ringkasan', 'Log audit', 'Peran dan akses']],
-    ['staf_semua_peran', ['Ringkasan', 'Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']],
+    ['sinta_ops', ['Ringkasan Operasional', 'Dukungan Nasabah', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['moderator_dina', ['Ringkasan Operasional', 'Moderasi Komunitas', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['penerbit_hadi', ['Ringkasan Operasional', 'Penerbitan Riset', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['ops_trading_aji', ['Ringkasan Operasional', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['ops_ai_maya', ['Ringkasan Operasional', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['ops_keamanan_tio', ['Ringkasan Operasional', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['admin_bayu', ['Ringkasan Operasional', 'Dukungan Nasabah', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['staf_multi_sari', ['Ringkasan Operasional', 'Dukungan Nasabah', 'Moderasi Komunitas', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['staf_lain', ['Ringkasan Operasional', 'Peran dan Akses', 'Log Audit Belum tersedia']],
+    ['staf_semua_peran', ['Ringkasan Operasional', 'Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']],
   ])('%s sees only what the grants open (ADMIN has no Moderasi and no Penerbitan riset)', async (username, expected) => {
     open('/staff', STAFF_USERS[username]);
-    await heading('Ringkasan');
+    await home();
     expect(menu()).toEqual(expected);
-    expect(screen.getByRole('link', { name: 'Panduan staf' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Panduan Staf' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keluar' })).toBeEnabled();
   });
 
   it('the mobile menu button and the footer keep working with a filtered menu', async () => {
     open('/staff', STAFF_USERS.moderator_dina);
-    await heading('Ringkasan');
+    await home();
     const button = screen.getByRole('button', { name: 'Menu' });
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getByRole('link', { name: 'Moderasi' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Moderasi Komunitas' }));
     expect(currentLocation()).toBe('/staff/moderasi');
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
@@ -90,7 +102,7 @@ describe('a direct address cannot bypass the grant', () => {
 
   it('a page the grant opens renders (here a placeholder of a later batch)', async () => {
     open('/staff/dukungan', STAFF_USERS.admin_bayu);
-    expect(await heading('Dukungan')).toBeInTheDocument();
+    expect(await heading('Dukungan Nasabah')).toBeInTheDocument();
   });
 
   it('a customer cannot open the staff area at all', async () => {
@@ -106,42 +118,45 @@ describe('a direct address cannot bypass the grant', () => {
 
   it('a grant that is taken away while the page is open is followed at the next render (the profile of the session changes)', async () => {
     open('/staff/dukungan', STAFF_USERS.admin_bayu);
-    await heading('Dukungan');
+    await heading('Dukungan Nasabah');
     act(() => { useAuthStore.setState((state) => ({ user: { ...state.user, staffRoles: [{ code: 'TRADING_OPS', expiresAt: null }] } })); });
     expect(await screen.findByRole('heading', { name: 'Anda tidak memiliki akses ke halaman ini' })).toBeInTheDocument();
-    expect(menu()).toEqual(['Ringkasan', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']);
+    expect(menu()).toEqual(['Ringkasan Operasional', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit Belum tersedia']);
   });
 });
 
-describe('the landing page (FigCraft s59): cards of the grants, no invented figures, one honest read', () => {
-  it('SUPPORT: only the Dukungan card, no status read, no figure anywhere', async () => {
+describe('the landing page (FigCraft UX-2J): the work list of the grants, no invented figures, one honest read', () => {
+  it('SUPPORT: only the Dukungan row and the Dukungan panel; the only reads are the two Support reads (UX-1B.3), no status read', async () => {
     open('/staff', STAFF_USERS.sinta_ops);
-    await heading('Ringkasan');
-    const cards = [...screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).children]; // the cards (each one holds its own list of what can be done)
-    expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['Dukungan Nasabah']);
-    expect(within(cards[0]).getByRole('link', { name: 'Buka Dukungan' })).toHaveAttribute('href', '/staff/dukungan');
-    expect(document.querySelector('main').textContent).not.toMatch(/\d/);
-    expect(staffCalls()).toEqual([]);
+    await home();
+    const work = await screen.findByRole('region', { name: 'Pekerjaan menunggu' }, FIRST);
+    expect(within(work).getAllByRole('listitem').map((row) => row.querySelector('span').textContent)).toEqual(['Dukungan Nasabah']);
+    expect(within(work).getByRole('link', { name: 'Buka Dukungan Nasabah' })).toHaveAttribute('href', '/staff/dukungan');
+    expect(await screen.findByRole('region', { name: 'Dukungan Nasabah' }, FIRST)).toBeInTheDocument();
+    await waitFor(() => expect(staffCalls()).toHaveLength(2), FIRST);
+    expect(staffCalls()).toEqual([{ method: 'GET', path: '/staff/support/cases' }, { method: 'GET', path: '/staff/support/cases' }]);
   });
 
-  it('all seven grants: five cards in the order of the design, each with a link to its page; still no figure except the time of the one read', async () => {
+  it('all seven grants: five rows in the order of the design, each with a link to its page', async () => {
     open('/staff', STAFF_ALL);
-    await heading('Ringkasan');
-    const cards = [...screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).children]; // the cards (each one holds its own list of what can be done)
-    expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi']);
-    expect(cards.map((card) => within(card).getAllByRole('link')[0].getAttribute('href'))).toEqual(['/staff/dukungan', '/staff/moderasi', '/staff/riset', '/staff/status-layanan', '/staff/kontrol-simulasi']);
-    for (const card of cards) expect(card.textContent).not.toMatch(/\d/);
+    await home();
+    const work = await screen.findByRole('region', { name: 'Pekerjaan menunggu' }, FIRST);
+    expect(within(work).getAllByRole('listitem').map((row) => row.querySelector('span').textContent)).toEqual(['Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi']);
+    expect(within(work).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/staff/dukungan', '/staff/moderasi', '/staff/riset', '/staff/status-layanan', '/staff/kontrol-simulasi']);
   });
 
-  it.each(['ops_trading_aji', 'ops_keamanan_tio', 'admin_bayu'])('%s: ONE read of GET /staff/ops/status, and the answer is said in words with a link to the page', async (username) => {
+  it.each(['ops_trading_aji', 'ops_keamanan_tio', 'admin_bayu'])('%s: ONE read of GET /staff/ops/status (shared by the line of attention and the Operasional panel), and the answer is said in words with a link to the page', async (username) => {
     open('/staff', STAFF_USERS[username]);
     expect(await screen.findByText(/Perlu perhatian: antrean kirim tertunda\. Per /, {}, FIRST)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Lihat Status layanan' })).toHaveAttribute('href', '/staff/status-layanan');
-    expect(staffCalls()).toEqual([{ method: 'GET', path: '/staff/ops/status' }]);
+    expect(screen.getByRole('link', { name: 'Lihat Status Layanan' })).toHaveAttribute('href', '/staff/status-layanan');
+    await screen.findByRole('region', { name: 'Status per layanan' }, FIRST);
+    await waitFor(() => expect(staffCalls().filter((call) => call.path === '/staff/ops/service-controls')).toHaveLength(1), FIRST);
+    expect(statusCalls()).toEqual([{ method: 'GET', path: '/staff/ops/status' }]);
+    expect(staffCalls().every((call) => call.method === 'GET')).toBe(true);
   });
 
   it('an empty list says that nothing needs attention (with the time), not a figure of the server', async () => {
-    server.use(http.get(apiPath('/staff/ops/status'), () => HttpResponse.json({ asOf: '2026-12-13T03:15:00Z', attention: [] })));
+    server.use(http.get(apiPath('/staff/ops/status'), () => HttpResponse.json(statusBody([]))));
     open('/staff', STAFF_USERS.admin_bayu);
     expect(await screen.findByText(/Tidak ada yang perlu perhatian per /, {}, FIRST)).toBeInTheDocument();
   });
@@ -151,20 +166,21 @@ describe('the landing page (FigCraft s59): cards of the grants, no invented figu
     mockAuth.setStaffGrantsForTests(aji.userId, []);
     open('/staff', aji);
     expect(await screen.findByText('Ringkasan perhatian tidak dapat dimuat', {}, FIRST)).toBeInTheDocument();
-    expect(screen.getByText(/Peran Anda tidak lagi mengizinkan membaca data ini/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Peran Anda tidak lagi mengizinkan membaca data ini/)).length).toBeGreaterThanOrEqual(1);
     expect(useAuthStore.getState().status).toBe('authenticated');
     expect(screen.queryByText('Sesi Anda berakhir')).not.toBeInTheDocument();
+    expect(document.querySelector('main').textContent).not.toMatch(/\d+ dari \d+ menyala/); // no figure of the older answer, no invented zero
     mockAuth.setStaffGrantsForTests(aji.userId, [{ code: 'TRADING_OPS', expiresAt: null }]);
-    await userEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+    await userEvent.click(within(screen.getByRole('region', { name: 'Operasional Layanan' })).getByRole('button', { name: 'Coba lagi' }));
     expect(await screen.findByText(/Perlu perhatian/, {}, FIRST)).toBeInTheDocument();
-    expect(staffCalls()).toHaveLength(2);
+    expect(statusCalls()).toHaveLength(2); // the first answer (403) and the manual retry
   });
 
   it('a session that did not finish the code step (403 MFA_REQUIRED) is told so, and the server text never appears', async () => {
     const admin = STAFF_USERS.admin_bayu;
     const session = mockAuth.createSession({ userId: admin.userId, mfaVerified: false });
     renderApp('/staff', { user: admin, accessToken: mockAuth.issueAccessToken(session.sessionId).token });
-    expect(await screen.findByText(/Langkah verifikasi kode belum selesai/, {}, FIRST)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Langkah verifikasi kode belum selesai/, {}, FIRST)).length).toBeGreaterThanOrEqual(1);
     expect(document.body).not.toHaveTextContent('MFA_REQUIRED');
   });
 
@@ -173,7 +189,7 @@ describe('the landing page (FigCraft s59): cards of the grants, no invented figu
     open('/staff', STAFF_USERS.admin_bayu);
     expect(await screen.findByText('Ringkasan perhatian tidak dapat dimuat', {}, FIRST)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('ORA-00600');
-    expect(screen.getByRole('link', { name: 'Buka Dukungan' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buka Dukungan Nasabah' })).toBeInTheDocument();
     server.use(http.get(apiPath('/staff/ops/status'), () => HttpResponse.json({ attention: 'x' })));
     await userEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
     await waitFor(() => expect(screen.getByText('Ringkasan perhatian tidak dapat dimuat')).toBeInTheDocument());
@@ -191,13 +207,13 @@ describe('the landing page (FigCraft s59): cards of the grants, no invented figu
 describe('"Peran dan akses" (FigCraft s64) is read only, and "Log audit" (s63) is not available', () => {
   it('shows who is signed in and the active grants in words with the pages they open; an unknown grant is "Peran lain" and opens nothing; no form, no role action', async () => {
     open('/staff/peran-akses', STAFF_USERS.staf_multi_sari);
-    await heading('Peran dan akses');
+    await heading('Peran dan Akses');
     const roles = within(screen.getByRole('list', { name: 'Peran aktif' }));
     expect(roles.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['DukunganMembuka: Dukungan.', 'ModeratorMembuka: Moderasi.']);
     expect(screen.getByText('st***i')).toBeInTheDocument(); // the user name is masked (utils/credentialMask.js)
     expect(screen.queryByText('staf_multi_sari')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Administrasi peran' })).toBeInTheDocument();
-    expect(screen.getByText('Belum tersedia')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pengelolaan peran belum bisa dilakukan di sini' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('Belum tersedia')).toBeInTheDocument();
     expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([]);
     expect(within(screen.getByRole('main')).queryAllByRole('textbox')).toEqual([]);
     expect(document.querySelector('main').textContent).not.toContain('@'); // no e-mail address
@@ -206,22 +222,22 @@ describe('"Peran dan akses" (FigCraft s64) is read only, and "Log audit" (s63) i
 
   it('ADMIN is shown as Admin with ONLY the pages the server accepts it for', async () => {
     open('/staff/peran-akses', STAFF_USERS.admin_bayu);
-    await heading('Peran dan akses');
+    await heading('Peran dan Akses');
     expect(screen.getByText('Membuka: Dukungan, Status layanan, Kontrol simulasi.')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/Moderasi, |Penerbitan riset\./);
   });
 
   it('an unknown grant is plain text with its code and opens nothing', async () => {
     open('/staff/peran-akses', STAFF_USERS.staf_lain);
-    await heading('Peran dan akses');
+    await heading('Peran dan Akses');
     expect(screen.getByText(/Peran lain:/)).toHaveTextContent('Peran lain: COMPLIANCE');
     expect(screen.getByText('Peran ini tidak membuka halaman operasional di konsol ini.')).toBeInTheDocument();
   });
 
   it('Log audit shows no record, filter or action and asks the server for nothing', async () => {
     open('/staff/log-audit', STAFF_ALL);
-    await heading('Log audit');
-    expect(screen.getByText('Belum tersedia')).toBeInTheDocument();
+    await heading('Log Audit');
+    expect(within(screen.getByRole('main')).getByText('Belum tersedia')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Log audit belum bisa dibaca dari konsol' })).toBeInTheDocument();
     const main = within(screen.getByRole('main'));
     expect(main.queryAllByRole('table')).toEqual([]);
@@ -238,24 +254,26 @@ describe('sessions: nothing of one staff member is there for the next', () => {
     const token = mockAuth.issueAccessToken(mockAuth.createSession({ userId: STAFF_USERS.sinta_ops.userId, mfaVerified: true }).sessionId).token;
     act(() => { useAuthStore.getState().clearSession(); useAuthStore.getState().setSession(sessionOf(STAFF_USERS.sinta_ops, { accessToken: token })); });
     await waitFor(() => expect(screen.queryByText(/Perlu perhatian/)).not.toBeInTheDocument());
-    expect(menu()).toEqual(['Ringkasan', 'Dukungan', 'Log audit', 'Peran dan akses']);
+    expect(menu()).toEqual(['Ringkasan Operasional', 'Dukungan Nasabah', 'Peran dan Akses', 'Log Audit Belum tersedia']);
     expect(screen.queryByRole('link', { name: 'Buka Status layanan' })).not.toBeInTheDocument();
-    expect(staffCalls()).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'Operasional Layanan' })).not.toBeInTheDocument();
+    expect(statusCalls()).toHaveLength(1); // the one read of A; B (support only) asks nothing of the operations status
+    expect(staffCalls().filter((call) => call.path.startsWith('/staff/ops'))).toHaveLength(2); // A: status and service controls; B: none
   });
 
   it('the answer of staff A arrives AFTER the session became staff B: it is dropped, B is shown nothing of it, and B (who may read) asks with B\'s own token', async () => {
     const seen = [];
     server.use(http.get(apiPath('/staff/ops/status'), async ({ request }) => {
       seen.push(request.headers.get('Authorization'));
-      if (seen.length === 1) { await delay(250); return HttpResponse.json({ asOf: '2026-12-13T03:15:00Z', attention: ['POOL_FULL'] }); }
-      return HttpResponse.json({ asOf: '2026-12-13T03:16:00Z', attention: [] });
+      if (seen.length === 1) { await delay(250); return HttpResponse.json(statusBody(['POOL_FULL'])); }
+      return HttpResponse.json(statusBody([], '2026-12-13T03:16:00Z'));
     }));
     open('/staff', STAFF_USERS.admin_bayu);
     await waitFor(() => expect(seen).toHaveLength(1));
     const b = STAFF_USERS.ops_keamanan_tio;
     const token = mockAuth.issueAccessToken(mockAuth.createSession({ userId: b.userId, mfaVerified: true }).sessionId).token;
     act(() => { useAuthStore.getState().clearSession(); useAuthStore.getState().setSession(sessionOf(b, { accessToken: token })); });
-    expect(await screen.findByText(/Tidak ada yang perlu perhatian/, {}, FIRST)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Tidak ada yang perlu perhatian/, {}, FIRST)).length).toBeGreaterThanOrEqual(1); // the line of attention, and the work row of the status page
     await act(async () => { await delay(400); });
     expect(screen.queryByText(/koneksi database penuh/)).not.toBeInTheDocument();
     expect(seen[1]).toBe(`Bearer ${token}`);
@@ -271,9 +289,9 @@ describe('sessions: nothing of one staff member is there for the next', () => {
   });
 
   it('logout while the read is on the wire: the late answer is not drawn for anybody', async () => {
-    server.use(http.get(apiPath('/staff/ops/status'), async () => { await delay(200); return HttpResponse.json({ asOf: '2026-12-13T03:15:00Z', attention: ['UNKNOWN_ORDERS'] }); }));
+    server.use(http.get(apiPath('/staff/ops/status'), async () => { await delay(200); return HttpResponse.json(statusBody(['UNKNOWN_ORDERS'])); }));
     open('/staff', STAFF_USERS.admin_bayu);
-    await waitFor(() => expect(staffCalls()).toHaveLength(1));
+    await waitFor(() => expect(statusCalls()).toHaveLength(1));
     act(() => { useAuthStore.getState().clearSession(); });
     await act(async () => { await delay(350); });
     expect(document.body).not.toHaveTextContent(/order yang hasilnya belum pasti/);

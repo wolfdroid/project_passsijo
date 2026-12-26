@@ -8,6 +8,7 @@ import { ACTION_WORDS, EMPTY_GRANT_DRAFT, EMPTY_VERSION_DRAFT, accessWord, chang
 import { useResearchAuthors, useResearchDocument, useResearchGrants } from './useStaffResearchReads.js';
 import { useResearchActions } from './useStaffResearchWrites.js';
 import { useResearchFileTools } from './useResearchFileTools.js';
+import { maskUsername } from '../../utils/credentialMask.js';
 import { checkGrantInput } from '../../utils/staffResearchContract.js';
 import { canUseStaffResearch, workflowStepsFor } from '../../utils/staffResearchPermissions.js';
 
@@ -17,9 +18,9 @@ import { canUseStaffResearch, workflowStepsFor } from '../../utils/staffResearch
  * survives a closed dialog after a refusal or an uncertain outcome and goes away with the session and with the document (the route keys this screen). A confirmation is opened on a STAMP of what the publisher looked at (the statuses, the files, the
  * events): when a re-read changes it, or the step is no longer possible for this person, the confirmation can no longer send, and a new explicit confirmation is needed. FOUR EYES is the server's rule: the interface only does not offer the step a
  * person will be refused, and the server's own refusal is worded when it comes.
- * @param {{ user: object | null, documentId: number }} props
+ * @param {{ user: object | null, documentId: number, tab?: string, onTab?: (key: string) => void }} props (the tab is the route's: the address carries it, and a tab change never discards a draft)
  */
-export function DocumentScreen({ user, documentId }) {
+export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = () => {} }) {
   const allowed = canUseStaffResearch(user);
   const read = useResearchDocument({ enabled: allowed, documentId });
   const gone = read.error?.status === 404;
@@ -154,6 +155,8 @@ export function DocumentScreen({ user, documentId }) {
         authorsRead={authorsRead}
         grantsRead={grantsRead}
         showRefusal={dialog === null}
+        tab={tab}
+        onTab={onTab}
         doc={{
           draft: effectiveDocDraft ?? draftOfDocument({ title: '', publisher: '', accessClass: null, licenseReference: '', documentType: null, canonicalUrl: null, symbols: [] }),
           onDraft: (patch) => { act.clearRefusal(); setDocDraft({ ...effectiveDocDraft, ...patch }); },
@@ -179,7 +182,7 @@ export function DocumentScreen({ user, documentId }) {
         <ConfirmDialog
           title={`Konfirmasi: ${ACTION_WORDS[dialog.action].label}`}
           description={`Langkah ini dicatat atas nama Anda untuk versi ${dialogVersion.versionNo} dari dokumen #${document.documentId}. Periksa sasarannya sebelum mengonfirmasi.`}
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Versi', value: `${dialogVersion.versionNo} (${versionStatusWord(dialogVersion.status)})` }, { label: 'Berkas', value: dialogVersion.file ? `#${dialogVersion.file.fileId} · ${dialogVersion.file.status}` : 'Tidak ada' }, { label: 'Kelas akses', value: accessWord(document.accessClass) }]}
+          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Versi', value: `${dialogVersion.versionNo} (${versionStatusWord(dialogVersion.status)})` }, { label: 'Berkas', value: dialogVersion.file ? `#${dialogVersion.file.fileId} · ${dialogVersion.file.status}` : 'Tidak ada' }, { label: 'Siapa yang boleh membaca', value: accessWord(document.accessClass) }]}
           consequences={ACTION_WORDS[dialog.action].consequences}
           confirmLabel={ACTION_WORDS[dialog.action].confirm}
           destructive={ACTION_WORDS[dialog.action].destructive === true}
@@ -206,11 +209,11 @@ export function DocumentScreen({ user, documentId }) {
       ) : null}
       {shown && dialog.type === 'access' ? (
         <ConfirmDialog
-          title="Konfirmasi: ubah kelas akses"
+          title="Konfirmasi: ubah siapa yang boleh membaca"
           description={`Perubahan dicatat atas nama Anda untuk dokumen #${document.documentId}. Periksa sebelum mengonfirmasi.`}
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Kelas sekarang', value: accessWord(document.accessClass) }, { label: 'Kelas baru', value: accessWord(effectiveDocDraft.accessClass) }]}
-          consequences={['Kelas akses berlaku untuk SEMUA versi dokumen sekaligus, termasuk yang sudah terbit.', 'Nasabah yang tidak berhak menurut kelas baru langsung tidak dapat membaca dokumen ini.', 'Hibah akses yang sudah ada tidak dihapus, tetapi hanya berlaku selama dokumen berkelas "Berhak".']}
-          confirmLabel="Ya, ubah kelas akses"
+          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Sekarang', value: accessWord(document.accessClass) }, { label: 'Menjadi', value: accessWord(effectiveDocDraft.accessClass) }]}
+          consequences={['Pengaturan ini berlaku untuk SEMUA versi dokumen sekaligus, termasuk yang sudah terbit.', 'Nasabah yang tidak berhak menurut pengaturan baru langsung tidak dapat membaca dokumen ini.', 'Izin baca yang sudah ada tidak dihapus, tetapi hanya berlaku selama dokumen yang diatur "Hanya yang diberi izin baca".']}
+          confirmLabel="Ya, ubah siapa yang boleh membaca"
           destructive
           allowed={allowed && same}
           submitting={act.running === 'document'}
@@ -223,13 +226,13 @@ export function DocumentScreen({ user, documentId }) {
       ) : null}
       {shown && dialog.type === 'grant' ? (
         <ConfirmDialog
-          title="Konfirmasi: beri hibah akses"
-          description={`Hibah dicatat atas nama Anda untuk dokumen #${document.documentId}.`}
+          title="Konfirmasi: beri izin baca"
+          description={`Izin baca dicatat atas nama Anda untuk dokumen #${document.documentId}.`}
           facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'ID pengguna (persis)', value: String(dialog.body.userId) }, { label: 'Berlaku', value: `${dialog.body.validFrom ? formatInstant(dialog.body.validFrom) : 'sekarang'} ${dialog.body.validUntil ? `sampai ${formatInstant(dialog.body.validUntil)}` : 'tanpa batas akhir (sampai dicabut)'}` }]}
-          consequences={['Pengguna itu dapat membaca dan mengunduh versi yang terbit selama hibah berlaku.', 'Server memeriksa apakah pengguna itu ada dan boleh diberi akses; aplikasi tidak menampilkan profilnya.', 'Anda dapat mencabutnya kapan saja; pencabutan berlaku seketika.']}
-          confirmLabel="Ya, beri hibah"
+          consequences={['Pengguna itu dapat membaca dan mengunduh versi yang terbit selama izin baca berlaku.', 'Server memeriksa apakah pengguna itu ada dan boleh diberi akses; aplikasi tidak menampilkan profilnya.', 'Anda dapat mencabutnya kapan saja; pencabutan berlaku seketika.']}
+          confirmLabel="Ya, beri izin baca"
           allowed={allowed && same && document.accessClass === 'ENTITLED'}
-          notAllowedText="Keadaan dokumen berubah (misalnya kelas aksesnya) atau peran Anda berubah. Tutup dialog ini dan tinjau lagi."
+          notAllowedText="Keadaan dokumen berubah (misalnya siapa yang boleh membaca) atau peran Anda berubah. Tutup dialog ini dan tinjau lagi."
           submitting={act.running === 'grant'}
           refusal={refusalFor('grant')}
           onConfirm={sendGrant}
@@ -240,14 +243,14 @@ export function DocumentScreen({ user, documentId }) {
       ) : null}
       {shown && dialog.type === 'revoke' ? (
         <ConfirmDialog
-          title={`Konfirmasi: cabut hibah #${dialog.grant.grantId}`}
+          title={`Konfirmasi: cabut izin #${dialog.grant.grantId}`}
           description="Pencabutan dicatat atas nama Anda dan berlaku seketika."
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Hibah', value: `#${dialog.grant.grantId} · ${dialog.grant.username} (ID ${dialog.grant.userId})` }, { label: 'Berlaku', value: durationOf(dialog.grant) }]}
-          consequences={['Pengguna itu langsung tidak dapat membaca atau mengunduh dokumen ini lagi.', 'Hibah lain tidak berubah.']}
-          confirmLabel={`Ya, cabut hibah #${dialog.grant.grantId}`}
+          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Izin baca', value: `#${dialog.grant.grantId} · ${maskUsername(dialog.grant.username)} (ID ${dialog.grant.userId})` }, { label: 'Berlaku', value: durationOf(dialog.grant) }]}
+          consequences={['Pengguna itu langsung tidak dapat membaca atau mengunduh dokumen ini lagi.', 'Izin baca lain tidak berubah.']}
+          confirmLabel={`Ya, cabut izin #${dialog.grant.grantId}`}
           destructive
           allowed={allowed && liveGrant !== null && liveGrant !== undefined && liveGrant.revokedAt === null}
-          notAllowedText="Hibah ini sudah dicabut atau peran Anda berubah. Tutup dialog ini dan muat ulang."
+          notAllowedText="Izin baca ini sudah dicabut atau peran Anda berubah. Tutup dialog ini dan muat ulang."
           submitting={act.running === 'revoke'}
           refusal={refusalFor('revoke')}
           onConfirm={sendRevoke}

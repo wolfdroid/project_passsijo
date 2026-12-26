@@ -10,6 +10,7 @@ import AppBar from '../components/molecules/AppBar';
 import DisplaySettings from '../components/molecules/DisplaySettings';
 import Divider from '../components/molecules/Divider';
 import InlineError from '../components/molecules/InlineError';
+import MaskedValue from '../components/molecules/MaskedValue';
 import MenuRow from '../components/molecules/MenuRow';
 import ProfileCover from '../components/molecules/ProfileCover';
 import ProfileStats from '../components/molecules/ProfileStats';
@@ -23,6 +24,7 @@ import { useAccountStore } from '../store/useAccountStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCommunityStore } from '../store/useCommunityStore';
 import { cardMargin, radius, space, useTheme } from '../theme';
+import { maskEmail, maskUsername } from '../utils/credentialMask';
 import { formatDateWib } from '../utils/datetime';
 
 /**
@@ -107,7 +109,7 @@ export default function ProfileScreen({ navigation }) {
               <Avatar name={name} size={64} />
             </View>
             <View accessibilityRole="header">
-              <AppText variant="section">{name}</AppText>
+              <AppText variant="section">{profile?.displayName ?? maskUsername(user?.username)}</AppText>
             </View>
             {profile ? (
               <AppText variant="small" color={colors.ink2}>
@@ -140,14 +142,14 @@ export default function ProfileScreen({ navigation }) {
             <AppText variant="small" color={colors.ink2}>
               {texts.username}
             </AppText>
-            <AppText>{user?.username ?? ''}</AppText>
+            <MaskedValue value={user?.username ?? ''} mask={maskUsername} label={texts.username} />
             {user?.email ? (
               <>
                 <AppText variant="small" color={colors.ink2}>
                   {texts.emailLabel}
                 </AppText>
                 <View style={styles.email}>
-                  <AppText>{user.email}</AppText>
+                  <MaskedValue value={user.email} mask={maskEmail} label={texts.emailLabel} />
                   {hasVerification ? (
                     <Badge
                       tone={user.emailVerified ? 'gain' : 'warning'}

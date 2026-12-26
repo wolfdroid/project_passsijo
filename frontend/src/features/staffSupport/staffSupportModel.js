@@ -4,10 +4,11 @@ export const STATUS_WORDS = Object.freeze({ OPEN: 'Menunggu di antrean', ASSIGNE
 export const STATUS_TONES = Object.freeze({ OPEN: 'menunggu', ASSIGNED: 'aktif', RESOLVED: 'netral', CLOSED: 'netral' });
 export const PRIORITY_WORDS = Object.freeze({ LOW: 'Rendah', NORMAL: 'Normal', HIGH: 'Tinggi', URGENT: 'Mendesak' });
 export const CATEGORY_WORDS = Object.freeze({ ACCOUNT: 'Akun', TRADING: 'Trading', FUNDING: 'Pendanaan', TECHNICAL: 'Teknis', AI: 'AI', COMMUNITY: 'Komunitas', APPEAL: 'Banding', OTHER: 'Lainnya' });
-export const SCOPE_WORDS = Object.freeze({
-  all: { label: 'Semua', about: 'Antrean ditambah kasus Anda yang sedang ditugaskan. Urutan dari server: yang paling mendesak lebih dulu.' },
-  queue: { label: 'Antrean', about: 'Kasus baru yang belum diambil siapa pun.' },
-  mine: { label: 'Milik saya', about: 'Kasus yang ditugaskan kepada Anda dan masih berjalan.' },
+/** The two tabs of the queue (UX-1B.4, FigCraft "Kasus saya" and "Antrean"). Each is ONE scope of the server; there is no merged "Semua" list. */
+export const TABS = Object.freeze(['mine', 'queue']);
+export const TAB_WORDS = Object.freeze({
+  mine: { label: 'Kasus saya', metric: 'Kasus saya', about: 'Kasus yang ditugaskan kepada Anda dan masih berjalan.' },
+  queue: { label: 'Antrean', metric: 'Kasus dalam antrean', about: 'Kasus baru yang belum diambil siapa pun. Urutan dari server: yang paling mendesak lebih dulu.' },
 });
 
 export const INTERNAL_LABEL = 'Internal — Tidak terlihat oleh nasabah';

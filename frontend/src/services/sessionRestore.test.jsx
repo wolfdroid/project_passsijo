@@ -133,7 +133,7 @@ describe('initial session restore through the real auth composition', () => {
   });
 
   it.each([
-    [STAFF, '/staff', true],
+    [STAFF, '/staff/panduan', true], // a staff page of plain text: the Dashboard (/staff) makes its own reads since UX-1B.3, which this test of the restore does not model
     [STAFF_EXPIRED_ROLE, '/staff', false],
     [STAFF, '/app', false],
     [SYSTEM_USER, '/app', false],

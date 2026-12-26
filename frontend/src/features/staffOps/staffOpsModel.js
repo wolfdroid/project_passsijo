@@ -1,5 +1,7 @@
 import { formatInstant } from '../../utils/dates.js';
-import { OUTBOX_STATUSES } from '../../utils/staffOpsContract.js';
+import { OUTBOX_STATUSES, SERVICE_CODES } from '../../utils/staffOpsContract.js';
+import { canReadDeadOutbox, canReadOpsStatus, canReadServiceControls, canReplayOutbox, switchableServices } from '../../utils/staffOpsPermissions.js';
+import { describeGrant, readStaffGrants } from '../../utils/staffPermissions.js';
 
 /** What each of the six switches is, in words (FigCraft s60-s62), and what the SERVER does while it is off, as far as the backend code says (backend/src/modules/ops/serviceControls.service.js and its callers, read only). Nothing is promised that the code does not show. */
 export const SERVICE_INFO = Object.freeze({
@@ -18,6 +20,31 @@ export const OUTBOX_STATUS_WORDS = Object.freeze({ PENDING: 'Menunggu', PROCESSI
 const KNOWN_CATEGORY_WORDS = Object.freeze({ HANDLER_FAILED: 'Penangan gagal', LEASE_EXPIRED: 'Waktu proses pekerja habis' });
 /** The error category of the server in words when it is known, else the category itself as plain text (never a guess about what it means). */
 export const describeErrorCategory = (code) => (code === null ? 'Tidak ada' : (KNOWN_CATEGORY_WORDS[code] ?? code));
+
+/** The grants that matter in Operations, in the order of the menu. */
+const OPS_GRANTS = Object.freeze(['TRADING_OPS', 'AI_OPS', 'SECURITY_OPS', 'ADMIN']);
+
+/**
+ * "Peran Anda: …" (FigCraft Ops): what THIS session may do in Operations, said in words. It is built from the permission helpers (the same functions that decide which button is a button), never from a table of its own, so the sentence can
+ * not promise what the buttons do not offer. The server stays the authority.
+ * @returns {string}
+ */
+export function describeOpsRole(user, now = Date.now()) {
+  const roles = readStaffGrants(user, now).known.filter((code) => OPS_GRANTS.includes(code)).map(describeGrant);
+  const switchable = switchableServices(user, now);
+  const can = [];
+  if (canReadOpsStatus(user, now)) can.push('melihat status layanan');
+  if (canReadDeadOutbox(user, now)) can.push('melihat tugas yang gagal');
+  if (canReplayOutbox(user, now)) can.push('mengirim ulang tugas yang gagal');
+  if (canReadServiceControls(user, now)) can.push('melihat saklar layanan');
+  if (switchable.length === SERVICE_CODES.length) can.push('mengubah keenam layanan');
+  else if (switchable.length > 0) can.push(`mengubah ${switchable.map((code) => SERVICE_INFO[code].label).join(', ')}`);
+  const notes = [];
+  if (canReadDeadOutbox(user, now) && !canReplayOutbox(user, now)) notes.push('Mengirim ulang tugas hanya untuk Operasi trading dan Admin.');
+  if (switchable.length > 0 && switchable.length < SERVICE_CODES.length) notes.push('Layanan lain hanya bisa dilihat.');
+  if (canReadServiceControls(user, now) && !canReadOpsStatus(user, now)) notes.push('Status layanan dan tugas yang gagal tidak tersedia untuk peran ini.');
+  return `Peran Anda: ${roles.length > 0 ? roles.join(', ') : 'tanpa peran Operasi'}. ${can.length > 0 ? `Anda dapat ${can.join(', ')}.` : 'Anda tidak dapat melakukan apa pun di Operasi.'} ${notes.join(' ')}`.trim();
+}
 
 export function describeAge(seconds) {
   if (seconds === null || seconds === undefined) return null;

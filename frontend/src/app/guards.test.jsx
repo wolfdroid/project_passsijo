@@ -85,7 +85,7 @@ describe('status "authenticated": role scaffold', () => {
 
   it('a staff member opens the staff area, and is refused in the customer area', () => {
     const first = renderApp('/staff', { user: STAFF });
-    expect(screen.getByRole('heading', { level: 1, name: 'Ringkasan' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ })).toBeInTheDocument();
     first.unmount();
     renderApp('/app', { user: STAFF });
     expect(screen.getByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();

@@ -73,7 +73,7 @@ const feedIds = async () => (await api.get('/feed', { ...rakaHeaders(), query: {
 describe('who reaches moderation: only an ACTIVE MODERATOR grant', () => {
   it('a moderator and a multi-grant member with MODERATOR open the queue and it asks the server once', async () => {
     open('/staff/moderasi');
-    await heading('Moderasi');
+    await heading('Moderasi Komunitas');
     expect(await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST)).toHaveLength(3);
     expect(gets('/staff/moderation/queue')).toHaveLength(1);
   });
@@ -83,7 +83,7 @@ describe('who reaches moderation: only an ACTIVE MODERATOR grant', () => {
       calls = [];
       const view = open('/staff/moderasi', username);
       await screen.findByRole('heading', { level: 1 }, FIRST);
-      expect(screen.queryByRole('heading', { level: 1, name: 'Moderasi' }), username).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 1, name: 'Moderasi Komunitas' }), username).not.toBeInTheDocument();
       expect(calls.filter((call) => call.path.startsWith('/staff/moderation')), username).toEqual([]);
       view.unmount();
     }
@@ -91,17 +91,17 @@ describe('who reaches moderation: only an ACTIVE MODERATOR grant', () => {
 
   it('a member with several grants may use it when MODERATOR is one of them', async () => {
     open('/staff/moderasi', 'staf_multi_sari');
-    await heading('Moderasi');
+    await heading('Moderasi Komunitas');
     expect(await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST)).toHaveLength(3);
   });
 
   it('a grant taken away while the page is open: the next page of the area is refused and no moderation request leaves', async () => {
     open('/staff/moderasi');
-    await heading('Moderasi');
+    await heading('Moderasi Komunitas');
     await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST);
     calls = [];
     setGrants(['ADMIN']);
-    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Moderasi' })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Moderasi Komunitas' })).not.toBeInTheDocument(), FIRST);
     expect(calls.filter((call) => call.path.startsWith('/staff/moderation'))).toEqual([]);
   });
 
@@ -119,7 +119,7 @@ describe('who reaches moderation: only an ACTIVE MODERATOR grant', () => {
 describe('the queue (FigCraft s65): the revisions the server lists, in the server\'s order', () => {
   it('shows the held post first, the status in words, the reports and the flags, the author and the wait; no post text', async () => {
     open('/staff/moderasi');
-    await heading('Moderasi');
+    await heading('Moderasi Komunitas');
     const links = await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST);
     expect(links.map((link) => link.textContent)).toEqual(['Tinjau postingan #212, revisi 2', 'Tinjau postingan #203, revisi 1', 'Tinjau postingan #202, revisi 1']);
     expect(document.body).toHaveTextContent('Ditahan untuk ditinjau');
@@ -175,7 +175,7 @@ describe('the queue (FigCraft s65): the revisions the server lists, in the serve
     await userEvent.clear(field);
     await userEvent.type(field, '102');
     await userEvent.click(button);
-    await heading('Pembatasan arif_s (ID 102)');
+    await heading('Pembatasan ar***s (ID 102)');
   });
 });
 
@@ -209,7 +209,7 @@ describe('the review of a revision (FigCraft s66): the exact revision, as text',
     open('/staff/moderasi/revisi/213001');
     await heading('Tinjau revisi 1 dari postingan #213');
     expect(await screen.findByText(/sudah dihapus permanen dan tidak menerima keputusan lagi/, {}, FIRST)).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('radio')).not.toBeInTheDocument();
     expect(document.body).toHaveTextContent('Dihapus permanen');
   });
 
@@ -272,7 +272,7 @@ describe('the review of a revision (FigCraft s66): the exact revision, as text',
     await userEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
     expect(await screen.findByText('Revisi tidak ditemukan', {}, FIRST)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/Isinya iklan|pelapor|Alasan keputusan/);
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('radio')).not.toBeInTheDocument();
   });
 });
 
@@ -283,7 +283,7 @@ describe('a decision (FigCraft s66): explicit, confirmed, once', { timeout: 2000
     open('/staff/moderasi/revisi/202001');
     await heading('Tinjau revisi 1 dari postingan #202');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
-    for (const item of screen.getAllByRole('radio')) expect(item).not.toBeChecked();
+    for (const item of within(screen.getByRole('main')).getAllByRole('radio')) expect(item).not.toBeChecked();
     await review();
     expect(screen.getByText('Pilih satu keputusan.')).toBeInTheDocument();
     expect(screen.getByText(/Alasan wajib diisi|Alasan minimal/)).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe('a decision (FigCraft s66): explicit, confirmed, once', { timeout: 2000
     await confirm('Ya, pertahankan');
     await screen.findByText(/tercatat/, {}, FIRST);
     expect(posts().map((call) => call.path)).toEqual(['/staff/moderation/revisions/203001/actions']);
-    expect(await screen.findByText(/Ditolak/, {}, FIRST)).toBeInTheDocument(); // the report is DISMISSED
+    expect(await screen.findByText('Ditolak', {}, FIRST)).toBeInTheDocument(); // the report is DISMISSED (the badge of the report; the effect line of the choices is longer text)
   });
 
   it('RESTRICT needs what is restricted and a valid length; with them it grants a restriction and the customer is stopped by the customer\'s own route, until it is revoked', async () => {
@@ -446,7 +446,7 @@ describe('concurrency: the revision changed, or somebody decided first', () => {
     expect(staffModerationWritesForTests()).toBe(1); // the other moderator's decision only
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Muat ulang dan tinjau lagi' }));
     expect(await screen.findByText('Dihapus permanen', {}, FIRST)).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('radio')).not.toBeInTheDocument();
   });
 
   it('a grant taken away while the dialog is open switches the confirmation off, and nothing is sent', async () => {
@@ -511,7 +511,7 @@ describe('session isolation', () => {
     await heading('Tinjau revisi 1 dari postingan #202');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
     expect(reasonBox()).toHaveValue('');
-    for (const item of screen.getAllByRole('radio')) expect(item).not.toBeChecked();
+    for (const item of within(screen.getByRole('main')).getAllByRole('radio')) expect(item).not.toBeChecked();
     expect(document.body).not.toHaveTextContent('Rahasia draf');
   });
 
@@ -556,7 +556,7 @@ describe('session isolation', () => {
 describe('the restrictions of a user (FigCraft s67 and s68)', () => {
   it('lists them with what they stop, the length, who decided, which is active now and which was revoked', async () => {
     open('/staff/moderasi/pengguna/102');
-    await heading('Pembatasan arif_s (ID 102)');
+    await heading('Pembatasan ar***s (ID 102)');
     expect(await screen.findByText('Daftar pembatasan (2)', {}, FIRST)).toBeInTheDocument();
     expect(document.body).toHaveTextContent('Yang aktif sekarang: Menulis postingan.');
     expect(document.body).toHaveTextContent('Pembatasan #1 · Menulis postingan');
@@ -575,7 +575,7 @@ describe('the restrictions of a user (FigCraft s67 and s68)', () => {
 
   it('a restriction that ended by itself has no way to revoke it', async () => {
     open('/staff/moderasi/pengguna/101');
-    await heading('Pembatasan nadia_p (ID 101)');
+    await heading('Pembatasan na***p (ID 101)');
     expect(await screen.findByText('Sudah berakhir', {}, FIRST)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Cabut pembatasan/ })).not.toBeInTheDocument();
   });
@@ -596,7 +596,8 @@ describe('the restrictions of a user (FigCraft s67 and s68)', () => {
     await userEvent.type(screen.getByLabelText(/Lama pembatasan/), '3');
     await userEvent.click(screen.getByRole('button', { name: 'Tinjau pembatasan…' }));
     const box = await dialog();
-    expect(box).toHaveTextContent('nadia_p · ID 101');
+    expect(box).toHaveTextContent('na***p · ID 101');
+    expect(document.body).not.toHaveTextContent('nadia_p'); // the name is masked everywhere; the exact ID says who
     expect(box).toHaveTextContent('Membalas (komentar)');
     expect(box).toHaveTextContent('3 hari');
     expect(box).toHaveTextContent('Tindakan merusak');
@@ -628,7 +629,7 @@ describe('the restrictions of a user (FigCraft s67 and s68)', () => {
     expect(await api.post('/posts', { body: 'x', conflictDisclosure: 'x' }, raka).catch((error) => error)).toMatchObject({ status: 403 });
     calls = [];
     open('/staff/moderasi/pengguna/1');
-    await heading(/^Pembatasan raka_demo/);
+    await heading(/^Pembatasan ra\*\*\*o/);
     const buttons = await screen.findAllByRole('button', { name: /^Cabut pembatasan/ }, FIRST);
     expect(buttons).toHaveLength(2);
     const target = buttons[0].textContent.match(/#(\d+)/)[1];
@@ -678,8 +679,77 @@ describe('the restrictions of a user (FigCraft s67 and s68)', () => {
     await screen.findByText('Daftar pembatasan (2)', {}, FIRST);
     await userEvent.type(screen.getByLabelText(/Alasan pembatasan/), 'Draf yang tidak boleh terbawa.');
     switchTo('staf_multi_sari');
-    await heading('Pembatasan arif_s (ID 102)');
+    await heading('Pembatasan ar***s (ID 102)');
     await screen.findByText('Daftar pembatasan (2)', {}, FIRST);
     expect(screen.getByLabelText(/Alasan pembatasan/)).toHaveValue('');
+  });
+});
+
+describe('UX-1B.6: one title, the queue count, the layout, and what each decision does NOW', () => {
+  const classes = (element) => element.className.split(/\s+/).filter((name) => /grid-cols/.test(name));
+
+  it('the queue has ONE h1 ("Moderasi Komunitas", the words of the Staff header), not drawn twice, and the order sentence matches the server order', async () => {
+    open('/staff/moderasi');
+    const title = await heading('Moderasi Komunitas');
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([title]);
+    expect(title.className).toContain('sr-only');
+    expect(title).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByText('Postingan dan balasan yang menunggu keputusan Anda. Yang ditahan tampil lebih dulu, lalu yang paling lama menunggu.')).toBeInTheDocument();
+  });
+
+  it('the count is the `total` of the fresh answer, never the length of a page; a failed read has no number', async () => {
+    open('/staff/moderasi');
+    await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST);
+    const count = screen.getByLabelText('Jumlah antrean');
+    expect(within(count).getByText('Revisi menunggu keputusan').nextSibling).toHaveTextContent('3');
+    server.use(http.get(apiPath('/staff/moderation/queue'), () => HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'ORA-rahasia', details: [], requestId: 'r' } }, { status: 500 })));
+    await userEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
+    await waitFor(() => expect(within(screen.getByLabelText('Jumlah antrean')).getByText('Revisi menunggu keputusan').nextSibling).toHaveTextContent('Belum pasti'), FIRST); // the older 3 is not shown as if it were fresh
+    expect(document.body).not.toHaveTextContent('ORA-rahasia');
+  });
+
+  it('one column until 1280 px: the queue cards and the review (content beside the decision form) open two columns only from xl', async () => {
+    const view = open('/staff/moderasi');
+    await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST);
+    expect(classes(screen.getByRole('list', { name: 'Revisi menunggu keputusan' }))).toEqual(['xl:grid-cols-2']);
+    view.unmount();
+    open('/staff/moderasi/revisi/212002');
+    const form = await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
+    const grid = form.closest('section').parentElement.parentElement;
+    expect(classes(grid)).toEqual(['xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]']);
+    expect(grid.className).not.toMatch(/(^|\s)(lg|md|sm):grid-cols/);
+  });
+
+  it('KEEP is never worded as "no action": on a HELD post (latest revision) it says the post goes from "Ditahan untuk ditinjau" to "Tampil" and the report is dismissed', async () => {
+    open('/staff/moderasi/revisi/212002');
+    await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
+    const keep = document.querySelector('[data-effect="KEEP"]');
+    expect(keep).toHaveTextContent('Akibat sekarang: Status postingan: Ditahan untuk ditinjau → Tampil. Laporan terbuka pada revisi ini ditutup sebagai "Ditolak".');
+    expect(document.querySelector('[data-effect="HIDE"]')).toHaveTextContent('Status postingan: Ditahan untuk ditinjau → Disembunyikan. Laporan terbuka pada semua revisi ditutup sebagai "Selesai ditindak".');
+    expect(document.querySelector('[data-effect="WARN"]')).toHaveTextContent('Status postingan tidak berubah.');
+    expect(document.querySelector('[data-effect="RESTRICT"]')).toHaveTextContent('Status postingan tidak berubah.');
+    expect(document.body).not.toHaveTextContent(/tanpa tindakan/i);
+  });
+
+  it('KEEP on a PUBLISHED post does not change its status (only the report is dismissed); KEEP of a held post on an OLD revision is not offered and says why', async () => {
+    const view = open('/staff/moderasi/revisi/203001');
+    await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
+    expect(document.querySelector('[data-effect="KEEP"]')).toHaveTextContent('Status postingan tidak berubah. Laporan terbuka pada revisi ini ditutup sebagai "Ditolak".');
+    view.unmount();
+    open('/staff/moderasi/revisi/212001');
+    await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
+    expect(document.querySelector('[data-effect="KEEP"]')).toBeNull(); // not available: no effect is promised
+    expect(radio('Pertahankan')).toBeDisabled();
+    expect(screen.getByText(/hanya revisi terbaru yang dapat dipertahankan/)).toBeInTheDocument();
+  });
+
+  it('RESTRICT says what is restricted and for how long only once they are chosen (nothing is assumed): scope and duration are fields of the form and of the confirmation', async () => {
+    open('/staff/moderasi/revisi/212002');
+    await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
+    expect(screen.queryByText('Yang dibatasi (wajib dipilih)')).not.toBeInTheDocument();
+    await userEvent.click(radio('Batasi penulis'));
+    expect(screen.getByText('Yang dibatasi (wajib dipilih)')).toBeInTheDocument();
+    expect(screen.getByText(/Bilangan bulat 1 sampai 365\. Kosongkan untuk sampai dicabut\./)).toBeInTheDocument();
+    expect(posts()).toEqual([]);
   });
 });

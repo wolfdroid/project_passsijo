@@ -63,6 +63,20 @@ describe('"Lupa kata sandi?" (/forgot-password)', () => {
     expect(currentLocation()).toBe('/login');
   });
 
+  it('staff have their own page: an admin helps, no reset and no new account is offered, and there is a way back', async () => {
+    const user = userEvent.setup();
+    renderApp('/forgot-password');
+    await user.click(main().getByRole('link', { name: 'Lihat langkah untuk staf' }));
+    expect(currentLocation()).toBe('/forgot-password/staff');
+    expect(screen.getByRole('heading', { level: 1, name: 'Lupa kata sandi staf?' })).toBeInTheDocument();
+    expect(main().getByText('Hubungi admin BIONS')).toBeInTheDocument();
+    expect(main().queryByRole('link', { name: 'Buat akun baru' })).toBeNull();
+    expect(main().queryAllByRole('textbox')).toHaveLength(0);
+    expect(main().getByRole('link', { name: 'Kembali ke halaman masuk' })).toHaveAttribute('href', '/login');
+    await user.click(main().getByRole('link', { name: 'Lihat langkah untuk nasabah' }));
+    expect(currentLocation()).toBe('/forgot-password');
+  });
+
   it('moves somebody already signed in on, as /login does', () => {
     renderApp('/forgot-password', { user: CUSTOMER });
     expect(currentLocation()).toBe('/app');

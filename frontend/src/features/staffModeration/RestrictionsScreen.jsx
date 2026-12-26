@@ -5,6 +5,7 @@ import { RevokeDialog } from './RevokeDialog.jsx';
 import { useUserRestrictions } from './useStaffModerationReads.js';
 import { useModerationActions } from './useStaffModerationWrites.js';
 import { SCOPE_EFFECTS, scopeWord } from './staffModerationModel.js';
+import { maskUsername } from '../../utils/credentialMask.js';
 import { checkDuration, checkReason, GRANTABLE_SCOPES } from '../../utils/staffModerationContract.js';
 import { canUseStaffModeration } from '../../utils/staffModerationPermissions.js';
 
@@ -87,9 +88,9 @@ export function RestrictionsScreen({ user, userId }) {
       />
       {confirmGrant && data ? (
         <ConfirmDialog
-          title={`Konfirmasi: batasi ${data.username}`}
+          title={`Konfirmasi: batasi ${maskUsername(data.username)}`}
           description="Pembatasan dimulai sekarang dan dicatat atas nama Anda. Periksa sasarannya sebelum mengonfirmasi."
-          facts={[{ label: 'Pengguna', value: `${data.username} · ID ${data.userId}` }, { label: 'Yang dibatasi', value: scopeWord(asked.scope) }, { label: 'Lama', value: days === null ? 'Sampai dicabut' : `${days} hari` }]}
+          facts={[{ label: 'Pengguna', value: `${maskUsername(data.username)} · ID ${data.userId}` }, { label: 'Yang dibatasi', value: scopeWord(asked.scope) }, { label: 'Lama', value: days === null ? 'Sampai dicabut' : `${days} hari` }]}
           consequences={[SCOPE_EFFECTS[asked.scope], days === null ? 'Pembatasan berlaku sampai Anda atau moderator lain mencabutnya.' : `Pembatasan berakhir sendiri setelah ${days} hari.`, 'Pengguna menerima pembatasan ini; alasan Anda dapat dibaca pengguna.']}
           reason={asked.reason.trim()}
           reasonLabel="Alasan yang dikirim"

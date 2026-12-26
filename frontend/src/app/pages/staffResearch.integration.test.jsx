@@ -67,7 +67,7 @@ const useNodeFiles = () => { vi.stubGlobal('Blob', NodeBlob); vi.stubGlobal('Fil
 describe('who reaches research: only an ACTIVE RESEARCH_PUBLISHER grant', () => {
   it('a publisher opens the list and it asks the server once', async () => {
     open('/staff/riset');
-    await heading('Penerbitan riset');
+    await heading('Penerbitan Riset');
     expect(await screen.findAllByRole('link', { name: /Draf|Dokumen|Terbitan|Menunggu|Disetujui|Perubahan|Sektor|Catatan|DEMO|Membaca|Cara/ }, FIRST)).not.toHaveLength(0);
     expect(gets('/staff/research/documents')).toHaveLength(1);
   });
@@ -77,7 +77,7 @@ describe('who reaches research: only an ACTIVE RESEARCH_PUBLISHER grant', () => 
       calls = [];
       const view = open('/staff/riset', username);
       await screen.findByRole('heading', { level: 1 }, FIRST);
-      expect(screen.queryByRole('heading', { level: 1, name: 'Penerbitan riset' }), username).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 1, name: 'Penerbitan Riset' }), username).not.toBeInTheDocument();
       expect(calls.filter((call) => call.path.startsWith('/staff/research')), username).toEqual([]);
       view.unmount();
     }
@@ -85,18 +85,18 @@ describe('who reaches research: only an ACTIVE RESEARCH_PUBLISHER grant', () => 
 
   it('a member with several grants may use it when RESEARCH_PUBLISHER is one of them', async () => {
     open('/staff/riset', 'staf_semua_peran');
-    await heading('Penerbitan riset');
+    await heading('Penerbitan Riset');
     await screen.findAllByRole('listitem', {}, FIRST);
     expect(gets('/staff/research/documents')).toHaveLength(1);
   });
 
   it('a grant taken away while the page is open: the area is refused and no research request leaves', async () => {
     open('/staff/riset');
-    await heading('Penerbitan riset');
+    await heading('Penerbitan Riset');
     await screen.findAllByRole('listitem', {}, FIRST);
     calls = [];
     setGrants(['ADMIN']);
-    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Penerbitan riset' })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Penerbitan Riset' })).not.toBeInTheDocument(), FIRST);
     expect(calls.filter((call) => call.path.startsWith('/staff/research'))).toEqual([]);
   });
 
@@ -114,10 +114,10 @@ describe('who reaches research: only an ACTIVE RESEARCH_PUBLISHER grant', () => 
 describe('the list (FigCraft s72): only the filters the contract has', () => {
   it('shows the newest document first with the status of the DOCUMENT and the state of its newest version', async () => {
     open('/staff/riset');
-    await heading('Penerbitan riset');
+    await heading('Penerbitan Riset');
     const links = await screen.findAllByRole('link', { name: /Draf dengan file menunggu pemindaian|Draf dengan file diblokir|Terbitan yang sudah ditarik/ }, FIRST);
     expect(links[0]).toHaveTextContent('Draf dengan file menunggu pemindaian');
-    expect(document.body).toHaveTextContent('Versi terbaru: 1 (Menunggu tinjauan)');
+    expect(document.body).toHaveTextContent('Versi 1 · Menunggu tinjauan');
     expect(document.body).toHaveTextContent('Belum ada versi.');
     expect(document.body).toHaveTextContent('Halaman 1 dari 1, 13 dokumen');
     expect(calls.some((call) => call.path === '/research')).toBe(false); // the CUSTOMER research is not used
@@ -157,16 +157,16 @@ describe('the list (FigCraft s72): only the filters the contract has', () => {
 describe('a new document and its details', () => {
   const fill = async () => {
     await userEvent.type(screen.getByLabelText(/^Judul/), 'Prospek DEMO-A 2027');
-    await userEvent.type(screen.getByLabelText(/^Penerbit/), 'BIONS Riset');
+    await userEvent.type(screen.getByLabelText(/^Nama penerbit/), 'BIONS Riset');
     await userEvent.selectOptions(screen.getByLabelText(/^Jenis dokumen/), 'COMPANY');
-    await userEvent.click(screen.getByRole('radio', { name: /Berhak/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Hanya yang diberi izin baca/ }));
     await userEvent.type(screen.getByLabelText(/^Referensi lisensi/), 'SIM-LIC-01');
   };
 
   it('nothing is chosen at first; a form with gaps sends nothing and says what is missing', async () => {
     open('/staff/riset/baru');
     await heading('Dokumen riset baru');
-    for (const item of screen.getAllByRole('radio')) expect(item).not.toBeChecked();
+    for (const item of within(screen.getByRole('main')).getAllByRole('radio')) expect(item).not.toBeChecked();
     await press('Buat dokumen');
     expect(screen.getByText('Judul wajib diisi.')).toBeInTheDocument();
     expect(screen.getByText('Pilih kelas akses.')).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('a new document and its details', () => {
     await heading('Prospek DEMO-A 2027');
     expect(writes()).toHaveLength(1);
     expect(writes()[0]).toMatchObject({ method: 'POST', path: '/staff/research/documents' });
-    expect(await screen.findByText('Dokumen ini belum punya versi. Buat versi pertama dari PDF yang Anda unggah.', {}, FIRST)).toBeInTheDocument();
+    expect(await screen.findByText('Dokumen ini belum punya versi. Buat versi pertama dari PDF yang Anda unggah, di tab Versi.', {}, FIRST)).toBeInTheDocument();
     expect(document.body).toHaveTextContent('DEMO-A, DEMO-B');
     expect(staffResearchWritesForTests()).toBe(1);
   });
@@ -244,10 +244,10 @@ describe('a new document and its details', () => {
     expect(await customerCan(101)).toBe(true);
     await press('Simpan perubahan');
     const box = await dialog();
-    expect(box).toHaveTextContent('Kelas akses berlaku untuk SEMUA versi dokumen sekaligus');
+    expect(box).toHaveTextContent('Pengaturan ini berlaku untuk SEMUA versi dokumen sekaligus');
     expect(box).toHaveTextContent('Tindakan merusak');
     expect(writes()).toHaveLength(0);
-    await confirm('Ya, ubah kelas akses');
+    await confirm('Ya, ubah siapa yang boleh membaca');
     await screen.findByText(/Dokumen tersimpan/, {}, FIRST);
     expect(writes()).toHaveLength(1);
     expect(await customerCan(101)).toBe(false);
@@ -256,7 +256,7 @@ describe('a new document and its details', () => {
 
 describe('the document page: versions, files and history', () => {
   it('shows every version with its state, the file and its scan state in WORDS (a PENDING file is not safe), the authors and who did each step', async () => {
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await heading('Menunggu tinjauan orang kedua');
     const card = await screen.findByRole('listitem', { name: 'Versi 1' }, FIRST);
     expect(card).toHaveTextContent('Menunggu tinjauan');
@@ -268,7 +268,7 @@ describe('the document page: versions, files and history', () => {
   });
 
   it('a file that is PENDING, BLOCKED is told as not usable, in words', async () => {
-    open('/staff/riset/113');
+    open('/staff/riset/113?tab=versi');
     expect(await screen.findByText(/Menunggu pemindaian \(belum dinyatakan aman\)/, {}, FIRST)).toBeInTheDocument();
     expect(document.body).toHaveTextContent(/belum dapat diajukan, disetujui, atau diterbitkan sampai pemindaian selesai/);
     expect(screen.queryByRole('button', { name: /^Unduh PDF/ })).not.toBeInTheDocument();
@@ -277,7 +277,7 @@ describe('the document page: versions, files and history', () => {
   });
 
   it('a 404 on a later read hides everything of the older answer', async () => {
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await heading('Menunggu tinjauan orang kedua');
     server.use(http.get(apiPath('/staff/research/documents/:documentId'), () => HttpResponse.json({ error: { code: 'RESEARCH_NOT_FOUND', message: 'x', details: [], requestId: 'r' } }, { status: 404 })));
     await press('Muat ulang');
@@ -286,7 +286,7 @@ describe('the document page: versions, files and history', () => {
   });
 
   it('reads the scan state of a file only when asked (never on a timer), and says PENDING until it is CLEAN', async () => {
-    open('/staff/riset/113');
+    open('/staff/riset/113?tab=versi');
     await screen.findByText(/Menunggu pemindaian/, {}, FIRST);
     await press(/Periksa status berkas #/);
     await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/uploads/'))).toHaveLength(1), FIRST);
@@ -303,7 +303,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
   it('upload, then read the scan state by hand, then a version: ONE upload, ONE version POST with the contract body; the PDF is never shown or kept', async () => {
     useNodeFiles();
-    open('/staff/riset/106');
+    open('/staff/riset/106?tab=versi');
     await heading('Dokumen tanpa versi');
     await press('Buat versi baru…');
     await screen.findByRole('form', { name: 'Versi baru' }, FIRST);
@@ -331,7 +331,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
   it('refuses a file that is not a PDF (name, type, empty, signature) before anything leaves', async () => {
     useNodeFiles();
-    open('/staff/riset/106');
+    open('/staff/riset/106?tab=versi');
     await heading('Dokumen tanpa versi');
     await press('Buat versi baru…');
     await screen.findByRole('form', { name: 'Versi baru' }, FIRST);
@@ -346,7 +346,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
   it('the server\'s refusals of an upload are worded: too large, uploads switched off; nothing is kept', async () => {
     useNodeFiles();
-    open('/staff/riset/106');
+    open('/staff/riset/106?tab=versi');
     await heading('Dokumen tanpa versi');
     await press('Buat versi baru…');
     await screen.findByRole('form', { name: 'Versi baru' }, FIRST);
@@ -362,7 +362,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
   it('a LOST upload answer is not uploaded again: the chosen file stays, the screen says the id is unknown, and a second upload is a new decision', async () => {
     useNodeFiles();
-    open('/staff/riset/106');
+    open('/staff/riset/106?tab=versi');
     await heading('Dokumen tanpa versi');
     await press('Buat versi baru…');
     await screen.findByRole('form', { name: 'Versi baru' }, FIRST);
@@ -378,7 +378,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
   });
 
   it('the authors are checked before anything is sent: exactly one LEAD, each once; no free-text name exists', async () => {
-    open('/staff/riset/106');
+    open('/staff/riset/106?tab=versi');
     await heading('Dokumen tanpa versi');
     await press('Buat versi baru…');
     await screen.findByRole('form', { name: 'Versi baru' }, FIRST);
@@ -400,7 +400,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
   it('a document has ONE version in preparation: the button is not offered, and when the server says VERSION_IN_PROGRESS no draft is made', async () => {
     useNodeFiles();
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     expect(screen.queryByRole('button', { name: 'Buat versi baru…' })).not.toBeInTheDocument();
     expect(screen.getByText(/Versi 1 masih disiapkan \(DRAFT\)/)).toBeInTheDocument();
@@ -414,7 +414,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
   });
 
   it('changes a DRAFT version with ONE PATCH of only what differs; "nothing changed" sends nothing; a version in review has no change button', async () => {
-    const view = open('/staff/riset/107');
+    const view = open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ubah versi 1');
     await screen.findByRole('form', { name: 'Ubah versi' }, FIRST);
@@ -427,7 +427,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
     expect(writes()).toHaveLength(1);
     expect(writes()[0]).toMatchObject({ method: 'PATCH', path: '/staff/research/documents/107/versions/1' });
     view.unmount();
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await screen.findAllByRole('listitem', { name: 'Versi 1' }, FIRST);
     expect(screen.queryByRole('button', { name: 'Ubah versi 1' })).not.toBeInTheDocument();
   });
@@ -435,7 +435,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
 
 describe('the workflow and FOUR EYES', () => {
   it('submit: the dialog names the document, version and file, the consequences; ONE POST with only the action; the version is then IN_REVIEW', async () => {
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ajukan untuk ditinjau…');
     const box = await dialog();
@@ -451,7 +451,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('a double click on the confirmation sends ONE POST', async () => {
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ajukan untuk ditinjau…');
     await dialog();
@@ -461,7 +461,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('the publisher who submitted is not offered approve or request-changes and is told why; the OTHER publisher is offered both', async () => {
-    const hadi = open('/staff/riset/108', 'penerbit_hadi');
+    const hadi = open('/staff/riset/108?tab=versi', 'penerbit_hadi');
     await heading('Menunggu tinjauan orang kedua');
     await screen.findByRole('listitem', { name: 'Versi 1' }, FIRST);
     expect(screen.queryByRole('button', { name: /^Setujui/ })).not.toBeInTheDocument();
@@ -469,14 +469,14 @@ describe('the workflow and FOUR EYES', () => {
     expect(screen.getByText(/Setujui tidak tersedia: Anda yang mengajukan versi ini/)).toBeInTheDocument();
     expect(screen.getByText(/Minta perubahan tidak tersedia/)).toBeInTheDocument();
     hadi.unmount();
-    open('/staff/riset/108', 'penerbit_rina');
+    open('/staff/riset/108?tab=versi', 'penerbit_rina');
     await heading('Menunggu tinjauan orang kedua');
     expect(await screen.findByRole('button', { name: 'Setujui…' }, FIRST)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Minta perubahan…' })).toBeInTheDocument();
   });
 
   it('the server refuses the same person even when the page is stale: SECOND_PERSON_REQUIRED is worded and nothing changes', async () => {
-    open('/staff/riset/108', 'penerbit_rina');
+    open('/staff/riset/108?tab=versi', 'penerbit_rina');
     await heading('Menunggu tinjauan orang kedua');
     await press('Setujui…');
     await dialog();
@@ -488,7 +488,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('the whole journey with TWO publishers: Hadi submits, Rina approves, Hadi publishes; the customer reads it only after it is published, and not after it is withdrawn', async () => {
-    const hadi = open('/staff/riset/107', 'penerbit_hadi');
+    const hadi = open('/staff/riset/107?tab=versi', 'penerbit_hadi');
     await heading('Draf siap diajukan (file CLEAN)');
     await api.patch('/staff/research/documents/107', { accessClass: 'PUBLIC' }, staffHeaders('penerbit_hadi'));
     await press('Muat ulang');
@@ -498,7 +498,7 @@ describe('the workflow and FOUR EYES', () => {
     await screen.findByText(/tercatat/, {}, FIRST);
     expect(await customerCan(107)).toBe(false);
     hadi.unmount();
-    const rina = open('/staff/riset/107', 'penerbit_rina');
+    const rina = open('/staff/riset/107?tab=versi', 'penerbit_rina');
     await userEvent.click(await screen.findByRole('button', { name: 'Setujui…' }, FIRST));
     await dialog();
     await confirm('Ya, setujui');
@@ -506,7 +506,7 @@ describe('the workflow and FOUR EYES', () => {
     expect(await screen.findByText('Disetujui, belum terbit', {}, FIRST)).toBeInTheDocument();
     expect(await customerCan(107)).toBe(false); // approved is not published
     rina.unmount();
-    open('/staff/riset/107', 'penerbit_hadi');
+    open('/staff/riset/107?tab=versi', 'penerbit_hadi');
     await userEvent.click(await screen.findByRole('button', { name: 'Terbitkan…' }, FIRST));
     const box = await dialog();
     expect(box).toHaveTextContent('Nasabah yang berhak langsung dapat membaca');
@@ -526,7 +526,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('a reason is needed to request changes and to withdraw (10 characters), and a schedule must be in the future; nothing is sent until they are right', async () => {
-    open('/staff/riset/108', 'penerbit_rina');
+    open('/staff/riset/108?tab=versi', 'penerbit_rina');
     await heading('Menunggu tinjauan orang kedua');
     await press('Minta perubahan…');
     await dialog();
@@ -545,7 +545,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('a step of a stale confirmation: the state changed under the dialog (another publisher acted), the server refuses with INVALID_WORKFLOW_STATE and the screen says nothing was changed', async () => {
-    open('/staff/riset/108', 'penerbit_rina');
+    open('/staff/riset/108?tab=versi', 'penerbit_rina');
     await heading('Menunggu tinjauan orang kedua');
     await press('Setujui…');
     await dialog();
@@ -559,7 +559,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it('a grant taken away while the dialog is open switches the confirmation off and nothing is sent', async () => {
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ajukan untuk ditinjau…');
     await dialog();
@@ -569,7 +569,7 @@ describe('the workflow and FOUR EYES', () => {
   });
 
   it.each([['lost'], ['error500'], ['garbage']])('%s: the step is committed on the server, the screen says it can not be sure, sends nothing more and offers a read; the status that appears is a hint, not proof', async (fault) => {
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ajukan untuk ditinjau…');
     await dialog();
@@ -591,7 +591,7 @@ describe('the review PDF', () => {
   it('only a CLEAN file has a download; it is one GET, saved as a file under the app\'s own name, never shown inside the page', async () => {
     const created = vi.fn(() => 'blob:fake');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await userEvent.click(await screen.findByRole('button', { name: 'Unduh PDF versi 1' }, FIRST));
     expect(await screen.findByText(/PDF versi 1 disimpan sebagai BIONS-riset-tinjau-108-v1\.pdf/, {}, FIRST)).toBeInTheDocument();
     expect(created).toHaveBeenCalledTimes(1);
@@ -600,7 +600,7 @@ describe('the review PDF', () => {
   });
 
   it('a file the server refuses says so in words and is not tried again', async () => {
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await screen.findByRole('button', { name: 'Unduh PDF versi 1' }, FIRST);
     server.use(http.get(apiPath('/staff/research/documents/:id/versions/:no/download'), () => HttpResponse.json({ error: { code: 'FILE_NOT_AVAILABLE', message: 'ORA-x', details: [], requestId: 'r' } }, { status: 409 })));
     await press('Unduh PDF versi 1');
@@ -612,7 +612,7 @@ describe('the review PDF', () => {
   it('a file that is not the PDF it claims to be is not saved', async () => {
     const created = vi.fn(() => 'blob:fake');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
-    open('/staff/riset/108');
+    open('/staff/riset/108?tab=versi');
     await screen.findByRole('button', { name: 'Unduh PDF versi 1' }, FIRST);
     server.use(http.get(apiPath('/staff/research/documents/:id/versions/:no/download'), () => new HttpResponse('<html>bukan pdf</html>', { status: 200, headers: { 'Content-Type': 'application/pdf' } })));
     await press('Unduh PDF versi 1');
@@ -623,56 +623,59 @@ describe('the review PDF', () => {
 
 describe('access grants (FigCraft s74)', () => {
   it('lists the grants of an ENTITLED document; a document of another class has none to make and says so', async () => {
-    open('/staff/riset/103');
-    await screen.findByText('Hibah akses (1)', {}, FIRST);
-    expect(document.body).toHaveTextContent('raka_demo (ID 1) · Aktif');
-    expect(screen.getByRole('button', { name: /^Cabut hibah #/ })).toBeInTheDocument();
+    open('/staff/riset/103?tab=akses');
+    await screen.findByText('Izin baca (1)', {}, FIRST);
+    expect(document.body).toHaveTextContent('(ID 1) · Aktif');
+    expect(document.body).not.toHaveTextContent('raka_demo'); // another person's name is masked until it is asked for
+    await userEvent.click(screen.getByRole('button', { name: 'Tampilkan nama pembaca ID 1' }));
+    expect(screen.getByText('raka_demo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cabut izin #/ })).toBeInTheDocument();
     expect(gets('/staff/research/documents/103/grants')).toHaveLength(1);
-    open('/staff/riset/101');
-    expect(await screen.findByText(/Hibah akses hanya untuk dokumen berkelas "Berhak"/, {}, FIRST)).toBeInTheDocument();
+    open('/staff/riset/101?tab=akses');
+    expect(await screen.findByText(/Izin baca hanya untuk dokumen yang diatur "Hanya yang diberi izin baca"/, {}, FIRST)).toBeInTheDocument();
     expect(gets('/staff/research/documents/101/grants')).toHaveLength(0);
   });
 
   it('gives a grant: an EXACT id (not a search), the dialog names the document and the id, ONE POST; the customer can read it; and it is not a second grant for the same user', async () => {
     const friend = mockAuth.createRegisteredUser({ username: 'pelanggan_a', email: 'pelanggan_a@example.test', password: 'synthetic-test-password-one' });
-    open('/staff/riset/103');
-    await screen.findByText('Hibah akses (1)', {}, FIRST);
+    open('/staff/riset/103?tab=akses');
+    await screen.findByText('Izin baca (1)', {}, FIRST);
     expect(screen.getByText(/bukan pencarian/)).toBeInTheDocument();
-    await press('Tinjau hibah…');
+    await press('Tinjau izin baca…');
     expect(screen.getByText('Isi ID pengguna yang persis (bilangan bulat positif).')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/^ID pengguna/), 'pelanggan_a');
-    await press('Tinjau hibah…');
+    await press('Tinjau izin baca…');
     expect(screen.getByText('Isi ID pengguna yang persis (bilangan bulat positif).')).toBeInTheDocument();
     expect(writes()).toHaveLength(0);
     await userEvent.clear(screen.getByLabelText(/^ID pengguna/));
     await userEvent.type(screen.getByLabelText(/^ID pengguna/), String(friend.userId));
-    await press('Tinjau hibah…');
+    await press('Tinjau izin baca…');
     const box = await dialog();
     expect(box).toHaveTextContent(`ID pengguna (persis)${friend.userId}`.replace('ID pengguna (persis)', 'ID pengguna (persis)'));
     expect(box).toHaveTextContent('aplikasi tidak menampilkan profilnya');
     expect(writes()).toHaveLength(0);
     expect(await customerCan(103, 'pelanggan_a')).toBe(false);
-    await confirm('Ya, beri hibah');
-    await screen.findByText(/Hibah akses tercatat \(dikonfirmasi server\)/, {}, FIRST);
+    await confirm('Ya, beri izin baca');
+    await screen.findByText(/Izin baca tercatat \(dikonfirmasi server\)/, {}, FIRST);
     expect(writes()).toHaveLength(1);
     expect(writes()[0]).toMatchObject({ method: 'POST', path: '/staff/research/documents/103/grants' });
-    expect(await screen.findByText('Hibah akses (2)', {}, FIRST)).toBeInTheDocument();
+    expect(await screen.findByText('Izin baca (2)', {}, FIRST)).toBeInTheDocument();
     expect(await customerCan(103, 'pelanggan_a')).toBe(true);
     await userEvent.type(screen.getByLabelText(/^ID pengguna/), String(friend.userId));
-    await press('Tinjau hibah…');
+    await press('Tinjau izin baca…');
     await dialog();
-    await confirm('Ya, beri hibah');
-    expect(await screen.findByText(/sudah punya hibah yang berlaku atau akan berlaku/, {}, FIRST)).toBeInTheDocument();
+    await confirm('Ya, beri izin baca');
+    expect(await screen.findByText(/sudah punya izin baca yang berlaku atau akan berlaku/, {}, FIRST)).toBeInTheDocument();
     expect(staffResearchWritesForTests()).toBe(1);
   });
 
   it('an id that no user has is the server\'s answer, worded without a profile; nothing is created', async () => {
-    open('/staff/riset/103');
-    await screen.findByText('Hibah akses (1)', {}, FIRST);
+    open('/staff/riset/103?tab=akses');
+    await screen.findByText('Izin baca (1)', {}, FIRST);
     await userEvent.type(screen.getByLabelText(/^ID pengguna/), '424242');
-    await press('Tinjau hibah…');
+    await press('Tinjau izin baca…');
     await dialog();
-    await confirm('Ya, beri hibah');
+    await confirm('Ya, beri izin baca');
     expect(await screen.findByText(/Tidak ada pengguna aktif dengan ID itu/, {}, FIRST)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/424242 adalah/);
     expect(staffResearchWritesForTests()).toBe(0);
@@ -680,45 +683,45 @@ describe('access grants (FigCraft s74)', () => {
 
   it('revokes exactly the grant that is named, with a reason: the dialog names it, ONE POST, and the customer loses access at once', async () => {
     expect(await customerCan(103)).toBe(true);
-    open('/staff/riset/103');
-    await userEvent.click(await screen.findByRole('button', { name: /^Cabut hibah #/ }, FIRST));
+    open('/staff/riset/103?tab=akses');
+    await userEvent.click(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST));
     const box = await dialog();
-    expect(box).toHaveTextContent('raka_demo (ID 1)');
-    await confirm(/^Ya, cabut hibah #/);
+    expect(box).toHaveTextContent('ra***o (ID 1)');
+    await confirm(/^Ya, cabut izin #/);
     expect(await screen.findByText('Alasan wajib diisi.', {}, FIRST)).toBeInTheDocument();
     await userEvent.type(within(screen.getByRole('dialog')).getByLabelText(/^Alasan pencabutan/), REASON);
-    await confirm(/^Ya, cabut hibah #/);
-    await screen.findByText(/Hibah akses dicabut \(dikonfirmasi server\)/, {}, FIRST);
+    await confirm(/^Ya, cabut izin #/);
+    await screen.findByText(/Izin baca dicabut \(dikonfirmasi server\)/, {}, FIRST);
     expect(writes()).toHaveLength(1);
-    expect(await screen.findByText(/raka_demo \(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Cabut hibah #/ })).not.toBeInTheDocument();
+    expect(await screen.findByText(/\(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cabut izin #/ })).not.toBeInTheDocument();
     expect(await customerCan(103)).toBe(false);
   });
 
   it('GRANT_ALREADY_REVOKED: another publisher revoked it while the dialog was open; the screen says so and nothing changes again', async () => {
-    open('/staff/riset/103');
-    await userEvent.click(await screen.findByRole('button', { name: /^Cabut hibah #/ }, FIRST));
+    open('/staff/riset/103?tab=akses');
+    await userEvent.click(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST));
     await dialog();
     const grantId = (await api.get('/staff/research/documents/103/grants', staffHeaders('penerbit_rina'))).data.data[0].grantId;
     await api.post(`/staff/research/documents/103/grants/${grantId}/revoke`, { reason: REASON }, staffHeaders('penerbit_rina'));
     await userEvent.type(within(screen.getByRole('dialog')).getByLabelText(/^Alasan pencabutan/), REASON);
-    await confirm(/^Ya, cabut hibah #/);
+    await confirm(/^Ya, cabut izin #/);
     expect(await screen.findByText(/sudah dicabut \(mungkin oleh publisher lain\)/, {}, FIRST)).toBeInTheDocument();
     expect(staffResearchWritesForTests()).toBe(1);
   });
 
   it('an uncertain revoke is never worded as done: no second POST, the reason stays, a read is offered', async () => {
-    open('/staff/riset/103');
-    await userEvent.click(await screen.findByRole('button', { name: /^Cabut hibah #/ }, FIRST));
+    open('/staff/riset/103?tab=akses');
+    await userEvent.click(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST));
     await dialog();
     await userEvent.type(within(screen.getByRole('dialog')).getByLabelText(/^Alasan pencabutan/), REASON);
     setStaffResearchFaultForTests('lost');
-    await confirm(/^Ya, cabut hibah #/);
-    expect(await screen.findByText(/Hasil pencabutan hibah belum pasti/, {}, FIRST)).toBeInTheDocument();
+    await confirm(/^Ya, cabut izin #/);
+    expect(await screen.findByText(/Hasil pencabutan izin baca belum pasti/, {}, FIRST)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/dicabut \(dikonfirmasi server\)/);
     expect(writes()).toHaveLength(1);
     await press('Muat ulang (hanya baca)');
-    expect(await screen.findByText(/raka_demo \(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
+    expect(await screen.findByText(/\(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
     expect(writes()).toHaveLength(1);
   });
 });
@@ -763,13 +766,13 @@ describe('session isolation', () => {
     await userEvent.type(screen.getByLabelText(/^Judul/), ' RAHASIA-DRAF-77');
     switchTo('penerbit_rina');
     await heading('Draf siap diajukan (file CLEAN)');
-    await screen.findByRole('listitem', { name: 'Versi 1' }, FIRST);
+    await screen.findByRole('button', { name: 'Ubah detail dokumen' }, FIRST);
     expect(document.body).not.toHaveTextContent('RAHASIA-DRAF-77');
     expect(screen.queryByLabelText(/^Judul/)).not.toBeInTheDocument();
   });
 
   it('logout while a step is on the wire: the late answer is dropped, nothing is drawn for the next session, nothing is sent again', async () => {
-    open('/staff/riset/107');
+    open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     await press('Ajukan untuk ditinjau…');
     await dialog();
@@ -782,8 +785,8 @@ describe('session isolation', () => {
   });
 
   it('keeps no draft, no reason and no file in the browser storage', async () => {
-    open('/staff/riset/103');
-    await userEvent.click(await screen.findByRole('button', { name: /^Cabut hibah #/ }, FIRST));
+    open('/staff/riset/103?tab=akses');
+    await userEvent.click(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST));
     await dialog();
     await userEvent.type(within(screen.getByRole('dialog')).getByLabelText(/^Alasan pencabutan/), 'Teks alasan yang tidak boleh disimpan.');
     for (const storage of [localStorage, sessionStorage]) {
@@ -798,5 +801,231 @@ describe('what the customer reads while a publisher works', () => {
     for (const id of [106, 107, 108, 109, 110, 111, 112, 113]) expect(await customerCan(id), String(id)).toBe(false);
     const list = (await api.get('/research', { ...tokenFor('raka_demo'), query: { pageSize: 100 } })).data.data.map((item) => item.documentId);
     expect(list.sort((a, b) => a - b)).toEqual([101, 102, 103, 104]); // 105 is INTERNAL: staff only
+  });
+});
+
+describe('UX-1B.7: one title, the tabs of a document, the guide of a version, and the layout', () => {
+  const tabs = () => screen.findByRole('tablist', { name: 'Bagian dokumen' }, FIRST);
+  const tab = (name) => screen.getByRole('tab', { name });
+
+  it('the list has ONE h1 ("Penerbitan Riset", the words of the Staff header), says who may open it, and each card carries the number, the access and the state of the document and of its newest version', async () => {
+    open('/staff/riset');
+    await heading('Penerbitan Riset');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(document.body).toHaveTextContent('Peran Anda: Penerbit riset (staf). Hanya peran ini yang membuka Penerbitan Riset; peran Admin saja tidak cukup.');
+    expect(document.body).toHaveTextContent('Filter memakai status dokumen. Status versi dan pencarian teks tidak tersedia di server.');
+    const card = (await screen.findByRole('link', { name: 'Draf dengan file menunggu pemindaian' }, FIRST)).closest('li');
+    expect(card).toHaveTextContent('Nomor dokumen#113');
+    expect(card).toHaveTextContent('Dokumen: Draf');
+    expect(card).toHaveTextContent('Siapa yang boleh membacaHanya yang diberi izin baca');
+    expect(within(screen.getByRole('list', { name: 'Dokumen riset' })).getAllByRole('link').length).toBeGreaterThan(0);
+  });
+
+  it('one column until 1280 px: the cards of the list, the summary of a document and the authors open two columns only from xl', async () => {
+    const view = open('/staff/riset');
+    await heading('Penerbitan Riset');
+    const list = await screen.findByRole('list', { name: 'Dokumen riset' }, FIRST);
+    expect(list.className).toMatch(/\bxl:grid-cols-2\b/);
+    expect(list.className).not.toMatch(/\blg:grid-cols-2\b/);
+    view.unmount();
+    open('/staff/riset/108');
+    const panel = await screen.findByRole('tabpanel', {}, FIRST);
+    expect(panel.firstElementChild.className).toMatch(/\bxl:grid-cols-\[/);
+    expect(panel.firstElementChild.className).not.toMatch(/\blg:grid-cols-/);
+  });
+
+  it('a document has four tabs (Ringkasan, Versi, Akses baca, Riwayat): the first is open, the arrow keys move between them, and the address carries the tab', async () => {
+    open('/staff/riset/108');
+    await tabs();
+    expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(['Ringkasan', 'Versi', 'Akses baca', 'Riwayat']);
+    expect(tab('Ringkasan')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Versi')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Ringkasan');
+    tab('Ringkasan').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(tab('Versi')).toHaveAttribute('aria-selected', 'true'));
+    expect(tab('Versi')).toHaveFocus();
+    expect(await screen.findByRole('listitem', { name: 'Versi 1' }, FIRST)).toBeInTheDocument();
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(tab('Riwayat')).toHaveAttribute('aria-selected', 'true'));
+    await userEvent.keyboard('{Home}');
+    await waitFor(() => expect(tab('Ringkasan')).toHaveAttribute('aria-selected', 'true'));
+    expect(writes()).toEqual([]);
+  });
+
+  it('?tab= opens that tab; anything else opens the first; nothing new is requested by a tab change', async () => {
+    open('/staff/riset/108?tab=riwayat');
+    await tabs();
+    expect(tab('Riwayat')).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Riwayat dokumen' }, FIRST)).toBeInTheDocument();
+    const reads = gets('/staff/research/documents/108').length;
+    await userEvent.click(tab('Versi'));
+    await userEvent.click(tab('Akses baca'));
+    expect(gets('/staff/research/documents/108')).toHaveLength(reads);
+  });
+
+  it('an unknown ?tab= is the first tab', async () => {
+    open('/staff/riset/108?tab=rahasia');
+    await tabs();
+    expect(tab('Ringkasan')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('a draft of the details survives a change of tab, and a change of tab sends nothing', async () => {
+    open('/staff/riset/107');
+    await tabs();
+    await press('Ubah detail dokumen');
+    await userEvent.type(screen.getByLabelText(/^Judul/), ' DRAF-TAB-55');
+    await userEvent.click(tab('Versi'));
+    await userEvent.click(tab('Ringkasan'));
+    expect(screen.getByLabelText(/^Judul/)).toHaveValue('Draf siap diajukan (file CLEAN) DRAF-TAB-55');
+    expect(writes()).toEqual([]);
+  });
+
+  it('the guide of a version in review: the publisher who submitted is told another one must answer; the other one is told they may; approving is never publishing', async () => {
+    const hadi = open('/staff/riset/108', 'penerbit_hadi');
+    await tabs();
+    const guide = await screen.findByRole('heading', { level: 2, name: 'Tahap versi ini' }, FIRST);
+    const section = guide.closest('section');
+    expect(section).toHaveTextContent('Anda yang mengajukan versi ini, jadi publisher lain yang harus menanggapinya (aturan empat mata).');
+    expect(section).toHaveTextContent('Disetujui berarti siap terbit; belum terlihat nasabah. Menerbitkan adalah langkah terpisah.');
+    expect(section).toHaveTextContent('Peninjauan' + 'Sekarang');
+    expect(section).toHaveTextContent('Terbit' + 'Belum');
+    hadi.unmount();
+    open('/staff/riset/108', 'penerbit_rina');
+    const other = (await screen.findByRole('heading', { level: 2, name: 'Tahap versi ini' }, FIRST)).closest('section');
+    expect(other).toHaveTextContent('Anda dapat menanggapi karena bukan yang mengajukan.');
+    expect(writes()).toEqual([]);
+  });
+
+  it('the guide of an approved version says it is not published and that the app does not publish by itself; a draft whose file is not scanned says what it waits for', async () => {
+    const view = open('/staff/riset/110');
+    const approved = (await screen.findByRole('heading', { level: 2, name: 'Tahap versi ini' }, FIRST)).closest('section');
+    expect(approved).toHaveTextContent('disetujui, belum terbit');
+    expect(approved).toHaveTextContent('Aplikasi tidak menerbitkan sendiri.');
+    view.unmount();
+    open('/staff/riset/113');
+    const draft = (await screen.findByRole('heading', { level: 2, name: 'Tahap versi ini' }, FIRST)).closest('section');
+    expect(draft).toHaveTextContent('Pemeriksaan berkas' + 'Menunggu');
+    expect(draft).toHaveTextContent('Berkas harus lolos pemindaian.');
+    expect(writes()).toEqual([]);
+  });
+
+  it('the history tab lists the events of every version, newest first, and says the full audit log is not there', async () => {
+    open('/staff/riset/108?tab=riwayat');
+    const history = (await screen.findByRole('heading', { level: 2, name: 'Riwayat dokumen' }, FIRST)).closest('section');
+    expect(history).toHaveTextContent('Log Audit lengkap belum tersedia.');
+    const entries = within(history).getAllByRole('listitem');
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries[0]).toHaveTextContent(/Versi 1 · /);
+    expect(history).toHaveTextContent('Diajukan untuk ditinjau');
+  });
+
+  it('the access tab keeps the grants and names the two different permissions; a document that is not ENTITLED has no grant to make', async () => {
+    open('/staff/riset/103?tab=akses');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Dua izin yang berbeda' }, FIRST)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Siapa yang boleh membaca' })).toBeInTheDocument();
+  });
+
+  it('an ADMIN without RESEARCH_PUBLISHER reaches no tab of a document and nothing is requested', async () => {
+    open('/staff/riset/108?tab=versi', 'admin_bayu');
+    await screen.findByRole('heading', { level: 1 }, FIRST);
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.path.startsWith('/staff/research'))).toEqual([]);
+  });
+
+  it('the authors page opens its list and its form side by side only from xl', async () => {
+    open('/staff/riset/penulis');
+    const list = await screen.findByRole('heading', { level: 2, name: /Daftar penulis/ }, FIRST);
+    expect(list.closest('div.grid').className).toMatch(/\bxl:grid-cols-\[/);
+  });
+});
+
+describe('UX-1B.7F: the creation page, the version cards, the words "izin baca", the stages', () => {
+  const filePanel = async (documentId, username) => {
+    const view = open(`/staff/riset/${documentId}?tab=versi`, username);
+    const panel = await screen.findByRole('region', { name: 'Berkas PDF versi 1' }, FIRST);
+    return { panel, view };
+  };
+
+  it('the creation page is a card of details beside "Setelah disimpan", with a Batal link; only from xl are they side by side; rendering and Batal send nothing', async () => {
+    open('/staff/riset/baru');
+    await heading('Dokumen riset baru');
+    expect(document.body).toHaveTextContent('Isi keterangan dokumen. PDF dan penulis ditambahkan nanti pada versi.');
+    const details = screen.getByRole('heading', { level: 2, name: 'Detail dokumen' });
+    expect(details.closest('div.grid').className).toMatch(/\bxl:grid-cols-\[/);
+    const after = screen.getByRole('region', { name: 'Setelah disimpan' });
+    expect(after).toHaveTextContent('Dokumen berstatus Draf dan belum punya versi. Nasabah belum melihat apa pun.');
+    expect(after).toHaveTextContent('Siapa yang boleh membaca dapat diubah lagi, tetapi berlaku untuk semua versi sekaligus.');
+    expect(screen.getByLabelText(/^Nama penerbit/)).toBeRequired();
+    expect(screen.getByRole('radio', { name: /Hanya yang diberi izin baca/ })).not.toBeChecked(); // nothing is chosen for the person
+    expect(screen.getByRole('link', { name: 'Batal' })).toHaveAttribute('href', '/staff/riset');
+    await userEvent.click(screen.getByRole('link', { name: 'Batal' }));
+    await heading('Penerbitan Riset');
+    expect(writes()).toEqual([]);
+  });
+
+  it('a version card names what the scan state means and whether the file can be used: only CLEAN is "Ya", and only CLEAN has a download', async () => {
+    const clean = await filePanel(107);
+    expect(clean.panel).toHaveTextContent('Berkas lolos pemindaian virus.');
+    expect(within(clean.panel).getByText('Dapat dipakai').nextElementSibling).toHaveTextContent('Ya');
+    expect(within(clean.panel).getByRole('button', { name: 'Unduh PDF versi 1' })).toBeInTheDocument();
+    clean.view.unmount();
+    const pending = await filePanel(113);
+    expect(within(pending.panel).getByText('Dapat dipakai').nextElementSibling).toHaveTextContent('Belum');
+    expect(pending.panel).toHaveTextContent('Berkas belum dinyatakan aman. Pemindaian berjalan di server.');
+    expect(pending.panel).toHaveTextContent('Langkah berikutnya: ');
+    expect(within(pending.panel).queryByRole('button', { name: /^Unduh PDF/ })).not.toBeInTheDocument();
+    pending.view.unmount();
+    const blocked = await filePanel(112);
+    expect(within(blocked.panel).getByText('Dapat dipakai').nextElementSibling).toHaveTextContent('Tidak');
+    expect(within(blocked.panel).queryByRole('button', { name: /^Unduh PDF/ })).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.path.includes('/file') && call.method === 'GET')).toEqual([]);
+    expect(writes()).toEqual([]);
+  });
+
+  it('an approved version says it is approved and NOT published; its next step is a separate one', async () => {
+    open('/staff/riset/110?tab=versi', 'penerbit_rina');
+    const card = await screen.findByRole('listitem', { name: 'Versi 1' }, FIRST);
+    expect(card).toHaveTextContent('Disetujui, belum terbit');
+    expect(card).toHaveTextContent('Berikutnya: Terbitkan versi ini');
+    expect(card).not.toHaveTextContent(/Terbit\s*·|nasabah.*langsung dapat membaca/);
+  });
+
+  it('the version form sits beside "Yang perlu diketahui" and keeps every field; opening it sends nothing', async () => {
+    open('/staff/riset/107?tab=versi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ubah versi 1' }, FIRST));
+    const note = await screen.findByRole('region', { name: 'Yang perlu diketahui' }, FIRST);
+    expect(note).toHaveTextContent('hanya dapat diajukan setelah berkas lolos pemindaian');
+    expect(note.parentElement.className).toMatch(/\bxl:grid-cols-\[/);
+    expect(screen.getByRole('form', { name: 'Ubah versi' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Periode laporan/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^ID berkas yang dipakai/)).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Tidak ada bilah kemajuan: aplikasi tidak melaporkan kemajuan unggahan.');
+    expect(writes()).toEqual([]);
+  });
+
+  it('read permission is called "izin baca" everywhere a person reads it, never "hibah", and is never described as a staff role', async () => {
+    open('/staff/riset/103?tab=akses');
+    expect(await screen.findByRole('heading', { level: 2, name: /^Izin baca \(\d+\)/ }, FIRST)).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Beri izin baca' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cabut izin #/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tinjau izin baca…' })).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Memberi izin baca tidak memberi peran staf apa pun.');
+    expect(document.body).not.toHaveTextContent(/hibah/i);
+    await userEvent.click(screen.getByRole('button', { name: /^Cabut izin #/ }));
+    expect(within(await dialog()).getByText(/^Konfirmasi: cabut izin #/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/hibah/i);
+    expect(writes()).toEqual([]);
+  });
+
+  it('the five stages are an ordered list, one under the other, the current one is marked in words and as a step, and no stage is told only by colour', async () => {
+    open('/staff/riset/108');
+    const list = await screen.findByRole('list', { name: 'Lima tahap versi' }, FIRST);
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent.replace(/^\d/, ''))).toEqual(['DrafSelesai', 'Pemeriksaan berkasSelesai', 'PeninjauanSekarang', 'PersetujuanBelum', 'TerbitBelum']);
+    expect(items[2]).toHaveAttribute('aria-current', 'step');
+    expect(list.className).toMatch(/\bflex-col\b/);
+    expect(list.className).not.toMatch(/grid-cols-/);
   });
 });

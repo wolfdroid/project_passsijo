@@ -2,18 +2,18 @@
  * The screens written before src/i18n, which still write their words themselves (src/i18n/README.md, "Moving a page over").
  * This list only gets shorter: src/i18n/rawText.test.js fails for a file that is not on it and writes its own words, and for a
  * file on it that no longer does (take it off the list then). A new screen is never added here; the one exception is the staff
- * console that PR #28 brought in (merged 2026-12-21), listed below until it moves over.
+ * console of PR #28 (merged 2026-12-21) and its redesign (PR #42), listed below until it moves over.
  */
 export const LEGACY_TEXT_FILES = Object.freeze([
   // The staff console of PR #28 (Batch 21), Indonesian only for now: staff work in Indonesian; it moves over in a later step.
   'src/app/StaffGrantGuard.jsx',
   'src/app/pages/StaffRoutes.jsx',
+  'src/features/staff/OverviewSections.jsx',
   'src/features/staff/StaffAccessPage.jsx',
   'src/features/staff/StaffGuidePage.jsx',
   'src/features/staff/StaffHomePage.jsx',
   'src/features/staff/StaffSettingsPage.jsx',
   'src/features/staff/StaffUnavailablePage.jsx',
-  'src/features/staff/WorkspaceCard.jsx',
   'src/features/staffModeration/AttachmentList.jsx',
   'src/features/staffModeration/ConfirmDialog.jsx',
   'src/features/staffModeration/DecisionPanel.jsx',
@@ -50,8 +50,11 @@ export const LEGACY_TEXT_FILES = Object.freeze([
   'src/features/staffResearch/ResearchParts.jsx',
   'src/features/staffResearch/UploadField.jsx',
   'src/features/staffResearch/VersionCard.jsx',
+  'src/features/staffResearch/VersionFilePanel.jsx',
   'src/features/staffResearch/VersionForm.jsx',
+  'src/features/staffResearch/VersionStageGuide.jsx',
   'src/features/staffSupport/CaseRow.jsx',
+  'src/features/staffSupport/InternalNotes.jsx',
   'src/features/staffSupport/ReplyComposer.jsx',
   'src/features/staffSupport/ResolveDialog.jsx',
   'src/features/staffSupport/SupportCasePage.jsx',

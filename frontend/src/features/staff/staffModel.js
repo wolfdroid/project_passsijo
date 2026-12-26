@@ -22,7 +22,7 @@ export const STAFF_CARDS = Object.freeze({
   research: {
     title: 'Penerbitan Riset',
     about: 'Kelola dokumen riset, tinjau versinya, dan jalankan alur persetujuan sampai terbit.',
-    does: ['Buat dokumen dan unggah PDF untuk setiap versi', 'Ajukan versi, setujui versi publisher lain, dan terbitkan', 'Kelola penulis dan hibah akses untuk dokumen berkelas "Berhak"'],
+    does: ['Buat dokumen dan unggah PDF untuk setiap versi', 'Ajukan versi, setujui versi publisher lain, dan terbitkan', 'Kelola penulis dan izin baca untuk dokumen yang diatur "Hanya yang diberi izin baca"'],
     cta: 'Buka Penerbitan Riset',
     links: [{ label: 'Buat dokumen baru', to: '/staff/riset/baru' }, { label: 'Kelola penulis', to: '/staff/riset/penulis' }],
   },

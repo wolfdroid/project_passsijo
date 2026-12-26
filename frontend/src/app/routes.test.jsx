@@ -46,8 +46,8 @@ describe('nested routes and the Outlet', () => {
   it('a staff route renders inside the staff layout', () => {
     renderApp('/staff/moderasi', { user: STAFF_ALL });
     const nav = screen.getByRole('navigation', { name: 'Navigasi staf' });
-    expect(within(nav).getByRole('link', { name: 'Moderasi' })).toHaveAttribute('aria-current', 'page');
-    expect(heading('Moderasi')).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Moderasi Komunitas' })).toHaveAttribute('aria-current', 'page');
+    expect(heading('Moderasi Komunitas')).toBeInTheDocument();
   });
 
   it('every route of the allowlist (FE guide §6) has a page, in the right layout', () => {

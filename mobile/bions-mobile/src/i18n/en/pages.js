@@ -75,6 +75,8 @@ export const pageTexts = {
   displaySaveFailed: 'The display choice was not saved, so it was put back',
   menuDisplay: 'Display',
   emailLabel: 'Email',
+  maskShow: 'Show',
+  maskHide: 'Hide',
   editProfile: 'Edit profile',
   emailVerified: 'Verified',
   emailUnverified: 'Not verified yet',
