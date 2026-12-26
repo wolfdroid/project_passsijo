@@ -9,6 +9,7 @@ import { usePageEntrance } from '../usePageEntrance.js';
 import { useRouteFocus } from '../useRouteFocus.js';
 import { BrandLogo } from './BrandLogo.jsx';
 import { SHELL_MESSAGES } from './messages.js';
+import { SiteFooter } from './SiteFooter.jsx';
 import { useExit } from './useExit.js';
 
 const PILL = 'mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-ink px-5 font-bold text-ink hover:bg-bg';
@@ -107,9 +108,7 @@ export function PublicLayout() {
           <Outlet />
         </div>
       </main>
-      <footer className="border-t border-line">
-        <p className="mx-auto w-full max-w-[1440px] px-4 py-6 text-label text-ink-2 md:px-6 xl:px-20">{t('public.disclaimer')}</p>
-      </footer>
+      <SiteFooter frameClass="mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-20" disclaimer={t('public.disclaimer')} />
     </div>
   );
 }

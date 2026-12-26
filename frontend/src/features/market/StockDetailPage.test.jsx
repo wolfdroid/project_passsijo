@@ -6,8 +6,8 @@ import { StockDetailPage } from './StockDetailPage.jsx';
 import { BARS_A } from '../../test/marketFixtures.js';
 
 afterEach(() => vi.restoreAllMocks());
-const instrument = { status: 'ready', data: { instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', lotSize: 100, settlementDays: 2 } };
-const quote = { status: 'ready', stale: false, data: { instrumentId: 1, symbol: 'DEMO-A', lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300 } };
+const instrument = { status: 'ready', data: { instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', lotSize: 100, settlementDays: 2 } };
+const quote = { status: 'ready', stale: false, data: { instrumentId: 1, symbol: 'BNSA', lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300 } };
 const position = { status: 'ready', data: { shares: 1000, sellableShares: 700, averageCost: '5007.50', unrealizedProfitLoss: '492500.00' } };
 const range = { id: '1m', long: '1 bulan', options: [{ id: '1m', label: '1 bln' }, { id: '3m', label: '3 bln' }, { id: '6m', label: '6 bln' }, { id: '1y', label: '1 thn' }], onChange: vi.fn() };
 const chart = { status: 'ready', data: BARS_A, retry: vi.fn() };
@@ -20,20 +20,20 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
   it('has one h1 (visually hidden, as the prototype shows the identity card instead), a breadcrumb back to Pasar, and the sections in order', () => {
     show();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1, name: 'Detail saham DEMO-A' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Detail saham BNSA' })).toBeInTheDocument();
     const crumbs = screen.getByRole('navigation', { name: 'Jalur halaman' });
     expect(within(crumbs).getByRole('link', { name: 'Pasar' })).toHaveAttribute('href', '/app/market');
-    expect(within(crumbs).getByText('DEMO-A')).toHaveAttribute('aria-current', 'page');
+    expect(within(crumbs).getByText('BNSA')).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Grafik harga harian', 'Order DEMO-A', 'Harga hari ini', 'Aturan perdagangan', 'Posisi Anda', 'Pelajari dan diskusi',
+      'Grafik harga harian', 'Order BNSA', 'Harga hari ini', 'Aturan perdagangan', 'Posisi Anda', 'Pelajari dan diskusi',
     ]);
   });
 
   it('the identity and price: code, name, the price, the change when the reference allows it, and the time of the quote in words', () => {
     show();
-    const summary = card('Kutipan DEMO-A');
-    expect(within(summary).getByText('DEMO-A')).toBeInTheDocument();
-    expect(within(summary).getByText('Saham sintetis A')).toBeInTheDocument();
+    const summary = card('Kutipan BNSA');
+    expect(within(summary).getByText('BNSA')).toBeInTheDocument();
+    expect(within(summary).getByText('PT Bank Nusa Sentosa Tbk (SIM)')).toBeInTheDocument();
     expect(within(summary).getByText('5.500,00')).toBeInTheDocument();
     expect(within(summary).getByText('+150,00')).toBeInTheDocument();
     expect(within(summary).getByText('(+2,80%)')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
 
   it('without a valid reference there is no change and no claim of one ("Perubahan belum tersedia")', () => {
     show({ reference: none });
-    const summary = card('Kutipan DEMO-A');
+    const summary = card('Kutipan BNSA');
     expect(within(summary).getByText('Perubahan belum tersedia')).toBeInTheDocument();
     expect(summary.textContent).not.toMatch(/dari penutupan|\+150|2,80/);
     expect(summary.textContent).toMatch(/harga sintetis 10 Des 2026/);
@@ -62,13 +62,13 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
 
   it('a closed market is not called stale: the status says closed and there is no stale note', () => {
     show({ quote: { ...quote, data: { ...quote.data, tradingStatus: 'CLOSED', isStale: false } } });
-    expect(within(card('Kutipan DEMO-A')).getByText('Sesi simulasi tutup')).toBeInTheDocument();
-    expect(within(card('Kutipan DEMO-A')).queryByRole('note')).not.toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).getByText('Sesi simulasi tutup')).toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).queryByRole('note')).not.toBeInTheDocument();
   });
 
   it.each([[null, 'Pantauan'], [true, 'Hapus dari pantauan'], [false, 'Tambah ke pantauan']])('the watch button for watched=%s says "%s" and is drawn disabled (adding and removing is the watchlist batch); it does not look like it works', (watched, name) => {
     show({ watched });
-    const button = within(card('Kutipan DEMO-A')).getByRole('button', { name });
+    const button = within(card('Kutipan BNSA')).getByRole('button', { name });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('title', 'Mengelola pantauan belum tersedia');
   });
@@ -77,31 +77,31 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     ['TRADING', 'Sesi simulasi buka'], ['CLOSED', 'Sesi simulasi tutup'], ['HALTED', 'Dihentikan sementara'], ['SUSPENDED', 'Ditangguhkan'],
   ])('the trading status %s is said as "%s"', (tradingStatus, words) => {
     show({ quote: { ...quote, data: { ...quote.data, tradingStatus } } });
-    expect(within(card('Kutipan DEMO-A')).getByText(words)).toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).getByText(words)).toBeInTheDocument();
   });
 
   it('a suspended or delisted instrument says so whatever the quote says', () => {
     show({ instrument: { ...instrument, data: { ...instrument.data, status: 'SUSPENDED' } } });
-    expect(within(card('Kutipan DEMO-A')).getByText('Dihentikan sementara')).toBeInTheDocument();
-    expect(within(card('Kutipan DEMO-A')).queryByText('Sesi simulasi buka')).not.toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).getByText('Dihentikan sementara')).toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).queryByText('Sesi simulasi buka')).not.toBeInTheDocument();
   });
 
   it('a stale quote says the data may have changed', () => {
     show({ quote: { ...quote, data: { ...quote.data, isStale: true } } });
-    expect(within(card('Kutipan DEMO-A')).getByRole('note')).toHaveTextContent(/Data mungkin sudah berubah/);
+    expect(within(card('Kutipan BNSA')).getByRole('note')).toHaveTextContent(/Data mungkin sudah berubah/);
   });
 
   it('the price is its own read: while it loads the price card says so; the page around it is there', () => {
     show({ quote: { status: 'loading' } });
-    expect(card('Kutipan DEMO-A')).toHaveAttribute('aria-busy', 'true');
+    expect(card('Kutipan BNSA')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('heading', { level: 2, name: 'Posisi Anda' })).toBeInTheDocument();
   });
 
   it('a price that failed keeps the identity, shows "Belum tersedia" and offers a retry of the price only', async () => {
     const retry = vi.fn();
     show({ quote: { status: 'error', error: Object.assign(new Error('secret server text'), { status: 500 }), retry } });
-    const summary = card('Kutipan DEMO-A');
-    expect(within(summary).getByText('DEMO-A')).toBeInTheDocument();
+    const summary = card('Kutipan BNSA');
+    expect(within(summary).getByText('BNSA')).toBeInTheDocument();
     expect(within(summary).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/secret server text/);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Coba lagi' }));
@@ -111,13 +111,13 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
   it('a quote that does not exist (QUOTE_NOT_FOUND) says there is no price yet, with no error and no retry', () => {
     show({ quote: { status: 'missing' } });
     expect(screen.getByText('Belum ada harga untuk saham ini.')).toBeInTheDocument();
-    expect(within(card('Kutipan DEMO-A')).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
+    expect(within(card('Kutipan BNSA')).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument();
   });
 
   it('the order ticket is the look of the ticket and nothing more (Batch 13a): Beli is chosen, the fields and the review button are disabled and say why, no figure is made up, nothing can be sent', () => {
     const { container } = show();
-    const panel = card('Order DEMO-A');
+    const panel = card('Order BNSA');
     expect(within(panel).getByRole('radio', { name: 'Beli' })).toBeChecked();
     expect(within(panel).getByRole('radio', { name: 'Jual' })).not.toBeChecked();
     expect(within(panel).getByRole('textbox', { name: 'Jenis order' })).toHaveAttribute('readonly');
@@ -209,7 +209,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     show({ position: { status: 'error', error: Object.assign(new Error('x'), { status: 500 }), retry } });
     await userEvent.setup().click(within(card('Posisi Anda')).getByRole('button', { name: 'Coba lagi' }));
     expect(retry).toHaveBeenCalledOnce();
-    expect(card('Kutipan DEMO-A')).toBeInTheDocument();
+    expect(card('Kutipan BNSA')).toBeInTheDocument();
   });
 
   it('research and discussion are links to the areas that exist, with the illustration decorative', () => {
@@ -234,7 +234,7 @@ describe('the page by the state of the identity', () => {
     render(<StockDetailPage instrument={{ status: 'loading' }} quote={{ status: 'loading' }} position={{ status: 'loading' }} chart={{ status: 'loading' }} range={range} reference={none} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Detail saham' })).toBeInTheDocument();
     expect(screen.getByText('Memuat detail saham…')).toBeInTheDocument();
-    expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it('unknown instrument: it says so and offers the way back; it never shows another one', () => {

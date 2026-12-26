@@ -12,7 +12,7 @@ export function SupportThread({ messages, ongoing }) {
   const t = useT(SUPPORT_MESSAGES);
   return (
     <SupportCard labelledBy="percakapan-title" className="flex flex-col gap-4">
-      <h2 id="percakapan-title" className="text-section font-bold text-ink">{t('thread.title')}</h2>
+      <h2 id="percakapan-title" className="text-section text-ink">{t('thread.title')}</h2>
       {messages.length === 0 ? (
         <p className="text-body text-ink-2">{t('thread.none')}</p>
       ) : (

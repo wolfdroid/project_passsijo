@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 const strip = () => screen.getByRole('region', { name: 'Pantauan' });
-const items = () => within(strip()).findAllByRole('link', { name: /DEMO-|TST-/ });
+const items = () => within(strip()).findAllByRole('link', { name: /BNSA|BMDK|TLNK|PNGN|TST-/ });
 const sleep = (ms) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 const ERROR = (status = 503) => HttpResponse.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'raw server text', details: [], requestId: 'r-1' } }, { status });
 const witem = (over = {}) => ({ instrumentId: 1, symbol: 'TST-1', name: 'Saham uji 1', status: 'ACTIVE', sortOrder: 1, addedAt: '2026-12-01T02:00:00Z', quote: { lastPrice: '100.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', ageSeconds: 60, isStale: false }, ...over });
@@ -54,7 +54,7 @@ describe('the strip reads the customer\'s watchlists through the authenticated r
   it('a signed-in customer sees the instruments of the mock watchlist with the prices of their own quotes, and none of the prototype\'s changes', async () => {
     renderApp('/app', { user: CUSTOMER });
     const links = await items();
-    expect(links.map((link) => /^DEMO-[A-D]/.exec(link.textContent)[0])).toEqual(['DEMO-A', 'DEMO-B', 'DEMO-C', 'DEMO-D']);
+    expect(links.map((link) => /^(BNSA|BMDK|TLNK|PNGN)/.exec(link.textContent)[0])).toEqual(['BNSA', 'BMDK', 'TLNK', 'PNGN']);
     for (const [index, price] of ['5.500,00', '1.250,00', '900,00', '3.120,00'].entries()) expect(links[index]).toHaveTextContent(price);
     expect(strip().textContent).not.toMatch(/2,80|1,20|0,65|\+|%|▲|▼/); // the change of FigCraft is not data: an item has none
     for (const link of links) expect(within(link).getByText('Perubahan belum tersedia')).toBeInTheDocument();
@@ -96,9 +96,9 @@ describe('the strip reads the customer\'s watchlists through the authenticated r
     const links = await items();
     await user.click(links[1]);
     expect(currentLocation()).toBe('/app/market/2');
-    expect(await screen.findByRole('region', { name: 'Kutipan DEMO-B' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Kutipan BMDK' })).toBeInTheDocument();
     expect((await items()).length).toBe(4);
-    const third = within(strip()).getAllByRole('link', { name: /DEMO-C/ })[0];
+    const third = within(strip()).getAllByRole('link', { name: /TLNK/ })[0];
     third.focus();
     await user.keyboard('{Enter}');
     expect(currentLocation()).toBe('/app/market/3');
@@ -168,7 +168,7 @@ describe('states of the strip', () => {
     setScenario({ name: 'slow', delayMs: 300, domains: ['watchlists'] });
     renderApp('/app/market', { user: CUSTOMER });
     expect(within(strip()).getByRole('status')).toHaveTextContent('Memuat pantauan…');
-    expect(strip().textContent).not.toMatch(/DEMO-/);
+    expect(strip().textContent).not.toMatch(/BNSA|BMDK|TLNK|PNGN/);
     expect(await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table')).toBeInTheDocument(); // the page did not wait for the strip
     expect((await items()).length).toBe(4);
   });
@@ -227,13 +227,13 @@ describe('states of the strip', () => {
 
 describe('Pasar and Detail saham know what is on the Pantauan, from the layout\'s one read', () => {
   it('Pasar: the star of a row says it is on the Pantauan, in words; an instrument that is not on it says that', async () => {
-    serve([{ watchlistId: 1, name: 'A', items: [witem({ instrumentId: 1, symbol: 'DEMO-A' }), witem({ instrumentId: 3, symbol: 'DEMO-C' })] }]);
+    serve([{ watchlistId: 1, name: 'A', items: [witem({ instrumentId: 1, symbol: 'BNSA' }), witem({ instrumentId: 3, symbol: 'TLNK' })] }]);
     renderApp('/app/market', { user: CUSTOMER });
     const table = await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table');
-    const a = await within(table).findByRole('row', { name: /DEMO-A/ });
+    const a = await within(table).findByRole('row', { name: /BNSA/ });
     expect(await within(a).findByText('Ada di pantauan')).toBeInTheDocument();
-    expect(within(within(table).getByRole('row', { name: /DEMO-B/ })).getByText('Tidak ada di pantauan')).toBeInTheDocument();
-    expect(within(within(table).getByRole('row', { name: /DEMO-C/ })).getByText('Ada di pantauan')).toBeInTheDocument();
+    expect(within(within(table).getByRole('row', { name: /BMDK/ })).getByText('Tidak ada di pantauan')).toBeInTheDocument();
+    expect(within(within(table).getByRole('row', { name: /TLNK/ })).getByText('Ada di pantauan')).toBeInTheDocument();
     expect(watchRequests()).toHaveLength(1); // the page did not read the watchlists again
   });
 
@@ -241,7 +241,7 @@ describe('Pasar and Detail saham know what is on the Pantauan, from the layout\'
     setScenario({ name: 'error', status: 503, domains: ['watchlists'] });
     renderApp('/app/market', { user: CUSTOMER });
     const table = await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table');
-    const row = await within(table).findByRole('row', { name: /DEMO-A/ });
+    const row = await within(table).findByRole('row', { name: /BNSA/ });
     await within(row).findByText('5.500,00');
     expect(within(row).queryByText('Tidak ada di pantauan')).not.toBeInTheDocument();
     expect(within(row).queryByText('Ada di pantauan')).not.toBeInTheDocument();
@@ -249,16 +249,16 @@ describe('Pasar and Detail saham know what is on the Pantauan, from the layout\'
 
   it('Detail saham: the button says "Hapus dari pantauan" for an instrument on exactly one list and is enabled (Batch 17b: the writes themselves are in watchlistJourney.integration.test.jsx); opening the page writes nothing', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
-    const onIt = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const onIt = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     const remove = await within(onIt).findByRole('button', { name: 'Hapus dari pantauan' });
     await waitFor(() => expect(remove).toBeEnabled());
     expect(requests.filter((request) => request.method !== 'GET' && !/^\/(auth\/)/.test(request.path))).toEqual([]);
   });
 
   it('Detail saham of an instrument that is not on the Pantauan says "Tambah ke pantauan" (enabled), and opening the page creates no list', async () => {
-    serve([{ watchlistId: 1, name: 'A', items: [witem({ instrumentId: 2, symbol: 'DEMO-B' })] }]);
+    serve([{ watchlistId: 1, name: 'A', items: [witem({ instrumentId: 2, symbol: 'BMDK' })] }]);
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     const add = await within(summary).findByRole('button', { name: 'Tambah ke pantauan' });
     await waitFor(() => expect(add).toBeEnabled());
     expect(requests.filter((request) => request.method !== 'GET' && !/^\/(auth\/)/.test(request.path))).toEqual([]);
@@ -273,7 +273,7 @@ describe('session and access', () => {
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(500);
-    expect(document.body.textContent).not.toMatch(/DEMO-|Pantauan|5\.500/);
+    expect(document.body.textContent).not.toMatch(/BNSA|BMDK|TLNK|PNGN|Pantauan|5\.500/);
     expect(screen.queryByRole('region', { name: 'Pantauan' })).not.toBeInTheDocument();
   });
 
@@ -286,7 +286,7 @@ describe('session and access', () => {
     setScenario({ name: 'slow', delayMs: 300, domains: ['watchlists'] });
     act(() => useAuthStore.getState().setSession(sessionOf(CUSTOMER)));
     renderApp('/app', { user: CUSTOMER });
-    expect(within(strip()).queryByRole('link', { name: /DEMO-/ })).not.toBeInTheDocument();
+    expect(within(strip()).queryByRole('link', { name: /BNSA|BMDK|TLNK|PNGN/ })).not.toBeInTheDocument();
     expect(within(strip()).getByRole('status')).toHaveTextContent('Memuat pantauan…');
     expect((await items()).length).toBe(4);
     expect(watchRequests()).toHaveLength(2);
@@ -321,7 +321,7 @@ describe('session and access', () => {
     await sleep(100);
     staff.unmount();
     expect(watchRequests()).toEqual([]);
-    expect(document.body.textContent).not.toMatch(/DEMO-/);
+    expect(document.body.textContent).not.toMatch(/BNSA|BMDK|TLNK|PNGN/);
   });
 
   it('the login page has no strip and sends no request for it', async () => {

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button, FormField } from '../../components/index.js';
+import { Button, FormField, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { decisionsFor } from '../../utils/staffModerationPermissions.js';
 import { AREA, CARD, CardHead, Choice, FIELD } from '../staff/StaffParts.jsx';
@@ -27,7 +27,7 @@ export function DecisionPanel({ revision, draft, onDraft, problems, disabled, on
       {!none ? (
         <form noValidate className="flex flex-col gap-4" aria-label={t('decide.form')} onSubmit={(event) => { event.preventDefault(); onReview(); }}>
           <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problems.action ? `${group}-problem` : undefined}>
-            <legend className="mb-1 text-label font-bold text-ink">{t('decide.legend')}</legend>
+            <legend className="mb-1 text-label font-bold text-ink">{t('decide.legend')}<RequiredMark /></legend>
             {decisions.map((item) => (
               <Choice key={item.action} name={group} value={item.action} checked={draft.action === item.action} disabled={disabled || !item.available} onChange={() => onDraft({ action: item.action })} icon={ACTION_ICONS[item.action]} title={t(`action.${item.action}`)} destructive={DESTRUCTIVE_ACTIONS.includes(item.action)}>
                 {item.available ? <>{t(`about.${item.action}`)}<span data-effect={item.action} className="block text-ink">{describeDecisionEffect(item.action, revision, language)}</span></> : t('decide.unavailable', { why: t(`why.${item.why}`) })}

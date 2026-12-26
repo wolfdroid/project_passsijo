@@ -134,7 +134,7 @@ describe('CancelResultPanel (FigCraft s40 and the states the design does not hav
   });
 
   it('CANCELLING: says the request is being sent and offers no second action', () => {
-    render(<CancelResultPanel cancellation={{ status: 'CANCELLING', attempt: cancelPreviewOf('canceled').cancellation.attempt, outcome: null }} label="DEMO-A" />);
+    render(<CancelResultPanel cancellation={{ status: 'CANCELLING', attempt: cancelPreviewOf('canceled').cancellation.attempt, outcome: null }} label="BNSA" />);
     expect(screen.getByRole('heading', { level: 2, name: 'Membatalkan sisa order…' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Membatalkan…' })).toHaveAttribute('aria-disabled', 'true');
   });
@@ -194,11 +194,11 @@ describe('CancelResultPanel: accessibility', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveFocus(); // the control is gone: focus goes to the new result
   });
 
-  it('every button is a real button reachable by keyboard; "Kembali ke DEMO-A" calls onClose with Enter and Space', async () => {
+  it('every button is a real button reachable by keyboard; "Kembali ke BNSA" calls onClose with Enter and Space', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     show('canceled', { onClose });
-    const back = screen.getByRole('button', { name: 'Kembali ke DEMO-A' });
+    const back = screen.getByRole('button', { name: 'Kembali ke BNSA' });
     await user.tab();
     expect(back).toHaveFocus();
     await user.keyboard('{Enter}');

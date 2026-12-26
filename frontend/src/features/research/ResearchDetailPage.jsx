@@ -84,7 +84,7 @@ export function ResearchDetailPage({ view, download }) {
               </ResearchPanel>
               {selected ? (
                 <ResearchPanel labelledBy="penulis-title">
-                  <h2 id="penulis-title" className="text-section font-bold text-ink">{t('detail.authors')}</h2>
+                  <h2 id="penulis-title" className="text-section text-ink">{t('detail.authors')}</h2>
                   <div className="mt-3"><ResearchAuthors authors={selected.authors} /></div>
                 </ResearchPanel>
               ) : null}

@@ -10,7 +10,7 @@ export function VersionEvents({ events }) {
   const t = useT(RESEARCH_MESSAGES);
   const language = useLanguage();
   return (
-    <ol className="flex flex-col divide-y divide-line">
+    <ol className="mo-rows flex flex-col divide-y divide-line">
       {events.map((event, index) => (
         <li key={`${event.versionNo ?? ''}-${event.eventType}-${index}`} className="flex min-w-0 items-start gap-3 py-3 first:pt-0 last:pb-0">
           <Icon name={ICONS[event.eventType] ?? 'history'} size={20} className="mt-0.5 text-ink-3" />

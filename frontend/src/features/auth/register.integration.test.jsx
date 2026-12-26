@@ -98,8 +98,7 @@ describe('the screen', () => {
 
   it('shows the sign-in illustration, and the agreement links the terms and privacy pages in a new tab', async () => {
     await openRegister();
-    const hero = screen.getByRole('img', { name: /^Latihan investasi saham dengan uang virtual/ });
-    expect(hero).toHaveAttribute('src', expect.stringContaining('assets/illustrations/masuk-panel.webp'));
+    expect(screen.getByText('Latihan investasi saham dengan uang virtual')).toBeInTheDocument();
     expect(agree()).toBeInTheDocument();
     const terms = screen.getByRole('link', { name: /^Ketentuan Layanan/ });
     const privacy = screen.getByRole('link', { name: /^Kebijakan Privasi/ });
@@ -110,7 +109,6 @@ describe('the screen', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       expect(link).toHaveAccessibleName(/membuka tab baru/);
     }
-    expect(screen.queryByText(/Berlatih order|Practise orders/)).not.toBeInTheDocument();
   });
 
   it.each([['/terms', 'Ketentuan Layanan (draf)'], ['/privacy', 'Kebijakan Privasi (draf)']])('%s is a public page that shows a marked draft in the demo (D-04)', async (path, title) => {

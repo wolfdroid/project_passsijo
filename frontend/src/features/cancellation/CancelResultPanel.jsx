@@ -71,7 +71,7 @@ function canceledSentence(order, lotSize, t, language) {
  * @param {{ status: string, attempt: object | null, outcome: object | null, recoveries?: number } | null} props.cancellation
  * @param {boolean} [props.unavailable] the attempt of this context is gone (see cancelController `lostOnSessionChange`)
  * @param {boolean} [props.canRetry] whether the SAME intent may be sent again (the model says: a request that never left, a 503 or a temporary refusal that made nothing, a 401)
- * @param {string} [props.label] the symbol the order is for ("DEMO-A")
+ * @param {string} [props.label] the symbol the order is for ("BNSA")
  * @param {number | null} [props.lotSize]
  * @param {() => void} [props.onRecover] "Periksa status"
  * @param {() => void} [props.onRetry] "Coba lagi" (same intent)

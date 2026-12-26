@@ -13,7 +13,7 @@ export function RevokeDeviceDialog({ device, onConfirm, onClose, returnFocusId }
   const t = useT(SETTINGS_MESSAGES);
   return (
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
-      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{t('dialog.title')}</h2>
+      <h2 id={titleId} tabIndex={-1} className="text-section text-ink">{t('dialog.title')}</h2>
       <p id={descriptionId} className="text-body text-ink-2">
         <span className="font-bold text-ink">{device.name}</span>{t('dialog.text', { type: device.typeLabel })}
       </p>

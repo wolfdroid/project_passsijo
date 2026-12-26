@@ -16,7 +16,7 @@ import { StockListCard } from './StockListCard.jsx';
  */
 export function MarketPage({ hero, indices, list, page, onPageChange }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <MarketHero account={hero} />
       <IndexSummaryCards section={indices} />
       <StockListCard section={list} page={page} onPageChange={onPageChange} />

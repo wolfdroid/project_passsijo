@@ -70,7 +70,7 @@ const main = () => within(screen.getByRole('main'));
 const card = (name) => screen.getByRole('region', { name });
 const heading = (name) => screen.findByRole('heading', { level: 1, name });
 const orderJson = (id, over = {}) => ({
-  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'DEMO-A', side: 'SELL', orderType: 'LIMIT', quantity: 300, limitPrice: '5600.00', timeInForce: 'DAY', status: 'WORKING', version: 3,
+  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'BNSA', side: 'SELL', orderType: 'LIMIT', quantity: 300, limitPrice: '5600.00', timeInForce: 'DAY', status: 'WORKING', version: 3,
   sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', submittedAt: '2026-12-10T04:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 0, ...over,
 });
 const statusOf = () => within(screen.getByRole('main')).getByText(/^(Menunggu|Terisi sebagian|Terisi|Dibatalkan|Ditolak|Kedaluwarsa|Dalam antrean|Menunggu konfirmasi|Hasil belum pasti|Status belum dikenal)$/).textContent;
@@ -191,9 +191,9 @@ describe('the order detail follows the order while it is not finished', () => {
     await user.click(within(await within(table).findByRole('row', { name: /0009/ })).getByRole('link'));
     await heading('Order / 0009');
     await sleep(INTERVAL * 12);
-    expect(main().queryByText('Jual DEMO-A')).not.toBeInTheDocument();
+    expect(main().queryByText('Jual BNSA')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Order / 0008' })).not.toBeInTheDocument();
-    expect(card('Beli DEMO-C')).toBeInTheDocument();
+    expect(card('Beli TLNK')).toBeInTheDocument();
   });
 });
 
@@ -235,7 +235,7 @@ describe('the lifecycle of the order detail poll', () => {
     const before = requests.filter((request) => !/^\/(auth\/|me$)/.test(request.path)).length;
     await sleep(INTERVAL * 6);
     expect(requests.filter((request) => !/^\/(auth\/|me$)/.test(request.path)).length).toBe(before);
-    expect(document.body.textContent).not.toMatch(/DEMO-A|Ringkasan order/);
+    expect(document.body.textContent).not.toMatch(/BNSA|Ringkasan order/);
     expect(useWorkspaceStore.getState().accountId).toBeNull();
   });
 
@@ -268,7 +268,7 @@ describe('the lifecycle of the order detail poll', () => {
     const count = orderHits(8).length;
     await sleep(INTERVAL * 6);
     expect(orderHits(8).length).toBe(count); // not found: nothing to follow
-    expect(main().queryByText(/DEMO-A|Menunggu/)).not.toBeInTheDocument();
+    expect(main().queryByText(/BNSA|Menunggu/)).not.toBeInTheDocument();
   });
 
   it('J3 the account changes: the old account\'s poll is dropped (its answer never shows) and the order of account 1 is "not found" for account 2', async () => {

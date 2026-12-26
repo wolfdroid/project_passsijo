@@ -40,7 +40,7 @@ export function SupportReplyForm({ reply }) {
 
   return (
     <SupportCard labelledBy="balas-title">
-      <h2 id="balas-title" className="text-section font-bold text-ink">{t('reply.title')}</h2>
+      <h2 id="balas-title" className="text-section text-ink">{t('reply.title')}</h2>
       <form
         aria-labelledby="balas-title"
         aria-busy={submitting ? 'true' : undefined}

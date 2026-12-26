@@ -177,6 +177,7 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     background-color: var(--color-bg);
+    text-underline-offset: 0.35em; /* the line of a link stays clear of its words */
   }
 
   /* Edge draws its own eye button in a password box; the forms have their own "Tampilkan / Show" button, so one is enough. */

@@ -15,7 +15,7 @@ export function ResearchDownload({ document, version, busy, notice, onDownload, 
   const t = useT(RESEARCH_MESSAGES);
   return (
     <ResearchPanel labelledBy="lampiran-title">
-      <h2 id="lampiran-title" className="text-section font-bold text-ink">{t('file.title')}</h2>
+      <h2 id="lampiran-title" className="text-section text-ink">{t('file.title')}</h2>
       <p className="mt-2 text-body text-ink-2">{t('file.lead')}</p>
       {version.fileAvailable ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-bg px-4 py-3">

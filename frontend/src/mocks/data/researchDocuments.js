@@ -11,8 +11,8 @@ import { deepFreeze } from './freeze.js';
  *
  *   101 EDUCATION  PUBLIC     v1 (superseded), v2 (current)     two versions, a file in each
  *   102 EDUCATION  PUBLIC     v1                                one version
- *   103 COMPANY    ENTITLED   v1, v2, v3 (current), DEMO-A      reporting period; the demo customer holds the grant
- *   104 SECTOR     PUBLIC     v1, DEMO-A and DEMO-B             its PDF is NOT available (not CLEAN): no download
+ *   103 COMPANY    ENTITLED   v1, v2, v3 (current), BNSA      reporting period; the demo customer holds the grant
+ *   104 SECTOR     PUBLIC     v1, BNSA and BMDK             its PDF is NOT available (not CLEAN): no download
  *   105 DISCLOSURE INTERNAL   v1                                staff only
  */
 const AUTHOR = (authorId, displayName, authorType, role, organization = null, conflictDisclosure = 'Tidak memiliki saham yang dibahas.') => ({ authorId, displayName, organization, authorType, role, conflictDisclosure });
@@ -41,11 +41,11 @@ export const RESEARCH_DOCUMENTS = deepFreeze([
   },
   {
     documentId: 103,
-    title: 'DEMO-A: kas naik, margin masih tipis',
+    title: 'BNSA: kas naik, margin masih tipis',
     publisher: 'Tim Riset BIONS',
     documentType: 'COMPANY',
     accessClass: 'ENTITLED',
-    symbols: ['DEMO-A'],
+    symbols: ['BNSA'],
     licenseReference: 'LISENSI-SINTETIS-103',
     versions: [
       version(3, 'PUBLISHED', '2026-11-28T03:00:00Z', { reportingPeriod: 'Kuartal III 2026', authors: [AUTHOR(3, 'Bima Santoso', 'EXTERNAL_ANALYST', 'LEAD', 'Mitra Riset Sintetis'), TEAM(1)] }),
@@ -55,11 +55,11 @@ export const RESEARCH_DOCUMENTS = deepFreeze([
   },
   {
     documentId: 104,
-    title: 'Sektor sintetis: membaca laporan keuangan DEMO-A dan DEMO-B',
+    title: 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK',
     publisher: 'Tim Riset BIONS',
     documentType: 'SECTOR',
     accessClass: 'PUBLIC',
-    symbols: ['DEMO-A', 'DEMO-B'],
+    symbols: ['BNSA', 'BMDK'],
     licenseReference: 'LISENSI-SINTETIS-104',
     versions: [version(1, 'PUBLISHED', '2026-11-20T03:00:00Z', { available: false, authors: [TEAM(1)] })],
   },

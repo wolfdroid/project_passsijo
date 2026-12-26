@@ -1,6 +1,6 @@
 /**
  * FIXTURES FOR TESTS ONLY (Batch 10b): fictional figures in the shapes the market PRESENTATION components draw (the rows and indices of the FigCraft
- * "Pasar", the bars of DEMO-A copied once from src/mocks/data/bars.js). No screen reads this file: at runtime every figure comes from the market data layer
+ * "Pasar", the bars of BNSA copied once from src/mocks/data/bars.js). No screen reads this file: at runtime every figure comes from the market data layer
  * (useMarketPage, useStockDetail) and so from the mock API (MSW) or, later, the backend. It is not imported by anything outside tests.
  */
 const BARS_DEMO_A = [
@@ -44,22 +44,22 @@ export const MARKET_PREVIEW = Object.freeze({
   total: 25,
   page: Object.freeze({ from: 1, to: 7 }),
   rows: Object.freeze([
-    row(1, 'DEMO-A', 'Saham sintetis A', '5500.00', '5350.00', '5525.00', '5300.00', 12480, true),
-    row(2, 'DEMO-B', 'Saham sintetis B', '1250.00', '1265.00', '1270.00', '1240.00', 8315, true),
-    row(3, 'DEMO-C', 'Saham sintetis C', '900.00', '900.00', '910.00', '895.00', 3020, true),
-    row(4, 'DEMO-D', 'Saham sintetis D', '3120.00', '3100.00', '3140.00', '3080.00', 5602, true),
+    row(1, 'BNSA', 'PT Bank Nusa Sentosa Tbk (SIM)', '5500.00', '5350.00', '5525.00', '5300.00', 12480, true),
+    row(2, 'BMDK', 'PT Bank Mandala Kencana Tbk (SIM)', '1250.00', '1265.00', '1270.00', '1240.00', 8315, true),
+    row(3, 'TLNK', 'PT Telenusa Indonesia Tbk (SIM)', '900.00', '900.00', '910.00', '895.00', 3020, true),
+    row(4, 'PNGN', 'PT Pangan Nusantara Tbk (SIM)', '3120.00', '3100.00', '3140.00', '3080.00', 5602, true),
     row(5, 'DEMO-E', 'Saham sintetis E', '2480.00', '2490.00', '2500.00', '2465.00', 4118, false),
     row(6, 'DEMO-F', 'Saham sintetis F', '760.00', '750.00', '765.00', '748.00', 9877, false),
     row(7, 'DEMO-G', 'Saham sintetis G', '1840.00', '1840.00', '1840.00', '1840.00', 0, false, { suspended: 'Dihentikan sementara' }),
   ]),
 });
 
-/** Detail of the instruments that have one in the preview (only DEMO-A, as the prototype shows). */
+/** Detail of the instruments that have one in the preview (only BNSA, as the prototype shows). */
 export const STOCK_PREVIEW = Object.freeze({
   1: Object.freeze({
     id: 1,
-    symbol: 'DEMO-A',
-    name: 'Saham sintetis A',
+    symbol: 'BNSA',
+    name: 'PT Bank Nusa Sentosa Tbk (SIM)',
     last: '5500.00',
     previous: '5350.00',
     observedAt: '2026-12-10T07:05:00Z',
@@ -72,12 +72,12 @@ export const STOCK_PREVIEW = Object.freeze({
     position: Object.freeze({ lots: 10, shares: 1000, sellableLots: 10, averagePrice: '5007.50', unrealizedProfitLoss: '492500.00' }),
     learn: Object.freeze([
       Object.freeze({ pillar: 'learn', label: 'LEARN', title: 'Membaca order limit: kapan order Anda terisi', to: '/app/research/101' }),
-      Object.freeze({ pillar: 'connect', label: 'CONNECT', title: 'Bima S.: order limit DEMO-A terisi sebagian', to: '/app/community/posts/203' }),
+      Object.freeze({ pillar: 'connect', label: 'CONNECT', title: 'Bima S.: order limit BNSA terisi sebagian', to: '/app/community/posts/203' }),
     ]),
   }),
 });
 
-/** The bars of DEMO-A in the shape the service gives (utils/marketContract.js normalizeBars): the last one is today's, still running. */
+/** The bars of BNSA in the shape the service gives (utils/marketContract.js normalizeBars): the last one is today's, still running. */
 export const BARS_A = Object.freeze(BARS_DEMO_A.map((bar, index) => Object.freeze({
   sessionDate: bar.date, open: bar.open, high: bar.high, low: bar.low, close: bar.close, previousClose: bar.previousClose, volume: bar.volume, isFinal: index < BARS_DEMO_A.length - 1,
 })));

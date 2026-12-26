@@ -9,7 +9,7 @@ const profile = (changes = {}) => ({
 const post = (changes = {}) => ({
   postId: 7, parentPostId: null, status: 'PUBLISHED', author: { handle: 'nadia_p', displayName: 'Nadia P.', badge: 'NONE' }, isMine: false, revisionNo: 3, edited: true, publishedAt: '2026-12-10T05:06:00Z', updatedAt: null, textFormat: 'PLAIN',
   content: { title: null, body: '<b>halo</b>', thesis: null, riskStatement: null, evidenceText: null, investmentHorizon: null, conflictDisclosure: '' }, sponsorship: { sponsored: false, sponsorName: null },
-  topics: [{ slug: 'a', name: 'A' }], symbols: ['DEMO-A'], attachments: [{ attachmentId: 1 }], researchLinks: [], replyCount: 2, reactions: { LIKE: 1, USEFUL: 0 }, myReaction: 'LIKE', ...changes,
+  topics: [{ slug: 'a', name: 'A' }], symbols: ['BNSA'], attachments: [{ attachmentId: 1 }], researchLinks: [], replyCount: 2, reactions: { LIKE: 1, USEFUL: 0 }, myReaction: 'LIKE', ...changes,
 });
 const page = (data) => ({ data, page: 1, pageSize: 5, total: data.length });
 
@@ -36,7 +36,7 @@ describe('the posts of a profile', () => {
   it('keeps the revision, the text as plain text, and the numbers', () => {
     const { posts, total } = normalizeProfilePosts(page([post()]), 'nadia_p');
     expect(total).toBe(1);
-    expect(posts[0]).toMatchObject({ postId: 7, revisionNo: 3, edited: true, body: '<b>halo</b>', attachmentCount: 1, symbols: ['DEMO-A'], reactions: { LIKE: 1, USEFUL: 0 }, myReaction: 'LIKE' });
+    expect(posts[0]).toMatchObject({ postId: 7, revisionNo: 3, edited: true, body: '<b>halo</b>', attachmentCount: 1, symbols: ['BNSA'], reactions: { LIKE: 1, USEFUL: 0 }, myReaction: 'LIKE' });
   });
 
   it('a research link that is no longer available has no document, even when the server sends one', () => {

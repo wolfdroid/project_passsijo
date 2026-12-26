@@ -7,7 +7,7 @@ import { MARKET_MESSAGES } from './messages.js';
 
 function Row({ label, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
+    <div className="flex items-baseline justify-between gap-4 py-3">
       <dt className="text-ink-2">{label}</dt>
       <dd className="text-right text-ink">{children}</dd>
     </div>
@@ -28,9 +28,11 @@ export function TradingInfoCard({ today, rules }) {
     <Card label={t('info.label')}>
       <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
         <section aria-labelledby="harga-hari-ini-title">
-          <h2 id="harga-hari-ini-title" className="text-section text-ink">{t('info.today')}</h2>
-          {today.inProgress ? <p className="mt-1 text-label text-ink-2">{t('info.running')}</p> : null}
-          <dl className="mt-3 flex flex-col gap-3 text-body">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 id="harga-hari-ini-title" className="text-section text-ink">{t('info.today')}</h2>
+            {today.inProgress ? <p className="text-label text-ink-2">{t('info.running')}</p> : null}
+          </div>
+          <dl className="mt-3 divide-y divide-line text-body">
             <Row label={t('info.open')}>{price(today.open)}</Row>
             <Row label={t('col.high')}>{price(today.high)}</Row>
             <Row label={t('col.low')}>{price(today.low)}</Row>
@@ -40,7 +42,7 @@ export function TradingInfoCard({ today, rules }) {
         </section>
         <section aria-labelledby="aturan-title">
           <h2 id="aturan-title" className="text-section text-ink">{t('info.rules')}</h2>
-          <dl className="mt-3 flex flex-col gap-3 text-body">
+          <dl className="mt-3 divide-y divide-line text-body">
             <Row label={t('info.lotSize')}>{rule(rules.lotSize)}</Row>
             <Row label={t('info.tick')}>{rule(rules.tick, true)}</Row>
             <Row label={t('info.range')}>{rule(rules.range)}</Row>

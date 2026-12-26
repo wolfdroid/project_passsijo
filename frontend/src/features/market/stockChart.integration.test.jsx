@@ -49,7 +49,7 @@ const ERROR = (status, code = 'SERVICE_UNAVAILABLE') => HttpResponse.json({ erro
 const panel = () => screen.findByRole('region', { name: 'Grafik harga harian' });
 const candles = (scope) => scope.querySelectorAll('svg[preserveAspectRatio] g').length;
 const sleep = (ms) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
-const quoteJson = (over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', observedAt: '2026-12-10T07:05:00Z', asOf: '2026-12-10T07:06:00Z', lastPrice: '5500.00', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300, ...over });
+const quoteJson = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', observedAt: '2026-12-10T07:05:00Z', asOf: '2026-12-10T07:06:00Z', lastPrice: '5500.00', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300, ...over });
 const barJson = (over = {}) => ({ sessionDate: '2026-12-10', open: '5350.00', high: '5525.00', low: '5300.00', close: '5500.00', previousClose: '5350.00', lowerLimit: null, upperLimit: null, volume: 1000, turnover: '0.00', isFinal: false, revisionNo: 1, availableAt: '2026-12-10T07:05:00Z', ...over });
 const barsJson = (id, list) => ({ instrumentId: id, symbol: `DEMO-${id}`, synthetic: true, from: '2026-11-01', to: '2026-12-10', asOf: '2026-12-10T07:06:00Z', data: list });
 
@@ -104,7 +104,7 @@ describe('the chart reads the bars of the contract', () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22));
-    expect(within(chart).getByRole('group', { name: /Grafik harga DEMO-A/ })).toHaveAccessibleDescription(/harga terakhir 5\.400,00/);
+    expect(within(chart).getByRole('group', { name: /Grafik harga BNSA/ })).toHaveAccessibleDescription(/harga terakhir 5\.400,00/);
   });
 });
 
@@ -115,7 +115,7 @@ describe('empty, failing and retrying', () => {
     const chart = await panel();
     expect(await within(chart).findByText('Riwayat harga harian belum tersedia.')).toBeInTheDocument();
     expect(candles(chart)).toBe(0);
-    expect(await within(await screen.findByRole('region', { name: 'Kutipan DEMO-A' })).findByText('5.500,00')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('region', { name: 'Kutipan BNSA' })).findByText('5.500,00')).toBeInTheDocument();
   });
 
   it('empty by scenario (the mock\'s own empty state for market data) is the same: no chart, no error', async () => {
@@ -133,7 +133,7 @@ describe('empty, failing and retrying', () => {
     const chart = await panel();
     expect(await within(chart).findByText('Grafik tidak dapat dimuat')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/raw server text|INTERNAL_ERROR/);
-    expect(await within(await screen.findByRole('region', { name: 'Kutipan DEMO-A' })).findByText('5.500,00')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('region', { name: 'Kutipan BNSA' })).findByText('5.500,00')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Posisi Anda' })).getByText('Posisi Anda')).toBeInTheDocument();
     const before = dataRequests().length;
     fail = false;
@@ -204,15 +204,15 @@ describe('context safety of the chart', () => {
     await waitFor(() => expect(barsRequests(1).length).toBeGreaterThan(0));
     await user.click(within(screen.getByRole('navigation', { name: 'Navigasi utama' })).getByRole('link', { name: 'Pasar' }));
     const table = await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table');
-    await user.click(within(await within(table).findByRole('row', { name: /DEMO-B/ })).getByRole('link'));
+    await user.click(within(await within(table).findByRole('row', { name: /BMDK/ })).getByRole('link'));
     expect(currentLocation()).toBe('/app/market/2');
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22));
     const before = chart.innerHTML;
     await sleep(600); // A answers now
     expect(chart.innerHTML).toBe(before);
-    expect(within(chart).getByRole('group', { name: /Grafik harga DEMO-B/ })).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/Grafik harga DEMO-A/);
+    expect(within(chart).getByRole('group', { name: /Grafik harga BMDK/ })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Grafik harga BNSA/);
     expect(barsRequests(2).length).toBeGreaterThan(0);
   });
 
@@ -224,7 +224,7 @@ describe('context safety of the chart', () => {
     await waitFor(() => expect(candles(chart)).toBe(24));
     await user.click(within(screen.getByRole('navigation', { name: 'Navigasi utama' })).getByRole('link', { name: 'Pasar' }));
     const table = await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table');
-    await user.click(within(await within(table).findByRole('row', { name: /DEMO-C/ })).getByRole('link'));
+    await user.click(within(await within(table).findByRole('row', { name: /TLNK/ })).getByRole('link'));
     const next = await panel();
     expect(within(next).getByRole('button', { name: '1 bln' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -236,7 +236,7 @@ describe('context safety of the chart', () => {
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(550);
-    expect(document.body.textContent).not.toMatch(/DEMO-A|Grafik harga|5\.500/);
+    expect(document.body.textContent).not.toMatch(/BNSA|Grafik harga|5\.500/);
     expect(document.querySelectorAll('svg[preserveAspectRatio]')).toHaveLength(0);
   });
 
@@ -258,12 +258,12 @@ describe('context safety of the chart', () => {
 
   it('J5 the price and the bars are of the same instrument: the quote of B never colours the chart of A', async () => {
     server.use(
-      http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ instrumentId: 2, symbol: 'DEMO-B', lastPrice: '1250.00' }))),
+      http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ instrumentId: 2, symbol: 'BMDK', lastPrice: '1250.00' }))),
     );
     renderApp('/app/market/1', { user: CUSTOMER });
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22)); // the chart does not depend on the quote at all
-    expect(within(chart).getByRole('group', { name: /Grafik harga DEMO-A/ })).not.toHaveAccessibleDescription(/1\.250,00/);
+    expect(within(chart).getByRole('group', { name: /Grafik harga BNSA/ })).not.toHaveAccessibleDescription(/1\.250,00/);
     expect(within(screen.getByRole('main')).queryByText('1.250,00')).not.toBeInTheDocument(); // (the strip may show B's own price: it is B's quote)
   });
 
@@ -284,7 +284,7 @@ describe('context safety of the chart', () => {
 describe('the price change and the freshness of the quote', () => {
   it('the same trading day: the change is the quote against the bar\'s previous close, exactly, with its caption', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     expect(await within(summary).findByText('+150,00')).toBeInTheDocument();
     expect(within(summary).getByText('(+2,80%)')).toBeInTheDocument();
     expect(summary.textContent).toMatch(/dari penutupan sebelumnya, harga sintetis 10 Des 2026, 14.05 WIB/);
@@ -293,7 +293,7 @@ describe('the price change and the freshness of the quote', () => {
   it('a quote of ANOTHER day than the latest bar gives no change (days are not mixed); the figures of today still follow the server day: "Perubahan belum tersedia"', async () => {
     server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ observedAt: '2026-12-11T03:00:00Z', asOf: '2026-12-11T03:01:00Z' }))));
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     await within(summary).findByText('5.500,00');
     await waitFor(() => expect(barsRequests(1).length).toBe(1));
     await sleep(150);
@@ -306,7 +306,7 @@ describe('the price change and the freshness of the quote', () => {
   it('a stale quote gives no change, and says the data may have changed', async () => {
     server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ isStale: true, ageSeconds: 900 }))));
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     await within(summary).findByText('5.500,00');
     await waitFor(() => expect(barsRequests(1).length).toBe(1));
     await sleep(150);
@@ -318,7 +318,7 @@ describe('the price change and the freshness of the quote', () => {
   it('a market that is CLOSED with a fresh quote is not stale: it keeps its change and shows no stale note', async () => {
     server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ tradingStatus: 'CLOSED' }))));
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     expect(await within(summary).findByText('Sesi simulasi tutup')).toBeInTheDocument();
     expect(await within(summary).findByText('+150,00')).toBeInTheDocument();
     expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('the price change and the freshness of the quote', () => {
   it('a missing previous close gives no change; the two latest closes are never subtracted', async () => {
     server.use(http.get('*/api/v1/instruments/1/bars', () => HttpResponse.json(barsJson(1, [barJson({ sessionDate: '2026-12-09', close: '5350.00', previousClose: '5300.00', isFinal: true }), barJson({ previousClose: null })]))));
     renderApp('/app/market/1', { user: CUSTOMER });
-    const summary = await screen.findByRole('region', { name: 'Kutipan DEMO-A' });
+    const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     await within(summary).findByText('5.500,00');
     await waitFor(() => expect(barsRequests(1).length).toBe(1));
     await sleep(150);
@@ -338,7 +338,7 @@ describe('the price change and the freshness of the quote', () => {
   it('the quote without an age shows no age (nothing is made up)', async () => {
     server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ ageSeconds: undefined }))));
     renderApp('/app/market/1', { user: CUSTOMER });
-    await within(await screen.findByRole('region', { name: 'Kutipan DEMO-A' })).findByText('5.500,00');
+    await within(await screen.findByRole('region', { name: 'Kutipan BNSA' })).findByText('5.500,00');
     expect(screen.queryByText(/Umur harga/)).not.toBeInTheDocument();
   });
 
@@ -347,9 +347,9 @@ describe('the price change and the freshness of the quote', () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22));
-    expect(await screen.findByText('Harga DEMO-A belum dapat dimuat.')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Kutipan DEMO-A' })).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
-    expect(within(chart).getByRole('group', { name: /Grafik harga DEMO-A/ })).not.toHaveAccessibleDescription(/harga terakhir/);
+    expect(await screen.findByText('Harga BNSA belum dapat dimuat.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Kutipan BNSA' })).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
+    expect(within(chart).getByRole('group', { name: /Grafik harga BNSA/ })).not.toHaveAccessibleDescription(/harga terakhir/);
     expect(barsRequests(1).map((request) => request.search)).toEqual(['']);
   });
 });
@@ -377,7 +377,7 @@ describe('the day the ranges count back from is the SERVER\'s, never this device
     await user.click(within(chart).getByRole('button', { name: '3 bln' }));
     await waitFor(() => expect(candles(chart)).toBe(24));
     expect(asRequested()).toEqual(['', '?from=2026-09-12&to=2026-12-10']);
-    expect(within(await screen.findByRole('region', { name: 'Kutipan DEMO-A' })).getByText('Perubahan belum tersedia')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Kutipan BNSA' })).getByText('Perubahan belum tersedia')).toBeInTheDocument();
   });
 
   it.each([
@@ -462,7 +462,7 @@ describe('the day the ranges count back from is the SERVER\'s, never this device
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(550);
     expect(document.querySelectorAll('svg[preserveAspectRatio]')).toHaveLength(0);
-    expect(document.body.textContent).not.toMatch(/DEMO-A|Grafik harga/);
+    expect(document.body.textContent).not.toMatch(/BNSA|Grafik harga/);
   });
 
   it('A to B: the default read and the ranged read of A are dropped; B counts back from ITS OWN server day', async () => {
@@ -472,7 +472,7 @@ describe('the day the ranges count back from is the SERVER\'s, never this device
     await waitFor(() => expect(barsRequests(1).length).toBeGreaterThan(0));
     await user.click(within(screen.getByRole('navigation', { name: 'Navigasi utama' })).getByRole('link', { name: 'Pasar' }));
     const table = await within(await screen.findByRole('region', { name: 'Daftar saham' })).findByRole('table');
-    await user.click(within(await within(table).findByRole('row', { name: /DEMO-B/ })).getByRole('link'));
+    await user.click(within(await within(table).findByRole('row', { name: /BMDK/ })).getByRole('link'));
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22));
     await user.click(within(chart).getByRole('button', { name: '3 bln' }));

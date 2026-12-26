@@ -1,4 +1,4 @@
-import { MoneyText, Timestamp } from '../../components/index.js';
+import { MoneyText, StockLogo, Timestamp } from '../../components/index.js';
 import { DashboardLink } from './DashboardLink.jsx';
 import { Missing } from './Missing.jsx';
 import { Panel, PanelHeader } from './Panel.jsx';
@@ -25,28 +25,33 @@ export function PositionsCard({ section }) {
         {(positions) => (
           <>
             <div role="region" aria-label={t('positions.table')} tabIndex={0} className="focus-ring relative mt-6 overflow-x-auto rounded-sm">
-              <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-body">
+              <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-label">
                 <caption className="sr-only">{t('positions.caption')}</caption>
                 <thead>
-                  <tr className="border-b border-line text-ink-2">
-                    <th scope="col" className="py-3 pr-3 text-left font-normal">{t('col.stock')}</th>
-                    <th scope="col" className="px-3 py-3 text-center font-normal">{t('col.lots')}</th>
-                    <th scope="col" className="px-3 py-3 text-right font-normal">{t('col.average')}</th>
-                    <th scope="col" className="px-3 py-3 text-right font-normal">{t('col.last')}</th>
-                    <th scope="col" className="px-3 py-3 text-right font-normal">{t('col.value')}</th>
-                    <th scope="col" className="py-3 pl-3 text-right font-normal">{t('col.pl')}</th>
+                  <tr className="bg-bg text-label text-ink-2">
+                    <th scope="col" className="rounded-l-md py-3 pl-4 pr-2 text-left font-normal">{t('col.stock')}</th>
+                    <th scope="col" className="px-2 py-3 text-right font-normal">{t('col.lots')}</th>
+                    <th scope="col" className="px-2 py-3 text-right font-normal">{t('col.average')}</th>
+                    <th scope="col" className="px-2 py-3 text-right font-normal">{t('col.last')}</th>
+                    <th scope="col" className="px-2 py-3 text-right font-normal">{t('col.value')}</th>
+                    <th scope="col" className="rounded-r-md py-3 pl-2 pr-4 text-right font-normal">{t('col.pl')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {positions.map((position) => (
-                    <tr key={position.id} className="mo-tint border-b border-line hover:bg-primary-soft">
-                      <th scope="row" className="py-4 pr-3 text-left font-normal">
-                        <span className="block text-ink">{position.ticker}</span>
-                        <span className="block text-label text-ink-2">{t('shares', { count: position.shares.toLocaleString('id-ID') })}</span>
+                    <tr key={position.id} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft">
+                      <th scope="row" className="py-4 pl-4 pr-2 text-left font-normal">
+                        <span className="flex items-center gap-3">
+                          <StockLogo symbol={position.ticker} />
+                          <span>
+                            <span className="block font-bold text-ink">{position.ticker}</span>
+                            <span className="block text-label text-ink-2">{t('shares', { count: position.shares.toLocaleString('id-ID') })}</span>
+                          </span>
+                        </span>
                       </th>
-                      <td className="px-3 py-4 text-center text-ink">{position.lots === null ? <Missing /> : position.lots}</td>
-                      <td className="px-3 py-4 text-right text-ink"><Amount value={position.averagePrice} /></td>
-                      <td className="px-3 py-4 text-right text-ink">
+                      <td className="px-2 py-4 text-right text-ink">{position.lots === null ? <Missing /> : position.lots}</td>
+                      <td className="px-2 py-4 text-right text-ink"><Amount value={position.averagePrice} /></td>
+                      <td className="px-2 py-4 text-right text-ink">
                         <Amount value={position.lastPrice} />
                         {position.priceStale ? (
                           <span className="mt-1 block text-caption text-warning">
@@ -54,8 +59,8 @@ export function PositionsCard({ section }) {
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-4 text-right font-bold text-ink"><Amount value={position.marketValue} className="font-bold" /></td>
-                      <td className="py-4 pl-3 text-right"><Amount value={position.unrealizedProfitLoss} tone="auto" signed className="font-bold" /></td>
+                      <td className="px-2 py-4 text-right font-bold text-ink"><Amount value={position.marketValue} className="font-bold" /></td>
+                      <td className="py-4 pl-2 pr-4 text-right"><Amount value={position.unrealizedProfitLoss} tone="auto" signed className="font-bold" /></td>
                     </tr>
                   ))}
                 </tbody>

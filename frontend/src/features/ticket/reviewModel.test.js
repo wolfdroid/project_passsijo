@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildReview } from './reviewModel.js';
 
-const instrument = { instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A' };
+const instrument = { instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)' };
 const request = (over = {}) => ({ accountId: 1, paperRunId: 2, instrumentId: 1, side: 'BUY', orderType: 'LIMIT', quantity: 1500, limitPrice: '5500.00', timeInForce: 'DAY', ...over });
 const data = { grossValue: '8250000.00', estimatedFees: '12375.00', estimatedTotal: '8262375.00', firstStatus: 'PENDING_ACK', sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z' };
 const review = (over = {}) => buildReview({ instrument, request: request(), lots: '15', funds: { kind: 'money', value: '9000000.00' }, lastPrice: '5450.00', estimate: { status: 'ready', data }, ...over });

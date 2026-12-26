@@ -146,7 +146,7 @@ describe('/app/support: the page (FigCraft s45) and the list', () => {
     const made = registered();
     open('/app/support', made);
     expect(await screen.findByText('Belum ada pertanyaan', {}, FIRST_RENDER_WAIT)).toBeInTheDocument();
-    expect(main()).not.toHaveTextContent(/SUP-2026|Order DEMO-A|Saldo simulasi/);
+    expect(main()).not.toHaveTextContent(/SUP-2026|Order BNSA|Saldo simulasi/);
     expect(supportRequests().every((request) => request.authorization === `Bearer ${made.token}`)).toBe(true);
     expect(screen.getByRole('button', { name: 'Sebelumnya' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled();
@@ -270,14 +270,14 @@ describe('/app/support/:caseId: the case page (DERIVED, no FigCraft screen)', ()
 
   it('an ASSIGNED case says it is ongoing, shows the related order as text, and offers the reply form', async () => {
     open('/app/support/2', demo());
-    await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' }, FIRST_RENDER_WAIT);
+    await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' }, FIRST_RENDER_WAIT);
     expect(main()).toHaveTextContent('Sedang ditangani');
     expect(main()).toHaveTextContent('Order nomor 3');
     expect(main()).not.toHaveTextContent('Selesai'); // an ongoing case has no "finished" fact
     expect(screen.getByRole('form', { name: 'Balas' })).toBeInTheDocument();
     const messages = within(screen.getByRole('list', { name: /Riwayat pesan/ })).getAllByRole('article');
     expect(messages).toHaveLength(4);
-    expect(messages[0]).toHaveTextContent('Order saya untuk DEMO-A baru terisi sebagian.');
+    expect(messages[0]).toHaveTextContent('Order saya untuk BNSA baru terisi sebagian.');
     expect(messages[0].querySelector('p')).toHaveClass('whitespace-pre-wrap');
   });
 
@@ -305,7 +305,7 @@ describe('/app/support/:caseId: the case page (DERIVED, no FigCraft screen)', ()
       resetAuthStoreForTests();
       const view = open(`/app/support/${id}`, registered(`fresh_${id}`));
       await screen.findByRole('heading', { name: 'Pertanyaan tidak ditemukan' }, FIRST_RENDER_WAIT);
-      expect(main()).not.toHaveTextContent(/SUP-2026|DEMO-A|Saldo simulasi/);
+      expect(main()).not.toHaveTextContent(/SUP-2026|BNSA|Saldo simulasi/);
       view.unmount();
     }
   });
@@ -328,17 +328,17 @@ describe('/app/support/:caseId: the case page (DERIVED, no FigCraft screen)', ()
     expect(alert).toHaveTextContent('Pertanyaan tidak dapat dimuat');
     expect(screen.queryByRole('heading', { name: 'Pertanyaan tidak ditemukan' })).not.toBeInTheDocument();
     await user.click(within(alert).getByRole('button', { name: 'Coba lagi' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' })).toBeInTheDocument();
   });
 
   it('"Muat ulang percakapan" reads the case again (the only way to ask again: no polling, no timer); a failed reload keeps what is shown and says it may be out of date', async () => {
     const user = userEvent.setup();
     open('/app/support/2', demo());
-    await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' }, FIRST_RENDER_WAIT);
+    await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' }, FIRST_RENDER_WAIT);
     server.use(http.get('*/api/v1/support/cases/:caseId', () => HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'x', details: [], requestId: 'r-3' } }, { status: 500 })));
     await user.click(screen.getByRole('button', { name: 'Muat ulang percakapan' }));
     expect(await screen.findByText('Pembaruan terakhir gagal. Isi di bawah mungkin sudah tidak terbaru.')).toBeInTheDocument();
-    expect(main()).toHaveTextContent('Order saya untuk DEMO-A baru terisi sebagian.');
+    expect(main()).toHaveTextContent('Order saya untuk BNSA baru terisi sebagian.');
     expect(supportRequests().filter((request) => request.path === '/support/cases/2')).toHaveLength(2);
   });
 });
@@ -403,7 +403,7 @@ describe('a notification leads to the case (deep link) and the server decides wh
     const link = await screen.findByRole('link', { name: 'Buka kasus bantuan: Tim bantuan membalas kasus Anda' }, FIRST_RENDER_WAIT);
     expect(link).toHaveAttribute('href', '/app/support/2');
     await user.click(link);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' })).toBeInTheDocument();
     expect(location()).toBe('/app/support/2');
   });
 
@@ -430,7 +430,7 @@ describe('SESSION isolation: the old session\'s cases are never shown in a new o
     act(() => { useAuthStore.getState().clearSession(); });
     release();
     await act(async () => { await delay(50); });
-    expect(document.body).not.toHaveTextContent(/SUP-2026|Saldo simulasi|Order DEMO-A/);
+    expect(document.body).not.toHaveTextContent(/SUP-2026|Saldo simulasi|Order BNSA/);
     expect(screen.queryByRole('list', { name: /Pertanyaan saya/ })).not.toBeInTheDocument();
   });
 
@@ -479,13 +479,13 @@ describe('SESSION isolation: the old session\'s cases are never shown in a new o
     expect(await screen.findByText('Memuat pertanyaan…')).toBeInTheDocument();
     expect(screen.queryByText('Saldo simulasi tidak berubah setelah ganti run')).not.toBeInTheDocument();
     release();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' })).toBeInTheDocument();
   });
 
   it('a token the mock never issued (an UNKNOWN token) never reaches a case: nothing of the demo cases is drawn', async () => {
     open('/app/support', { profile: CUSTOMER, token: 'test-only-token' });
     await act(async () => { await delay(300); });
-    expect(document.body).not.toHaveTextContent(/SUP-2026|Saldo simulasi|Order DEMO-A/);
+    expect(document.body).not.toHaveTextContent(/SUP-2026|Saldo simulasi|Order BNSA/);
     expect(supportRequests().every((request) => request.method === 'GET')).toBe(true);
   });
 
@@ -511,7 +511,7 @@ describe('nothing is kept, nothing is written, nothing is polled', () => {
     open('/app/support', demo());
     await screen.findByRole('list', { name: /Pertanyaan saya/ }, FIRST_RENDER_WAIT);
     await user.click(screen.getByRole('link', { name: /Buka pertanyaan SUP-20261209-7HZ9RT/ }));
-    await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' });
+    await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' });
     await act(async () => { await delay(150); });
     expect(supportRequests().map((request) => `${request.method} ${request.path}`)).toEqual(['GET /support/cases', 'GET /support/cases/2']);
     expect(localStorage.length + sessionStorage.length).toBe(0);
@@ -525,6 +525,6 @@ describe('nothing is kept, nothing is written, nothing is polled', () => {
     act(() => link.focus());
     expect(link).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' })).toHaveFocus();
   });
 });

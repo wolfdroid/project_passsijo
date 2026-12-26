@@ -57,8 +57,8 @@ describe('the Beranda reads what the contract offers, through the authenticated 
     renderApp('/app', { user: CUSTOMER });
     await loaded();
     await waitFor(() => expect(within(card('Posisi saham')).getByRole('table')).toBeInTheDocument());
-    expect(within(card('Posisi saham')).getByText('DEMO-A')).toBeInTheDocument();
-    expect(within(card('Posisi saham')).getByText('DEMO-B')).toBeInTheDocument();
+    expect(within(card('Posisi saham')).getByText('BNSA')).toBeInTheDocument();
+    expect(within(card('Posisi saham')).getByText('BMDK')).toBeInTheDocument();
     expect(await within(card('Order terbaru')).findAllByRole('listitem')).toHaveLength(3);
     expect(await within(card('Indeks komposit simulasi')).findByText('1.248,37')).toBeInTheDocument();
     expect(await within(card('Riset terbaru')).findByText('Membaca order limit: kapan order Anda terisi')).toBeInTheDocument();
@@ -98,7 +98,7 @@ describe('the Beranda reads what the contract offers, through the authenticated 
     expect(first).toBeGreaterThanOrEqual(0);
     expect(scoped).toBeGreaterThan(first);
     expect(useWorkspaceStore.getState()).toMatchObject({ accountId: 1, runId: 2 });
-    expect(JSON.stringify(useWorkspaceStore.getState())).not.toMatch(/10494128|DEMO-A|totalEquity/);
+    expect(JSON.stringify(useWorkspaceStore.getState())).not.toMatch(/10494128|BNSA|totalEquity/);
   });
 
   it('no token, no business data and no password in the browser storage', async () => {
@@ -172,8 +172,8 @@ describe('the data follows the session', () => {
     const count = requests.length;
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 500)); });
     expect(requests.length).toBe(count); // nothing more is asked after the session ended
-    expect(screen.queryByText(/Rp10\.494\.128|DEMO-A|Nadia P\./)).not.toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|DEMO-A|Nadia P\./);
+    expect(screen.queryByText(/Rp10\.494\.128|BNSA|Nadia P\./)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|BNSA|Nadia P\./);
   });
 
   it('another session takes over in the same screen: the old session\'s late answers are never shown, and the new session reads again', async () => {
@@ -218,7 +218,7 @@ describe('the data follows the session', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Sesi Anda berakhir');
     expect(useAuthStore.getState().status).toBe('anonymous');
     expect(screen.queryByText('Total ekuitas')).not.toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|DEMO-A|Nadia P\./);
+    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|BNSA|Nadia P\./);
   });
 });
 

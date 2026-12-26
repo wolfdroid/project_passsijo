@@ -5,7 +5,7 @@ const NOW = '2026-12-10T07:06:00Z';
 const performance = (over = {}) => ({
   accountId: 1, paperRunId: 2, asOf: NOW, valuationComplete: true, valuationStale: false, settledCash: '4992500.00', unsettledSellReceivables: '0.00', unsettledBuyPayables: '248372.00',
   marketValue: '5750000.00', totalEquity: '10494128.00', netContributions: '10000000.00', netProfitLoss: '494128.00', realizedProfitLoss: '0.00', unrealizedProfitLoss: '494128.00',
-  holdings: [{ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' }], ...over,
+  holdings: [{ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' }], ...over,
 });
 const cash = { settledCash: '4992500.00', buyingPower: '3427155.50', withdrawableCash: '3427155.50' };
 
@@ -60,15 +60,15 @@ describe('the equity card is COPIED from the contract fields, never computed', (
 
 describe('the holdings are the positions, valued by the performance and sized by the instruments', () => {
   const positions = [
-    { positionId: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' },
-    { positionId: 2, instrumentId: 2, symbol: 'DEMO-B', name: null, totalQuantity: 200, settledQuantity: 0, sellableQuantity: 0, averageCost: null },
+    { positionId: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' },
+    { positionId: 2, instrumentId: 2, symbol: 'BMDK', name: null, totalQuantity: 200, settledQuantity: 0, sellableQuantity: 0, averageCost: null },
   ];
   const lotSizes = new Map([[1, 100]]);
 
   it('joins by instrument id; a holding without a valuation has null valuation (never zero); an unknown lot size is null (shares)', () => {
     const { rows } = buildHoldings({ positions, performance: performance(), lotSizes });
-    expect(rows[0]).toEqual({ id: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', ownedShares: 1000, sellableShares: 700, zero: false, lotSize: 100, averagePrice: '5007.50', lastPrice: '5500.00', priceAsOf: NOW, priceStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' });
-    expect(rows[1]).toMatchObject({ symbol: 'DEMO-B', lotSize: null, averagePrice: null, lastPrice: null, marketValue: null, unrealizedProfitLoss: null, sellableShares: 0 });
+    expect(rows[0]).toEqual({ id: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', ownedShares: 1000, sellableShares: 700, zero: false, lotSize: 100, averagePrice: '5007.50', lastPrice: '5500.00', priceAsOf: NOW, priceStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' });
+    expect(rows[1]).toMatchObject({ symbol: 'BMDK', lotSize: null, averagePrice: null, lastPrice: null, marketValue: null, unrealizedProfitLoss: null, sellableShares: 0 });
   });
 
   it('with no performance the quantities stay and the valuation is flagged unavailable; the price note is absent', () => {
@@ -185,13 +185,13 @@ describe('two reads of one ledger (12c)', () => {
 });
 
 describe('holdings across two reads and zero-share positions (12c)', () => {
-  const owned = { positionId: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'A', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' };
-  const sold = { positionId: 2, instrumentId: 2, symbol: 'DEMO-B', name: 'B', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, averageCost: null };
+  const owned = { positionId: 1, instrumentId: 1, symbol: 'BNSA', name: 'A', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' };
+  const sold = { positionId: 2, instrumentId: 2, symbol: 'BMDK', name: 'B', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, averageCost: null };
   const lotSizes = new Map([[1, 100], [2, 100]]);
 
   it('a position of zero shares is a row as given: zero shares, flagged, no valuation (null, not zero), no average price; nothing is inferred', () => {
     const view = buildHoldings({ positions: [owned, sold], performance: performance(), lotSizes });
-    expect(view.rows[1]).toMatchObject({ symbol: 'DEMO-B', ownedShares: 0, sellableShares: 0, zero: true, averagePrice: null, lastPrice: null, marketValue: null, unrealizedProfitLoss: null });
+    expect(view.rows[1]).toMatchObject({ symbol: 'BMDK', ownedShares: 0, sellableShares: 0, zero: true, averagePrice: null, lastPrice: null, marketValue: null, unrealizedProfitLoss: null });
     expect(view.hasZero).toBe(true);
     expect(view.readsDiffer).toBe(false); // the performance does not value what is not owned: that is not a disagreement
     expect(buildHoldings({ positions: [owned], performance: performance(), lotSizes }).hasZero).toBe(false);
@@ -199,7 +199,7 @@ describe('holdings across two reads and zero-share positions (12c)', () => {
 
   it('a zero position is kept in the order the service gave (not sorted away, not filtered)', () => {
     const view = buildHoldings({ positions: [sold, owned], performance: performance(), lotSizes });
-    expect(view.rows.map((row) => row.symbol)).toEqual(['DEMO-B', 'DEMO-A']);
+    expect(view.rows.map((row) => row.symbol)).toEqual(['BMDK', 'BNSA']);
   });
 
   it('when the two reads disagree about the shares of a holding, its valuation is NOT combined with the other read\'s quantity, and the disagreement is reported', () => {

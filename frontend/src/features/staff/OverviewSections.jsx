@@ -53,7 +53,7 @@ function NextBlock({ next, headingId }) {
 /** The way from a panel to its page: "Buka" with an arrow; the name of the page is read out. */
 function OpenLink({ to, page }) {
   const t = useT(STAFF_MESSAGES);
-  return <StaffLink to={to} aria-label={t('openPage', { page })}>{t('open')}<Icon name="arrow-forward" size={18} className="ml-1.5" /></StaffLink>;
+  return <StaffLink to={to} aria-label={t('openPage', { page })}>{t('open')}<Icon name="arrow-forward" size={18} className="mo-arrow ml-1.5" /></StaffLink>;
 }
 
 /** One domain panel: its title with the link to its page, its figures, and optionally the next item of its queue, more links, or the health of the queues. */
@@ -118,7 +118,7 @@ export function ServicesPanel({ services }) {
       {services.status === 'ready' ? (
         <>
           <p className="text-label font-bold text-ink-2">{services.summary}</p>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
+          <ul className="mo-rows m-0 flex list-none flex-col divide-y divide-line p-0">
             {services.rows.map((row) => (
               <li key={row.code} className="flex min-w-0 items-center justify-between gap-3 py-2">
                 <span className="flex min-w-0 flex-col">
@@ -144,7 +144,7 @@ export function RolesPanel({ roles }) {
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {roles.map((role) => <li key={role} className="inline-flex min-h-8 items-center rounded-pill bg-bg px-3 text-label text-ink">{role}</li>)}
       </ul>
-      <div><StaffLink to={STAFF_PAGES.access.path}>{t('roles.link')}<Icon name="arrow-forward" size={18} className="ml-1.5" /></StaffLink></div>
+      <div><StaffLink to={STAFF_PAGES.access.path}>{t('roles.link')}<Icon name="arrow-forward" size={18} className="mo-arrow ml-1.5" /></StaffLink></div>
     </section>
   );
 }

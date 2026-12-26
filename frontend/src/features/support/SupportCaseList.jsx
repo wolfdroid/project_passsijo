@@ -25,9 +25,13 @@ export function SupportCaseList({ list, onPageChange }) {
 
   return (
     <SupportCard labelledBy="pertanyaan-saya-title">
-      <h2 id="pertanyaan-saya-title" ref={titleRef} tabIndex={-1} className="text-section font-bold text-ink">{t('list.title')}</h2>
-      <p className="mt-1 text-label text-ink-2">{t('list.lead')}</p>
-      {list.status === 'ready' || list.status === 'empty' ? <div className="mt-3"><Button variant="secondary" onClick={list.retry} loading={list.retrying} loadingLabel={t('reloading')}>{t('list.reload')}</Button></div> : null}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 id="pertanyaan-saya-title" ref={titleRef} tabIndex={-1} className="text-section text-ink">{t('list.title')}</h2>
+          <p className="mt-1 text-label text-ink-2">{t('list.lead')}</p>
+        </div>
+        {list.status === 'ready' || list.status === 'empty' ? <Button variant="secondary" onClick={list.retry} loading={list.retrying} loadingLabel={t('reloading')}>{t('list.reload')}</Button> : null}
+      </div>
 
       {list.status === 'loading' ? <LoadingState embedded label={t('loading')} shape="text" rows={4} className="mt-6 min-h-[200px]" /> : null}
       {list.status === 'error' ? (
@@ -43,7 +47,7 @@ export function SupportCaseList({ list, onPageChange }) {
       {list.status === 'ready' ? (
         <>
           {list.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('list.stale')}</p> : null}
-          <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mt-4 divide-y divide-line">
+          <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mo-rows mt-4 divide-y divide-line">
             {data.rows.map((item) => <SupportCaseRow key={item.id} item={item} />)}
           </ul>
         </>

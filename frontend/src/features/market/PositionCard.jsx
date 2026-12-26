@@ -9,7 +9,7 @@ import { MARKET_MESSAGES } from './messages.js';
 
 function Row({ label, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
+    <div className="flex items-baseline justify-between gap-4 py-3">
       <dt className="text-ink-2">{label}</dt>
       <dd className="text-right text-ink">{children}</dd>
     </div>
@@ -38,9 +38,9 @@ export function PositionCard({ section, lotSize, onSell = null }) {
   const canSell = onSell !== null && section.status === 'ready' && section.data.sellableShares !== 0;
   return (
     <Card labelledBy="posisi-anda-title">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      <div className="-my-1.5 flex min-h-11 items-center justify-between gap-3">
         <h2 id="posisi-anda-title" className="text-section text-ink">{t('position.title')}</h2>
-        {canSell ? <button type="button" onClick={onSell} className="mo-ulink focus-ring min-h-11 min-w-11 cursor-pointer rounded-sm px-1 text-label font-bold text-ink underline">{t('position.sell')}</button> : null}
+        {canSell ? <button type="button" onClick={onSell} className="mo-ulink focus-ring -mx-1 min-h-11 min-w-11 cursor-pointer rounded-sm px-1 text-right text-label font-bold text-ink underline">{t('position.sell')}</button> : null}
       </div>
       <Reveal status={section.status}>
         {section.status === 'loading' ? <LoadingState embedded label={t('position.loading')} shape="facts" rows={4} className="mt-3 min-h-24" /> : null}
@@ -50,7 +50,7 @@ export function PositionCard({ section, lotSize, onSell = null }) {
         {section.status === 'unavailable' ? <p className="mt-3 text-body text-ink-2">{['noAccount', 'noRun'].includes(section.reason) ? t(`position.${section.reason}`) : null}</p> : null}
         {section.status === 'none' ? <p className="mt-3 text-body text-ink-2">{t('position.none')}</p> : null}
         {section.status === 'ready' ? (
-          <dl className="mt-3 flex flex-col gap-3 text-body">
+          <dl className="mt-3 divide-y divide-line text-body">
             <Row label={t('position.held')}>{holding(t, section.data.shares, lotSize)}</Row>
             <Row label={t('position.sellable')}>{section.data.sellableShares === null ? <Missing /> : holding(t, section.data.sellableShares, lotSize)}</Row>
             <Row label={t('position.average')}>{section.data.averageCost === null ? <Missing /> : <MoneyText value={section.data.averageCost} symbol={false} className="font-bold" />}</Row>

@@ -13,7 +13,7 @@ const REMEMBER = Object.freeze({ approved: 'check-circle', uncertain: 'help', gr
 function Notes({ items, label }) {
   const t = useT(STAFF_MESSAGES);
   return (
-    <ul aria-label={label} className="flex flex-col divide-y divide-line">
+    <ul aria-label={label} className="mo-rows flex flex-col divide-y divide-line">
       {Object.entries(items).map(([key, icon]) => (
         <li key={key} className="flex min-w-0 items-start gap-3 py-3">
           <Icon name={icon} size={20} className="mt-px text-ink-3" />
@@ -43,7 +43,7 @@ export function StaffGuidePage({ openPages = [] }) {
       <div className={GOLDEN}>
         <section aria-labelledby="menu-peran" className={`${CARD} flex flex-col gap-2`}>
           <CardHead icon="dashboard" id="menu-peran" title={t('guide.menus')} />
-          <ul aria-label={t('guide.menusList')} className="flex flex-col divide-y divide-line">
+          <ul aria-label={t('guide.menusList')} className="mo-rows flex flex-col divide-y divide-line">
             {STAFF_DOMAIN_PAGES.map((page) => (
               <li key={page} className="flex min-w-0 flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
                 <IconTile name={PAGE_ICONS[page]} tone="quiet" />
@@ -53,7 +53,7 @@ export function StaffGuidePage({ openPages = [] }) {
                   <p className="text-caption text-ink-2">{t('guide.roles')}{STAFF_GRANTS.filter((code) => STAFF_PAGES[page].grants.includes(code)).map((code) => describeGrant(code, language)).join(', ')}</p>
                 </div>
                 {openPages.includes(page) ? (
-                  <StaffLink to={STAFF_PAGES[page].path} aria-label={t('openPage', { page: t(`guide.${page}`) })}>{t('open')}<Icon name="arrow-forward" size={18} className="ml-1.5" /></StaffLink>
+                  <StaffLink to={STAFF_PAGES[page].path} aria-label={t('openPage', { page: t(`guide.${page}`) })}>{t('open')}<Icon name="arrow-forward" size={18} className="mo-arrow ml-1.5" /></StaffLink>
                 ) : (
                   <p className="flex items-center gap-1.5 text-caption text-ink-2"><Icon name="lock" size={16} />{t('guide.closed')}</p>
                 )}

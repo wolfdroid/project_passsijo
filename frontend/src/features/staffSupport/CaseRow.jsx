@@ -28,7 +28,7 @@ export function CaseRow({ supportCase }) {
         supportCase.assignedTo ? { icon: 'support-agent', label: t('agent'), value: t('assignedTo', { name: supportCase.assignedTo.username }) } : null,
       ]}
     >
-      <div><StaffLink to={`/staff/dukungan/${supportCase.caseId}`}>{t('case', { number: supportCase.caseNumber })}<Icon name="arrow-forward" size={18} className="ml-1.5" /></StaffLink></div>
+      <div><StaffLink to={`/staff/dukungan/${supportCase.caseId}`}>{t('case', { number: supportCase.caseNumber })}<Icon name="arrow-forward" size={18} className="mo-arrow ml-1.5" /></StaffLink></div>
     </ListCard>
   );
 }

@@ -20,7 +20,7 @@ export const choiceOf = (text) => (typeof text !== 'string' || text.trim() === '
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * The held stocks a draft is about: named in its codes, or written in its text as a whole code ("DEMO-B", not "DEMO-BB").
+ * The held stocks a draft is about: named in its codes, or written in its text as a whole code ("BMDK", not "BMDKX").
  * @param {readonly string[]} held
  * @param {{ symbols?: readonly string[], texts?: readonly string[] }} draft
  */

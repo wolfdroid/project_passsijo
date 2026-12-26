@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.js';
+import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
 import { CUSTOMER, STAFF, sessionOf } from '../../test/authFixtures.js';
 import { LocationProbe } from '../../test/LocationProbe.jsx';
 import { AppProviders } from '../providers.jsx';
@@ -57,6 +58,14 @@ describe('the notice is shown once per event', () => {
     await go('/login');
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk' })).toBeInTheDocument();
     expect(screen.queryByText('Anda sudah keluar.')).not.toBeInTheDocument();
+  });
+
+  it('is in the chosen language, also when that changes while it is on screen', () => {
+    endWith('SIGNED_OUT', { explicitSignOut: true });
+    renderAt('/login');
+    act(() => usePreferencesStore.getState().setPreferences({ language: 'en' })); // src/test/setup.js puts Indonesian back
+    expect(loginNotice()).toHaveTextContent('You have signed out.');
+    expect(loginNotice()).not.toHaveTextContent('Order yang sudah dikirim');
   });
 
   it('stays readable for the whole visit, through re-renders and a failed sign-in attempt', async () => {

@@ -1,4 +1,4 @@
-import { Button, EmptyState, MoneyText, Reveal, Timestamp } from '../../components/index.js';
+import { Button, EmptyState, MoneyText, Reveal, StockLogo, Timestamp } from '../../components/index.js';
 import { CardState } from './CardState.jsx';
 import { DeferredAction } from './DeferredAction.jsx';
 import { PortfolioCard } from './PortfolioCard.jsx';
@@ -67,13 +67,18 @@ export function HoldingsCard({ section }) {
                     return (
                       <tr key={holding.id} className="mo-tint border-b border-line align-middle last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
                         <th scope="row" className="px-4 py-4 text-left font-normal">
-                          {hasPage ? (
-                            <PortfolioLink to={`/app/market/${holding.instrumentId}`}>
-                              {holding.symbol}<span className="sr-only">{t('holdings.detail')}</span>
-                            </PortfolioLink>
-                          ) : <span className="block text-ink">{holding.symbol}</span>}
-                          {holding.name ? <span className="block text-label text-ink-2">{holding.name}</span> : null}
-                          {holding.zero ? <span className="block text-caption text-ink-2">{t('holdings.zero')}</span> : null}
+                          <span className="flex items-center gap-3">
+                            <StockLogo symbol={holding.symbol} />
+                            <span>
+                              {hasPage ? (
+                                <PortfolioLink to={`/app/market/${holding.instrumentId}`}>
+                                  {holding.symbol}<span className="sr-only">{t('holdings.detail')}</span>
+                                </PortfolioLink>
+                              ) : <span className="block text-ink">{holding.symbol}</span>}
+                              {holding.name ? <span className="block text-label text-ink-2">{holding.name}</span> : null}
+                              {holding.zero ? <span className="block text-caption text-ink-2">{t('holdings.zero')}</span> : null}
+                            </span>
+                          </span>
                         </th>
                         <td className="whitespace-nowrap px-4 py-4 text-right text-ink">{owned ?? <Missing />}</td>
                         <td className="whitespace-nowrap px-4 py-4 text-right text-ink">{sellable ?? <Missing />}</td>

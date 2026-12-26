@@ -11,7 +11,7 @@ export const CANCEL_PREVIEW_VARIANTS = Object.freeze([
 
 const LOT = 100;
 const order = (extra = {}) => ({
-  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'DEMO-A', side: 'BUY', orderType: 'LIMIT', timeInForce: 'DAY', quantity: 5 * LOT, filledQuantity: 2 * LOT, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4,
+  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'BNSA', side: 'BUY', orderType: 'LIMIT', timeInForce: 'DAY', quantity: 5 * LOT, filledQuantity: 2 * LOT, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4,
   sessionDate: '2026-12-17', expiresAt: '2026-12-17T09:00:00Z', submittedAt: '2026-12-17T04:00:00Z', queuedAt: null, placedAt: '2026-12-17T04:00:00Z', cancelRequestedAt: null, terminalReasonCode: null, ...extra,
 });
 const request = { orderId: 1042, accountId: 1, paperRunId: 2, expectedVersion: 4, observedFilledQuantity: 2 * LOT };
@@ -42,5 +42,5 @@ const VARIANTS = {
 
 /** @returns {{ dialog?: object, cancellation?: object | null, unavailable?: boolean, canRetry?: boolean, label: string, lotSize: number } | null} the props for a variant, or null for an unknown one */
 export function cancelPreviewOf(variant) {
-  return Object.hasOwn(VARIANTS, variant) ? { label: 'DEMO-A', lotSize: LOT, ...VARIANTS[variant] } : null;
+  return Object.hasOwn(VARIANTS, variant) ? { label: 'BNSA', lotSize: LOT, ...VARIANTS[variant] } : null;
 }

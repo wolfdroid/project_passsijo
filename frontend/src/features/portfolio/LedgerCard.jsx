@@ -30,7 +30,7 @@ export function LedgerCard({ section }) {
         ) : ledger.entries.length === 0 ? (
           <EmptyState embedded className="mt-6 justify-center" title={t('ledger.empty')} description={t('ledger.emptyText')} />
         ) : (
-          <ul aria-label={t('ledger.list')} className="mt-6 flex flex-col">
+          <ul aria-label={t('ledger.list')} className="mo-rows mt-6 flex flex-col">
             {ledger.entries.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 border-b border-line py-4 first:pt-0 last:border-b-0">
                 <div className="min-w-0">

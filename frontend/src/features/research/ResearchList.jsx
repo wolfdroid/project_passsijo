@@ -42,7 +42,7 @@ export function ResearchList({ list, onResetFilters, onPageChange }) {
         {list.status === 'empty' && list.reason === 'range' ? <EmptyState embedded className="mt-6" title={t('range.title')} description={t('range.text', { pages: data.pageCount })} action={<Button variant="secondary" onClick={() => go(1)}>{t('range.first')}</Button>} /> : null}
 
         {ready && rest.length > 0 ? (
-          <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mt-6 divide-y divide-line">
+          <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mo-rows mt-6 divide-y divide-line">
             {rest.map((item) => <ResearchCard key={item.id} item={item} />)}
           </ul>
         ) : null}

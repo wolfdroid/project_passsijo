@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button, EmptyState, MoneyText, Timestamp } from '../../components/index.js';
+import { Button, EmptyState, MoneyText, StockLogo, Timestamp } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { WATCHLIST_MESSAGES } from './messages.js';
 import { Card } from './Card.jsx';
@@ -44,33 +44,36 @@ export function WatchlistCard({ card, busy, picker, onOpenPicker, onRemove, onAd
         <EmptyState embedded className="mt-6" title={t('list.emptyTitle')} description={t('list.emptyText')} />
       ) : (
         <div role="region" aria-label={t('table.region', { list })} tabIndex={0} className="focus-ring relative mt-6 overflow-x-auto rounded-sm">
-          <table className="w-full min-w-[560px] border-collapse text-body">
+          <table className="w-full sm:min-w-[560px] border-collapse text-body">
             <caption className="sr-only">{t('table.caption', { list })}</caption>
             <thead>
               <tr className="bg-bg text-label text-ink-2">
-                <th scope="col" className="rounded-l-md px-4 py-3 text-left font-normal">{t('col.stock')}</th>
-                <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.last')}</th>
-                <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.change')}</th>
-                <th scope="col" className="rounded-r-md px-4 py-3 text-right font-normal">{t('col.action')}</th>
+                <th scope="col" className="rounded-l-md px-2 py-3 sm:px-4 text-left font-normal">{t('col.stock')}</th>
+                <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.last')}</th>
+                <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.change')}</th>
+                <th scope="col" className="rounded-r-md px-2 py-3 sm:px-4 text-right font-normal">{t('col.action')}</th>
               </tr>
             </thead>
             <tbody>
               {card.items.map((item) => (
-                <tr key={item.id} className="border-b border-line align-middle last:border-b-0">
-                  <th scope="row" className="px-4 py-4 text-left font-normal">
-                    <WatchlistLink to={`/app/market/${item.id}`} className="focus-ring block min-h-11 rounded-sm text-ink no-underline hover:underline">
-                      <span className="block font-bold">{item.symbol}</span>
-                      <span className="block text-label text-ink-2">{item.name}</span>
+                <tr key={item.id} className="mo-tint border-b border-line align-middle last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
+                  <th scope="row" className="px-2 py-4 sm:px-4 text-left font-normal">
+                    <WatchlistLink to={`/app/market/${item.id}`} className="mo-link focus-ring -mx-1 flex min-h-11 items-center gap-3 rounded-sm px-1 text-ink no-underline">
+                      <StockLogo symbol={item.symbol} className="mo-icon" />
+                      <span>
+                        <span className="block font-bold"><span className="mo-link-text">{item.symbol}</span></span>
+                        <span className="block text-label text-ink-2 max-sm:max-w-32 max-sm:whitespace-normal">{item.name}</span>
+                      </span>
                     </WatchlistLink>
                     {item.suspended ? <span className="text-caption text-ink-2">{item.suspended}</span> : null}
                   </th>
-                  <td className="whitespace-nowrap px-4 py-4 text-right text-ink">
+                  <td className="whitespace-nowrap px-2 py-4 sm:px-4 text-right text-ink">
                     {item.last === null ? <Missing /> : <MoneyText value={item.last} symbol={false} />}
                     {item.observedAt && item.last !== null ? <span className="sr-only">{t('at')}<Timestamp value={item.observedAt} /></span> : null}
                     {item.stale ? <span className="ml-2 text-caption text-warning">{t('stale')}</span> : null}
                   </td>
-                  <td className="px-4 py-4 text-right text-ink-3"><span aria-hidden="true">—</span><span className="sr-only">{t('noChange')}</span></td>
-                  <td className="rounded-r-md px-4 py-3 text-right">
+                  <td className="px-2 py-4 sm:px-4 text-right text-ink-3"><span aria-hidden="true">—</span><span className="sr-only">{t('noChange')}</span></td>
+                  <td className="rounded-r-md px-2 py-3 sm:px-4 text-right">
                     <Button variant="link" disabled={busy} onClick={() => onRemove({ id: item.id, symbol: item.symbol })} aria-label={t('removeFrom', { symbol: item.symbol, list })} className="min-h-11">{t('remove')}</Button>
                   </td>
                 </tr>

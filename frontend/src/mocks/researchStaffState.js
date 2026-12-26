@@ -15,7 +15,7 @@ import { cleanMessageText } from '../utils/staffSupportContract.js';
  * all ACTIVE), a file used by one version only (409 FILE_ALREADY_USED), a grant only for an ENTITLED document (409 NOT_ENTITLED_DOCUMENT) and once per user (409 GRANT_EXISTS), a document is APPROVED while a version is published, WITHDRAWN when none is any more.
  *
  * ASUMSI (the mock, not the backend): the scan. A new PDF is PENDING and becomes CLEAN two seconds later on the clock of the mock (this is NOT an antivirus: it only looks for a marker in the text: "BIONS-MOCK-BLOCKED" makes it BLOCKED,
- * "BIONS-MOCK-SCAN-FAILED" makes it FAILED, "BIONS-MOCK-HOLD" keeps it PENDING for good, like a scanner that is not running); stocks are the mock's (DEMO-A to DEMO-D); a scheduled publication is NOT done by a worker (the publisher publishes
+ * "BIONS-MOCK-SCAN-FAILED" makes it FAILED, "BIONS-MOCK-HOLD" keeps it PENDING for good, like a scanner that is not running); stocks are the mock's (BNSA to PNGN); a scheduled publication is NOT done by a worker (the publisher publishes
  * when it is due); nothing is audited; the mock is serial (the backend locks the document row). Everything starts again with the research mock. All fixtures are made up.
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -501,7 +501,7 @@ function seedFixtures() {
   }
   const at = '2026-12-05T03:00:00Z';
   const synthetic = (documentId, title, versionStatus, { accessClass = 'ENTITLED', file = 'CLEAN', events = [], approvedBy = null, noVersion = false, withdrawnAt = false } = {}) => {
-    documents.push({ documentId, title, publisher: 'BIONS Riset', documentType: 'COMPANY', accessClass, canonicalUrl: null, licenseReference: `LISENSI-SINTETIS-${documentId}`, symbols: ['DEMO-A'], versions: [], staffStatus: versionStatus === 'WITHDRAWN' ? 'WITHDRAWN' : 'DRAFT' });
+    documents.push({ documentId, title, publisher: 'BIONS Riset', documentType: 'COMPANY', accessClass, canonicalUrl: null, licenseReference: `LISENSI-SINTETIS-${documentId}`, symbols: ['BNSA'], versions: [], staffStatus: versionStatus === 'WITHDRAWN' ? 'WITHDRAWN' : 'DRAFT' });
     const versions = [];
     if (!noVersion) {
       const stored = fixtureFile(fileId++, documentId, 1, file === 'PENDING' ? 'HOLD' : file, PUBLISHER_A, file === 'BLOCKED' ? 'Mock-Test-Signature' : file === 'FAILED' ? 'SCANNER_ERROR' : null);

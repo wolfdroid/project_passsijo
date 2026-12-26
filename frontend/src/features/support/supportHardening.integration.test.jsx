@@ -139,7 +139,7 @@ describe('A: the complete customer journey (demo customer, real UI)', () => {
 
     // an existing case: its page, then a reply
     await user.click(within(list).getByRole('link', { name: /Buka pertanyaan SUP-20261209-7HZ9RT/ }));
-    await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' });
+    await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' });
     expect(location()).toBe('/app/support/2');
     await user.type(replyBox(), 'Saya masih menunggu kabar, terima kasih.');
     await user.click(replyButton());
@@ -278,7 +278,7 @@ describe('G: notifications and links', () => {
     expect(location()).toBe('/app/support/1');
     act(() => { nav.go('/app/support'); });
     await user.click(await screen.findByRole('link', { name: /Buka pertanyaan SUP-20261209-7HZ9RT/ }));
-    await screen.findByRole('heading', { level: 1, name: 'Order DEMO-A belum terisi semua' });
+    await screen.findByRole('heading', { level: 1, name: 'Order BNSA belum terisi semua' });
     staffRepliesFor(1, 2, 'Balasan baru dari tim (sintetis).');
     await user.click(screen.getByRole('button', { name: 'Muat ulang percakapan' }));
     expect(await screen.findByText('Balasan baru dari tim (sintetis).')).toBeInTheDocument();
@@ -301,7 +301,7 @@ describe('G: notifications and links', () => {
       const view = await openCase(id, registered(`visitor_${id}`));
       expect(screen.getByRole('heading', { name: 'Pertanyaan tidak ditemukan' })).toBeInTheDocument();
       texts.push(main().textContent);
-      expect(document.body).not.toHaveTextContent(/Rahasia tautan|Saldo simulasi|DEMO-A/);
+      expect(document.body).not.toHaveTextContent(/Rahasia tautan|Saldo simulasi|BNSA/);
       view.unmount();
     }
     expect(new Set(texts).size).toBe(1);

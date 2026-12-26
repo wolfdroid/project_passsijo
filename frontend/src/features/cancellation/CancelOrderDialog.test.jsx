@@ -20,7 +20,7 @@ describe('CancelOrderDialog (FigCraft s39), Batch 15b: what it says', () => {
     show('confirm');
     const dialog = screen.getByRole('dialog', { name: 'Batalkan sisa order?' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAccessibleDescription('Order 1042, Beli DEMO-A.');
+    expect(dialog).toHaveAccessibleDescription('Order 1042, Beli BNSA.');
     expect(within(dialog).getByText('Terisi sebagian')).toBeInTheDocument(); // PARTIALLY_FILLED through the shared status words
     expect(within(dialog).getByText('Sudah terisi')).toBeInTheDocument();
     expect(within(dialog).getByText('2 lot, tetap berlaku')).toBeInTheDocument();

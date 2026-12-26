@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeQuote, normalizeWatchlists } from './marketContract.js';
 
-const instrument = (over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: 100, settlementDays: 2, ...over });
-const page = (over = {}) => ({ data: [instrument(), instrument({ instrumentId: 2, symbol: 'DEMO-B' })], page: 1, pageSize: 10, total: 2, ...over });
-const quote = (over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', quoteId: 9, observedAt: '2026-12-10T07:05:00Z', asOf: '2026-12-10T07:06:00Z', lastPrice: '5500.00', bidPrice: null, askPrice: null, tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300, ...over });
+const instrument = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: 100, settlementDays: 2, ...over });
+const page = (over = {}) => ({ data: [instrument(), instrument({ instrumentId: 2, symbol: 'BMDK' })], page: 1, pageSize: 10, total: 2, ...over });
+const quote = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', quoteId: 9, observedAt: '2026-12-10T07:05:00Z', asOf: '2026-12-10T07:06:00Z', lastPrice: '5500.00', bidPrice: null, askPrice: null, tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300, ...over });
 
 describe('normalizeInstrumentPage', () => {
   it('keeps the checked fields and the paging the server reports; drops what the contract does not promise to every list item', () => {
     const answer = normalizeInstrumentPage(page());
     expect(answer.items).toEqual([
-      { instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', lotSize: 100, settlementDays: 2 },
-      { instrumentId: 2, symbol: 'DEMO-B', name: 'Saham sintetis A', status: 'ACTIVE', lotSize: 100, settlementDays: 2 },
+      { instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', lotSize: 100, settlementDays: 2 },
+      { instrumentId: 2, symbol: 'BMDK', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', lotSize: 100, settlementDays: 2 },
     ]);
     expect([answer.page, answer.pageSize, answer.total]).toEqual([1, 10, 2]);
     expect(answer.items[0]).not.toHaveProperty('venueCode');
@@ -51,7 +51,7 @@ describe('normalizeInstrumentPage', () => {
 describe('normalizeInstrument', () => {
   it('reads one instrument with its price steps, and leaves out the price limit method (no range is made from it)', () => {
     const answer = normalizeInstrument(instrument({ priceStepRules: { bands: [{ below: 5000, tick: 10 }, { tick: 25 }] }, priceLimit: { method: 'PERCENT_OF_REFERENCE', parameters: { pct: 5 } } }));
-    expect(answer).toEqual({ instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', lotSize: 100, settlementDays: 2, priceSteps: [{ below: '5000.00', tick: '10.00' }, { below: null, tick: '25.00' }] });
+    expect(answer).toEqual({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', lotSize: 100, settlementDays: 2, priceSteps: [{ below: '5000.00', tick: '10.00' }, { below: null, tick: '25.00' }] });
   });
 
   it('no rule in force is null; a rule of another shape is refused, never guessed', () => {
@@ -67,7 +67,7 @@ describe('normalizeInstrument', () => {
 
 describe('normalizeQuote', () => {
   it('keeps the price as exact money text, the instant, the freshness and the trading status', () => {
-    expect(normalizeQuote(quote())).toEqual({ instrumentId: 1, symbol: 'DEMO-A', lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300 });
+    expect(normalizeQuote(quote())).toEqual({ instrumentId: 1, symbol: 'BNSA', lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', isStale: false, ageSeconds: 60, maxQuoteAgeSeconds: 300 });
   });
 
   it('does not carry the quote\'s own clock: the day of the chart ranges is not read from a quote', () => {
@@ -101,7 +101,7 @@ describe('normalizeQuote', () => {
 });
 
 const bar = (over = {}) => ({ sessionDate: '2026-12-10', open: '5350.00', high: '5525.00', low: '5300.00', close: '5500.00', previousClose: '5350.00', lowerLimit: '4000.00', upperLimit: '6000.00', volume: 1248000, turnover: '1.00', isFinal: false, revisionNo: 1, availableAt: '2026-12-10T07:05:00Z', ...over });
-const bars = (list, over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', synthetic: true, from: '2026-12-01', to: '2026-12-10', asOf: '2026-12-10T07:06:00Z', data: list, ...over });
+const bars = (list, over = {}) => ({ instrumentId: 1, symbol: 'BNSA', synthetic: true, from: '2026-12-01', to: '2026-12-10', asOf: '2026-12-10T07:06:00Z', data: list, ...over });
 
 describe('normalizeBars', () => {
   it('keeps the checked fields of each bar, with the prices as exact money text, and drops what no screen needs', () => {
@@ -171,8 +171,8 @@ describe('normalizeBars', () => {
 });
 
 const wquote = (over = {}) => ({ lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', ageSeconds: 60, isStale: false, ...over });
-const witem = (over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', sortOrder: 1, addedAt: '2026-12-01T02:00:00Z', quote: wquote(), ...over });
-const wlist = (over = {}) => ({ watchlistId: 1, name: 'Pantauan utama', createdAt: '2026-12-01T02:00:00Z', items: [witem(), witem({ instrumentId: 2, symbol: 'DEMO-B', sortOrder: 2 })], ...over });
+const witem = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', sortOrder: 1, addedAt: '2026-12-01T02:00:00Z', quote: wquote(), ...over });
+const wlist = (over = {}) => ({ watchlistId: 1, name: 'Pantauan utama', createdAt: '2026-12-01T02:00:00Z', items: [witem(), witem({ instrumentId: 2, symbol: 'BMDK', sortOrder: 2 })], ...over });
 
 describe('normalizeWatchlists', () => {
   it('keeps each list with its items in the server\'s order, and the quote that came WITH each item; drops what no screen needs', () => {
@@ -181,8 +181,8 @@ describe('normalizeWatchlists', () => {
       watchlistId: 1,
       name: 'Pantauan utama',
       items: [
-        { instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', quote: { lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', ageSeconds: 60, isStale: false } },
-        { instrumentId: 2, symbol: 'DEMO-B', name: 'Saham sintetis A', status: 'ACTIVE', quote: expect.any(Object) },
+        { instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', quote: { lastPrice: '5500.00', observedAt: '2026-12-10T07:05:00Z', tradingStatus: 'TRADING', ageSeconds: 60, isStale: false } },
+        { instrumentId: 2, symbol: 'BMDK', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', quote: expect.any(Object) },
       ],
     });
   });

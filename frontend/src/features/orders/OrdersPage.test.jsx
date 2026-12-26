@@ -17,7 +17,7 @@ const show = (data = ORDERS_PREVIEW, over = {}) => render(
 );
 const list = () => screen.getByRole('region', { name: 'Daftar order' });
 const table = () => within(list()).getByRole('table', { name: /Daftar order dengan waktu/ });
-const order = (over = {}) => ({ id: 5, placedAt: '2026-12-10T07:06:00Z', side: 'BUY', symbol: 'DEMO-A', name: 'A', quantity: 500, lotSize: 100, limitPrice: '5500.00', filledQuantity: 0, status: 'WORKING', note: null, ...over });
+const order = (over = {}) => ({ id: 5, placedAt: '2026-12-10T07:06:00Z', side: 'BUY', symbol: 'BNSA', name: 'A', quantity: 500, lotSize: 100, limitPrice: '5500.00', filledQuantity: 0, status: 'WORKING', note: null, ...over });
 
 describe('the order list follows the FigCraft frame (prototype "Daftar order")', () => {
   it('has one h1 "Order", the sentence, the account box (information only), and the list card', () => {
@@ -51,7 +51,7 @@ describe('the order list follows the FigCraft frame (prototype "Daftar order")',
     expect(within(row).getByText('10 Des 2026')).toBeInTheDocument();
     expect(within(row).getByText('14.06 WIB')).toBeInTheDocument();
     expect(within(row).getByRole('rowheader')).toHaveTextContent('1042');
-    expect(within(row).getByText('Beli DEMO-A')).toBeInTheDocument();
+    expect(within(row).getByText('Beli BNSA')).toBeInTheDocument();
     expect(within(row).getByText('5 lot')).toBeInTheDocument();
     expect(within(row).getByText('5.500,00')).toBeInTheDocument();
     expect(within(row).getByText('2 dari 5 lot')).toBeInTheDocument();
@@ -62,8 +62,8 @@ describe('the order list follows the FigCraft frame (prototype "Daftar order")',
     show();
     expect(within(within(table()).getByRole('row', { name: /0987/ })).getByRole('rowheader')).toHaveTextContent('0987');
     const rejected = within(table()).getByRole('row', { name: /1031/ });
-    expect(within(rejected).getByText('Jual DEMO-C')).toBeInTheDocument();
-    expect(within(rejected).getByText('Tidak ada DEMO-C yang bisa dijual')).toBeInTheDocument();
+    expect(within(rejected).getByText('Jual TLNK')).toBeInTheDocument();
+    expect(within(rejected).getByText('Tidak ada TLNK yang bisa dijual')).toBeInTheDocument();
     expect(within(rejected).getByText('Ditolak')).toBeInTheDocument();
     expect(within(within(table()).getByRole('row', { name: /1019/ })).getByText('Kedaluwarsa')).toBeInTheDocument();
     expect(within(within(table()).getByRole('row', { name: /0987/ })).getByText('Terisi')).toBeInTheDocument();
@@ -72,8 +72,8 @@ describe('the order list follows the FigCraft frame (prototype "Daftar order")',
   it('the side is a WORD ("Beli", "Jual") as well as a colour, and a status is a word in a badge', () => {
     show();
     const text = list().textContent;
-    expect(text).toMatch(/Beli DEMO-A/);
-    expect(text).toMatch(/Jual DEMO-C/);
+    expect(text).toMatch(/Beli BNSA/);
+    expect(text).toMatch(/Jual TLNK/);
     for (const word of ['Terisi sebagian', 'Ditolak', 'Kedaluwarsa', 'Terisi']) expect(within(list()).getAllByText(word).length).toBeGreaterThan(0);
   });
 

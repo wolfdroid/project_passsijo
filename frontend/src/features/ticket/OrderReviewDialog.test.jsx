@@ -20,7 +20,7 @@ describe('Buy review (FigCraft s18)', () => {
     expect(d).toHaveAttribute('aria-modal', 'true');
     expect(d).toHaveAccessibleName('Tinjau order beli');
     expect(d).toHaveAccessibleDescription('Periksa sekali lagi sebelum dikirim.');
-    for (const [label, value] of [['Saham', 'DEMO-A'], ['Sisi', 'Beli'], ['Jenis order', 'Limit, berlaku hari ini'], ['Harga limit', 'Rp5.500,00'], ['Jumlah', '5 lot (500 lembar)']]) {
+    for (const [label, value] of [['Saham', 'BNSA'], ['Sisi', 'Beli'], ['Jenis order', 'Limit, berlaku hari ini'], ['Harga limit', 'Rp5.500,00'], ['Jumlah', '5 lot (500 lembar)']]) {
       expect(within(d).getByText(label).nextSibling).toHaveTextContent(value);
     }
   });

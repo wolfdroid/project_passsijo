@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { cx } from '../../utils/cx.js';
 import { NotificationLinkContext } from './notificationLinks.js';
 
-export const LINK_CLASS = 'mo-ulink mo-tint focus-ring inline-flex min-h-11 items-center rounded-sm px-1 text-label font-bold text-ink underline';
+export const LINK_CLASS = 'mo-ulink mo-tint focus-ring inline-flex min-h-11 items-center -mx-1 rounded-sm px-1 text-label font-bold text-ink underline';
 
 /** @param {{ to: string, className?: string, children: React.ReactNode }} props */
 export function NotificationLink({ to, className = LINK_CLASS, children, ...rest }) {

@@ -28,7 +28,7 @@ describe('watchlist writes', () => {
     resetWatchlistMock({ empty: true });
     const { data } = await client.post('/watchlists', { name: 'A' });
     const added = await client.post(`/watchlists/${data.watchlistId}/items`, { instrumentId: 2 });
-    expect([added.status, added.data.instrumentId, added.data.symbol]).toEqual([201, 2, 'DEMO-B']);
+    expect([added.status, added.data.instrumentId, added.data.symbol]).toEqual([201, 2, 'BMDK']);
     expect((await client.post(`/watchlists/${data.watchlistId}/items`, { instrumentId: 2 })).status).toBe(200);
     expect((await fail(client.post('/watchlists/999/items', { instrumentId: 2 }))).code).toBe('WATCHLIST_NOT_FOUND');
     expect((await fail(client.post(`/watchlists/${data.watchlistId}/items`, { instrumentId: 99 }))).code).toBe('INSTRUMENT_NOT_FOUND');
@@ -102,7 +102,7 @@ describe('watchlists per customer', () => {
     expect(await namesOf(a)).toEqual([]);
     const { data } = await client.post('/watchlists', { name: 'Pantauan saya' }, a);
     expect((await client.post(`/watchlists/${data.watchlistId}/items`, { instrumentId: 2 }, a)).status).toBe(201);
-    expect((await client.get('/watchlists', a)).data.data).toMatchObject([{ watchlistId: data.watchlistId, items: [{ symbol: 'DEMO-B' }] }]);
+    expect((await client.get('/watchlists', a)).data.data).toMatchObject([{ watchlistId: data.watchlistId, items: [{ symbol: 'BMDK' }] }]);
     expect((await client.delete(`/watchlists/${data.watchlistId}/items/2`, a)).status).toBe(204);
     expect((await client.get('/watchlists', a)).data.data[0].items).toEqual([]);
   });

@@ -80,7 +80,7 @@ describe('architecture of layouts, routing and state components (Batch 7)', () =
   it('only the layouts own the page frame, and pages are plain placeholders without business content', () => {
     for (const file of app.filter((p) => rel(p).startsWith('src/app/pages/'))) {
       const text = read(file);
-      expect(text, rel(file)).not.toMatch(/Rp\s?\d|DEMO-|<table|<input|<form|<select/);
+      expect(text, rel(file)).not.toMatch(/Rp\s?\d|BNSA|BMDK|TLNK|PNGN|<table|<input|<form|<select/);
     }
   });
 

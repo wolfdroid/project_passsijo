@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppError, ERROR_CODES } from './appError.js';
 import { createOrderApi } from './orderApi.js';
 
-const order = (over = {}) => ({ orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'DEMO-B', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '1250.00', timeInForce: 'DAY', status: 'WORKING', version: 3, sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', submittedAt: '2026-12-10T03:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 0, ...over });
+const order = (over = {}) => ({ orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'BMDK', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '1250.00', timeInForce: 'DAY', status: 'WORKING', version: 3, sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', submittedAt: '2026-12-10T03:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 0, ...over });
 const pageBody = (orders, over = {}) => ({ data: orders, page: 1, pageSize: 10, total: orders.length, paperRunId: 2, ...over });
 const make = (data) => {
   const get = vi.fn(async () => ({ data }));
@@ -83,7 +83,7 @@ describe('the data service of the order list and detail', () => {
   });
 
   const asked = { accountId: 1, paperRunId: 2, instrumentId: 2, side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '1250.00', timeInForce: 'DAY' };
-  const estimate = (over = {}) => ({ ...asked, symbol: 'DEMO-B', grossValue: '625000.00', estimatedFees: '937.50', estimatedTotal: '625937.50', lotSize: 100, priceStep: '5.00', referencePrice: '1245.00', lowerLimit: '1185.00', upperLimit: '1305.00', firstStatus: 'PENDING_ACK', sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', asOf: '2026-12-10T07:06:00Z', ...over });
+  const estimate = (over = {}) => ({ ...asked, symbol: 'BMDK', grossValue: '625000.00', estimatedFees: '937.50', estimatedTotal: '625937.50', lotSize: 100, priceStep: '5.00', referencePrice: '1245.00', lowerLimit: '1185.00', upperLimit: '1305.00', firstStatus: 'PENDING_ACK', sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', asOf: '2026-12-10T07:06:00Z', ...over });
 
   it('estimateOrder reads GET /orders/estimate with the six fields of the order, and nothing else', async () => {
     const { get, api } = make(estimate());

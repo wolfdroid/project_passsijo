@@ -50,30 +50,32 @@ function Cards({ section }) {
   const { indices } = section.data;
   return (
     <section aria-label={t('index.label')}>
-      <ul className="grid gap-6 md:grid-cols-3">
+      <ul className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
         {indices.map((index) => {
           const change = computeLevelChange(index.close, index.previousClose);
           const date = index.sessionDate ? formatBusinessDate(index.sessionDate, { language }) : null;
           return (
-            <li key={index.code} className="min-w-0 rounded-card bg-panel p-5 sm:px-8 sm:py-6">
-              <h2 className="text-body font-normal text-ink-2">{index.name} ({index.code})</h2>
-              {index.close === null ? (
-                <p className="mt-2 text-body text-ink-2">{t('index.noLevel')}</p>
-              ) : (
-                <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-section font-bold text-ink">{INDEX_FORMAT.format(Number(index.close))}</span>
-                  {change ? (
-                    <span className={cx('inline-flex items-baseline gap-1 text-label font-bold', DIRECTION_TONE_CLASS[change.direction])}>
-                      <Triangle direction={change.direction} />
-                      <span className="sr-only">{t(`dir.${change.direction}`)} </span>
-                      {signed(change.change)} ({change.percent})
-                    </span>
-                  ) : (
-                    <span className="text-label text-ink-2">{t('change.none')}</span>
-                  )}
-                </p>
-              )}
-              {date ? <p className={cx('mt-2 text-label', index.isStale ? 'text-warning' : 'text-ink-2')}>{t('index.close', { date })}{index.isStale ? t('index.stale') : ''}</p> : null}
+            <li key={index.code} className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-card bg-panel p-5 sm:px-8 sm:py-6">
+              <div className="min-w-0">
+                <h2 className="text-body font-normal text-ink-2">{index.name} ({index.code})</h2>
+                {index.close === null ? (
+                  <p className="mt-2 text-body text-ink-2">{t('index.noLevel')}</p>
+                ) : (
+                  <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-section font-bold text-ink">{INDEX_FORMAT.format(Number(index.close))}</span>
+                    {change ? (
+                      <span className={cx('inline-flex items-baseline gap-1 text-label font-bold', DIRECTION_TONE_CLASS[change.direction])}>
+                        <Triangle direction={change.direction} />
+                        <span className="sr-only">{t(`dir.${change.direction}`)} </span>
+                        {signed(change.change)} ({change.percent})
+                      </span>
+                    ) : (
+                      <span className="text-label text-ink-2">{t('change.none')}</span>
+                    )}
+                  </p>
+                )}
+              </div>
+              {date ? <p className={cx('text-label', index.isStale ? 'text-warning' : 'text-ink-2')}>{t('index.close', { date })}{index.isStale ? t('index.stale') : ''}</p> : null}
             </li>
           );
         })}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../../components/index.js';
+import { Button, Icon, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { describeAuthError } from '../../services/authErrors.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
@@ -23,7 +23,7 @@ function Notice({ tone, children }) {
   );
 }
 
-const CARD = 'mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-4 min-[420px]:p-6 sm:p-10';
+const CARD = 'mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-4 shadow-card min-[420px]:p-6 sm:p-10';
 const LOGIN_LINK = 'mo-control mo-tint focus-ring inline-flex min-h-11 items-center justify-center rounded-pill bg-action px-5 text-body font-bold text-on-bright hover:bg-action-hover';
 
 /** The code screen can not continue (no challenge, ended, expired): the way out is the password step. Nothing is assumed signed in. */
@@ -31,7 +31,7 @@ function Unavailable({ message, LoginLink }) {
   const t = useT(AUTH_MESSAGES);
   return (
     <section aria-labelledby="judul-verifikasi" className={CARD}>
-      <h1 id="judul-verifikasi" className="text-section text-ink">{t('verify.cannot')}</h1>
+      <h1 id="judul-verifikasi" className="text-section font-bold text-ink">{t('verify.cannot')}</h1>
       <p role="status" className="mt-2 text-body text-ink-2">{message}</p>
       <LoginLink to="/login" className={`${LOGIN_LINK} mt-6 w-full`}><span className="mo-face">{t('verify.backToLogin')}</span></LoginLink>
     </section>
@@ -234,19 +234,22 @@ export function VerifyDevicePage({ challenge: challengeProp, onSubmit, LoginLink
 
   return (
     <section aria-labelledby="judul-verifikasi" className={CARD}>
-      <h1 id="judul-verifikasi" className="text-section text-ink">{t('verify.title')}</h1>
-      <p className="mt-1 break-words text-body text-ink-2">
+      <div className="flex items-center gap-4">
+        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-ink"><Icon name="mail" /></span>
+        <h1 id="judul-verifikasi" className="min-w-0 text-section font-bold text-ink">{t('verify.title')}</h1>
+      </div>
+      <p className="mt-4 break-words text-body text-ink-2">
         {PURPOSES.includes(challenge.purpose) ? t(`verify.${challenge.purpose}`) : ''}
         {challenge.sentTo ? t('verify.sentTo', { count: CODE_LENGTH, to: challenge.sentTo }) : t('verify.sent', { count: CODE_LENGTH })}
       </p>
 
-      <form noValidate onSubmit={handleSubmit} aria-busy={pending ? 'true' : undefined} className="mt-4 flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} aria-busy={pending ? 'true' : undefined} className="mt-8 flex flex-col gap-5">
         {failure ? <Notice tone="error">{failure.message}</Notice> : null}
         {unconnected ? <Notice tone="info">{t('verify.unconnected')}</Notice> : null}
 
         <div role="group" aria-labelledby={`${groupId}-label`} aria-describedby={describedBy} className="flex flex-col gap-2">
           <span id={`${groupId}-label`} className="text-label text-ink">
-            {t('verify.label')}<span className="text-ink-2">{t('required')}</span>
+            {t('verify.label')}<RequiredMark />
           </span>
           <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-6 min-[360px]:gap-1 sm:gap-3">
             {digits.map((digit, index) => (
@@ -285,10 +288,7 @@ export function VerifyDevicePage({ challenge: challengeProp, onSubmit, LoginLink
         {t('verify.noCode')} <LoginLink to="/login" className="mo-ulink focus-ring rounded-sm font-bold text-primary-ink underline">{t('verify.again')}</LoginLink> {t('verify.newCode')}
       </p>
 
-      <div className="mt-6 border-t border-line pt-6">
-        <p className="text-body text-ink-2">{t('verify.noEmail')}</p>
-        <p className="mt-3 font-bold text-ink underline">{t('verify.help')}</p>
-      </div>
+      <p className="mt-6 border-t border-line pt-6 text-body text-ink-2">{t('verify.noEmail')}</p>
     </section>
   );
 }

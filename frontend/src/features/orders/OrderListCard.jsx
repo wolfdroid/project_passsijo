@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState, MoneyText, Reveal, StatusBadge } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, LoadingState, MoneyText, Reveal, StatusBadge, StockLogo } from '../../components/index.js';
 import { cx } from '../../utils/cx.js';
 import { formatInstant } from '../../utils/dates.js';
 import { formatFilledOf, formatOrderNumber, formatQuantity } from './orderFormat.js';
@@ -68,7 +68,7 @@ export function OrderListCard({ section, page, status = null, onPageChange, onSt
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="group" aria-label={t('list.view')} className="inline-flex max-w-full rounded-pill bg-disabled">
           {status === null ? (
-            <span aria-current="true" className="inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{t('list.all')}</span>
+            <span aria-current="true" className="mo-fade inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{t('list.all')}</span>
           ) : (
             <button type="button" onClick={() => onStatusChange(null)} className="mo-tint focus-ring min-h-11 rounded-pill px-3 text-label text-ink hover:bg-panel/60 sm:px-4">{t('list.all')}</button>
           )}
@@ -124,15 +124,20 @@ export function OrderListCard({ section, page, status = null, onPageChange, onSt
                         <td className="rounded-l-md px-4 py-4 text-ink"><When value={row.placedAt} /></td>
                         <th scope="row" className="px-4 py-4 text-left font-normal text-ink-2">{number}</th>
                         <td className="px-4 py-4">
-                          <span className={cx('block whitespace-nowrap', side.color)}>{side.word} {row.symbol}</span>
-                          {row.note ? <span className="mt-0.5 block text-label text-ink-2">{row.note}</span> : null}
+                          <span className="flex items-center gap-3">
+                            <StockLogo symbol={row.symbol} />
+                            <span>
+                              <span className={cx('block whitespace-nowrap', side.color)}>{side.word} {row.symbol}</span>
+                              {row.note ? <span className="mt-0.5 block text-label text-ink-2">{row.note}</span> : null}
+                            </span>
+                          </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-4 text-right font-bold text-ink">{formatQuantity(row.quantity, row.lotSize, language) ?? t('notAvailable')}</td>
                         <td className="whitespace-nowrap px-4 py-4 text-right text-ink"><MoneyText value={row.limitPrice} symbol={false} /></td>
                         <td className="whitespace-nowrap px-4 py-4 text-right text-ink-2">{formatFilledOf(row.filledQuantity, row.quantity, row.lotSize, language) ?? t('notAvailable')}</td>
                         <td className="px-4 py-4"><StatusBadge tone={state.tone} changeValue={row.status} className="whitespace-nowrap text-label">{state.label}</StatusBadge></td>
                         <td className="rounded-r-md px-4 py-3 text-right">
-                          <OrderLink to={`/app/orders/${row.id}`} className="mo-ulink focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-sm px-1 text-label font-bold text-ink underline">
+                          <OrderLink to={`/app/orders/${row.id}`} className="mo-ulink focus-ring inline-flex min-h-11 items-center whitespace-nowrap -mx-1 rounded-sm px-1 text-label font-bold text-ink underline">
                             {t('list.detail')}{' '}<span className="sr-only">{t('list.orderNo', { number })}</span>
                           </OrderLink>
                         </td>

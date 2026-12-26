@@ -68,15 +68,15 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     const table = await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent('DEMO-A');
-    expect(rows[0]).toHaveTextContent('Saham sintetis A');
+    expect(rows[0]).toHaveTextContent('BNSA');
+    expect(rows[0]).toHaveTextContent('PT Bank Nusa Sentosa Tbk (SIM)');
     expect(rows[0]).toHaveTextContent('10 lot'); // owned 1000, lot 100
     expect(rows[0]).toHaveTextContent('7 lot'); // sellable 700
     expect(rows[0]).toHaveTextContent('5.007,50');
     expect(rows[0]).toHaveTextContent('5.500,00');
     expect(rows[0]).toHaveTextContent('5.500.000,00');
     expect(rows[0]).toHaveTextContent('naik +492.500,00');
-    expect(rows[1]).toHaveTextContent('DEMO-B');
+    expect(rows[1]).toHaveTextContent('BMDK');
     expect(rows[1]).toHaveTextContent('2 lot');
     expect(rows[1]).toHaveTextContent('0 lot'); // 200 shares owned, none settled yet: sellable is 0, not "unavailable"
     expect(card('Posisi saham')).toHaveTextContent('Nilai dihitung layanan pada');
@@ -213,13 +213,13 @@ describe('what the contract allows to be null, or contradicts, is shown as it is
     accountId: 1, paperRunId: 2, currency: 'IDR', asOf: '2026-12-10T07:06:00Z', method: 'VAL-1.0', valuationComplete: true, valuationStale: false, missingPriceInstrumentIds: [],
     settledCash: '4992500.00', unsettledSellReceivables: '0.00', unsettledBuyPayables: '248372.00', marketValue: '5750000.00', totalEquity: '10494128.00', netContributions: '10000000.00',
     netProfitLoss: '494128.00', realizedProfitLoss: '0.00', unrealizedProfitLoss: '494128.00', carryingCost: '5255872.00', returnPercent: null,
-    holdings: [{ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00' }],
+    holdings: [{ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00' }],
     ...over,
   });
 
   it('an incomplete valuation: the total, the market value and the profit/loss are null ("Belum tersedia"), with the sentence that says why; cash is still there', async () => {
     server.use(http.get('*/api/v1/accounts/1/performance', () => HttpResponse.json(performance({ valuationComplete: false, marketValue: null, totalEquity: null, netProfitLoss: null, unrealizedProfitLoss: null,
-      holdings: [{ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, price: null, priceAsOf: null, isStale: false, marketValue: null, unrealizedProfitLoss: null }] }))));
+      holdings: [{ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, price: null, priceAsOf: null, isStale: false, marketValue: null, unrealizedProfitLoss: null }] }))));
     renderApp('/app/portfolio', { user: CUSTOMER });
     await within(await screen.findByRole('region', { name: 'Total ekuitas' })).findByText('Nilai belum lengkap karena ada saham yang belum punya harga.');
     expect(value('Total ekuitas', 'Nilai pasar')).toHaveTextContent('Belum tersedia');
@@ -265,14 +265,14 @@ describe('what the contract allows to be null, or contradicts, is shown as it is
 
 describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, and reads that disagree', () => {
   const NOW = '2026-12-10T07:06:00Z';
-  const holdingOf = (over = {}) => ({ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00', ...over });
+  const holdingOf = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00', ...over });
   const performanceOf = (over = {}) => ({
     accountId: 1, paperRunId: 2, currency: 'IDR', asOf: NOW, method: 'VAL-1.0', valuationComplete: true, valuationStale: false, missingPriceInstrumentIds: [],
     settledCash: '4992500.00', unsettledSellReceivables: '0.00', unsettledBuyPayables: '0.00', marketValue: '5500000.00', totalEquity: '10492500.00', netContributions: '10000000.00',
     netProfitLoss: '492500.00', realizedProfitLoss: '0.00', unrealizedProfitLoss: '492500.00', carryingCost: '5007500.00', returnPercent: null, holdings: [holdingOf()], ...over,
   });
-  const positionOf = (over = {}) => ({ positionId: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', totalQuantity: 1000, settledQuantity: 1000, reservedForSell: 0, sellableQuantity: 1000, costBasis: '5007500.00', averageCost: '5007.50', realizedPnl: '0.00', asOf: NOW, ...over });
-  const zeroPosition = positionOf({ positionId: 3, instrumentId: 3, symbol: 'DEMO-C', name: 'Saham sintetis C', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, costBasis: '0.00', averageCost: null, realizedPnl: '75000.00' });
+  const positionOf = (over = {}) => ({ positionId: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 1000, settledQuantity: 1000, reservedForSell: 0, sellableQuantity: 1000, costBasis: '5007500.00', averageCost: '5007.50', realizedPnl: '0.00', asOf: NOW, ...over });
+  const zeroPosition = positionOf({ positionId: 3, instrumentId: 3, symbol: 'TLNK', name: 'PT Telenusa Indonesia Tbk (SIM)', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, costBasis: '0.00', averageCost: null, realizedPnl: '75000.00' });
   const cashOf = (over = {}) => ({ accountId: 1, paperRunId: 2, runStatus: 'ACTIVE', currency: 'IDR', settledCash: '4992500.00', reservedForBuyOrders: '0.00', unsettledBuyPayables: '0.00', unsettledSellReceivables: '0.00', pendingWithdrawals: '0.00', buyingPower: '4992500.00', withdrawableCash: '4992500.00', asOf: NOW, ...over });
   const install = ({ performance = performanceOf, positions = [positionOf()], cash = cashOf } = {}) => server.use(
     http.get('*/api/v1/accounts/1/performance', () => HttpResponse.json(typeof performance === 'function' ? performance() : performance)),
@@ -283,8 +283,8 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
   it('"Jual" opens the order ticket of the holding with Jual chosen; nothing is written', async () => {
     const user = userEvent.setup();
     renderApp('/app/portfolio', { user: CUSTOMER });
-    await user.click(await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'Jual DEMO-A' }));
-    const ticket = await screen.findByRole('region', { name: 'Order DEMO-A' });
+    await user.click(await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'Jual BNSA' }));
+    const ticket = await screen.findByRole('region', { name: 'Order BNSA' });
     expect(within(ticket).getByRole('radio', { name: 'Jual' })).toBeChecked();
     expect(requests.filter((r) => r.method !== 'GET' && !/^\/auth\//.test(r.path))).toEqual([]);
   });
@@ -292,11 +292,11 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
   it('the instrument opens its Stock Detail by id through the router (no page load), with the account and run unchanged and nothing written', async () => {
     const user = userEvent.setup();
     renderApp('/app/portfolio', { user: CUSTOMER });
-    const link = await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'DEMO-A, lihat detail saham' });
+    const link = await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'BNSA, lihat detail saham' });
     expect(link).toHaveAttribute('href', '/app/market/1');
     await user.click(link);
     expect(currentLocation()).toBe('/app/market/1');
-    expect(await screen.findByRole('heading', { level: 1, name: /DEMO-A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /BNSA/ })).toBeInTheDocument();
     expect(requests.filter((r) => r.method !== 'GET' && !/^\/auth\//.test(r.path))).toEqual([]);
     expect(requests.some((r) => /\/orders|\/runs|\/transfers/.test(r.path) && r.method !== 'GET')).toBe(false);
   });
@@ -304,7 +304,7 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
   it('keyboard: Enter on the focused link opens the same page', async () => {
     const user = userEvent.setup();
     renderApp('/app/portfolio', { user: CUSTOMER });
-    const link = await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'DEMO-B, lihat detail saham' });
+    const link = await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('link', { name: 'BMDK, lihat detail saham' });
     link.focus();
     await user.keyboard('{Enter}');
     expect(currentLocation()).toBe('/app/market/2');
@@ -316,11 +316,11 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
     const holdings = await screen.findByRole('region', { name: 'Posisi saham' });
     const rows = (await within(holdings).findByRole('table')).querySelectorAll('tbody tr');
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent('DEMO-C');
+    expect(rows[1]).toHaveTextContent('TLNK');
     expect(rows[1]).toHaveTextContent('Jumlah dimiliki 0');
     expect(rows[1]).toHaveTextContent('Belum tersedia');
     expect(rows[1].textContent).not.toMatch(/Rp|\+75|75\.000/); // the realized profit of a closed position is not read from the positions read for this card
-    expect(within(rows[1]).getByRole('button', { name: 'Jual DEMO-C' })).toBeDisabled();
+    expect(within(rows[1]).getByRole('button', { name: 'Jual TLNK' })).toBeDisabled();
     expect(rows[0]).toHaveTextContent('5.500.000,00');
     expect(holdings).toHaveTextContent('Posisi dengan jumlah 0 ditampilkan apa adanya.');
     expect(holdings).not.toHaveTextContent('waktu berbeda');
@@ -385,7 +385,7 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
     const holdings = await screen.findByRole('region', { name: 'Posisi saham' });
     await within(holdings).findByRole('button', { name: 'Coba lagi' });
     expect(within(holdings).queryByRole('link')).not.toBeInTheDocument();
-    expect(holdings.textContent).not.toMatch(/DEMO-A|raw/);
+    expect(holdings.textContent).not.toMatch(/BNSA|raw/);
   });
 });
 

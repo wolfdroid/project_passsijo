@@ -54,7 +54,7 @@ const posts = () => requests.filter((r) => r.method === 'POST' && r.path === '/o
 const estimates = () => requests.filter((r) => r.path === '/orders/estimate');
 const receipts = () => requests.filter((r) => r.path.startsWith('/requests/'));
 const noted = () => JSON.parse(sessionStorage.getItem(UNRESOLVED_ORDERS_KEY) ?? '[]');
-const panel = () => screen.findByRole('region', { name: 'Order DEMO-A' }, FIRST_RENDER_WAIT);
+const panel = () => screen.findByRole('region', { name: 'Order BNSA' }, FIRST_RENDER_WAIT);
 const price = (p) => within(p).getByRole('textbox', { name: /^Harga limit per lembar/ });
 const lots = (p) => within(p).getByRole('textbox', { name: /^Jumlah \(lot\)/ });
 const swait = (ms) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
@@ -83,7 +83,7 @@ async function send() {
 const record = (over = {}) => ({
   key: '3f0f6d0e-6a55-4b8e-9a55-0c2f6f3f7a11',
   request: { accountId: 1, paperRunId: 2, instrumentId: 1, side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY' },
-  label: 'DEMO-A',
+  label: 'BNSA',
   userId: CUSTOMER.userId,
   savedAt: Date.now(),
   ...over,
@@ -129,7 +129,7 @@ describe('PM-01: order submission is OFF unless it is explicitly switched on', (
     sessionStorage.setItem(UNRESOLVED_ORDERS_KEY, JSON.stringify([record()]));
     mockOrders();
     const { p, user } = await openTicket();
-    expect(within(p).getByText(/Hasil order DEMO-A belum pasti/)).toBeInTheDocument();
+    expect(within(p).getByText(/Hasil order BNSA belum pasti/)).toBeInTheDocument();
     await user.click(within(p).getByRole('button', { name: 'Lihat status order' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(posts()).toEqual([]);
@@ -162,7 +162,7 @@ describe('PM-03: the note of an order without an answer is bounded', () => {
     sessionStorage.setItem(UNRESOLVED_ORDERS_KEY, JSON.stringify([record({ savedAt: Date.now() - 60_000 })]));
     mockOrders();
     const view = await openTicket();
-    expect(within(view.p).getByText(/Hasil order DEMO-A belum pasti/)).toBeInTheDocument();
+    expect(within(view.p).getByText(/Hasil order BNSA belum pasti/)).toBeInTheDocument();
     view.view.unmount();
     reset();
     sessionStorage.setItem(UNRESOLVED_ORDERS_KEY, JSON.stringify([record({ savedAt: Date.now() + 3_600_000 })]));

@@ -11,8 +11,8 @@ afterEach(() => vi.restoreAllMocks());
 const OPTIONS = [{ id: '1m', label: '1 bln', long: '1 bulan' }, { id: '3m', label: '3 bln', long: '3 bulan' }, { id: '6m', label: '6 bln', long: '6 bulan' }, { id: '1y', label: '1 thn', long: '1 tahun' }];
 const rangeOf = (id = '1m', onChange = vi.fn()) => ({ id, long: OPTIONS.find((option) => option.id === id).long, options: OPTIONS, onChange });
 const ready = (data = BARS_A) => ({ status: 'ready', data });
-const show = ({ section = ready(), lastPrice = '5500.00', range = rangeOf() } = {}) => render(<StockChartPanel symbol="DEMO-A" section={section} lastPrice={lastPrice} range={range} />);
-const plot = () => screen.getByRole('group', { name: /Grafik harga DEMO-A/ });
+const show = ({ section = ready(), lastPrice = '5500.00', range = rangeOf() } = {}) => render(<StockChartPanel symbol="BNSA" section={section} lastPrice={lastPrice} range={range} />);
+const plot = () => screen.getByRole('group', { name: /Grafik harga BNSA/ });
 
 describe('the chart panel draws real bars', () => {
   it('one candle and one volume bar per priced bar; the plot has a name, a description with the numbers, and is the only thing drawn (SVG is hidden from assistive technology)', () => {
@@ -127,7 +127,7 @@ describe('the table alternative', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await user.click(toggle);
     expect(screen.getByRole('button', { name: 'Sembunyikan tabel data' })).toHaveAttribute('aria-expanded', 'true');
-    const table = screen.getByRole('table', { name: /Harga harian DEMO-A/ });
+    const table = screen.getByRole('table', { name: /Harga harian BNSA/ });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Tanggal', 'Dibuka', 'Tertinggi', 'Terendah', 'Ditutup', 'Volume', 'Status']);
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(25);
@@ -145,7 +145,7 @@ describe('the table alternative', () => {
     const user = userEvent.setup();
     show();
     await user.click(screen.getByRole('button', { name: 'Tampilkan tabel data' }));
-    const region = screen.getByRole('region', { name: /Tabel harga harian DEMO-A, dapat digeser/ });
+    const region = screen.getByRole('region', { name: /Tabel harga harian BNSA, dapat digeser/ });
     expect(region).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('button', { name: 'Sembunyikan tabel data' }).compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -220,7 +220,7 @@ describe('a panel that keeps no state of its own across data', () => {
   it('another range resets the reading (no session of the old range stays selected)', async () => {
     function Host() {
       const [id, setId] = useState('1m');
-      return <StockChartPanel symbol="DEMO-A" section={ready(id === '1m' ? BARS_A : BARS_A.slice(-5))} lastPrice="5500.00" range={rangeOf(id, setId)} />;
+      return <StockChartPanel symbol="BNSA" section={ready(id === '1m' ? BARS_A : BARS_A.slice(-5))} lastPrice="5500.00" range={rangeOf(id, setId)} />;
     }
     const user = userEvent.setup();
     render(<Host />);

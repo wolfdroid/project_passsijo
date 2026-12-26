@@ -27,7 +27,7 @@ describe('SubmissionResultPreview', () => {
     const onClose = vi.fn();
     const { unmount } = render(<SubmissionResultPreview variant="rejected-retry" onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali ke BNSA' }));
     expect(onClose).toHaveBeenCalledTimes(2);
     unmount();
     expect(render(<SubmissionResultPreview variant="nope" onClose={onClose} />).container).toBeEmptyDOMElement();

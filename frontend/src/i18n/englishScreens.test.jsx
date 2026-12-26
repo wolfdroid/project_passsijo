@@ -73,10 +73,10 @@ describe('English, on the screens moved last', () => {
   it('the registration page, its password toggle and its terms and privacy links are in English', () => {
     render(<MemoryRouter><RegisterPage onSubmit={async () => ({ user: {} })} onRegistered={() => {}} onGoToLogin={() => {}} /></MemoryRouter>);
     expect(english()).not.toMatch(INDONESIAN);
-    expect(screen.getByRole('button', { name: 'Show password' })).toHaveTextContent('Show');
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Terms of Service.*opens in a new tab/ })).toHaveAttribute('href', '/terms');
     expect(screen.getByRole('link', { name: /^Privacy Policy.*opens in a new tab/ })).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('img', { name: /^Practise investing in stocks/ })).toBeInTheDocument();
+    expect(screen.getByText('Practise investing in stocks with virtual money')).toBeInTheDocument();
   });
 
   it('the profile form, its checks and the server refusals are in English', () => {

@@ -116,7 +116,7 @@ describe('Staff layout (UX-1B.1)', () => {
     renderApp('/staff', { user: STAFF_ALL });
     const header = within(screen.getByRole('banner'));
     expect(header.getByRole('note')).toHaveTextContent('Simulasi — uang virtual');
-    expect(header.queryAllByRole('button')).toHaveLength(0);
+    expect(header.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Sembunyikan navigasi']);
     expect(header.queryAllByRole('link')).toHaveLength(0);
     expect(header.queryByText(/notifikasi/i)).not.toBeInTheDocument();
   });
@@ -145,6 +145,22 @@ describe('Staff layout (UX-1B.1)', () => {
     await user.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveFocus();
+  });
+
+  it('the button in the header hides the sidebar from 1024px and shows it again; below that width nothing changes', async () => {
+    const user = userEvent.setup();
+    renderApp('/staff', { user: STAFF_ALL });
+    const sidebar = screen.getByRole('complementary');
+    expect(sidebar).not.toHaveClass('lg:invisible');
+    const hide = screen.getByRole('button', { name: 'Sembunyikan navigasi' });
+    expect(hide).toHaveAttribute('aria-controls', sidebar.id);
+    expect(hide).toHaveClass('hidden', 'lg:inline-flex');
+    await user.click(hide);
+    expect(sidebar).toHaveClass('lg:invisible');
+    expect(sidebar.parentElement).toHaveClass('lg:grid-cols-[0px_minmax(0,1fr)]');
+    await user.click(screen.getByRole('button', { name: 'Tampilkan navigasi' }));
+    expect(sidebar).not.toHaveClass('lg:invisible');
+    expect(sidebar.parentElement).toHaveClass('lg:grid-cols-[272px_minmax(0,1fr)]');
   });
 
   it('every link and button of the sidebar uses the light focus ring, also the footer ones', () => {

@@ -52,7 +52,7 @@ export function PostRevisionHistory({ postId, revisionNo }) {
   const titleId = `riwayat-${postId}-title`;
   return (
     <section aria-labelledby={titleId} className={CARD}>
-      <h2 id={titleId} className="text-section font-bold text-ink">{t('revisions.title')}</h2>
+      <h2 id={titleId} className="text-section text-ink">{t('revisions.title')}</h2>
       <p className="mt-1 text-label text-ink-2">{t('revisions.lead', { no: revisionNo })}</p>
       <div className="mt-3">
         <Button variant="secondary" aria-expanded={open} aria-controls={`riwayat-${postId}-isi`} onClick={() => setOpen((value) => !value)}>

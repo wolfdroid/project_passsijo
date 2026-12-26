@@ -191,10 +191,10 @@ function seedFixtures() {
   const text = (body) => ({ title: null, body, thesis: null, riskStatement: null, evidenceText: null, investmentHorizon: null, conflictDisclosure: 'Tidak ada.' });
   // 212: held by the screening, edited once (revision 1 is the one a moderator may not publish); 213: removed already
   posts.push(
-    { ...base, postId: 212, status: 'HELD_FOR_REVIEW', authorUserId: 102, author: { handle: 'arif_s', displayName: 'Arif S.', badge: 'NONE' }, revisionNo: 2, publishedAt: null, updatedAt: '2026-12-11T03:00:00Z', content: text('Saham DEMO-C pasti untung minggu ini. Jangan lewatkan.'), moderation: { action: 'HIDE', reason: 'Held automatically: GUARANTEED_PROFIT', decidedBy: 'SYSTEM', revisionNo: 2, decidedAt: '2026-12-11T03:00:00Z' } },
+    { ...base, postId: 212, status: 'HELD_FOR_REVIEW', authorUserId: 102, author: { handle: 'arif_s', displayName: 'Arif S.', badge: 'NONE' }, revisionNo: 2, publishedAt: null, updatedAt: '2026-12-11T03:00:00Z', content: text('Saham TLNK pasti untung minggu ini. Jangan lewatkan.'), moderation: { action: 'HIDE', reason: 'Held automatically: GUARANTEED_PROFIT', decidedBy: 'SYSTEM', revisionNo: 2, decidedAt: '2026-12-11T03:00:00Z' } },
     { ...base, postId: 213, status: 'REMOVED', authorUserId: 101, author: { handle: 'nadia_p', displayName: 'Nadia P.', badge: 'NONE' }, revisionNo: 1, edited: false, publishedAt: '2026-12-02T03:00:00Z', updatedAt: '2026-12-02T03:00:00Z', content: text('Contoh tulisan yang sudah dihapus moderator.'), moderation: { action: 'REMOVE', reason: 'Melanggar aturan komunitas.', decidedBy: 'HUMAN', revisionNo: 1, decidedAt: '2026-12-03T03:00:00Z' } },
   );
-  pastRevisions.set(212, [{ revisionNo: 1, createdAt: '2026-12-11T02:00:00Z', content: text('Saham DEMO-C menarik untuk dipelajari minggu ini.'), sponsorship: { sponsored: false, sponsorName: null }, hidden: false }]);
+  pastRevisions.set(212, [{ revisionNo: 1, createdAt: '2026-12-11T02:00:00Z', content: text('Saham TLNK menarik untuk dipelajari minggu ini.'), sponsorship: { sponsored: false, sponsorName: null }, hidden: false }]);
   // reports: 202 (published) has two open reports; revision 1 of 203 (edited since) has one; the removed post 213 has a closed one
   seededReports = [
     { reportId: 9001, postId: 202, revisionNo: 1, reporterUserId: 811, reasonCode: 'SPAM', detail: 'Isinya iklan.', status: 'OPEN', createdAt: '2026-12-10T01:00:00Z' },

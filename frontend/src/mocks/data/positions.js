@@ -10,8 +10,8 @@ const activeRunPositions = [
   {
     positionId: 1,
     instrumentId: 1,
-    symbol: 'DEMO-A',
-    name: 'Saham sintetis A',
+    symbol: 'BNSA',
+    name: 'PT Bank Nusa Sentosa Tbk (SIM)',
     totalQuantity: 1000,
     settledQuantity: 1000,
     reservedForSell: 300, // order 8
@@ -24,8 +24,8 @@ const activeRunPositions = [
   {
     positionId: 2,
     instrumentId: 2,
-    symbol: 'DEMO-B',
-    name: 'Saham sintetis B',
+    symbol: 'BMDK',
+    name: 'PT Bank Mandala Kencana Tbk (SIM)',
     totalQuantity: 200, // the filled part of order 7
     settledQuantity: 0, // settles on 14 Dec 2026 (T+2)
     reservedForSell: 0,

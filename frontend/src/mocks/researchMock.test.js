@@ -109,15 +109,15 @@ describe('what a reader is given', () => {
   it('the filters: documentType and symbol, together too; nothing else filters', async () => {
     const demo = signedIn(DEMO);
     expect(ids(await list(demo.token, { documentType: 'EDUCATION' }))).toEqual([101, 102]);
-    expect(ids(await list(demo.token, { symbol: 'DEMO-A' }))).toEqual([103, 104]);
-    expect(ids(await list(demo.token, { documentType: 'SECTOR', symbol: 'DEMO-B' }))).toEqual([104]);
+    expect(ids(await list(demo.token, { symbol: 'BNSA' }))).toEqual([103, 104]);
+    expect(ids(await list(demo.token, { documentType: 'SECTOR', symbol: 'BMDK' }))).toEqual([104]);
     expect(ids(await list(demo.token, { symbol: 'ZZZZ' }))).toEqual([]);
     expect(ids(await list(demo.token, { q: 'order', sort: 'title' }))).toEqual([101, 102, 103, 104]); // not parameters of the contract: ignored
   });
 
   it('the document: metadata, licence, versions newest first, the current version WITH authors, and the trading ideas list present but empty; the canonical link is null', async () => {
     const answer = (await detail(signedIn(DEMO).token, 103)).data;
-    expect(answer).toMatchObject({ documentId: 103, accessClass: 'ENTITLED', symbols: ['DEMO-A'], canonicalUrl: null });
+    expect(answer).toMatchObject({ documentId: 103, accessClass: 'ENTITLED', symbols: ['BNSA'], canonicalUrl: null });
     expect(answer.versions.map((entry) => [entry.versionNo, entry.status])).toEqual([[3, 'PUBLISHED'], [2, 'SUPERSEDED'], [1, 'SUPERSEDED']]);
     expect(answer.currentVersion).toMatchObject({ versionNo: 3, reportingPeriod: 'Kuartal III 2026' });
     expect(answer.currentVersion.authors.length).toBeGreaterThan(0);

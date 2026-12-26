@@ -50,7 +50,7 @@ const main = () => within(screen.getByRole('main'));
 const heading = (name) => screen.findByRole('heading', { level: 1, name });
 const card = (name) => screen.getByRole('region', { name });
 const json = (id, over = {}) => ({
-  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'DEMO-A', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY', status: 'PARTIALLY_FILLED', version: 4,
+  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'BNSA', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY', status: 'PARTIALLY_FILLED', version: 4,
   sessionDate: '2026-12-10', expiresAt: '2026-12-10T08:50:00Z', submittedAt: '2026-12-10T07:06:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 200, ...over,
 });
 const serveOrder = (id, over = {}) => server.use(http.get(`*/api/v1/orders/${id}`, () => HttpResponse.json(json(id, over))));
@@ -103,7 +103,7 @@ describe('the order detail reads what the contract offers, through the authentic
   it('shows the order the mock API answered: identity, status, terms, in lots (from the instrument\'s lot size), and the parts the contract does not give as "belum tersedia"', async () => {
     renderApp('/app/orders/7', { user: CUSTOMER });
     expect(await heading('Order / 0007')).toBeInTheDocument();
-    const header = card('Beli DEMO-B');
+    const header = card('Beli BMDK');
     expect(within(header).getByText('Terisi sebagian')).toBeInTheDocument();
     expect(header.textContent).toMatch(/Order 0007, dikirim 10 Des 2026/);
     await waitFor(() => expect(within(card('Ringkasan order')).getByText('Terisi 2 dari 5 lot')).toBeInTheDocument());
@@ -170,7 +170,7 @@ describe('the order detail reads what the contract offers, through the authentic
     await user.click(within(await within(table).findByRole('row', { name: /0008/ })).getByRole('link'));
     expect(currentLocation()).toBe('/app/orders/8');
     expect(await heading('Order / 0008')).toBeInTheDocument();
-    expect(card('Jual DEMO-A')).toBeInTheDocument();
+    expect(card('Jual BNSA')).toBeInTheDocument();
     await user.click(within(screen.getByRole('heading', { level: 1 })).getByRole('link', { name: 'Order' }));
     expect(currentLocation()).toBe('/app/orders');
   });
@@ -189,7 +189,7 @@ describe('unknown orders, other contexts and invalid ids', () => {
     renderApp('/app/orders/1', { user: CUSTOMER }); // order 1 belongs to run 1 (archived); the run on screen is run 2
     expect(await heading('Order tidak ditemukan')).toBeInTheDocument();
     expect(main().getByText('Order ini tidak ada pada akun dan run yang ditampilkan.')).toBeInTheDocument();
-    expect(main().queryByText(/DEMO-D|3\.000,00|Terisi|0001/)).not.toBeInTheDocument(); // (the Pantauan strip of the layout is the customer's own list, not this order)
+    expect(main().queryByText(/PNGN|3\.000,00|Terisi|0001/)).not.toBeInTheDocument(); // (the Pantauan strip of the layout is the customer's own list, not this order)
     expect(dataRequests().some((request) => /\/instruments\//.test(request.path))).toBe(false); // nothing more was read about it
   });
 
@@ -237,7 +237,7 @@ describe('unknown orders, other contexts and invalid ids', () => {
   it('an anonymous visitor, a staff member and SYSTEM never see an order and send no order request', async () => {
     const anonymous = renderApp('/app/orders/7', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/DEMO-B|Ringkasan order/);
+    expect(document.body.textContent).not.toMatch(/BMDK|Ringkasan order/);
     anonymous.unmount();
     for (const user of [STAFF, SYSTEM_USER]) {
       resetAuthStoreForTests();
@@ -253,7 +253,7 @@ describe('status in the detail', () => {
   it('UNKNOWN: "Hasil belum pasti", said in a note: it is not taken for a success or a failure; no cancel button, no action', async () => {
     renderApp('/app/orders/11', { user: CUSTOMER });
     expect(await heading('Order / 0011')).toBeInTheDocument();
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(within(header).getByText('Hasil belum pasti')).toBeInTheDocument();
     expect(within(header).getByRole('note')).toHaveTextContent('Order tidak dianggap berhasil atau gagal.');
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -264,7 +264,7 @@ describe('status in the detail', () => {
     serveOrder(7, { status: 'SOMETHING_NEW' });
     renderApp('/app/orders/7', { user: CUSTOMER });
     await heading('Order / 0007');
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(within(header).getByText('Status belum dikenal')).toBeInTheDocument();
     expect(within(header).getByRole('note')).toHaveTextContent('Status order ini belum dikenali. Order tidak dianggap berhasil atau gagal.');
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -274,13 +274,13 @@ describe('status in the detail', () => {
     serveOrder(7, { status });
     renderApp('/app/orders/7', { user: CUSTOMER });
     await heading('Order / 0007');
-    expect(within(card('Beli DEMO-A')).getByText('Status belum dikenal')).toBeInTheDocument();
+    expect(within(card('Beli BNSA')).getByText('Status belum dikenal')).toBeInTheDocument();
   });
 
   it('REVIEW NOTE 11a: a CANCELED order is "Dibatalkan", never "Dibatalkan sebagian": without a fill there is no sentence about a filled part', async () => {
     renderApp('/app/orders/6', { user: CUSTOMER }); // mock order 6: CANCELED, nothing filled
     await heading('Order / 0006');
-    const header = card('Beli DEMO-D');
+    const header = card('Beli PNGN');
     expect(within(header).getByText('Dibatalkan')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Dibatalkan sebagian|yang terisi tetap berlaku/);
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -290,7 +290,7 @@ describe('status in the detail', () => {
     serveOrder(7, { status: 'CANCELED', filledQuantity: 200, terminalReasonCode: 'USER_CANCELED' });
     renderApp('/app/orders/7', { user: CUSTOMER });
     await heading('Order / 0007');
-    expect(within(card('Beli DEMO-A')).getByText('Dibatalkan')).toBeInTheDocument();
+    expect(within(card('Beli BNSA')).getByText('Dibatalkan')).toBeInTheDocument();
     await waitFor(() => expect(main().getByText('Sisa 3 lot sudah dibatalkan. 2 lot yang terisi tetap berlaku.')).toBeInTheDocument());
     expect(document.body.textContent).not.toMatch(/Dibatalkan sebagian|USER_CANCELED/); // the reason code is never shown as it is
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -300,7 +300,7 @@ describe('status in the detail', () => {
     serveOrder(7, { status, filledQuantity });
     renderApp('/app/orders/7', { user: CUSTOMER });
     await heading('Order / 0007');
-    expect(within(card('Beli DEMO-A')).getByText(label)).toBeInTheDocument();
+    expect(within(card('Beli BNSA')).getByText(label)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
   });
 
@@ -315,7 +315,7 @@ describe('status in the detail', () => {
   it('a queued order is sent nowhere "as if filled": its time is the queueing time and its rest is said to wait', async () => {
     renderApp('/app/orders/10', { user: CUSTOMER });
     await heading('Order / 0010');
-    expect(within(card('Beli DEMO-D')).getByText('Dalam antrean')).toBeInTheDocument();
+    expect(within(card('Beli PNGN')).getByText('Dalam antrean')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: /Batalkan sisa/ })).toBeDisabled());
   });
 });
@@ -386,8 +386,8 @@ describe('account, run and order context safety', () => {
     await within(card('Ringkasan order')).findByText(/Terisi 0 dari 3 lot|Terisi/);
     await sleep(600); // order 7 answers now
     expect(screen.queryByRole('heading', { level: 1, name: 'Order / 0007' })).not.toBeInTheDocument();
-    expect(main().queryByText(/DEMO-B|1\.250,00/)).not.toBeInTheDocument();
-    expect(card('Jual DEMO-A')).toBeInTheDocument();
+    expect(main().queryByText(/BMDK|1\.250,00/)).not.toBeInTheDocument();
+    expect(card('Jual BNSA')).toBeInTheDocument();
   });
 
   it('I2 the run changes while the order is shown: an order of the old run is no longer shown (the screen asks again with the new context and finds it is not in it)', async () => {
@@ -395,7 +395,7 @@ describe('account, run and order context safety', () => {
     await heading('Order / 0007');
     act(() => { useWorkspaceStore.getState().setRuns(1, RUNS_OF_A); useWorkspaceStore.getState().selectRun(3); });
     expect(await heading('Order tidak ditemukan')).toBeInTheDocument();
-    expect(main().queryByText(/DEMO-B|1\.250,00|Terisi/)).not.toBeInTheDocument();
+    expect(main().queryByText(/BMDK|1\.250,00|Terisi/)).not.toBeInTheDocument();
   });
 
   it('I1 the account changes while the order is on the wire: the old account\'s answer is never shown in the new context', async () => {
@@ -422,7 +422,7 @@ describe('account, run and order context safety', () => {
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(500);
-    expect(document.body.textContent).not.toMatch(/DEMO-B|Ringkasan order|1\.250,00/);
+    expect(document.body.textContent).not.toMatch(/BMDK|Ringkasan order|1\.250,00/);
     expect(useWorkspaceStore.getState().accountId).toBeNull();
   });
 

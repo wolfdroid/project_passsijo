@@ -19,7 +19,7 @@ import { ResearchCard } from './ResearchCard.jsx';
  */
 export function DashboardPage({ sections }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <DashboardHero account={sections.hero.data} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
         <EquityCard section={sections.equity} />

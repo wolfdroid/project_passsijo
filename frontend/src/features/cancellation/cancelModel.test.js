@@ -12,7 +12,7 @@ const K1 = '11111111-1111-4111-8111-111111111111';
 const K2 = '22222222-2222-4222-8222-222222222222';
 const context = cancellationContextOf({ authGeneration: 1, accountId: 1, runId: 2, orderId: 1042 });
 const place = { accountId: 1, runId: 2 };
-const order = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'DEMO-A', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4, ...over });
+const order = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'BNSA', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4, ...over });
 const canceled = (over = {}) => order({ status: 'CANCELED', version: 6, ...over });
 const request = (over = {}) => buildCancelRequest({ orderId: 1042, accountId: 1, paperRunId: 2, expectedVersion: 4, observedFilledQuantity: 200, ...over }).request;
 const draftOf = (over = {}) => ({ order: order(), request: request(over), assessment: { verdict: 'ELIGIBLE', remaining: 300 } });

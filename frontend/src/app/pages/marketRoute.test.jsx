@@ -42,14 +42,14 @@ describe('/app/market, Pasar (Batch 10a/10b), behind the route guard', () => {
     renderApp('/app/market', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     expect(screen.queryByText('Daftar saham')).not.toBeInTheDocument();
-    expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it.each([['staff', STAFF], ['system', SYSTEM_USER]])('%s is denied: no market, no instrument', async (_name, user) => {
     renderApp('/app/market', { user });
     expect(await screen.findByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();
     expect(screen.queryByText('Daftar saham')).not.toBeInTheDocument();
-    expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it('the session ending takes the market away with the layout', async () => {
@@ -57,14 +57,14 @@ describe('/app/market, Pasar (Batch 10a/10b), behind the route guard', () => {
     await market();
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it('a row opens its detail with a router link (no page load), and the breadcrumb returns to Pasar', async () => {
     const user = userEvent.setup();
     renderApp('/app/market', { user: CUSTOMER });
     await market();
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: /DEMO-A/ }));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: /BNSA/ }));
     expect(currentLocation()).toBe('/app/market/1');
     expect(await screen.findByRole('heading', { level: 2, name: 'Grafik harga harian' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('navigation', { name: 'Jalur halaman' })).getByRole('link', { name: 'Pasar' }));
@@ -84,8 +84,8 @@ describe('/app/market, Pasar (Batch 10a/10b), behind the route guard', () => {
 describe('/app/market/:instrumentId, Detail saham (Batch 10a)', () => {
   it('a valid id shows the detail from the data layer; every button of the order ticket is disabled and its order type read-only (the fields take text, Batch 13b, and send nothing)', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Detail saham DEMO-A' })).toBeInTheDocument();
-    const order = screen.getByRole('region', { name: 'Order DEMO-A' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Detail saham BNSA' })).toBeInTheDocument();
+    const order = screen.getByRole('region', { name: 'Order BNSA' });
     for (const button of within(order).getAllByRole('button')) expect(button).toBeDisabled();
     expect(within(order).getByRole('textbox', { name: 'Jenis order' })).toHaveAttribute('readonly');
     expect(screen.getByRole('main').querySelectorAll('form, [type="submit"]')).toHaveLength(0);
@@ -104,13 +104,13 @@ describe('/app/market/:instrumentId, Detail saham (Batch 10a)', () => {
   it.each(['abc', '0', '-1', '1.5', '01', '1e3', '99999999999999999999'])('the id "%s" is the 404 page, before anything is shown', async (id) => {
     renderApp(`/app/market/${id}`, { user: CUSTOMER });
     expect(await screen.findByRole('heading', { level: 1, name: 'Halaman tidak ditemukan' })).toBeInTheDocument();
-    expect(within(screen.getByRole('main')).queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it('an anonymous visitor, a staff member and SYSTEM never see an instrument', async () => {
     const anonymous = renderApp('/app/market/1', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(screen.queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA')).not.toBeInTheDocument();
     anonymous.unmount(); // really unmount: a tree left mounted would follow the next session to /staff, whose Dashboard now reads (UX-1B.3)
     resetAuthStoreForTests();
     renderApp('/app/market/1', { user: STAFF });

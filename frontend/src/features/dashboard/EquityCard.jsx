@@ -52,12 +52,12 @@ function Content({ equity }) {
       <h3 className="mt-6 text-body text-ink">{t('equity.composition')}</h3>
       {hasSplit ? (
         <>
-          <div role="img" aria-label={t('equity.compositionLabel', { cash: equity.cashShare, stocks: equity.stockShare })} className="mt-2 flex h-2.5 gap-1">
-            <span className="rounded-pill bg-teal-deep" style={{ flexGrow: cashWidth, flexBasis: 0 }} />
+          <div role="img" aria-label={t('equity.compositionLabel', { cash: equity.cashShare, stocks: equity.stockShare })} className="mo-grow mt-2 flex h-2.5 gap-1">
+            <span className="rounded-pill bg-teal-deep dark:bg-nav-ink" style={{ flexGrow: cashWidth, flexBasis: 0 }} />
             <span className="rounded-pill bg-brand-teal" style={{ flexGrow: 100 - cashWidth, flexBasis: 0 }} />
           </div>
           <ul className="mt-2">
-            <CompositionRow swatch="bg-teal-deep" label={t('equity.cash')} share={equity.cashShare} amount={equity.cash} />
+            <CompositionRow swatch="bg-teal-deep dark:bg-nav-ink" label={t('equity.cash')} share={equity.cashShare} amount={equity.cash} />
             <CompositionRow swatch="bg-brand-teal" label={t('equity.stocks')} share={equity.stockShare} amount={equity.stocks} />
           </ul>
         </>

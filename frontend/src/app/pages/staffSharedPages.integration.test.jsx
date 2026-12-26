@@ -171,7 +171,7 @@ describe('UX-1B.8 Pengaturan, Log Audit, avatar and the cards', () => {
     open('/staff/pengaturan', 'staf_semua_peran');
     await screen.findByRole('heading', { level: 1, name: 'Pengaturan' }, FIRST);
     const header = within(screen.getByRole('banner'));
-    expect(header.queryAllByRole('button')).toEqual([]);
+    expect(header.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Sembunyikan navigasi']);
     expect(header.queryAllByRole('link')).toEqual([]);
     expect(screen.getAllByRole('button', { name: /Keluar/ }).length).toBeGreaterThan(0);
   });

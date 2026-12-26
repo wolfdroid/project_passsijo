@@ -54,16 +54,13 @@ describe('the form of a post', () => {
   });
 
   it('stocks and topics: each once, at most so many, and only codes that can be one', () => {
-    expect(parseSymbols(' demo-a, DEMO-B;demo-a\nbnsa ')).toEqual(['DEMO-A', 'DEMO-B', 'BNSA']);
+    expect(parseSymbols(' tlnk, BMDK;tlnk\nbnsa ')).toEqual(['TLNK', 'BMDK', 'BNSA']);
     expect(checkPostInput(typed({ symbols: 'a b c d e f' })).errors.symbols).toMatch(/paling banyak 5/);
     expect(checkPostInput(typed({ symbols: 'saham!' })).errors.symbols).toMatch(/huruf dan angka/);
     expect(checkPostInput(typed({ topics: ['a', 'b', 'c', 'd'] })).errors.topics).toMatch(/paling banyak 3/);
   });
 
-  it('a hyphen is part of a stock code of the mock API only: the server takes letters and digits', () => {
-    vi.stubEnv('VITE_API_MODE', 'mock');
-    expect(checkPostInput(typed({ symbols: 'DEMO-A' })).errors).toEqual({});
-    vi.stubEnv('VITE_API_MODE', 'real');
+  it('a stock code is letters and digits: a hyphen is refused', () => {
     expect(checkPostInput(typed({ symbols: 'DEMO-A' })).errors.symbols).toMatch(/huruf dan angka/);
     expect(checkPostInput(typed({ symbols: 'bnsa, SURY' }))).toMatchObject({ errors: {}, body: { symbols: ['BNSA', 'SURY'] } });
   });
@@ -81,7 +78,7 @@ describe('the form of a post', () => {
     const post = normalizeOnePost(raw(), 203);
     const { body } = checkPostInput(toPostInput(post), post);
     expect(saysTheSame(post, body)).toBe(true);
-    expect(saysTheSame(post, { ...body, symbols: ['DEMO-A'] })).toBe(true);
+    expect(saysTheSame(post, { ...body, symbols: ['BNSA'] })).toBe(true);
     for (const other of [{ title: null }, { body: 'x' }, { symbols: [] }, { topics: ['jenis-order'] }]) expect(saysTheSame(post, { ...body, ...other })).toBe(false);
   });
 

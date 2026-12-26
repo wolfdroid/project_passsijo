@@ -6,18 +6,18 @@ const performance = (over = {}) => ({
   accountId: 1, paperRunId: 2, currency: 'IDR', asOf: NOW, method: 'VAL-1.0', valuationComplete: true, valuationStale: false, missingPriceInstrumentIds: [],
   settledCash: '4992500.00', unsettledSellReceivables: '0.00', unsettledBuyPayables: '248372.00', marketValue: '5750000.00', totalEquity: '10494128.00', netContributions: '10000000.00',
   netProfitLoss: '494128.00', realizedProfitLoss: '0.00', unrealizedProfitLoss: '494128.00', carryingCost: '5255872.00', returnPercent: null,
-  holdings: [{ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00' }],
+  holdings: [{ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, settledQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', carryingCost: '5007500.00', unrealizedProfitLoss: '492500.00' }],
   ...over,
 });
 const cash = (over = {}) => ({ accountId: 1, paperRunId: 2, runStatus: 'ACTIVE', currency: 'IDR', settledCash: '4992500.00', reservedForBuyOrders: '0.00', unsettledBuyPayables: '0.00', unsettledSellReceivables: '0.00', pendingWithdrawals: '0.00', buyingPower: '4992500.00', withdrawableCash: '4992500.00', asOf: NOW, ...over });
-const position = (over = {}) => ({ positionId: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', totalQuantity: 1000, settledQuantity: 1000, reservedForSell: 300, sellableQuantity: 700, costBasis: '5007500.00', averageCost: '5007.50', realizedPnl: '0.00', asOf: NOW, ...over });
+const position = (over = {}) => ({ positionId: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 1000, settledQuantity: 1000, reservedForSell: 300, sellableQuantity: 700, costBasis: '5007500.00', averageCost: '5007.50', realizedPnl: '0.00', asOf: NOW, ...over });
 const positions = (data = [position()], over = {}) => ({ accountId: 1, paperRunId: 2, data, ...over });
 
 describe('the performance answer', () => {
   it('is read as it is: identity, money as exact strings, flags, and the valuation of each holding', () => {
     const answer = normalizePortfolioPerformance(performance());
     expect(answer).toMatchObject({ accountId: 1, paperRunId: 2, totalEquity: '10494128.00', marketValue: '5750000.00', netProfitLoss: '494128.00', realizedProfitLoss: '0.00', valuationComplete: true, valuationStale: false });
-    expect(answer.holdings).toEqual([{ instrumentId: 1, symbol: 'DEMO-A', totalQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' }]);
+    expect(answer.holdings).toEqual([{ instrumentId: 1, symbol: 'BNSA', totalQuantity: 1000, price: '5500.00', priceAsOf: NOW, isStale: false, marketValue: '5500000.00', unrealizedProfitLoss: '492500.00' }]);
     expect(Object.keys(answer)).not.toContain('returnPercent'); // the contract: always null until a method is approved; never read, never shown
   });
 
@@ -75,10 +75,10 @@ describe('the cash answer', () => {
 
 describe('the positions answer', () => {
   it('carries the identity and each holding, with the quantities as whole numbers and an absent sellable quantity as null (never zero)', () => {
-    const answer = normalizePortfolioPositions(positions([position(), position({ positionId: 2, instrumentId: 2, symbol: 'DEMO-B', sellableQuantity: undefined, averageCost: null, name: undefined })]));
+    const answer = normalizePortfolioPositions(positions([position(), position({ positionId: 2, instrumentId: 2, symbol: 'BMDK', sellableQuantity: undefined, averageCost: null, name: undefined })]));
     expect(answer.accountId).toBe(1);
     expect(answer.paperRunId).toBe(2);
-    expect(answer.positions[0]).toEqual({ positionId: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' });
+    expect(answer.positions[0]).toEqual({ positionId: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 1000, settledQuantity: 1000, sellableQuantity: 700, averageCost: '5007.50' });
     expect(answer.positions[1]).toMatchObject({ sellableQuantity: null, averageCost: null, name: null });
   });
   it('an empty list is a valid answer: no holdings', () => {
@@ -105,11 +105,11 @@ describe('the positions answer', () => {
 });
 
 describe('zero-share positions and quantities that contradict each other (12c)', () => {
-  const zero = position({ positionId: 2, instrumentId: 2, symbol: 'DEMO-B', totalQuantity: 0, settledQuantity: 0, reservedForSell: 0, sellableQuantity: 0, averageCost: null, costBasis: '0.00', realizedPnl: '12000.00' });
+  const zero = position({ positionId: 2, instrumentId: 2, symbol: 'BMDK', totalQuantity: 0, settledQuantity: 0, reservedForSell: 0, sellableQuantity: 0, averageCost: null, costBasis: '0.00', realizedPnl: '12000.00' });
 
   it('a position of zero shares is a VALID answer and is carried as it is: zero shares, null average cost, nothing inferred from it', () => {
     const answer = normalizePortfolioPositions(positions([position(), zero]));
-    expect(answer.positions[1]).toEqual({ positionId: 2, instrumentId: 2, symbol: 'DEMO-B', name: 'Saham sintetis A', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, averageCost: null });
+    expect(answer.positions[1]).toEqual({ positionId: 2, instrumentId: 2, symbol: 'BMDK', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, averageCost: null });
   });
 
   it('a zero position never has sellable shares: sellable above settled, and settled above owned, are refused', () => {

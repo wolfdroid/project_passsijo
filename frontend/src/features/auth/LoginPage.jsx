@@ -4,8 +4,9 @@ import { useLanguage, useT } from '../../i18n/index.js';
 import { translate } from '../../i18n/translate.js';
 import { describeAuthError } from '../../services/authErrors.js';
 import { formatTime } from '../../utils/dates.js';
-import { AuthIllustration } from './AuthArt.jsx';
+import { AuthCard, AuthIllustration } from './AuthArt.jsx';
 import { AUTH_MESSAGES } from './messages.js';
+import { PasswordField } from './PasswordField.jsx';
 
 const FIELD_MAX = 200; // the same limit as services/authApi.js
 
@@ -70,7 +71,6 @@ export function LoginPage({ onSubmit, notice = null, initialUsername = '', Forgo
   const language = useLanguage();
   const [username, setUsername] = useState(initialUsername);
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [failure, setFailure] = useState(null);
   const [unconnected, setUnconnected] = useState(false);
@@ -144,11 +144,8 @@ export function LoginPage({ onSubmit, notice = null, initialUsername = '', Forgo
     <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,736fr)_minmax(0,478fr)] lg:gap-16">
       <AuthIllustration />
 
-      <section aria-labelledby="judul-masuk" className="mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-6 sm:p-10 lg:mx-0 lg:flex lg:flex-col lg:justify-center">
-        <h1 id="judul-masuk" className="text-section text-ink">{t('login.title')}</h1>
-        <p className="mt-1 text-body text-ink-2">{t('login.intro')}</p>
-
-        <form noValidate onSubmit={handleSubmit} aria-busy={pending ? 'true' : undefined} className="mt-6 flex flex-col gap-5">
+      <AuthCard id="judul-masuk" icon="lock" title={t('login.title')} intro={t('login.intro')}>
+        <form noValidate onSubmit={handleSubmit} aria-busy={pending ? 'true' : undefined} className="mt-8 flex flex-col gap-5">
           {notice ? (
             <div role="status" className={`rounded-md px-4 py-3 text-body ${NOTICE_STYLES[notice.tone] ?? NOTICE_STYLES.info}`}>
               <p>{notice.title}</p>
@@ -162,6 +159,7 @@ export function LoginPage({ onSubmit, notice = null, initialUsername = '', Forgo
             {(control) => (
               <TextInput
                 {...control}
+                icon="person"
                 name="username"
                 type="text"
                 autoComplete="username"
@@ -176,32 +174,19 @@ export function LoginPage({ onSubmit, notice = null, initialUsername = '', Forgo
             )}
           </FormField>
 
-          <FormField label={t('login.password')} required error={fieldErrors.password}>
-            {(control) => (
-              <TextInput
-                {...control}
-                invalid={control.invalid || Boolean(failure?.passwordInvalid)}
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                maxLength={FIELD_MAX}
-                value={password}
-                onChange={edit(setPassword, 'password')}
-                ref={passwordRef}
-                endAdornment={(
-                  <button
-                    type="button"
-                    aria-pressed={showPassword}
-                    aria-label={t(showPassword ? 'login.hidePassword' : 'login.showPassword')}
-                    onClick={() => setShowPassword((value) => !value)}
-                    className="focus-ring min-h-11 rounded-sm px-1 text-body text-primary-ink"
-                  >
-                    {t(showPassword ? 'login.hide' : 'login.show')}
-                  </button>
-                )}
-              />
-            )}
-          </FormField>
+          <PasswordField
+            label={t('login.password')}
+            value={password}
+            onChange={edit(setPassword, 'password')}
+            error={fieldErrors.password}
+            invalid={Boolean(failure?.passwordInvalid)}
+            autoComplete="current-password"
+            maxLength={FIELD_MAX}
+            inputRef={passwordRef}
+          />
+          <p className="-my-2 text-right">
+            <ForgotLink to="/forgot-password" className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm text-label font-bold text-primary-ink underline">{t('login.forgot')}</ForgotLink>
+          </p>
 
           {/* off until both fields are filled (and during a wait); the checks in handleSubmit stay as a second line */}
           <Button type="submit" fullWidth loading={pending} loadingLabel={t('checking')} disabled={rateLimited || username.trim() === '' || password === ''}>
@@ -209,11 +194,7 @@ export function LoginPage({ onSubmit, notice = null, initialUsername = '', Forgo
           </Button>
           <p aria-live="polite" className="-mt-3 text-label text-ink-2 empty:hidden">{status}</p>
         </form>
-
-        <p className="mt-6 text-center">
-          <ForgotLink to="/forgot-password" className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm px-1 text-label font-bold text-ink underline">{t('login.forgot')}</ForgotLink>
-        </p>
-      </section>
+      </AuthCard>
     </div>
   );
 }

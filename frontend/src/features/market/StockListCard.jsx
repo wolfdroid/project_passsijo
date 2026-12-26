@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState, MoneyText, Reveal, SearchBar, StatusBadge, Timestamp } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, LoadingState, MoneyText, Reveal, SearchBar, StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
 import { cx } from '../../utils/cx.js';
 import { describeSectionError } from '../dashboard/dashboardModel.js';
 import { Card } from './Card.jsx';
@@ -75,13 +75,11 @@ export function StockListCard({ section, page, onPageChange }) {
 
   return (
     <Card labelledBy="daftar-saham-title">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <h2 id="daftar-saham-title" ref={titleRef} tabIndex={-1} className="text-section text-ink outline-none">{t('list.title')}</h2>
-          <p className="mt-1 text-label text-ink-2">{t('list.intro')}</p>
-        </div>
+      <h2 id="daftar-saham-title" ref={titleRef} tabIndex={-1} className="text-section text-ink outline-none">{t('list.title')}</h2>
+      <p className="mt-1 text-label text-ink-2">{t('list.intro')}</p>
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
         <div role="group" aria-label={t('list.view')} className="inline-flex rounded-pill bg-disabled">
-          <span aria-current="true" className="inline-flex min-h-11 items-center rounded-pill bg-panel px-4 text-label font-bold text-ink shadow-card">{t('list.all')}</span>
+          <span aria-current="true" className="mo-fade inline-flex min-h-11 items-center rounded-pill bg-panel px-4 text-label font-bold text-ink shadow-card">{t('list.all')}</span>
           <button type="button" disabled title={t('list.watchedSoon')} className="focus-ring min-h-11 cursor-not-allowed rounded-pill px-4 text-label text-ink-3">
             {t('list.mine')}
           </button>
@@ -92,7 +90,7 @@ export function StockListCard({ section, page, onPageChange }) {
           placeholder={t('list.searchPlaceholder')}
           hint={t('list.searchSoon')}
           disabled
-          className="md:w-[360px]"
+          className="w-full md:w-[360px]"
         />
       </div>
 
@@ -110,35 +108,38 @@ export function StockListCard({ section, page, onPageChange }) {
           <>
             {section.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('list.stale')}</p> : null}
             <div role="region" aria-label={t('list.table')} tabIndex={0} className="focus-ring relative mt-6 overflow-x-auto rounded-sm">
-              <table className="w-full min-w-[880px] border-collapse whitespace-nowrap text-body">
+              <table className="w-full sm:min-w-[880px] border-collapse whitespace-nowrap text-body">
                 <caption className="sr-only">{t('list.caption')}</caption>
                 <thead>
                   <tr className="bg-bg text-label text-ink-2">
-                    <th scope="col" className="rounded-l-md px-4 py-3 text-left font-normal">{t('col.stock')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.last')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.change')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.high')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.low')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.volumeLots')}</th>
-                    <th scope="col" className="rounded-r-md px-4 py-3 text-center font-normal">{t('col.watch')}</th>
+                    <th scope="col" className="rounded-l-md px-2 py-3 sm:px-4 text-left font-normal">{t('col.stock')}</th>
+                    <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.last')}</th>
+                    <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.change')}</th>
+                    <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.high')}</th>
+                    <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.low')}</th>
+                    <th scope="col" className="px-2 py-3 sm:px-4 text-right font-normal">{t('col.volumeLots')}</th>
+                    <th scope="col" className="rounded-r-md px-2 py-3 sm:px-4 text-center font-normal">{t('col.watch')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.rows.map((row) => (
                     <tr key={row.id} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
-                      <th scope="row" className="rounded-l-md px-4 py-3 text-left font-normal">
-                        <MarketLink to={`/app/market/${row.id}`} className="mo-link focus-ring -mx-1 flex min-h-11 flex-col justify-center rounded-sm px-1 text-ink no-underline">
-                          <span className="block"><span className="mo-link-text">{row.symbol}</span></span>
-                          <span className="block text-label text-ink-2">{row.name}</span>
+                      <th scope="row" className="rounded-l-md px-2 py-3 sm:px-4 text-left font-normal">
+                        <MarketLink to={`/app/market/${row.id}`} className="mo-link focus-ring -mx-1 flex min-h-11 items-center gap-3 rounded-sm px-1 text-ink no-underline">
+                          <StockLogo symbol={row.symbol} className="mo-icon" />
+                          <span>
+                            <span className="block font-bold"><span className="mo-link-text">{row.symbol}</span></span>
+                            <span className="block text-label text-ink-2 max-sm:max-w-32 max-sm:whitespace-normal">{row.name}</span>
+                          </span>
                         </MarketLink>
                         {row.suspended ? <StatusBadge tone="menunggu" className="mt-1 text-label">{row.suspended}</StatusBadge> : null}
                       </th>
-                      <td className="px-4 py-3 text-right font-bold text-ink"><PriceCell row={row} loading={data.quotes.loading} /></td>
-                      <td className="px-4 py-3 text-right"><PriceChange last={row.last} previous={row.previous} /></td>
-                      <td className="px-4 py-3 text-right text-ink-2">{dash(row.high, (value) => <MoneyText value={value} symbol={false} />)}</td>
-                      <td className="px-4 py-3 text-right text-ink-2">{dash(row.low, (value) => <MoneyText value={value} symbol={false} />)}</td>
-                      <td className="px-4 py-3 text-right text-ink-2">{dash(row.volumeLots, (value) => NUMBER.format(value))}</td>
-                      <td className="rounded-r-md px-4 py-3 text-center">{row.watched === null ? <Missing /> : <Star watched={row.watched} />}</td>
+                      <td className="px-2 py-3 sm:px-4 text-right font-bold text-ink"><PriceCell row={row} loading={data.quotes.loading} /></td>
+                      <td className="px-2 py-3 sm:px-4 text-right"><PriceChange last={row.last} previous={row.previous} /></td>
+                      <td className="px-2 py-3 sm:px-4 text-right text-ink-2">{dash(row.high, (value) => <MoneyText value={value} symbol={false} />)}</td>
+                      <td className="px-2 py-3 sm:px-4 text-right text-ink-2">{dash(row.low, (value) => <MoneyText value={value} symbol={false} />)}</td>
+                      <td className="px-2 py-3 sm:px-4 text-right text-ink-2">{dash(row.volumeLots, (value) => NUMBER.format(value))}</td>
+                      <td className="rounded-r-md px-2 py-3 sm:px-4 text-center">{row.watched === null ? <Missing /> : <Star watched={row.watched} />}</td>
                     </tr>
                   ))}
                 </tbody>

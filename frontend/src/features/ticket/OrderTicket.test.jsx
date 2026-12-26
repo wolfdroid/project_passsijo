@@ -6,24 +6,24 @@ import { OrderTicket } from './OrderTicket.jsx';
 import { TICKET_FIGURES } from '../../test/ticketFixtures.js';
 
 /**
- * Batch 13a: the order ticket as presentation (the look of FigCraft "Order DEMO-A", Beli and Jual). jsdom evidence, not a browser; the figures come from the test fixture and are shown AS GIVEN.
+ * Batch 13a: the order ticket as presentation (the look of FigCraft "Order BNSA", Beli and Jual). jsdom evidence, not a browser; the figures come from the test fixture and are shown AS GIVEN.
  */
 afterEach(() => vi.restoreAllMocks());
-const show = (props = {}) => render(<OrderTicket symbol="DEMO-A" lotSize={100} {...props} />);
-const card = () => screen.getByRole('region', { name: 'Order DEMO-A' });
+const show = (props = {}) => render(<OrderTicket symbol="BNSA" lotSize={100} {...props} />);
+const card = () => screen.getByRole('region', { name: 'Order BNSA' });
 
 describe('the ticket follows the FigCraft frame', () => {
   it('is one card named for the instrument, with "Uang virtual", a Beli / Jual group, the order type, the price, the lots, the estimate and the review button, in that order', () => {
     show({ figures: TICKET_FIGURES });
     const panel = card();
-    expect(within(panel).getByRole('heading', { level: 2, name: 'Order DEMO-A' })).toBeInTheDocument();
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Order BNSA' })).toBeInTheDocument();
     expect(within(panel).queryByRole('heading', { level: 1 })).not.toBeInTheDocument(); // the page owns the h1
     expect(within(panel).getByText('Uang virtual')).toBeInTheDocument();
     expect(within(panel).getByRole('group', { name: 'Sisi order' })).toBeInTheDocument();
     const order = [...panel.querySelectorAll('label, dt, button')].map((e) => e.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean);
-    expect(order).toEqual(expect.arrayContaining(['Jenis order', 'Harga limit per lembar (wajib)', 'Jumlah (lot) (wajib)', 'Perkiraan nilai order', 'Biaya', 'Daya beli', 'Tinjau order beli']));
-    expect(order.indexOf('Jenis order')).toBeLessThan(order.indexOf('Harga limit per lembar (wajib)'));
-    expect(order.indexOf('Jumlah (lot) (wajib)')).toBeLessThan(order.indexOf('Perkiraan nilai order'));
+    expect(order).toEqual(expect.arrayContaining(['Jenis order', 'Harga limit per lembar (wajib)*', 'Jumlah (lot) (wajib)*', 'Perkiraan nilai order', 'Biaya', 'Daya beli', 'Tinjau order beli']));
+    expect(order.indexOf('Jenis order')).toBeLessThan(order.indexOf('Harga limit per lembar (wajib)*'));
+    expect(order.indexOf('Jumlah (lot) (wajib)*')).toBeLessThan(order.indexOf('Perkiraan nilai order'));
     expect(order.at(-1)).toBe('Tinjau order beli');
   });
 

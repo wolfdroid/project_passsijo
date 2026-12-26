@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button, EmptyState, FormField } from '../../components/index.js';
+import { Button, EmptyState, FormField, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { ProfileLink, PILL_LINK } from '../profile/ProfileLink.jsx';
 import { MY_PROFILE_PATH } from '../profile/profileLinks.js';
@@ -49,7 +49,7 @@ export function AffiliationField({ draft, auto, hits, held }) {
   const messageId = error || note ? `${id}-message` : undefined;
   return (
     <fieldset aria-describedby={cx(`${id}-hint`, messageId)}>
-      <legend className="text-label text-ink">{t('aff.label')} <span className="text-ink-2">{t('aff.required')}</span></legend>
+      <legend className="text-label text-ink">{t('aff.label')}<RequiredMark /></legend>
       <p id={`${id}-hint`} className="mt-1 text-caption text-ink-2">{t('aff.hint')}</p>
       <div className="mt-2 flex flex-wrap gap-3">
         {OPTIONS.map((option) => (

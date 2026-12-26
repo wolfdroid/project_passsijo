@@ -7,7 +7,7 @@
  *    `data-motion="reduce"` on <html> does the same for an in-app switch (none exists yet).
  *  - Motion only decorates a state that React has already drawn. Nothing waits for it, and nothing listens to `animationend`.
  *  - Values, money, errors, focus rings, the simulation label and everything that LEAVES the screen change instantly.
- *  - Every animation ends: no endless spin or shimmer.
+ *  - Every animation ends: no endless spin or shimmer. The one exception is the watchlist strip (.mo-run, at the owner's request, 2026-12-26), which has a pause button.
  */
 :root {
   --mo-press: 90ms;
@@ -27,6 +27,7 @@
 /* A12: driven by aria-expanded of the button it sits in. */
 .mo-chevron { display: inline-flex; }
 [aria-expanded='true'] > .mo-chevron { transform: rotate(180deg); }
+[open] > summary > .mo-chevron { transform: rotate(90deg); }
 
 /* A05, M03, M05, P05: an empty mark beside a value that changed. Invisible unless it is fading. */
 .mo-accent { pointer-events: none; opacity: 0; }
@@ -36,7 +37,7 @@
 .mo-link-text::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: -4px;
   left: 0;
   width: 100%;
   height: 2px;
@@ -46,9 +47,17 @@
 }
 :is(.mo-link:focus-visible, .mo-tile:has(:focus-visible)) .mo-link-text::after { transform: scaleX(1); }
 
-/* A14 for a link that is already underlined: on hover or focus its line turns teal and thickens. The words do not move. */
-.mo-ulink { text-decoration-thickness: 1px; }
+/* A14 for a link that is already underlined: a thin, quiet line clear of the words (its distance is in index.css); on hover or focus it turns teal and thickens. The words do not move. */
+.mo-ulink { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1px; }
 .mo-ulink:focus-visible { text-decoration-color: var(--color-primary); text-decoration-thickness: 2px; }
+
+/* O15 for a list without columns: the tint is behind the row and reaches a little past its words, so nothing moves and no text touches its edge. */
+.mo-rows > * { position: relative; isolation: isolate; }
+.mo-rows > *::before { content: ''; position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--radius-md); background: var(--color-bg); opacity: 0; }
+.mo-rows > *:has(:focus-visible)::before { opacity: 1; }
+
+/* The watchlist strip when it is wider than its box: the second copy and the pause button exist only where the line may run. */
+.mo-run-copy { display: none; }
 
 /* M04, M09: a menu panel opens from its button (the top right corner on a wide screen). */
 .mo-pop { transform-origin: top right; }
@@ -113,6 +122,7 @@
 .mo-tip:focus-visible::after { opacity: 1; }
 
 @media (hover: hover) and (pointer: fine) {
+  .mo-rows > *:hover::before { opacity: 1; }
   .mo-ulink:hover { text-decoration-color: var(--color-primary); text-decoration-thickness: 2px; }
   .mo-post:hover { border-color: var(--color-primary); }
   .mo-tip:hover::after { opacity: 1; }
@@ -139,6 +149,8 @@
 
 /* ---------- Movement ---------- */
 
+@keyframes mo-grow { from { transform: scaleX(0); } }
+@keyframes mo-run { to { transform: translateX(-50%); } }
 @keyframes mo-surface { from { opacity: 0.78; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes mo-sheet { from { transform: translateY(12px); } to { transform: translateY(0); } }
 @keyframes mo-backdrop { from { background-color: transparent; } }
@@ -156,6 +168,17 @@
   :root:not([data-motion='reduce']) .mo-tint:not(:disabled) {
     transition: color var(--mo-fast) var(--mo-out), background-color var(--mo-fast) var(--mo-out), border-color var(--mo-fast) var(--mo-out);
   }
+
+  /* The staff sidebar: its column opens and closes; its links leave the Tab order when it is closed. */
+  :root:not([data-motion='reduce']) .mo-side { transition: grid-template-columns var(--mo-panel) var(--mo-both); }
+  :root:not([data-motion='reduce']) .mo-side > aside { transition: visibility var(--mo-panel); }
+
+  /* The watchlist strip. Its track holds two equal lines, so half of it is one line. It rests under the pointer and on keyboard focus, and at the start for the latter so the browser can scroll to the link. */
+  :root:not([data-motion='reduce']) .mo-run-copy { display: flex; }
+  :root:not([data-motion='reduce']) .mo-run-box { scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
+  :root:not([data-motion='reduce']) .mo-run { animation: mo-run var(--run-time) linear infinite; }
+  :root:not([data-motion='reduce']) :is(.mo-run-box:hover, .mo-run-box[data-paused='true']) .mo-run { animation-play-state: paused; }
+  :root:not([data-motion='reduce']) .mo-run-box:has(:focus-visible) .mo-run { animation: none; }
 
   /* A02 */
   :root:not([data-motion='reduce']) .mo-face { transition: transform var(--mo-press) var(--mo-out); }
@@ -188,6 +211,11 @@
   :root:not([data-motion='reduce']) .mo-piece { animation: mo-piece 320ms var(--mo-out) var(--mo-offset, 0ms) backwards; }
   :root:not([data-motion='reduce']) .mo-orbit { animation: mo-orbit 720ms var(--mo-out) backwards; transform-origin: center; }
 
+  /* O08: a bar is drawn once from its left edge; the number beside it is there from the start. */
+  :root:not([data-motion='reduce']) .mo-grow { animation: mo-grow var(--mo-accent) var(--mo-out); transform-origin: left; }
+
+  :root:not([data-motion='reduce']) .mo-rows > *::before { transition: opacity var(--mo-fast) var(--mo-out); }
+
   /* O15 for a post, A13 for the icon of a button, and its short name */
   :root:not([data-motion='reduce']) .mo-post { transition: border-color var(--mo-fast) var(--mo-out); }
   :root:not([data-motion='reduce']) .mo-ulink { transition: text-decoration-color var(--mo-fast) var(--mo-out), text-decoration-thickness var(--mo-fast) var(--mo-out); }
@@ -200,11 +228,11 @@
   :root:not([data-motion='reduce']) :is(.mo-tile-face, .mo-arrow) { transition: transform var(--mo-enter) var(--mo-out); }
   :root:not([data-motion='reduce']) .mo-tile-edge { transition: border-color var(--mo-fast) var(--mo-out); }
   :root:not([data-motion='reduce']) .mo-tile:has(:focus-visible) .mo-tile-face { transform: translateY(-3px); }
-  :root:not([data-motion='reduce']) .mo-tile:has(:focus-visible) .mo-arrow { transform: translateX(3px); }
+  :root:not([data-motion='reduce']) :is(.mo-tile:has(:focus-visible), .mo-ulink:focus-visible) .mo-arrow { transform: translateX(3px); }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   :root:not([data-motion='reduce']) .mo-tile:hover .mo-tile-face { transform: translateY(-3px); }
-  :root:not([data-motion='reduce']) .mo-tile:hover .mo-arrow { transform: translateX(3px); }
+  :root:not([data-motion='reduce']) :is(.mo-tile, .mo-ulink):hover .mo-arrow { transform: translateX(3px); }
   :root:not([data-motion='reduce']) :is(.mo-control, .mo-link):hover:not(:disabled, [aria-disabled='true']) .mo-icon { transform: translateY(-2px); }
 }

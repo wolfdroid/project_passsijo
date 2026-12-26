@@ -43,7 +43,7 @@ const revoke = (token, id, grantId, body) => outcome(client.post(`/staff/researc
 const authors = (token) => outcome(client.get('/staff/research/authors', as(token)));
 const addAuthor = (token, body) => outcome(client.post('/staff/research/authors', body, as(token)));
 const PDF = '%PDF-1.4\n% fixture\n%%EOF\n';
-const DOC = { title: 'Prospek DEMO-A 2027', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC-01', documentType: 'COMPANY', symbols: ['DEMO-A'] };
+const DOC = { title: 'Prospek BNSA 2027', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC-01', documentType: 'COMPANY', symbols: ['BNSA'] };
 const AUTHORS = [{ authorId: 2, role: 'LEAD', conflictDisclosure: 'Tidak ada.' }];
 const REASON = 'Alasan yang cukup panjang.';
 const cleanFile = async (token, bytes = PDF) => {
@@ -183,10 +183,10 @@ describe('documents and authors', () => {
   it('creates a document in DRAFT with no version, and refuses what the contract refuses', async () => {
     const made = await create(hadi().token, DOC);
     expect(made.status).toBe(201);
-    expect(made.data).toMatchObject({ title: DOC.title, status: 'DRAFT', accessClass: 'ENTITLED', canonicalUrl: null, symbols: ['DEMO-A'], versions: [] });
+    expect(made.data).toMatchObject({ title: DOC.title, status: 'DRAFT', accessClass: 'ENTITLED', canonicalUrl: null, symbols: ['BNSA'], versions: [] });
     for (const bad of [
       { ...DOC, title: '' }, { ...DOC, title: 'x'.repeat(201) }, { ...DOC, title: 'é'.repeat(101) }, { ...DOC, accessClass: 'SECRET' }, { ...DOC, documentType: 'NEWS' }, { ...DOC, canonicalUrl: 'http://x.test' },
-      { ...DOC, symbols: ['DEMO-A', 'DEMO-A'] }, { ...DOC, symbols: Array.from({ length: 11 }, (_, i) => `S${i}`) }, { ...DOC, extra: 1 }, { ...DOC, licenseReference: undefined }, [],
+      { ...DOC, symbols: ['BNSA', 'BNSA'] }, { ...DOC, symbols: Array.from({ length: 11 }, (_, i) => `S${i}`) }, { ...DOC, extra: 1 }, { ...DOC, licenseReference: undefined }, [],
     ]) expect(await create(hadi().token, bad), JSON.stringify(bad).slice(0, 70)).toMatchObject({ status: 400 });
     expect(await create(hadi().token, { ...DOC, symbols: ['ZZZZ'] })).toMatchObject({ status: 400, code: 'UNKNOWN_SYMBOL' });
     expect(staffResearchWritesForTests()).toBe(1);
@@ -229,7 +229,7 @@ describe('versions', () => {
     const co = (authorId) => ({ authorId, role: 'CO_AUTHOR', conflictDisclosure: 'x' });
     expect(await version(a.token, id, { fileId, authors: [] })).toMatchObject({ status: 400 }); // an empty list is the shape check of the contract
     for (const bad of [[co(2)], [lead(2), lead(1)], [lead(2), co(2)], [lead(4)], [lead(99)]]) expect(await version(a.token, id, { fileId, authors: bad }), JSON.stringify(bad)).toMatchObject({ status: 400, code: 'INVALID_AUTHORS' });
-    for (const bad of [{ fileId, authors: [{ authorId: 2, role: 'LEAD' }] }, { fileId, authors: AUTHORS, extra: 1 }, { authors: AUTHORS }, { fileId, authors: AUTHORS, tradingIdeas: [{ symbol: 'DEMO-A' }] }, { fileId: 'x', authors: AUTHORS }]) expect(await version(a.token, id, bad)).toMatchObject({ status: 400 });
+    for (const bad of [{ fileId, authors: [{ authorId: 2, role: 'LEAD' }] }, { fileId, authors: AUTHORS, extra: 1 }, { authors: AUTHORS }, { fileId, authors: AUTHORS, tradingIdeas: [{ symbol: 'BNSA' }] }, { fileId: 'x', authors: AUTHORS }]) expect(await version(a.token, id, bad)).toMatchObject({ status: 400 });
     expect(await version(rina().token, id, { fileId, authors: AUTHORS })).toMatchObject({ status: 404, code: 'FILE_NOT_FOUND' });
     expect(await version(a.token, 9999, { fileId, authors: AUTHORS })).toMatchObject({ status: 404, code: 'RESEARCH_NOT_FOUND' });
     const blocked = (await upload(a.token, `${PDF}BIONS-MOCK-BLOCKED`)).data.fileId;

@@ -59,7 +59,7 @@ export function MaskedValue({ value, kind, label, onReveal, className = '' }) {
         onClick={shown ? () => setAsked(null) : reveal}
         className="mo-tint focus-ring -my-3 inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-primary-ink hover:bg-bg"
       >
-        <Icon name={shown ? 'visibility-off' : 'visibility'} size={20} />
+        <Icon key={String(shown)} name={shown ? 'visibility-off' : 'visibility'} size={20} className="mo-fade" />
       </button>
       {request === 'failed' ? <span role="alert" className="text-caption font-normal text-loss">{t('mask.failed')}</span> : null}
     </span>

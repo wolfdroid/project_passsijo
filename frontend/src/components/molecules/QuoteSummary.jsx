@@ -5,14 +5,10 @@ import { isSameJakartaDay } from '../../utils/dates.js';
 import { directionToneClass } from '../atoms/direction.js';
 import { ChangeMark } from '../atoms/ChangeMark.jsx';
 import { MoneyText } from '../atoms/MoneyText.jsx';
+import { StockLogo } from '../atoms/StockLogo.jsx';
 import { Timestamp } from '../atoms/Timestamp.jsx';
 import { COMPONENT_MESSAGES } from '../messages.js';
 import { Skeleton } from './Skeleton.jsx';
-
-/** Avatar letter: the last part of a synthetic code ("DEMO-A" → "A"), else the first letter. */
-function avatarLetter(symbol) {
-  return symbol.split('-').pop().charAt(0).toUpperCase();
-}
 
 /** Same Jakarta day as "now": time only ("14.05 WIB"); any other day: date and time. */
 function asOfKind(asOf, now) {
@@ -31,8 +27,8 @@ function asOfKind(asOf, now) {
  * A new fresh price of the same instrument replaces the old one at once; a mark beside it fades once.
  *
  * @param {object} props
- * @param {string} props.symbol e.g. "DEMO-A"
- * @param {string} [props.name] e.g. "Saham sintetis A"
+ * @param {string} props.symbol e.g. "BNSA"
+ * @param {string} [props.name] e.g. "PT Bank Nusa Sentosa Tbk (SIM)"
  * @param {string | null} [props.price] canonical money string
  * @param {{ amount: string | null, percent?: string | null } | null} [props.change] amount is signed canonical money
  * @param {string | null} [props.asOf] UTC instant when the price applies. Shown as time only
@@ -80,12 +76,7 @@ export function QuoteSummary({
     <section aria-label={t('quote.label', { symbol })} className={cardClass}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
         <div className="flex items-center gap-4">
-          <div
-            aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-md bg-teal-deep text-section font-bold text-on-deep"
-          >
-            {avatarLetter(symbol)}
-          </div>
+          <StockLogo symbol={symbol} size="lg" />
           <div className="min-w-0">
             <p className="text-section font-bold text-ink">{symbol}</p>
             {name ? <p className="text-label text-ink-2">{name}</p> : null}

@@ -175,7 +175,7 @@ export function PostForm({ post, topics, saving, onSend, onCancel, onUpload, lab
           <AffiliationField draft={draft} auto={autoChoice(holdings, hits)} hits={hits} held={holdings} />
           {onUpload ? <PictureField picture={picture} error={problems.attachments ?? (held ? picture.holdsBack() : null) ?? undefined} saving={saving} /> : null}
           <div>
-            <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)} className="mo-ulink mo-tint focus-ring inline-flex min-h-11 items-center rounded-sm px-1 text-label font-bold text-ink underline">
+            <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)} className="mo-ulink mo-tint focus-ring inline-flex min-h-11 items-center -mx-1 rounded-sm px-1 text-label font-bold text-ink underline">
               {t(more ? 'form.moreOpen' : 'form.moreClosed')}
             </button>
             <div id={moreId} hidden={!more} className="mo-enter mt-3">

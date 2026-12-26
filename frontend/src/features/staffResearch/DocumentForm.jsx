@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button, FormField } from '../../components/index.js';
+import { Button, FormField, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { ACCESS_CLASSES, DOCUMENT_TYPES } from '../../utils/staffResearchContract.js';
 import { Choice, FIELD } from '../staff/StaffParts.jsx';
@@ -34,7 +34,7 @@ export function DocumentForm({ draft, onDraft, problems, disabled, submitting, s
         </FormField>
       </div>
       <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problems.accessClass ? `${group}-problem` : undefined}>
-        <legend className="mb-1 text-label font-bold text-ink">{t('field.access')}</legend>
+        <legend className="mb-1 text-label font-bold text-ink">{t('field.access')}<RequiredMark /></legend>
         {ACCESS_CLASSES.map((access) => <Choice key={access} name={group} value={access} checked={draft.accessClass === access} disabled={disabled} onChange={() => onDraft({ accessClass: access })} icon={ACCESS_ICONS[access]} title={accessWord(access, language)}>{accessAbout(access, language)}</Choice>)}
         {problems.accessClass ? <p id={`${group}-problem`} role="alert" className="text-label text-loss">{problems.accessClass}</p> : null}
         {accessChanged ? <p role="status" className="rounded-md border-2 border-dashed border-warning bg-warning-soft px-3 py-2 text-label font-bold text-warning">{t('field.accessChanged')}</p> : null}

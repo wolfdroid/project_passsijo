@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button, ErrorState, LoadingState } from '../../components/index.js';
+import { Button, ErrorState, LoadingState, StockLogo } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { WATCHLIST_MESSAGES } from './messages.js';
 
@@ -33,13 +33,16 @@ export function InstrumentPicker({ picker, busy, onAdd, onPage, onClose, id }) {
       {picker.status === 'error' ? <ErrorState embedded className="mt-4" title={t('picker.error')} message={picker.errorMessage} onRetry={picker.retry} retrying={picker.retrying === true} /> : null}
       {picker.status === 'ready' ? (
         <>
-          <ul aria-label={t('picker.list', { page: picker.page, pages: picker.pageCount })} className="mt-4 divide-y divide-line">
+          <ul aria-label={t('picker.list', { page: picker.page, pages: picker.pageCount })} className="mo-rows mt-4 divide-y divide-line">
             {picker.rows.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
-                <span className="min-w-0">
-                  <span className="font-bold text-ink">{row.symbol}</span>
-                  <span className="ml-2 text-label text-ink-2">{row.name}</span>
-                  {row.note ? <span className="ml-2 text-caption text-ink-2">{row.note}</span> : null}
+                <span className="flex min-w-0 items-center gap-3">
+                  <StockLogo symbol={row.symbol} />
+                  <span className="min-w-0">
+                    <span className="block font-bold text-ink">{row.symbol}</span>
+                    <span className="block text-label text-ink-2">{row.name}</span>
+                    {row.note ? <span className="block text-caption text-ink-2">{row.note}</span> : null}
+                  </span>
                 </span>
                 {row.listed ? (
                   <span className="text-label text-ink-2">{t('picker.listed')}</span>

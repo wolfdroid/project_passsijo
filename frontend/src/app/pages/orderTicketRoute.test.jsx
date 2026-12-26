@@ -38,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const ticket = () => screen.findByRole('region', { name: 'Order DEMO-A' });
+const ticket = () => screen.findByRole('region', { name: 'Order BNSA' });
 /** The page reads its own data (quote, bars, position, watchlist) as it loads: wait until no request has been made for a moment, so what comes after is caused by what the test does. */
 async function settle() {
   let last = -1;
@@ -54,7 +54,7 @@ describe('the ticket behind the existing route guard', () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const panel = await ticket();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1, name: 'Detail saham DEMO-A' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Detail saham BNSA' })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Navigasi utama' })).getByRole('link', { name: 'Pasar' })).toHaveAttribute('aria-current', 'page');
     expect(currentLocation()).toBe('/app/market/1');
     expect(within(panel).getByRole('radio', { name: 'Beli' })).toBeChecked();
@@ -63,13 +63,13 @@ describe('the ticket behind the existing route guard', () => {
   it('an anonymous visitor is sent to /login and sees nothing of the ticket', async () => {
     renderApp('/app/market/1', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/Order DEMO-A|Tinjau order/);
+    expect(document.body.textContent).not.toMatch(/Order BNSA|Tinjau order/);
   });
 
   it.each([['staff', STAFF], ['system', SYSTEM_USER]])('%s is denied: no ticket', async (_name, user) => {
     renderApp('/app/market/1', { user });
     expect(await screen.findByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/Order DEMO-A|Tinjau order/);
+    expect(document.body.textContent).not.toMatch(/Order BNSA|Tinjau order/);
   });
 
   it('the session ending takes the ticket away with the layout', async () => {
@@ -78,7 +78,7 @@ describe('the ticket behind the existing route guard', () => {
     await ticket();
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/Order DEMO-A|Tinjau order|5\.075 sampai/);
+    expect(document.body.textContent).not.toMatch(/Order BNSA|Tinjau order|5\.075 sampai/);
   });
 
   it('an invalid instrument id is the 404 page: no ticket, no request', async () => {
@@ -192,7 +192,7 @@ describe('the development preview of the order RESULT panel (Batch 14c; never in
     expect(screen.getByText('Status pengiriman order belum dapat dipastikan.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Periksa status' })); // only animates the preview (Batch 14d): RECOVERING, no request
     expect(screen.getByRole('heading', { name: 'Memeriksa status order…' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    await user.click(screen.getByRole('button', { name: 'Kembali ke BNSA' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Memeriksa status order…' })).not.toBeInTheDocument());
     expect(currentLocation()).toBe('/app/market/1');
     expect(requests.filter((r) => r.method !== 'GET' && !/^\/auth\//.test(r.path))).toEqual([]);

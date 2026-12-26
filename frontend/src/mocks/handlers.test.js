@@ -39,7 +39,7 @@ describe('every endpoint answers with the shape of the contract', () => {
     expect(list.data).toHaveLength(4);
     const page = (await get('/instruments', { page: 2, pageSize: 3 })).data;
     expect(page).toMatchObject({ page: 2, pageSize: 3, total: 4 });
-    expect(page.data.map((item) => item.symbol)).toEqual(['DEMO-D']);
+    expect(page.data.map((item) => item.symbol)).toEqual(['PNGN']);
     const detail = (await get('/instruments/1')).data;
     expect(detail.priceStepRules.bands.at(-1)).toEqual({ tick: 25 });
     expect(detail.priceLimit).toEqual({ method: 'PERCENT_OF_REFERENCE', parameters: { pct: 5 } });
@@ -47,12 +47,12 @@ describe('every endpoint answers with the shape of the contract', () => {
 
   it('GET /instruments/:id/quote', async () => {
     const { data } = await get('/instruments/1/quote');
-    expect(data).toMatchObject({ instrumentId: 1, symbol: 'DEMO-A', lastPrice: '5500.00', isStale: false });
+    expect(data).toMatchObject({ instrumentId: 1, symbol: 'BNSA', lastPrice: '5500.00', isStale: false });
   });
 
   it('GET /instruments/:id/bars: default range, explicit range, envelope', async () => {
     const full = (await get('/instruments/1/bars')).data;
-    expect(full).toMatchObject({ instrumentId: 1, symbol: 'DEMO-A', synthetic: true, to: '2026-12-10', from: '2026-11-11' });
+    expect(full).toMatchObject({ instrumentId: 1, symbol: 'BNSA', synthetic: true, to: '2026-12-10', from: '2026-11-11' });
     expect(full.data.at(-1).sessionDate).toBe('2026-12-10');
     const range = (await get('/instruments/1/bars', { from: '2026-12-01', to: '2026-12-03' })).data;
     expect(range.data.map((bar) => bar.sessionDate)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03']);
@@ -75,14 +75,14 @@ describe('every endpoint answers with the shape of the contract', () => {
   });
 
   it('GET /orders/:id returns the order, of any status', async () => {
-    expect((await get('/orders/8')).data).toMatchObject({ orderId: 8, status: 'WORKING', symbol: 'DEMO-A' });
+    expect((await get('/orders/8')).data).toMatchObject({ orderId: 8, status: 'WORKING', symbol: 'BNSA' });
     expect((await get('/orders/11')).data.status).toBe('UNKNOWN');
   });
 
   it('GET positions, cash and performance of the active run and of the archived run', async () => {
     const positions = (await get('/accounts/1/positions')).data;
     expect(positions).toMatchObject({ accountId: 1, paperRunId: 2 });
-    expect(positions.data.map((p) => p.symbol)).toEqual(['DEMO-A', 'DEMO-B']);
+    expect(positions.data.map((p) => p.symbol)).toEqual(['BNSA', 'BMDK']);
     expect((await get('/accounts/1/positions', { paperRunId: 1 })).data.data).toEqual([]);
     expect((await get('/accounts/1/cash')).data).toMatchObject({ paperRunId: 2, buyingPower: '3427155.50' });
     expect((await get('/accounts/1/cash', { paperRunId: 1 })).data.runStatus).toBe('ARCHIVED');

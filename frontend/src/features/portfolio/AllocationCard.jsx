@@ -42,8 +42,8 @@ export function AllocationCard({ section }) {
         )}
       </Reveal>
       <div className="mt-auto flex flex-wrap gap-3 pt-8">
-        <div className="min-w-[180px] flex-1"><PortfolioLink to="/app/funding" className={PILL_LINK_CLASS}><span className="mo-face">{t('addFunds')}</span></PortfolioLink></div>
-        <div className="min-w-[180px] flex-1"><PortfolioLink to="/app/funding?direction=WITHDRAW" className={SECONDARY_PILL_LINK_CLASS}><span className="mo-face">{t('withdraw')}</span></PortfolioLink></div>
+        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding" className={PILL_LINK_CLASS}><span className="mo-face">{t('addFunds')}</span></PortfolioLink></div>
+        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding?direction=WITHDRAW" className={SECONDARY_PILL_LINK_CLASS}><span className="mo-face">{t('withdraw')}</span></PortfolioLink></div>
       </div>
     </PortfolioCard>
   );

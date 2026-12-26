@@ -61,7 +61,7 @@ function AcceptedRows({ order, label }) {
  * @param {{ status: string, attempt: object | null, outcome: object | null, recoveries?: number } | null} props.submission
  * @param {boolean} [props.unavailable] the attempt of this context is gone (see submissionController `lostOnSessionChange`)
  * @param {boolean} [props.canRetry] whether the SAME intent may be sent again (the model says: a request that never left, a 503 that made nothing, a 401)
- * @param {string} [props.label] the symbol the order is for ("DEMO-A")
+ * @param {string} [props.label] the symbol the order is for ("BNSA")
  * @param {string} [props.backTo] the symbol of the page behind, for "Kembali ke ..." (default: `label`)
  * @param {string} [props.titleId] id for the heading, when something outside is named by it (the dialog)
  * @param {() => void} [props.onAbandon] "Lepaskan catatan"; without it the panel does not offer it

@@ -75,7 +75,8 @@ describe('the profile card in the account menu', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Edit profil' }));
     expect(currentLocation()).toBe('/app/profile?edit=1');
     expect(screen.queryByRole('button', { name: 'Keluar' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Edit profil' })).toHaveFocus();
+    const heading = await screen.findByRole('heading', { name: 'Edit profil' });
+    await waitFor(() => expect(heading).toHaveFocus()); // the form takes the focus in an effect, just after it is drawn
   });
 
   it('opens from its button, and opened again it shows the profile at once (no placeholder that grows back) while it reads it again behind', async () => {
@@ -275,7 +276,7 @@ describe('/app/community/profiles/:handle, a public profile', () => {
     await person('Nadia P.');
     expect(screen.getByRole('link', { name: 'Buat profil' })).toHaveAttribute('href', '/app/profile');
     expect(screen.queryByRole('button', { name: 'Ikuti' })).not.toBeInTheDocument();
-    await screen.findByText(/Order beli DEMO-B saya kedaluwarsa/);
+    await screen.findByText(/Order beli BMDK saya kedaluwarsa/);
     expect(screen.queryByRole('button', { name: /Suka/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pilihan untuk postingan nomor 201' }));
     expect(screen.getByRole('button', { name: 'Laporkan postingan nomor 201' })).toBeInTheDocument();
@@ -330,7 +331,7 @@ describe('/app/community/profiles/:handle, a public profile', () => {
     await person('Nadia P.');
     expect(await screen.findByRole('heading', { name: 'Postingan tidak dapat dimuat' })).toBeInTheDocument();
     await press('Coba lagi');
-    expect(await screen.findByText(/Order beli DEMO-B saya kedaluwarsa/)).toBeInTheDocument();
+    expect(await screen.findByText(/Order beli BMDK saya kedaluwarsa/)).toBeInTheDocument();
   });
 
   it('the name on the Beranda opens the profile of the writer', async () => {

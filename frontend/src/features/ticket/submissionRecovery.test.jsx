@@ -337,7 +337,7 @@ describe('Batch 14e: the note of an unresolved attempt (SUB-04)', () => {
   it('is written BEFORE the order is sent and removed when the outcome is known', async () => {
     const unresolved = notes();
     const { controller, mock } = world({ unresolved });
-    const running = controller.submit(request(), { label: 'DEMO-A' });
+    const running = controller.submit(request(), { label: 'BNSA' });
     expect(unresolved.map.size).toBe(1);
     expect(mock.calls).toHaveLength(0);
     await running;

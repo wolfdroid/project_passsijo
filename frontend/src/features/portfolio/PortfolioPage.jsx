@@ -24,7 +24,7 @@ export function PortfolioPage({ view, runAction = null }) {
   const t = useT(PORTFOLIO_MESSAGES);
   if (view.status !== 'ready') {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <PortfolioHero account={view.account ?? null} />
         {view.status === 'loading' ? <LoadingState label={t('page.loading')} shape="figure" rows={6} className="min-h-[320px]" /> : null}
         {view.status === 'error' ? <ErrorState title={t('page.error')} message={t('page.errorText')} onRetry={view.retry} /> : null}

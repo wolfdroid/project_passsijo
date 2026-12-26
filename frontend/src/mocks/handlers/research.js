@@ -23,7 +23,7 @@ import { authenticateBearer } from './bearer.js';
  *
  * ASUMSI: the "issue" names of a 400, the documents and who may read them are invented, as everywhere in this mock layer. The scenario domain is "research": an "empty" scenario answers an empty list and "not found" for a document.
  */
-const SYMBOL = /^[A-Z0-9-]{1,12}$/; // the contract's pattern has no hyphen; the mock's stocks ("DEMO-A") do
+const SYMBOL = /^[A-Z0-9-]{1,12}$/; // the contract's pattern has no hyphen; the mock's stocks ("BNSA") do
 
 function asReader(request, validate, answer) {
   const auth = authenticateBearer(request);

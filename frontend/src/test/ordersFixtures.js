@@ -10,10 +10,10 @@ export const ORDERS_PREVIEW = Object.freeze({
   account: Object.freeze({ name: 'Akun simulasi utama', detail: 'Run 2, aktif sejak 1 Des 2026' }),
   runLabel: 2,
   rows: Object.freeze([
-    row({ id: 1042, placedAt: '2026-12-10T07:06:00Z', side: 'BUY', symbol: 'DEMO-A', name: 'Saham sintetis A', quantity: 500, limitPrice: '5500.00', filledQuantity: 200, status: 'PARTIALLY_FILLED' }),
-    row({ id: 1031, placedAt: '2026-12-04T06:40:00Z', side: 'SELL', symbol: 'DEMO-C', name: 'Saham sintetis C', quantity: 200, limitPrice: '900.00', filledQuantity: 0, status: 'REJECTED', note: 'Tidak ada DEMO-C yang bisa dijual' }),
-    row({ id: 1019, placedAt: '2026-12-03T03:02:00Z', side: 'BUY', symbol: 'DEMO-B', name: 'Saham sintetis B', quantity: 500, limitPrice: '1200.00', filledQuantity: 0, status: 'EXPIRED', note: 'Harga tidak tercapai sampai tutup' }),
-    row({ id: 987, placedAt: '2026-12-01T02:15:00Z', side: 'BUY', symbol: 'DEMO-A', name: 'Saham sintetis A', quantity: 1000, limitPrice: '5000.00', filledQuantity: 1000, status: 'FILLED' }),
+    row({ id: 1042, placedAt: '2026-12-10T07:06:00Z', side: 'BUY', symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', quantity: 500, limitPrice: '5500.00', filledQuantity: 200, status: 'PARTIALLY_FILLED' }),
+    row({ id: 1031, placedAt: '2026-12-04T06:40:00Z', side: 'SELL', symbol: 'TLNK', name: 'PT Telenusa Indonesia Tbk (SIM)', quantity: 200, limitPrice: '900.00', filledQuantity: 0, status: 'REJECTED', note: 'Tidak ada TLNK yang bisa dijual' }),
+    row({ id: 1019, placedAt: '2026-12-03T03:02:00Z', side: 'BUY', symbol: 'BMDK', name: 'PT Bank Mandala Kencana Tbk (SIM)', quantity: 500, limitPrice: '1200.00', filledQuantity: 0, status: 'EXPIRED', note: 'Harga tidak tercapai sampai tutup' }),
+    row({ id: 987, placedAt: '2026-12-01T02:15:00Z', side: 'BUY', symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', quantity: 1000, limitPrice: '5000.00', filledQuantity: 1000, status: 'FILLED' }),
   ]),
 });
 
@@ -21,7 +21,7 @@ export const ORDERS_PREVIEW = Object.freeze({
 export const ORDER_DETAIL_PREVIEW = Object.freeze({
   1042: Object.freeze({
     order: Object.freeze({
-      id: 1042, side: 'BUY', symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'PARTIALLY_FILLED', quantity: 500, lotSize: 100, limitPrice: '5500.00', filledQuantity: 200, version: 4,
+      id: 1042, side: 'BUY', symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'PARTIALLY_FILLED', quantity: 500, lotSize: 100, limitPrice: '5500.00', filledQuantity: 200, version: 4,
       orderType: 'LIMIT', timeInForce: 'DAY', submittedAt: '2026-12-10T07:06:00Z', expiresAt: '2026-12-10T08:50:00Z',
     }),
     summary: Object.freeze({ averageFillPrice: '5500.00', feesPaid: '1650.00' }),

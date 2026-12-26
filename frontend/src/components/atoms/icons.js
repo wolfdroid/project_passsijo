@@ -18,6 +18,11 @@ export const ICON_FILES = {
   logout: 'icon-logout.svg',
   funds: 'icon-funds.svg',
   watchlist: 'icon-watchlist.svg',
+  // Not in FigCraft: drawn for this app in the same style (24 px, line 1.75).
+  mail: 'icon-mail.svg',
+  sidebar: 'icon-sidebar.svg',
+  pause: 'icon-pause.svg',
+  play: 'icon-play.svg',
 };
 
 /**

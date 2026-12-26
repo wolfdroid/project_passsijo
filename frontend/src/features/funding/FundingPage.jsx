@@ -38,7 +38,7 @@ const CHIP = 'mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill 
 export function FundingPage({ hero, balance, list, canMove, noRun, direction, onDirectionChange, page, onPageChange, transfer, target }) {
   const t = useT(FUNDING_MESSAGES);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <header className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h1 className="text-page font-bold text-ink">{t('title')}</h1>
@@ -222,7 +222,7 @@ function HistoryCard({ list, page, onPageChange }) {
     body = (
       <>
         {list.stale ? <p role="status" className="mb-3 rounded-md bg-warning-soft px-4 py-2 text-label text-warning">{t('history.stale')}</p> : null}
-        <ul aria-label={t('history.list')} className="flex flex-col divide-y divide-line">
+        <ul aria-label={t('history.list')} className="mo-rows flex flex-col divide-y divide-line">
           {rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 first:pt-0 last:pb-0">
               <div className="flex min-w-0 items-center gap-3">
