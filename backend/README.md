@@ -213,7 +213,7 @@ backend/
                          the orphaned-file cleanup (orphanFiles.service.js)
       research/          published research: access and workflow rules (research.rules.js), reader
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
-      education/         education chatbot: lesson search and refusal rules (education.rules.js), the Gemini call
+      education/         education chatbot: the lessons (education.lessons.js), refusal rules, the Gemini call
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
       ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
@@ -1143,7 +1143,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - Sign-in through an external identity provider (`BNS_AUTH_IDENTITY`) is not built yet.
 - Without `npm run worker:dev` running, orders stay `PENDING_ACK` / `QUEUED` and quotes go stale.
 - Notifications are delivered in the app and by e-mail. Push delivery is built but off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`), and its sender only writes a log line: no FCM or APNs account is connected. Websocket delivery is not built.
-- Of the AI assistant (guide section 14) only a small education chatbot is built: keyword search over the lessons in `education-content/`, then Gemini. It reads no research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
+- Of the AI assistant (guide section 14) only a small education chatbot is built: Gemini answers from the lessons in `education-content/`, which all go along with every question. It reads no research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
 - A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.

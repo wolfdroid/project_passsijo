@@ -251,7 +251,9 @@ As `sim.budi`:
 2. As a customer, `POST /ai/education/questions` with `{ "question": "Apa itu satu lot?" }`: `ANSWERED`, with sources.
 3. Ask `"Apa itu saham syariah?"`: `NOT_FOUND`, because the lessons do not cover it. Ask `"Saham apa yang harus saya beli?"`: `OUT_OF_SCOPE`.
 4. As staff, switch the `AI` service off and ask again: `503 SERVICE_PAUSED`. Switch it on again.
-5. On the web, start the frontend with `VITE_ENABLE_AI=true`, open **Riset** and choose **Tanya asisten**: the same answers appear on `/app/education`.
+5. On the web, start the frontend with `VITE_ENABLE_AI=true` and open the round button in the corner of any customer page: the same answers appear in the chat.
+6. In that chat, ask `Apa itu 1 lot?` and then `Kenapa begitu?`: the second answer is still about lots.
+7. More questions with the lesson each one should cite are in `backend/test/fixtures/education-evaluation.json`.
 
 ### Things that should be refused
 

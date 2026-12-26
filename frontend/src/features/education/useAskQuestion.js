@@ -21,8 +21,9 @@ export function useAskQuestion() {
     };
     setBusy(true);
     setTurns((all) => [...all, { question }]);
+    const history = turns.filter((turn) => turn.answer?.answer).map((turn) => ({ question: turn.question, answer: turn.answer.answer }));
     try {
-      finish({ answer: await askEducationQuestion({ question, language, generation: useAuthStore.getState().generation, signal: controller.signal }) });
+      finish({ answer: await askEducationQuestion({ question, language, history, generation: useAuthStore.getState().generation, signal: controller.signal }) });
       return true;
     } catch (error) {
       finish({ error });
@@ -30,7 +31,7 @@ export function useAskQuestion() {
     } finally {
       running.current = null;
     }
-  }, [language]);
+  }, [language, turns]);
 
   return { turns, busy, ask };
 }

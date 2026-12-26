@@ -28,14 +28,19 @@ function readAnswer(body) {
   return { status: body.status, answer: body.status === 'ANSWERED' ? body.answer : null, citations, notice: body.notice };
 }
 
+// The most the server accepts of the chat before a question.
+const MAX_HISTORY = 3;
+const MAX_HISTORY_ANSWER_CHARS = 2000;
+
 /**
- * POST /ai/education/questions: one question, one answer. The server keeps no conversation and changes nothing.
- * @param {{ question: string, language: 'id' | 'en', generation: number, signal: AbortSignal }} input
+ * POST /ai/education/questions: one question, one answer. The server keeps no conversation, so a follow-up question brings the last answers along.
+ * @param {{ question: string, language: 'id' | 'en', history: { question: string, answer: string }[], generation: number, signal: AbortSignal }} input
  */
-export async function askEducationQuestion({ question, language, generation, signal }) {
+export async function askEducationQuestion({ question, language, history, generation, signal }) {
   const transport = getAuthTransport();
   const options = { auth: 'bearer', generation, signal };
-  const send = () => transport.post('/ai/education/questions', { question, language }, options);
+  const recent = history.slice(-MAX_HISTORY).map((turn) => ({ question: turn.question, answer: turn.answer.slice(0, MAX_HISTORY_ANSWER_CHARS) }));
+  const send = () => transport.post('/ai/education/questions', { question, language, history: recent }, options);
 
   let response;
   try {

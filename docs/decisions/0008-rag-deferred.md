@@ -6,7 +6,7 @@
 
 ## Update, 24 December 2026
 
-A small education chatbot now exists (`backend/src/modules/education/`): keyword and synonym retrieval over the Markdown files in `backend/education-content/`, then the Gemini API writes the answer. It reads no research documents, portfolio data or database tables, and stores no questions. The assistant over research and portfolio data described below stays deferred.
+A small education chatbot now exists (`backend/src/modules/education/`): the Gemini API answers from the Markdown files in `backend/education-content/`. It has no retrieval step: all lessons together are a few thousand tokens, so every question gets all of them (since 26 December 2026; before that a keyword search picked three). It needs retrieval again when the lessons grow to many times that size. It reads no research documents, portfolio data or database tables, and stores no questions. The assistant over research and portfolio data described below stays deferred.
 
 ## Context
 

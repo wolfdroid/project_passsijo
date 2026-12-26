@@ -57,7 +57,7 @@ function Turn({ turn: { question, answer, error } }) {
 
 /**
  * The learning assistant: a round button in the corner of every customer page, and the chat it opens above it. It is not a dialog: the page beside it stays usable, so only the button and Escape close it.
- * The layout draws it, so the chat stays when the customer closes it or goes to another page. The server keeps no conversation: every question is answered on its own.
+ * The layout draws it, so the chat stays when the customer closes it or goes to another page. The server keeps no conversation: a question is sent with the last answers of this chat.
  *
  * @param {{ open: boolean, onOpenChange: (open: boolean) => void }} props
  */
