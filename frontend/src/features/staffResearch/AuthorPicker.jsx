@@ -4,7 +4,7 @@ import { AUTHOR_ROLES } from '../../utils/staffResearchContract.js';
 import { FIELD, SHORT_AREA } from '../staff/StaffParts.jsx';
 import { RESEARCH_MESSAGES } from './messages.js';
 
-const LABEL = 'flex min-w-0 flex-col gap-1 text-label font-bold text-ink';
+const LABEL = 'flex min-w-0 flex-col gap-1 text-label text-ink';
 
 /**
  * The authors of a version, chosen BY ID from the list the server gave (a free-text name is never used in its place): each row is an author (only ACTIVE ones can be picked), a role and the disclosure of conflicts of interest. Each author once and
@@ -17,11 +17,11 @@ export function AuthorPicker({ rows, onRows, authors, disabled, problems = [] })
   const change = (index, patch) => onRows(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)));
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-line p-4" aria-describedby={problems.length > 0 ? 'author-picker-problems' : undefined}>
-      <legend className="px-1 text-label font-bold text-ink">{t('authors.legend')}</legend>
+      <legend className="px-1 text-label text-ink">{t('authors.legend')}</legend>
       {rows.length === 0 ? <p className="text-label text-ink-2">{t('authors.none')}</p> : null}
       {rows.map((row, index) => (
         <div key={index} className="flex min-w-0 flex-col gap-3 rounded-md bg-bg p-3">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]">
+          <div className="grid gap-3 sm:grid-cols-golden">
             <label className={LABEL}>
               {t('authors.one', { number: index + 1 })}
               <select value={row.authorId ?? ''} onChange={(event) => change(index, { authorId: event.target.value === '' ? null : Number(event.target.value) })} disabled={disabled} className={FIELD}>

@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { Button, EmptyState, ErrorState, Icon, InlineNotice, LoadingState, ModalFrame, Spinner, StaleNotice } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, Icon, IconButton, InlineNotice, LoadingState, ModalFrame, StaleNotice } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { cx } from '../../utils/cx.js';
 import { STAFF_MESSAGES } from './messages.js';
@@ -13,7 +13,7 @@ import { StaffLink } from './StaffLink.jsx';
 
 export const PAGE = 'mx-auto flex w-full max-w-6xl flex-col gap-5';
 export const CARD = 'min-w-0 rounded-card bg-panel p-5 shadow-card';
-export const GOLDEN = 'grid items-start gap-5 xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]';
+export const GOLDEN = 'grid items-start gap-5 xl:grid-cols-golden';
 export const LIST = 'grid gap-3 xl:grid-cols-2';
 
 const BOX = 'mo-tint w-full rounded-md border border-ink-3 bg-panel px-4 text-body text-ink focus-box disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-ink-3';
@@ -26,23 +26,6 @@ const TILES = { calm: 'bg-primary-soft text-primary-ink', quiet: 'bg-bg text-ink
 /** A square with an icon: the first thing the eye finds in a card. Decoration only; the words beside it say the same. */
 export function IconTile({ name, tone = 'calm' }) {
   return <span aria-hidden="true" className={cx('inline-flex size-11 shrink-0 items-center justify-center rounded-md', TILES[tone])}><Icon name={name} size={24} /></span>;
-}
-
-/** A round button with only an icon; its name is read out and shown as a tooltip, so it has the same size in every language. */
-export function IconButton({ icon, label, busy = false, disabled = false, onClick }) {
-  return (
-    <button
-      type="button"
-      data-tip={label}
-      disabled={disabled}
-      aria-busy={busy ? 'true' : undefined}
-      onClick={busy ? undefined : onClick}
-      className="mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-ink-3 bg-panel text-ink hover:bg-bg disabled:cursor-not-allowed disabled:border-line disabled:text-ink-3"
-    >
-      <span className="mo-face">{busy ? <Spinner size="sm" decorative /> : <Icon name={icon} size={24} />}</span>
-      <span className="sr-only">{label}</span>
-    </button>
-  );
 }
 
 /**
@@ -59,7 +42,7 @@ export function PageTop({ title, headingId, lead, back, read = null, children })
         {lead ? <p className="flex min-h-11 items-center text-body text-ink-2">{lead}</p> : null}
       </div>
       {children}
-      {read ? <IconButton icon="refresh" label={t(read.refreshing ? 'reloading' : 'reload')} busy={read.refreshing === true} onClick={read.retry} /> : null}
+      {read ? <IconButton variant="outline" icon="refresh" label={t(read.refreshing ? 'reloading' : 'reload')} busy={read.refreshing === true} onClick={read.retry} /> : null}
     </div>
   );
 }
@@ -114,7 +97,7 @@ export function Fact({ icon, label, children }) {
       {icon ? <Icon name={icon} size={20} className="mt-0.5 text-ink-3" /> : null}
       <div className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-caption text-ink-2">{label}</dt>
-        <dd className="m-0 min-w-0 break-words text-label font-bold text-ink">{children}</dd>
+        <dd className="m-0 min-w-0 break-words text-label text-ink">{children}</dd>
       </div>
     </div>
   );
@@ -127,7 +110,7 @@ export function FactRows({ rows }) {
       {rows.map((row) => (
         <div key={row.label} className="flex min-w-0 items-baseline justify-between gap-4 py-2">
           <dt className="max-w-1/2 shrink-0 break-words text-label text-ink-2">{row.label}</dt>
-          <dd className="m-0 min-w-0 break-words text-right text-label font-bold text-ink">{row.value}</dd>
+          <dd className="m-0 min-w-0 break-words text-right text-label text-ink">{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -169,7 +152,7 @@ export function StatBone() {
 export function SwitchState({ enabled }) {
   const t = useT(STAFF_MESSAGES);
   return (
-    <span className={`inline-flex min-h-8 min-w-24 shrink-0 items-center justify-center gap-2 rounded-pill px-3 text-label font-bold ${enabled ? 'bg-gain-soft text-gain' : 'bg-warning-soft text-warning'}`}>
+    <span className={`inline-flex min-h-8 min-w-24 shrink-0 items-center justify-center gap-2 rounded-pill px-3 text-label ${enabled ? 'bg-gain-soft text-gain' : 'bg-warning-soft text-warning'}`}>
       <span aria-hidden="true" className="size-2 rounded-full bg-current" />
       {t(enabled ? 'on' : 'off')}
     </span>
@@ -190,19 +173,6 @@ export function ListCard({ icon, tone, title, badge, meta, children }) {
         {children}
       </div>
     </li>
-  );
-}
-
-/** Text that is needed now and then: one line until it is opened (a native disclosure). */
-export function More({ label, children }) {
-  return (
-    <details className="min-w-0">
-      <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-sm text-label font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-        <span className="mo-chevron"><Icon name="chevron-right" size={20} /></span>
-        {label}
-      </summary>
-      <div className="mo-enter flex min-w-0 flex-col gap-3 pb-2">{children}</div>
-    </details>
   );
 }
 
@@ -289,8 +259,8 @@ export function Pager({ label, summary, page, total, busy, onPage }) {
       <p role="status" className="text-label text-ink-2">{summary}</p>
       {pages > 1 || page > 1 ? (
         <div className="flex gap-2">
-          <IconButton icon="chevron-left" label={t('previous')} disabled={page <= 1 || busy} onClick={() => onPage(page - 1)} />
-          <IconButton icon="chevron-right" label={t('next')} disabled={page >= pages || busy} onClick={() => onPage(page + 1)} />
+          <IconButton variant="outline" icon="chevron-left" label={t('previous')} disabled={page <= 1 || busy} onClick={() => onPage(page - 1)} />
+          <IconButton variant="outline" icon="chevron-right" label={t('next')} disabled={page >= pages || busy} onClick={() => onPage(page + 1)} />
         </div>
       ) : null}
     </nav>
@@ -322,11 +292,11 @@ export function ConfirmDialog({ title, description, facts, consequences, childre
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
       <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{title}</h2>
       <p id={descriptionId} className="text-body text-ink-2">{description}</p>
-      {warning ? <p className="flex items-start gap-2 rounded-md border-2 border-dashed border-warning bg-warning-soft px-3 py-2 text-label font-bold text-warning"><Icon name="warning" size={20} />{warning}</p> : null}
+      {warning ? <p className="flex items-start gap-2 rounded-md border-2 border-dashed border-warning bg-warning-soft px-3 py-2 text-label text-warning"><Icon name="warning" size={20} />{warning}</p> : null}
       {!allowed ? <Alert>{notAllowedText ?? t('notAllowed')}</Alert> : null}
       <dl className="m-0 grid gap-3 sm:grid-cols-2">{facts.map((fact) => <Fact key={fact.label} label={fact.label}>{fact.value}</Fact>)}</dl>
       <div className="flex flex-col gap-1">
-        <p className="text-label font-bold text-ink">{t('consequences')}</p>
+        <p className="text-label text-ink">{t('consequences')}</p>
         <ul className="list-disc pl-5 text-body text-ink">{consequences.map((line) => <li key={line} className="min-w-0 break-words">{line}</li>)}</ul>
       </div>
       {children}
@@ -340,7 +310,7 @@ export function ConfirmDialog({ title, description, facts, consequences, childre
 export function Quote({ label, children }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <p className="text-label font-bold text-ink">{label}</p>
+      <p className="text-label text-ink">{label}</p>
       <p dir="auto" className="min-w-0 whitespace-pre-wrap break-words rounded-md bg-bg p-3 text-body text-ink">{children}</p>
     </div>
   );

@@ -4,6 +4,7 @@ import { defineMessages } from '../../i18n/index.js';
 export const SHELL_MESSAGES = defineMessages({
   id: {
     skip: 'Lewati ke konten',
+    askAssistant: 'Tanya asisten',
     home: 'BIONS, ke Beranda',
     notifications: 'Notifikasi',
     'notifications.unread': 'Notifikasi, {count} belum dibaca',
@@ -113,6 +114,7 @@ export const SHELL_MESSAGES = defineMessages({
   },
   en: {
     skip: 'Skip to content',
+    askAssistant: 'Ask the assistant',
     home: 'BIONS, to Home',
     notifications: 'Notifications',
     'notifications.unread': 'Notifications, {count} unread',

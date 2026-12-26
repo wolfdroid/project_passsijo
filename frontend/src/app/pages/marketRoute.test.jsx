@@ -82,12 +82,12 @@ describe('/app/market, Pasar (Batch 10a/10b), behind the route guard', () => {
 });
 
 describe('/app/market/:instrumentId, Detail saham (Batch 10a)', () => {
-  it('a valid id shows the detail from the data layer; every button of the order ticket is disabled and its order type read-only (the fields take text, Batch 13b, and send nothing)', async () => {
+  it('a valid id shows the detail from the data layer; every button of the order ticket is disabled and its order type is only said (the fields take text, Batch 13b, and send nothing)', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     expect(await screen.findByRole('heading', { level: 1, name: 'Detail saham BNSA' })).toBeInTheDocument();
     const order = screen.getByRole('region', { name: 'Order BNSA' });
     for (const button of within(order).getAllByRole('button')) expect(button).toBeDisabled();
-    expect(within(order).getByRole('textbox', { name: 'Jenis order' })).toHaveAttribute('readonly');
+    expect(within(order).getByText('Jenis order').nextSibling).toHaveTextContent('Limit, berlaku hari ini');
     expect(screen.getByRole('main').querySelectorAll('form, [type="submit"]')).toHaveLength(0);
   });
 

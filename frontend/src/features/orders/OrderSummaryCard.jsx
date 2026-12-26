@@ -1,4 +1,4 @@
-import { MoneyText } from '../../components/index.js';
+import { LotBar, MoneyText } from '../../components/index.js';
 import { formatFilledOf, formatQuantity, formatQuantityLong, remainingQuantity } from './orderFormat.js';
 import { describeOrderStatus } from './orderStatus.js';
 import { Card } from './Card.jsx';
@@ -25,12 +25,12 @@ function restText(t, status, rest, left) {
 }
 
 /**
- * "Ringkasan order" (FigCraft "Detail order"): how much is filled, as a bar and in words, and the terms of the order. The average fill price and the fees paid are NOT in
- * the contract's order: they are shown when they are given, else "Belum tersedia"; nothing is calculated here from fills.
+ * "Ringkasan order" (FigCraft "Detail order"): how much is filled, lot by lot and in words, and the terms of the order. The average fill price and the fees paid that FigCraft draws are not read by
+ * this app yet (docs/backend-dependencies.md, ORD-04): they have no row, and nothing is calculated here from fills.
  *
- * @param {{ order: object, summary: { averageFillPrice: string | null, feesPaid: string | null } | null }} props
+ * @param {{ order: object }} props
  */
-export function OrderSummaryCard({ order, summary }) {
+export function OrderSummaryCard({ order }) {
   const t = useT(ORDERS_MESSAGES);
   const language = useLanguage();
   const rest = remainingQuantity(order.filledQuantity, order.quantity);
@@ -39,8 +39,6 @@ export function OrderSummaryCard({ order, summary }) {
   const rule = restText(t, order.status, rest, left);
   const known = describeOrderStatus(order.status).known;
   const type = order.orderType === 'LIMIT' ? t(order.timeInForce === 'DAY' ? 'type.limitDay' : 'type.limit') : null;
-  const average = summary ? summary.averageFillPrice : null;
-  const fees = summary ? summary.feesPaid : null;
 
   return (
     <Card labelledBy="ringkasan-title">
@@ -51,32 +49,16 @@ export function OrderSummaryCard({ order, summary }) {
             <p>{t('summary.filled', { filled: filledOf })}</p>
             {known && rule ? <p className="text-label text-ink-2">{rule}</p> : null}
           </div>
-          <div
-            role="progressbar"
-            aria-label={t('summary.filled', { filled: filledOf })}
-            aria-valuemin={0}
-            aria-valuemax={order.quantity}
-            aria-valuenow={order.filledQuantity}
-            className="mt-2 h-2 overflow-hidden rounded-pill bg-disabled"
-          >
-            <div className="mo-grow h-full rounded-pill bg-primary" style={{ width: `${order.quantity === 0 ? 0 : (order.filledQuantity / order.quantity) * 100}%` }} />
-          </div>
+          <LotBar filled={order.filledQuantity} total={order.quantity} lotSize={order.lotSize} label={t('summary.filled', { filled: filledOf })} className="mt-3" />
         </div>
       ) : (
         <p className="mt-5 text-body text-ink-2">{t('summary.noFilled')}</p>
       )}
-      <div className="mt-6 grid gap-x-8 gap-y-3 text-label md:grid-cols-2">
-        <dl className="divide-y divide-line">
-          <Row label={t('summary.type')}>{type ?? <Missing />}</Row>
-          <Row label={t('col.limit')}><MoneyText value={order.limitPrice} symbol={false} className="font-bold" /></Row>
-          <Row label={t('col.quantity')}>{formatQuantityLong(order.quantity, order.lotSize, language) ?? <Missing />}</Row>
-        </dl>
-        <dl className="divide-y divide-line">
-          <Row label={t('summary.average')}>{average === null ? <Missing /> : <MoneyText value={average} symbol={false} className="font-bold" />}</Row>
-          <Row label={t('summary.fees')}>{fees === null ? <Missing /> : <MoneyText value={fees} className="font-bold" />}</Row>
-          <Row label={t('summary.version')}>{Number.isSafeInteger(order.version) ? <span className="font-bold">{order.version}</span> : <Missing />}</Row>
-        </dl>
-      </div>
+      <dl className="mt-6 divide-y divide-line text-label">
+        <Row label={t('summary.type')}>{type ?? <Missing />}</Row>
+        <Row label={t('col.limit')}><MoneyText value={order.limitPrice} symbol={false} /></Row>
+        <Row label={t('col.quantity')}>{formatQuantityLong(order.quantity, order.lotSize, language) ?? <Missing />}</Row>
+      </dl>
     </Card>
   );
 }

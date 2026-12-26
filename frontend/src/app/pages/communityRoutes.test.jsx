@@ -412,8 +412,8 @@ describe('/app/community, a post with a picture', () => {
     expect(writes.map((write) => write.call)).toEqual(['POST /uploads', 'POST /posts']);
     expect(writes[0].type).toBe('image/png');
     expect(writes[1].body.attachments).toEqual([9001]);
-    const mine = screen.getAllByRole('article')[0];
-    expect(await within(mine).findByRole('img', { name: 'Gambar dari Raka D.' })).toBeInTheDocument();
+    const picture = await screen.findByRole('img', { name: 'Gambar dari Raka D.' });
+    expect(screen.getAllByRole('article')[0]).toContainElement(picture); // read after the picture is there: the feed is read again after the send
     expect(screen.queryByText('grafik.png')).not.toBeInTheDocument(); // the form starts empty again
   });
 

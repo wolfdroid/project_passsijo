@@ -16,7 +16,7 @@ export function VersionFilePanel({ version, file, onCheck, onDownload, checking,
     <section aria-label={t('pdf.region', { version: version.versionNo })} className="flex min-w-0 flex-col gap-3 rounded-md bg-bg p-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h4 className="text-label font-bold text-ink">{t('pdf.title')}</h4>
-        {file ? <dl className="m-0 flex gap-1.5 text-label"><dt className="text-ink-2">{t('pdf.usable')}</dt><dd className="m-0 font-bold text-ink">{fileUsableWord(file.status, language)}</dd></dl> : null}
+        {file ? <dl className="m-0 flex gap-1.5 text-label"><dt className="text-ink-2">{t('pdf.usable')}</dt><dd className="m-0 text-ink">{fileUsableWord(file.status, language)}</dd></dl> : null}
       </div>
       {file ? <FileStatusLine file={file} /> : <p className="text-label text-ink-2">{t('pdf.none')}</p>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

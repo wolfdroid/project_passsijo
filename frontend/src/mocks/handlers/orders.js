@@ -2,6 +2,7 @@ import { http } from 'msw';
 import { ORDER_STATUSES } from '../data/index.js';
 import { apiPath, clone, fieldIssue, jsonResponse, notFound, paginate, parseId, readPagination, validationError } from '../http.js';
 import { cancelAnswer, cancelOutcomeAnswer, currentOrder, ordersOfRun } from '../orderCancellation.js';
+import { withDetail } from '../orderDetail.js';
 import { estimateAnswer, outcomeAnswer, placeAnswer } from '../orderPlacement.js';
 import { newRunOutcomeAnswer } from '../runReset.js';
 import { withScenario } from '../scenarios.js';
@@ -12,7 +13,7 @@ import { tradingScopeOf } from './tradingScope.js';
  * GET /api/v1/orders?accountId&paperRunId&status&page&pageSize
  *   -> { data, page, pageSize, total, paperRunId }, newest first
  * GET /api/v1/orders/estimate?<the order's fields> -> OrderEstimate
- * GET /api/v1/orders/{orderId} -> Order
+ * GET /api/v1/orders/{orderId} -> OrderDetail (orderDetail.js)
  * POST /api/v1/orders (Idempotency-Key) -> 201 Order with what it holds
  * GET /api/v1/requests/{key}?operation=PLACE_ORDER -> the stored outcome of that POST
  *
@@ -90,7 +91,7 @@ export const orderHandlers = [
         return validationError([fieldIssue('params', 'orderId', 'INVALID_ID', 'orderId must be a positive whole number.')]);
       }
       const order = empty ? null : currentOrder(orderId, tradingScopeOf(request));
-      return order ? jsonResponse(clone(order)) : notFound('ORDER_NOT_FOUND', 'The order was not found.');
+      return order ? jsonResponse(clone(withDetail(order))) : notFound('ORDER_NOT_FOUND', 'The order was not found.');
     }),
   ),
 ];

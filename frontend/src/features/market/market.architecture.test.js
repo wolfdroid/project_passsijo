@@ -13,7 +13,7 @@ const market = code.filter((p) => rel(p).startsWith('src/features/market/'));
 const read = (p) => strip(readFileSync(join(root, p), 'utf8'));
 const importsOf = (p) => [...read(p).matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((match) => match[1]);
 
-const PRESENTATION = ['Card.jsx', 'IndexSummaryCards.jsx', 'LearnDiscussCard.jsx', 'MarketHero.jsx', 'MarketLink.jsx', 'MarketPage.jsx', 'Missing.jsx', 'PantauanStrip.jsx', 'PositionCard.jsx', 'PriceChange.jsx', 'StockChartPanel.jsx', 'StockDetailPage.jsx', 'StockListCard.jsx', 'TradingInfoCard.jsx', 'WatchlistAction.jsx', 'chartModel.js', 'chartRanges.js', 'format.js', 'marketLinks.js', 'messages.js', 'sessionReference.js'];
+const PRESENTATION = ['Card.jsx', 'Fact.jsx', 'IndexSummaryCards.jsx', 'LearnDiscussCard.jsx', 'MarketHero.jsx', 'MarketLink.jsx', 'MarketPage.jsx', 'Missing.jsx', 'PantauanStrip.jsx', 'PositionCard.jsx', 'PriceChange.jsx', 'StockChartPanel.jsx', 'StockDetailPage.jsx', 'StockListCard.jsx', 'TradingInfoCard.jsx', 'WatchlistAction.jsx', 'chartModel.js', 'chartRanges.js', 'format.js', 'marketLinks.js', 'messages.js', 'sessionReference.js'];
 const DATA = ['pantauanContext.js', 'useMarketPage.js', 'usePantauan.js', 'useStockDetail.js', 'useWorkspaceAccount.js'];
 const name = (p) => p.split(sep).pop();
 

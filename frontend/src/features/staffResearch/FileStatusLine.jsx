@@ -12,7 +12,7 @@ export function FileStatusLine({ file }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <p className="flex flex-wrap items-center gap-2 text-label text-ink">
-        <span className="font-bold">{t('pdf.file', { id: file.fileId })}</span>
+        <span>{t('pdf.file', { id: file.fileId })}</span>
         <StatusBadge tone={tone}>{fileStatusWord(file.status, language)}</StatusBadge>
         {file.sizeBytes === null || file.sizeBytes === undefined ? null : <span className="text-caption text-ink-2">{formatFileSize(file.sizeBytes, language)}</span>}
       </p>

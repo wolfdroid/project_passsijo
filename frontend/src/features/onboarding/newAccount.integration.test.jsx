@@ -100,7 +100,7 @@ describe('a customer with an account the application opened', () => {
     const made = customerWithAccount();
     open('/app/portfolio', made);
     expect(await screen.findByText('Belum ada saham di portofolio.', {}, FIRST_RENDER_WAIT)).toBeInTheDocument();
-    expect(await screen.findByText(/Mutasi kas belum tersedia/, {}, FIRST_RENDER_WAIT)).toBeInTheDocument(); // the contract has no cash-ledger read (PORT-11): the same card state as for the demo account
+    expect(await screen.findByRole('img', { name: 'Komposisi aset: Kas 100,0%, Saham 0,0%' })).toBeInTheDocument();
     const main = screen.getByRole('main');
     await waitFor(() => expect(main).toHaveTextContent('Rp100.000.000,00'));
     expect(main).not.toHaveTextContent(DEMO_CASH);

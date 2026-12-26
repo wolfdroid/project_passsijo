@@ -7,12 +7,12 @@ import * as all from './index.js';
 describe('component folders follow Atomic Design', () => {
   it('atoms', () => {
     expect(Object.keys(atoms).sort()).toEqual(
-      ['Button', 'ChangeMark', 'Icon', 'MockDataBadge', 'MoneyText', 'PendingDots', 'RequiredMark', 'Spinner', 'StatusBadge', 'StockLogo', 'TextInput', 'Timestamp'],
+      ['Button', 'CellLabel', 'ChangeMark', 'Icon', 'IconButton', 'LotBar', 'MockDataBadge', 'MoneyText', 'PendingDots', 'RequiredMark', 'Spinner', 'StatusBadge', 'StockLogo', 'TextInput', 'Timestamp', 'buttonClass'] // buttonClass: the look of a button, for a link,
     );
   });
 
   it('molecules', () => {
-    expect(Object.keys(molecules).sort()).toEqual(['ChoiceGroup', 'DetailRow', 'FormField', 'InlineNotice', 'MaskedValue', 'ModeSwitch', 'QuoteSummary', 'Reveal', 'SearchBar', 'Skeleton']); // Batch 15c: DetailRow, the shared labelled line. Batch 17b: InlineNotice, the result of an action in words. Reveal and Skeleton: the motion work
+    expect(Object.keys(molecules).sort()).toEqual(['ChoiceGroup', 'DetailRow', 'Disclosure', 'FormField', 'InlineNotice', 'MaskedValue', 'ModeSwitch', 'QuoteSummary', 'Reveal', 'SearchBar', 'Skeleton']); // Batch 15c: DetailRow, the shared labelled line. Batch 17b: InlineNotice, the result of an action in words. Reveal and Skeleton: the motion work
   });
 
   it('organisms', () => {

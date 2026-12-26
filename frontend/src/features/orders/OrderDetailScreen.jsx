@@ -29,7 +29,7 @@ function ScreenBody({ section, cancelAction }) {
       <div className="flex flex-col gap-6">
         {/* The last update failed: the order below is the last one that was read (the same order, account and run), and it may be out of date. Nothing was changed by guessing. */}
         {section.stale ? <StaleNotice message={t('detail.stale')} onRefresh={section.refresh} /> : null}
-        <OrderDetailPage order={section.data.order} cancelAction={cancelAction} summary={null} funds={section.data.funds ?? null} fills={section.data.fills ?? null} events={section.data.events ?? null} />
+        <OrderDetailPage order={section.data.order} cancelAction={cancelAction} funds={section.data.funds ?? null} fills={section.data.fills ?? null} events={section.data.events ?? null} />
       </div>
     );
   }

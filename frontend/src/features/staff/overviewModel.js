@@ -19,12 +19,6 @@ import { formatCount } from './staffModel.js';
  * A person with every role sees at most seven panels: what needs attention, four domains, the services and the roles. The language is the last argument, Indonesian when it is left out.
  */
 
-/** The greeting of the page, from the hour of the day on the Jakarta clock of the app. */
-export function greetingFor(date = new Date(), language = 'id') {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }).format(date));
-  return wordsIn(STAFF_MESSAGES, language)(`greeting.${hour < 11 ? 'morning' : hour < 15 ? 'noon' : hour < 18 ? 'afternoon' : 'evening'}`);
-}
-
 /** Today's date in words on the Jakarta clock of the app ("Selasa, 22 Desember 2026"); it is the clock of the device, never a date copied from a design. */
 export const formatDateLine = (date = new Date(), language = 'id') => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(date);
 

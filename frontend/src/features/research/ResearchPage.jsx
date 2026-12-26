@@ -6,7 +6,7 @@ import { ResearchHero } from './ResearchHero.jsx';
 import { ResearchList } from './ResearchList.jsx';
 import { ResearchPanel } from './ResearchPanel.jsx';
 
-const TIPS = [1, 2, 3];
+const TIPS = [1, 3];
 
 /**
  * The customer "Riset" page (FigCraft s25): the lavender banner; a slim row with the contract's two filters and "Muat ulang daftar" (the design draws none, but the address and the server have them); on the left the newest document drawn large
@@ -25,7 +25,7 @@ export function ResearchPage({ view, onAskAssistant, onApplyFilters, onResetFilt
       <div className="rounded-card bg-panel px-5 py-5 sm:px-8">
         <ResearchFilters key={`${filters.documentType}|${filters.symbol}`} documentType={filters.documentType} symbol={filters.symbol} invalid={filters.invalid} onApply={onApplyFilters} onReset={onResetFilters} extra={reload} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div className="grid gap-6 lg:grid-cols-golden">
         <ResearchList list={list} onResetFilters={onResetFilters} onPageChange={onPageChange} />
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-label={onAskAssistant ? t('ai.title') : `${t('ai.title')}, ${t('ai.badge').toLowerCase()}`} className="rounded-card bg-panel p-5 sm:p-8">

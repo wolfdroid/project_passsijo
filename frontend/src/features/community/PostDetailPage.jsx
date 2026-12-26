@@ -125,7 +125,7 @@ export function PostDetailPage({ post: section, replies, me, topics, stocks, act
   const t = useT(COMMUNITY_MESSAGES);
   const [reported, setReported] = useState(null);
   const [saved, setSaved] = useState(null);
-  if (section.status !== 'ready') return <WithoutPost post={section} />;
+  if (section.status !== 'ready') return <Reveal status={section.status}><WithoutPost post={section} /></Reveal>; // the same region as the post below, so a slow post comes in once
 
   const post = section.data;
   const isReply = post.parentPostId !== null;
@@ -150,12 +150,12 @@ export function PostDetailPage({ post: section, replies, me, topics, stocks, act
   const postForm = { ...form, onUpload: actions.upload };
 
   return (
-    <div className="flex flex-col gap-6">
+    <Reveal status={section.status} className="flex flex-col gap-6">
       <h1 id={TITLE_ID} tabIndex={-1} className="break-words text-page font-bold text-ink outline-none">
         <ProfileLink to={COMMUNITY_PATH} className="mo-link focus-ring inline-flex min-h-11 items-center rounded-sm"><span className="mo-link-text">{t('title')}</span></ProfileLink> / {t(isReply ? 'popup.titleReply' : 'popup.title', { name: post.authorName })}
       </h1>
       {section.stale ? <StaleNotice onRefresh={section.retry} refreshing={section.retrying} /> : null}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-golden">
         <div className="flex min-w-0 flex-col gap-6">
           {saved && !formOpen ? <Notice what="edit" post={saved} /> : null}
           <section aria-label={t(isReply ? 'detail.thisReply' : 'detail.thisPost')} className={formOpen ? CARD : 'min-w-0 overflow-hidden rounded-card bg-panel pb-1 shadow-card'}>
@@ -183,6 +183,6 @@ export function PostDetailPage({ post: section, replies, me, topics, stocks, act
         </div>
       </div>
       {reported ? <ReportDialog post={reported} pending={actions.pending.report === true} message={actions.messages.report} onReport={actions.report} onClose={() => setReported(null)} returnFocusId={TITLE_ID} /> : null}
-    </div>
+    </Reveal>
   );
 }

@@ -4,7 +4,7 @@ import { MAX_LESSONS } from '../../utils/staffResearchContract.js';
 import { AREA, FIELD } from '../staff/StaffParts.jsx';
 import { RESEARCH_MESSAGES } from './messages.js';
 
-const LABEL = 'flex min-w-0 flex-col gap-1 text-label font-bold text-ink';
+const LABEL = 'flex min-w-0 flex-col gap-1 text-label text-ink';
 
 /**
  * The lessons of an EDUCATION version: short texts the AI assistant answers from once the version is published. Their limits are checked by the form before it sends anything and again by the server.
@@ -15,7 +15,7 @@ export function LessonFields({ rows, onRows, disabled, problems = [] }) {
   const change = (index, patch) => onRows(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)));
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-line p-4" aria-describedby={problems.length > 0 ? 'lesson-hint lesson-problems' : 'lesson-hint'}>
-      <legend className="px-1 text-label font-bold text-ink">{t('lessons.legend')}</legend>
+      <legend className="px-1 text-label text-ink">{t('lessons.legend')}</legend>
       <p id="lesson-hint" className="text-label text-ink-2">{t('lessons.hint')}</p>
       {rows.map((row, index) => (
         <div key={index} className="flex min-w-0 flex-col gap-3 rounded-md bg-bg p-3">

@@ -104,12 +104,11 @@ describe('Pasar reads what the contract offers, through the authenticated read t
     expect(dataRequests().filter((request) => /bars|orders|watchlists|positions|performance/.test(request.path))).toEqual([]); // history is 10c, watchlists 10d
   });
 
-  it('the change, high, low and volume are not in the contract: they are dashes with "Belum tersedia", never a figure from the prototype; the star comes from the watchlist read', async () => {
+  it('the change, high, low and volume are not in the contract: no column is drawn for them, and no figure from the prototype; the star comes from the watchlist read', async () => {
     renderApp('/app/market', { user: CUSTOMER });
     const row = await within(await table()).findByRole('row', { name: /BNSA/ });
     await within(row).findByText('5.500,00');
-    expect(within(row).getAllByText('Belum tersedia').length).toBeGreaterThanOrEqual(3);
-    expect(within(row).getByText(/Perubahan belum tersedia/)).toBeInTheDocument();
+    expect(within(await table()).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Saham', 'Harga terakhir', 'Pantau']);
     expect(row.textContent).not.toMatch(/5\.525|5\.300|2,80/);
     expect(await within(row).findByText('Ada di pantauan')).toBeInTheDocument(); // BNSA is on the mock Pantauan
   });
@@ -122,14 +121,10 @@ describe('Pasar reads what the contract offers, through the authenticated read t
     expect(list().textContent).toMatch(/Harga sintetis/);
   });
 
-  it('the search box is disabled and filters nothing; no request ever carries a search or filter parameter (the contract has none)', async () => {
+  it('no request carries a search or filter parameter (the list has no search)', async () => {
     renderApp('/app/market', { user: CUSTOMER });
     await within(await table()).findByText('3.120,00');
-    const box = within(list()).getByRole('searchbox', { name: 'Cari saham' });
-    expect(box).toBeDisabled();
-    await userEvent.setup().type(box, 'BMDK').catch(() => {});
     expect(await rowCount()).toBe(4);
-    expect(within(list()).getByText('Pencarian saham belum tersedia.')).toBeInTheDocument();
     for (const request of dataRequests()) expect(request.search, request.path).not.toMatch(/search|query|filter|name|symbol|[?&]q=/);
     expect(dataRequests().some((request) => /search/.test(request.path))).toBe(false);
   });

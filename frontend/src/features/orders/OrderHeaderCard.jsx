@@ -44,8 +44,8 @@ export function OrderHeaderCard({ order, cancelAction = null }) {
         {canCancel || pending ? (
           <div className="flex flex-col items-start gap-2 sm:items-end">
             {cancelAction ? (
-              <button type="button" onClick={pending ? cancelAction.onStatus : cancelAction.onCancel} aria-describedby={note || filledNote ? 'batalkan-catatan' : undefined} className="focus-ring inline-flex min-h-11 items-center rounded-pill border border-loss px-6 text-body font-bold text-loss transition-colors hover:bg-loss-soft">
-                {pending ? t('header.cancelStatus') : t('header.cancelRest', { left })}
+              <button type="button" onClick={pending ? cancelAction.onStatus : cancelAction.onCancel} aria-describedby={note || filledNote ? 'batalkan-catatan' : undefined} className="mo-control mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-loss px-6 text-body font-bold text-loss hover:bg-loss-soft">
+                <span className="mo-face">{pending ? t('header.cancelStatus') : t('header.cancelRest', { left })}</span>
               </button>
             ) : (
               <button type="button" disabled aria-describedby="batalkan-catatan" className="focus-ring inline-flex min-h-11 cursor-not-allowed items-center rounded-pill border border-line px-6 text-body font-bold text-ink-3">

@@ -59,7 +59,7 @@ describe('motion.css: reduced motion is the baseline', () => {
 
 describe('the app moves through motion.css only', () => {
   it('no component uses a Tailwind animation or transition utility, or a style of its own for it (those would ignore reduced motion)', () => {
-    for (const file of components) expect(readFileSync(file, 'utf8'), rel(file)).not.toMatch(/\banimate-[a-z[]|(?<![\w-])transition(-[a-z]+|-\[[^\]]*\])?(?=[\s'"`])(?=[^\n]*className)|\bduration-\d|style=\{\{[^}]*\b(animation|transition)\b/);
+    for (const file of components) expect(readFileSync(file, 'utf8'), rel(file)).not.toMatch(/\banimate-[a-z[]|(?<![\w-])transition(-[a-z]+|-\[[^\]]*\])?(?=[\s'"`])|\bduration-\d|style=\{\{[^}]*\b(animation|transition)\b/);
   });
 
   it('no component waits for an animation: nothing listens to animation or transition events', () => {

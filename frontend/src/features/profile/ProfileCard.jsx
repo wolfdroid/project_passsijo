@@ -1,8 +1,8 @@
-import { Button, MaskedValue, Skeleton, StatusBadge } from '../../components/index.js';
+import { Button, buttonClass, MaskedValue, Skeleton, StatusBadge } from '../../components/index.js';
 import { ProfileAvatar } from './ProfileAvatar.jsx';
 import { ProfileCover } from './ProfileCover.jsx';
 import { ProfileIdentity, ProfileStats } from './ProfileIdentity.jsx';
-import { OUTLINE_LINK, PILL_LINK, ProfileLink } from './ProfileLink.jsx';
+import { ProfileLink } from './ProfileLink.jsx';
 import { EDIT_PROFILE_PATH, MY_PROFILE_PATH } from './profileLinks.js';
 import { useT } from '../../i18n/index.js';
 import { PROFILE_MESSAGES } from './profileMessages.js';
@@ -44,7 +44,7 @@ export function ProfileCard({ section, user, onNavigate }) {
           {section.status === 'none' ? (
             <>
               <p className="text-body text-ink-2">{t('card.none')}</p>
-              <ProfileLink to={MY_PROFILE_PATH} onClick={onNavigate} className={PILL_LINK}><span className="mo-face">{t('make')}</span></ProfileLink>
+              <ProfileLink to={MY_PROFILE_PATH} onClick={onNavigate} className={buttonClass('primary')}><span className="mo-face">{t('make')}</span></ProfileLink>
             </>
           ) : null}
           {section.status === 'ready' ? (
@@ -53,8 +53,8 @@ export function ProfileCard({ section, user, onNavigate }) {
               <ProfileIdentity profile={profile} size="card" />
               <ProfileStats stats={profile.stats} size="card" />
               <div className="flex gap-3">
-                <ProfileLink to={MY_PROFILE_PATH} onClick={onNavigate} className={`${PILL_LINK} flex-1`}><span className="mo-face">{t('see')}</span></ProfileLink>
-                <ProfileLink to={EDIT_PROFILE_PATH} onClick={onNavigate} className={OUTLINE_LINK}><span className="mo-face">{t('edit')}</span></ProfileLink>
+                <ProfileLink to={MY_PROFILE_PATH} onClick={onNavigate} className={buttonClass('primary', 'flex-1')}><span className="mo-face">{t('see')}</span></ProfileLink>
+                <ProfileLink to={EDIT_PROFILE_PATH} onClick={onNavigate} className={buttonClass('secondary')}><span className="mo-face">{t('edit')}</span></ProfileLink>
               </div>
             </>
           ) : null}

@@ -211,14 +211,28 @@ describe('the round button', () => {
 
   it.each(['/app', '/app/research'])('"Tanya asisten" on %s opens the same chat', async (path) => {
     renderApp(path, { user: CUSTOMER });
-    await userEvent.click(await screen.findByRole('button', { name: 'Tanya asisten' }, { timeout: 5000 }));
+    await userEvent.click(await within(screen.getByRole('main')).findByRole('button', { name: 'Tanya asisten' }, { timeout: 5000 }));
     expect(input()).toHaveFocus();
     expect(currentLocation()).toBe(path);
+  });
+
+  it('the menu of a small screen opens the chat too and closes itself; without the round button the focus returns to "Menu"', async () => {
+    const user = userEvent.setup();
+    renderApp(PAGE, { user: CUSTOMER });
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    await user.click(menu);
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Tanya asisten' }));
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    expect(input()).toHaveFocus();
+    vi.spyOn(bubble(), 'focus').mockImplementation(() => {}); // hidden below 1280px, so it can not take the focus
+    await user.keyboard('{Escape}');
+    expect(menu).toHaveFocus();
   });
 
   it('is not drawn in a build without VITE_ENABLE_AI', () => {
     vi.stubEnv('VITE_ENABLE_AI', 'false');
     renderApp(PAGE, { user: CUSTOMER });
+    expect(screen.queryByRole('button', { name: 'Tanya asisten' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Asisten belajar AI' })).not.toBeInTheDocument();
   });
 });

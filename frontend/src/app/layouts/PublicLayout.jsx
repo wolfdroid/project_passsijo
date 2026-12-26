@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router';
-import { ChoiceGroup } from '../../components/index.js';
+import { Button, buttonClass, ChoiceGroup } from '../../components/index.js';
 import { leaveVerification } from '../../features/auth/authActions.js';
 import { LANGUAGES, useT } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
@@ -12,12 +12,12 @@ import { SHELL_MESSAGES } from './messages.js';
 import { SiteFooter } from './SiteFooter.jsx';
 import { useExit } from './useExit.js';
 
-const PILL = 'mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-ink px-5 font-bold text-ink hover:bg-bg';
+const PILL = buttonClass('secondary');
 
 /**
  * Layout of the pages a visitor sees before signing in (landing, sign in, register, verify device).
  * Prototype "Masuk": logo, "Belum punya akun? Daftar", content, disclaimer. The simulation strip is not drawn (2026-12-22, at the owner's request).
- * The landing page offers both ways in: "Masuk" and "Daftar".
+ * The landing page offers both ways in: "Daftar", the one filled button, and "Masuk".
  */
 export function PublicLayout() {
   const { pathname } = useLocation();
@@ -63,38 +63,38 @@ export function PublicLayout() {
             {onOnboarding ? (
               <>
                 {who ? <span className="max-w-[60vw] truncate" title={who}>{t('public.signedInAs', { who })}</span> : null}
-                <button type="button" onClick={exit.exit} disabled={exit.pending} className={PILL}>
+                <Button variant="secondary" onClick={exit.exit} disabled={exit.pending}>
                   {exit.pending ? t('public.exiting') : t('public.exit')}
-                </button>
+                </Button>
               </>
             ) : onVerify ? (
               <>
                 <span className="hidden sm:inline">{t('public.notYou')}</span>
                 <Link to="/login" onClick={leaveVerification} className={PILL}>
-                  {t('public.switch')}
+                  <span className="mo-face">{t('public.switch')}</span>
                 </Link>
               </>
             ) : onLanding ? (
               <>
-                <Link to="/register" className={PILL}>
-                  {t('public.register')}
+                <Link to="/register" className={buttonClass()}>
+                  <span className="mo-face">{t('public.register')}</span>
                 </Link>
                 <Link to="/login" className={PILL}>
-                  {t('public.login')}
+                  <span className="mo-face">{t('public.login')}</span>
                 </Link>
               </>
             ) : onRegister ? (
               <>
                 <span>{t('public.haveAccount')}</span>
                 <Link to="/login" className={PILL}>
-                  {t('public.login')}
+                  <span className="mo-face">{t('public.login')}</span>
                 </Link>
               </>
             ) : (
               <>
                 <span className="hidden sm:inline">{t('public.noAccount')}</span>
                 <Link to="/register" className={PILL}>
-                  {t('public.register')}
+                  <span className="mo-face">{t('public.register')}</span>
                 </Link>
               </>
             )}

@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { Button, EmptyState, FormField, RequiredMark } from '../../components/index.js';
+import { Button, buttonClass, EmptyState, FormField, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
-import { ProfileLink, PILL_LINK } from '../profile/ProfileLink.jsx';
+import { ProfileLink } from '../profile/ProfileLink.jsx';
 import { MY_PROFILE_PATH } from '../profile/profileLinks.js';
 import { formatCount } from '../profile/profileModel.js';
 import { TextArea } from '../profile/TextArea.jsx';
@@ -118,7 +118,7 @@ export function ProfileNeeded({ what }) {
       embedded
       title={t(`profileNeeded.${what}`)}
       description={t('profileNeeded.text')}
-      action={<ProfileLink to={MY_PROFILE_PATH} className={PILL_LINK}><span className="mo-face">{t('profileNeeded.action')}</span></ProfileLink>}
+      action={<ProfileLink to={MY_PROFILE_PATH} className={buttonClass('primary')}><span className="mo-face">{t('profileNeeded.action')}</span></ProfileLink>}
     />
   );
 }

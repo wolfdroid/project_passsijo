@@ -9,13 +9,13 @@ import { PORTFOLIO_MESSAGES } from './messages.js';
 /**
  * "Total ekuitas" (FigCraft "Portofolio"): the total, and the figures beside it in three groups (Kas, Saham, Laba/rugi). Every amount is GIVEN, as a canonical money string or `null`; nothing is added,
  * subtracted or derived here, and a missing figure says "Belum tersedia", never zero. `formulaNote` (the line under the total) and `notes` (an incomplete or old valuation, figures that contradict the
- * contract's formula, a read that did not answer) are shown only when the caller has them. The percentage return is its own figure: when it is not given it says "Belum tersedia". Without data of its own the
+ * contract's formula, a read that did not answer) are shown only when the caller has them. The percentage return has no row: this app does not read it yet (docs/backend-dependencies.md, PRT-08). Without data of its own the
  * card says so (loading, failed with its retry, or no source).
  *
  * @param {{ section: { status: string, data: null | { totalEquity: string | null, formulaNote?: string | null, notes?: string[], partial?: { performanceMissing: boolean, cashMissing: boolean },
  *   cash: { settled: string | null, buyingPower: string | null, withdrawable: string | null },
  *   stocks: { marketValue: string | null, payableUnsettled: string | null, receivableUnsettled: string | null },
- *   profitLoss: { unrealized: string | null, realized: string | null, returnPercent: string | null }, readsDiffer?: boolean }, reload?: () => void } }} props
+ *   profitLoss: { unrealized: string | null, realized: string | null }, readsDiffer?: boolean }, reload?: () => void } }} props
  */
 export function EquitySummaryCard({ section }) {
   const t = useT(PORTFOLIO_MESSAGES);
@@ -57,7 +57,6 @@ export function EquitySummaryCard({ section }) {
                 <dl className="mt-3 flex flex-col gap-3">
                   <PortfolioMetric label={t('equity.unrealized')} value={equity.profitLoss.unrealized} tone="auto" />
                   <PortfolioMetric label={t('equity.realized')} value={equity.profitLoss.realized} />
-                  <PortfolioMetric label={t('equity.return')} value={null} text={equity.profitLoss.returnPercent ?? t('notAvailable')} />
                 </dl>
               </div>
             </div>

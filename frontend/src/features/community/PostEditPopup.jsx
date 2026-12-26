@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, Icon, LoadingState, ModalFrame } from '../../components/index.js';
+import { EmptyState, ErrorState, IconButton, LoadingState, ModalFrame } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { canEdit, describeReadError } from '../profile/profileModel.js';
 import { COMMUNITY_MESSAGES } from './messages.js';
@@ -33,10 +33,7 @@ export function PostEditPopup({ post: section, topics, actions, onClose, onSaved
       <header className={`flex shrink-0 items-center gap-2 border-b border-line py-2 ${PAD}`}>
         <span aria-hidden="true" className="size-11 shrink-0" />
         <h2 id={EDIT_TITLE_ID} tabIndex={-1} className="min-w-0 flex-1 truncate text-center text-sub font-bold text-ink outline-none">{t('editPost')}</h2>
-        <button type="button" onClick={onClose} data-tip={t('close')} className="mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-bg text-ink hover:bg-line">
-          <span className="mo-face"><span className="mo-icon"><Icon name="close" size={22} /></span></span>
-          <span className="sr-only">{t('close')}</span>
-        </button>
+        <IconButton icon="close" size={22} variant="soft" label={t('close')} onClick={onClose} />
       </header>
       <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain py-5 ${PAD}`}>
         {section.status === 'loading' ? <LoadingState embedded label={t('loadingPost')} shape="text" rows={5} /> : null}

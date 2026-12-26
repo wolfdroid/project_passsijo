@@ -162,8 +162,7 @@ describe('Profil (K3): the account as GET /me says it, read-only', () => {
     expect(screen.getByText('Aktif')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Simpan|Batal/ })).toBeNull();
-    expect(screen.getByText(/Mengubah nama tampilan akun belum tersedia/)).toBeInTheDocument();
-    expect(screen.getByText(/diatur terpisah di Profil Komunitas/)).toBeInTheDocument();
+    expect(screen.getByText('Nama dan bio di Komunitas diatur terpisah di Profil Komunitas.')).toBeInTheDocument();
     await swait(100);
     expect(nonGet()).toEqual([]);
     expect(count('GET', '/me/profile')).toBe(0); // the Community profile is not read here
@@ -221,7 +220,6 @@ describe('Perangkat & sesi (K4): the list, and removal of a verified non-current
     expect(within(rowOf(list, 'Tablet lama')).getByText('Menunggu verifikasi')).toBeInTheDocument();
     expect(within(rowOf(list, 'Perangkat tanpa nama')).getByText(/Jenis tidak diketahui/)).toBeInTheDocument();
     expect(screen.getAllByText('Sesi ini')).toHaveLength(1);
-    expect(screen.getByText('Keluar dari semua perangkat sekaligus belum tersedia.')).toBeInTheDocument();
     expect(devicesReads()).toHaveLength(1);
     expect(devicesReads()[0].authorization).toMatch(/^Bearer /);
   });
@@ -475,7 +473,7 @@ describe('Perangkat & sesi (K4): the list, and removal of a verified non-current
 });
 
 describe('Notifikasi & izin (K6): read-only, nothing promised', () => {
-  it('shows where notifications are delivered as the server reports it, the sentence of the design, and no control that changes anything', async () => {
+  it('shows where notifications are delivered as the server reports it, and no control that changes anything', async () => {
     const spy = noPushPrompt();
     renderApp('/app/settings?tab=notifications', { user: CUSTOMER });
     const list = await screen.findByRole('list', { name: 'Saluran notifikasi' }, FIRST_RENDER_WAIT);
@@ -487,7 +485,6 @@ describe('Notifikasi & izin (K6): read-only, nothing promised', () => {
     expect(within(email).getByText('Sebagian aktif (3 dari 8 jenis)')).toBeInTheDocument();
     expect(within(push).getByText('Push')).toBeInTheDocument();
     expect(within(push).getByText('Belum tersedia')).toBeInTheDocument();
-    expect(screen.getByText('Pilihan per jenis notifikasi belum bisa diatur di versi ini.')).toBeInTheDocument();
     for (const role of ['switch', 'checkbox', 'textbox', 'combobox']) expect(screen.queryByRole(role)).toBeNull();
     expect(screen.queryByRole('button', { name: /Simpan|Ubah|Aktifkan|Izinkan/ })).toBeNull();
     await swait(100);

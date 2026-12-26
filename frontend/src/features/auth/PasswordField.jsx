@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FormField, Icon, TextInput } from '../../components/index.js';
+import { FormField, IconButton, TextInput } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { AUTH_MESSAGES } from './messages.js';
 
@@ -44,15 +44,15 @@ export function PasswordField({ label, value, onChange, error, hint, autoComplet
           value={value}
           onChange={onChange}
           endAdornment={(
-            <button
-              type="button"
+            <IconButton
+              icon={visible ? 'visibility-off' : 'visibility'}
+              size={20}
+              tip={null}
+              label={t(visible ? 'login.hidePassword' : 'login.showPassword')}
               aria-pressed={visible}
-              aria-label={t(visible ? 'login.hidePassword' : 'login.showPassword')}
               onClick={() => setVisible((current) => !current)}
-              className="mo-tint focus-ring -mr-3 flex size-11 items-center justify-center rounded-pill text-ink-2 hover:bg-bg hover:text-primary-ink"
-            >
-              <Icon key={String(visible)} name={visible ? 'visibility-off' : 'visibility'} size={20} className="mo-fade" />
-            </button>
+              className="-mr-3"
+            />
           )}
         />
       )}

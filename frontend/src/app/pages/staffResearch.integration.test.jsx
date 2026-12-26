@@ -870,7 +870,7 @@ describe('UX-1B.7: one title, the tabs of a document, the guide of a version, an
     open('/staff/riset/108');
     const panel = await screen.findByRole('tabpanel', {}, FIRST);
     const grid = within(panel).getByRole('region', { name: 'Tahap versi ini' }).parentElement;
-    expect(grid.className).toMatch(/\bxl:grid-cols-\[/);
+    expect(grid.className).toMatch(/\bxl:grid-cols-golden\b/);
     expect(grid.className).not.toMatch(/\blg:grid-cols-/);
   });
 
@@ -976,7 +976,7 @@ describe('UX-1B.7: one title, the tabs of a document, the guide of a version, an
   it('the authors page opens its list and its form side by side only from xl', async () => {
     open('/staff/riset/penulis');
     const list = await screen.findByRole('heading', { level: 2, name: /Daftar penulis/ }, FIRST);
-    expect(list.closest('div.grid').className).toMatch(/\bxl:grid-cols-\[/);
+    expect(list.closest('div.grid').className).toMatch(/\bxl:grid-cols-golden\b/);
   });
 });
 
@@ -992,7 +992,7 @@ describe('UX-1B.7F: the creation page, the version cards, the words "izin baca",
     await heading('Dokumen riset baru');
     expect(document.body).toHaveTextContent('Isi keterangan dokumen. PDF dan penulis ditambahkan nanti pada versi.');
     const details = screen.getByRole('heading', { level: 2, name: 'Detail dokumen' });
-    expect(details.closest('div.grid').className).toMatch(/\bxl:grid-cols-\[/);
+    expect(details.closest('div.grid').className).toMatch(/\bxl:grid-cols-golden\b/);
     const after = screen.getByRole('region', { name: 'Setelah disimpan' });
     expect(after).toHaveTextContent('Dokumen berstatus Draf dan belum punya versi. Nasabah belum melihat apa pun.');
     expect(after).toHaveTextContent('Siapa yang boleh membaca dapat diubah lagi, tetapi berlaku untuk semua versi sekaligus.');
@@ -1035,7 +1035,7 @@ describe('UX-1B.7F: the creation page, the version cards, the words "izin baca",
     await userEvent.click(await screen.findByRole('button', { name: 'Ubah versi 1' }, FIRST));
     const note = await screen.findByRole('region', { name: 'Yang perlu diketahui' }, FIRST);
     expect(note).toHaveTextContent('hanya dapat diajukan setelah berkas lolos pemindaian');
-    expect(note.parentElement.className).toMatch(/\bxl:grid-cols-\[/);
+    expect(note.parentElement.className).toMatch(/\bxl:grid-cols-golden\b/);
     expect(screen.getByRole('form', { name: 'Ubah versi' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Periode laporan/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^ID berkas yang dipakai/)).toBeInTheDocument();

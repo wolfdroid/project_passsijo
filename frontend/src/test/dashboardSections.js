@@ -14,9 +14,9 @@ export const account = { accountId: 1, label: 'Akun simulasi utama', mode: 'PAPE
 export const instruments = [{ instrumentId: 1, symbol: 'AAA-1', lotSize: 100 }, { instrumentId: 3, symbol: 'CCC-3', lotSize: 100 }];
 const positions = [{ positionId: 5, instrumentId: 1, symbol: 'AAA-1', totalQuantity: 1000, averageCost: '5007.50', asOf: '2026-12-10T07:06:00Z' }];
 const orders = [
-  { orderId: 3, instrumentId: 1, symbol: 'AAA-1', side: 'BUY', quantity: 500, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', placedAt: '2026-12-10T07:06:00Z' },
-  { orderId: 2, instrumentId: 3, symbol: 'CCC-3', side: 'SELL', quantity: 200, limitPrice: '900.00', status: 'REJECTED', placedAt: '2026-12-04T06:40:00Z' },
-  { orderId: 1, instrumentId: 3, symbol: 'CCC-3', side: 'BUY', quantity: 100, limitPrice: '1200.00', status: 'EXPIRED', placedAt: null },
+  { orderId: 3, instrumentId: 1, symbol: 'AAA-1', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', placedAt: '2026-12-10T07:06:00Z' },
+  { orderId: 2, instrumentId: 3, symbol: 'CCC-3', side: 'SELL', quantity: 200, filledQuantity: 0, limitPrice: '900.00', status: 'REJECTED', placedAt: '2026-12-04T06:40:00Z' },
+  { orderId: 1, instrumentId: 3, symbol: 'CCC-3', side: 'BUY', quantity: 100, filledQuantity: 0, limitPrice: '1200.00', status: 'EXPIRED', placedAt: null },
 ];
 const indices = { asOf: '2026-12-10T07:06:00Z', newestMarketSessionDate: '2026-12-10', indices: [{ indexId: 1, code: 'SIMCOMP', name: 'Indeks komposit simulasi', sessionDate: '2026-03-02', close: '1248.3700', previousClose: '1228.5200', isStale: true }] };
 const research = [

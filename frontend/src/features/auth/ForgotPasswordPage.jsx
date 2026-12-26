@@ -1,3 +1,4 @@
+import { buttonClass } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { AuthPage } from './AuthArt.jsx';
 import { AUTH_MESSAGES } from './messages.js';
@@ -6,9 +7,6 @@ import { AUTH_MESSAGES } from './messages.js';
 function PlainLink({ to, className, children }) {
   return <a href={to} className={className}>{children}</a>;
 }
-
-const PRIMARY = 'mo-control mo-tint focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-pill bg-action px-5 text-body font-bold text-on-bright hover:bg-action-hover';
-const SECONDARY = 'mo-control mo-tint focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-pill border border-ink-3 bg-panel px-5 text-body font-bold text-ink hover:bg-bg';
 
 /**
  * "Lupa kata sandi?" (/forgot-password). The contract has NO password reset (no endpoint sends a reset link or code), so this page says so plainly and offers what the customer can do now: try again, ask Help from a device
@@ -38,8 +36,8 @@ export function ForgotPasswordPage({ Link = PlainLink, staff = false }) {
       </ol>
 
       <div className="mt-6 flex flex-col gap-3">
-        <Link to="/login" className={PRIMARY}>{t('forgot.back')}</Link>
-        {staff ? null : <Link to="/register" className={SECONDARY}>{t('forgot.register')}</Link>}
+        <Link to="/login" className={buttonClass('primary', 'w-full')}><span className="mo-face">{t('forgot.back')}</span></Link>
+        {staff ? null : <Link to="/register" className={buttonClass('secondary', 'w-full')}><span className="mo-face">{t('forgot.register')}</span></Link>}
       </div>
       <p className="mt-2 text-center text-label text-ink-2">
         {t(staff ? 'forgot.staff.notStaff' : 'forgot.staff.ask')}{' '}

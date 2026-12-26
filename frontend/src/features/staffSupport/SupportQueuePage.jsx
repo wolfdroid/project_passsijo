@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Button, TextInput } from '../../components/index.js';
+import { Button, Disclosure, TextInput } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
 import { formatCount, pagesOf } from '../staff/staffModel.js';
-import { EmptyList, LIST, More, PAGE, Pager, PageTop, ReadState, TabBar } from '../staff/StaffParts.jsx';
+import { EmptyList, LIST, PAGE, Pager, PageTop, ReadState, TabBar } from '../staff/StaffParts.jsx';
 import { CaseRow } from './CaseRow.jsx';
 import { SUPPORT_MESSAGES } from './messages.js';
 import { TABS } from './staffSupportModel.js';
@@ -18,7 +18,7 @@ function OpenById({ onOpenById }) {
   const [idText, setIdText] = useState('');
   const idValid = /^[1-9]\d{0,15}$/.test(idText.trim());
   return (
-    <More label={t('openById')}>
+    <Disclosure label={t('openById')}>
       <form className="flex max-w-md flex-col gap-2" onSubmit={(event) => { event.preventDefault(); if (idValid) onOpenById(Number(idText.trim())); }}>
         <div className="flex flex-col gap-2 sm:flex-row">
           <TextInput id="staff-support-open-id" aria-label={t('openById')} inputMode="numeric" autoComplete="off" value={idText} onChange={(event) => setIdText(event.target.value)} />
@@ -26,7 +26,7 @@ function OpenById({ onOpenById }) {
         </div>
         <p className="text-caption text-ink-2">{t('openByIdHint')}</p>
       </form>
-    </More>
+    </Disclosure>
   );
 }
 

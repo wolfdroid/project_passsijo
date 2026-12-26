@@ -34,7 +34,7 @@ function Saved({ post, onClose }) {
   return (
     <div role="status" className="mo-enter fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-lg bg-ink py-1 pl-4 pr-1 text-label text-panel shadow-overlay">
       <p className="min-w-0 flex-1 py-2">{describeSent(post, 'edit', language)}</p>
-      <button type="button" onClick={onClose} className="mo-tint focus-ring inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 font-bold text-panel hover:bg-ink-2">{t('close')}</button>
+      <button type="button" onClick={onClose} className="mo-control mo-tint focus-ring inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 font-bold text-panel hover:bg-ink-2"><span className="mo-face">{t('close')}</span></button>
     </div>
   );
 }

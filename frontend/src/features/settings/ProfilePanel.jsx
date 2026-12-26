@@ -8,14 +8,14 @@ function Row({ label, children }) {
   return (
     <div className="grid items-center gap-x-6 gap-y-1 py-4 sm:grid-cols-[200px_minmax(0,1fr)]">
       <dt className="text-ink-2">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">{children}</dd>
+      <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ink">{children}</dd>
     </div>
   );
 }
 
 /**
  * The "Profil" tab (FigCraft s30), READ-ONLY (Batch 17d, decision K3): the account as GET /me says it. There is NO Save or Cancel and no field to type in, because the contract has no endpoint that changes the account's name
- * (PUT /me/profile belongs to the Community profile and is not used here). The panel says so in words. It draws the section it is given and fetches nothing.
+ * (PUT /me/profile belongs to the Community profile and is not used here: the panel says where that one is changed). It draws the section it is given and fetches nothing.
  *
  * @param {{ section: { status: 'loading' | 'error' | 'ready', data: object | null, errorMessage?: string, error?: object | null, retry: () => void, retrying: boolean, stale: boolean } }} props
  */

@@ -64,7 +64,7 @@ function Cards({ section }) {
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="text-section font-bold text-ink">{INDEX_FORMAT.format(Number(index.close))}</span>
                     {change ? (
-                      <span className={cx('inline-flex items-baseline gap-1 text-label font-bold', DIRECTION_TONE_CLASS[change.direction])}>
+                      <span className={cx('inline-flex items-baseline gap-1 text-label', DIRECTION_TONE_CLASS[change.direction])}>
                         <Triangle direction={change.direction} />
                         <span className="sr-only">{t(`dir.${change.direction}`)} </span>
                         {signed(change.change)} ({change.percent})

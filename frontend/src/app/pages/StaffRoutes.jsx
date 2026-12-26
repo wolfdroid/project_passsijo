@@ -33,7 +33,7 @@ function Dashboard() {
   const grants = readStaffGrants(user);
   return (
     <StaffLinkContext.Provider value={renderLink}>
-      <StaffHomePage pages={staffDomainPagesFor(user)} hasKnownGrant={grants.known.length > 0} username={typeof user?.username === 'string' ? user.username : ''} dashboard={dashboard} />
+      <StaffHomePage pages={staffDomainPagesFor(user)} hasKnownGrant={grants.known.length > 0} dashboard={dashboard} />
     </StaffLinkContext.Provider>
   );
 }

@@ -17,8 +17,8 @@ import { WatchlistAction } from './WatchlistAction.jsx';
 
 // Where the customer can read more: the research and community areas (the contract has no per-instrument research or discussion, so these are the areas, not items).
 const LEARN_ITEMS = Object.freeze([
-  Object.freeze({ pillar: 'learn', label: 'LEARN', titleKey: 'learn.research', to: '/app/research' }),
-  Object.freeze({ pillar: 'connect', label: 'CONNECT', titleKey: 'learn.community', to: '/app/community' }),
+  Object.freeze({ surface: 'bg-pillar-learn', icon: 'research', titleKey: 'learn.research', to: '/app/research', picture: true }),
+  Object.freeze({ surface: 'bg-pillar-connect', icon: 'forum', titleKey: 'learn.community', to: '/app/community' }),
 ]);
 
 function Back() {
@@ -37,9 +37,9 @@ function sessionBadge(t, instrument, quote) {
   return <StatusBadge tone="menunggu" className="text-label">{t(state === 'HALTED' ? 'session.halted' : 'session.paused')}</StatusBadge>;
 }
 
-/** How old the price was when the server read it (the contract's ageSeconds, and its limit when it has one). Never "real-time": it says what the server said. */
+/** How old a STALE price was when the server read it (the contract's ageSeconds, and its limit when it has one), so the warning can be judged. A fresh price only has its time, on the card. Never "real-time": it says what the server said. */
 function freshnessOf(quote, language) {
-  if (quote.status !== 'ready') return null;
+  if (quote.status !== 'ready' || !quote.data.isStale) return null;
   const age = formatAge(quote.data.ageSeconds, language);
   if (age === null) return null;
   const limit = quote.data.maxQuoteAgeSeconds === null ? null : formatAge(quote.data.maxQuoteAgeSeconds, language);
@@ -53,7 +53,6 @@ function rulesOf(t, instrument, price, today) {
     lotSize: instrument.lotSize === null ? null : t('rule.shares', { count: instrument.lotSize }),
     tick: step === null ? null : t('rule.tick', { step: formatIDR(step) }),
     range: today?.lowerLimit && today?.upperLimit ? t('rule.range', { low: formatIDR(today.lowerLimit), high: formatIDR(today.upperLimit) }) : null,
-    orderType: t('rule.orderType'),
     settlement: instrument.settlementDays === null ? null : `T+${instrument.settlementDays}`,
   };
 }
@@ -138,7 +137,7 @@ function DetailBody({ instrument, quote, position, chart, range, reference, watc
           price={price ? price.lastPrice : null}
           change={reference.change ? { amount: reference.change.amount, percent: reference.change.percent } : null}
           asOf={price ? price.observedAt : null}
-          caption={t(reference.change ? 'detail.fromClose' : 'detail.synthetic')}
+          caption={t('detail.synthetic')}
           loading={quote.status === 'loading'}
           stale={price ? price.isStale : false}
           status={sessionBadge(t, stock, quote)}
@@ -157,11 +156,11 @@ function DetailBody({ instrument, quote, position, chart, range, reference, watc
         {quote.status === 'missing' ? <p role="status" className="rounded-md bg-bg px-4 py-3 text-label text-ink-2">{t('detail.noPrice')}</p> : null}
       </div>
 
-      <div ref={ticketRow} className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div ref={ticketRow} className="grid gap-6 lg:grid-cols-golden">
         <StockChartPanel symbol={stock.symbol} section={chart} lastPrice={price ? price.lastPrice : null} range={range} />
         {renderTicket ? renderTicket({ symbol: stock.symbol, lotSize: stock.lotSize }) : <OrderTicket symbol={stock.symbol} lotSize={stock.lotSize} ticket={ticket} />}
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div className="grid gap-6 lg:grid-cols-golden">
         <TradingInfoCard today={reference.today ?? { open: null, high: null, low: null, previousClose: null, volume: null }} rules={rulesOf(t, stock, price, reference.today)} />
         <PositionCard section={position} lotSize={stock.lotSize} onSell={ticket ? sell : null} />
       </div>

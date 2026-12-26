@@ -11,18 +11,17 @@ import { ORDERS_MESSAGES } from './messages.js';
 
 /**
  * The customer order detail (FigCraft "Detail order"), as presentation: the path back to the list, the identity and status, the summary, the funds, the fills and the history. It
- * draws what it is given and fetches nothing, mutates nothing and sends no order or cancellation ("Batalkan sisa" is drawn and disabled). A part that is not given (summary, funds, fills, events)
+ * draws what it is given and fetches nothing, mutates nothing and sends no order or cancellation ("Batalkan sisa" is drawn and disabled). A part that is not given (funds, fills, events)
  * says it is not available; it is never filled in. A canceled order that was partly filled says what was canceled and that the filled part stays (as in the prototype).
  *
  * @param {object} props
  * @param {{ id: number, side: string, symbol: string, name?: string, status: string, quantity: number, lotSize: number | null, limitPrice: string, filledQuantity: number, version?: number,
  *   orderType?: string, timeInForce?: string, submittedAt: string | null, expiresAt: string | null }} props.order
- * @param {{ averageFillPrice: string | null, feesPaid: string | null } | null} props.summary
  * @param {object | null} props.funds see OrderFundsCard
  * @param {object[] | null} props.fills see OrderFillsCard
  * @param {object[] | null} props.events see OrderEventsCard
  */
-export function OrderDetailPage({ order, cancelAction = null, summary = null, funds = null, fills = null, events = null }) {
+export function OrderDetailPage({ order, cancelAction = null, funds = null, fills = null, events = null }) {
   const t = useT(ORDERS_MESSAGES);
   const language = useLanguage();
   const rest = remainingQuantity(order.filledQuantity, order.quantity);
@@ -38,11 +37,11 @@ export function OrderDetailPage({ order, cancelAction = null, summary = null, fu
           {t('detail.canceledRest', { rest: formatQuantity(rest, order.lotSize, language), filled: formatQuantity(order.filledQuantity, order.lotSize, language) })}
         </p>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
-        <OrderSummaryCard order={order} summary={summary} />
+      <div className="grid gap-6 lg:grid-cols-golden">
+        <OrderSummaryCard order={order} />
         <OrderFundsCard funds={funds} lotSize={order.lotSize} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div className="grid gap-6 lg:grid-cols-golden">
         <OrderFillsCard fills={fills} lotSize={order.lotSize} />
         <OrderEventsCard events={events} />
       </div>

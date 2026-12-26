@@ -19,11 +19,16 @@ describe('WatchlistAction (the Pantauan button of Detail saham)', () => {
     expect(screen.getByRole('button', { name: 'Pantauan' })).toBeDisabled();
   });
 
-  it('add and remove call the toggle once; busy shows a loading label and ignores a press', async () => {
+  it('add and remove call the toggle once; the star is filled when it is kept, and its tip names the list; busy has a loading name and ignores a press', async () => {
     const onToggle = vi.fn();
     const { rerender } = render(<WatchlistAction watchlist={{ state: 'add', busy: false, listName: null, onToggle }} watched={false} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tambah ke pantauan' }));
     expect(onToggle).toHaveBeenCalledTimes(1);
+    const star = () => screen.getByRole('button').querySelector('[data-icon]').dataset.icon;
+    expect(star()).toBe('watchlist');
+    rerender(<WatchlistAction watchlist={{ state: 'remove', busy: false, listName: 'Pantauan Utama', onToggle }} watched />);
+    expect(screen.getByRole('button', { name: 'Hapus dari pantauan' })).toHaveAccessibleDescription('Hapus dari Pantauan Utama');
+    expect(star()).toBe('watchlist-fill');
     rerender(<WatchlistAction watchlist={{ state: 'remove', busy: true, listName: 'Pantauan Utama', onToggle }} watched />);
     const busy = screen.getByRole('button', { name: 'Menghapus…' });
     expect(busy).toHaveAttribute('aria-busy', 'true');

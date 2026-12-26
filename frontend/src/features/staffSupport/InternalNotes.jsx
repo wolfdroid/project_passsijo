@@ -37,12 +37,12 @@ export function InternalNotes({ notes, canAdd, submitting, busy, problems, onSub
   };
   return (
     <section aria-labelledby="staff-support-internal" className={`${CARD} flex flex-col gap-3`}>
-      <CardHead icon="lock" tone="attention" id="staff-support-internal" title={t('notes')}><span className="rounded-pill bg-warning-soft px-3 py-1 text-caption font-bold text-warning">{t('staffOnly')}</span></CardHead>
+      <CardHead icon="lock" tone="attention" id="staff-support-internal" title={t('notes')}><span className="rounded-pill bg-warning-soft px-3 py-1 text-caption text-warning">{t('staffOnly')}</span></CardHead>
       {notes.length === 0 ? <p className="text-label text-ink-2">{t('noNotes')}</p> : <><p className="text-label text-ink-2">{t('hidden')}</p><ul className="flex flex-col gap-3">{notes.map((message) => <CaseMessage key={message.messageId} message={message} />)}</ul></>}
       {canAdd && !open ? <Button variant="secondary" fullWidth onClick={() => setOpen(true)} disabled={busy}>{t('addNote')}</Button> : null}
       {canAdd && open ? (
         <form onSubmit={submit} noValidate aria-label={t('newNote')} className="flex flex-col gap-3">
-          <p data-visibility-notice="internal" className="rounded-md border-2 border-dashed border-warning bg-warning-soft px-3 py-2 text-label font-bold text-warning">{t('noteText')}</p>
+          <p data-visibility-notice="internal" className="rounded-md border-2 border-dashed border-warning bg-warning-soft px-3 py-2 text-label text-warning">{t('noteText')}</p>
           <FormField label={t('newNote')} required error={mine.body} hint={t('limit', { max: formatCount(MESSAGE_MAX, language) })}>
             {({ invalid, ...control }) => <textarea {...control} value={body} onChange={(event) => setBody(event.target.value)} rows={3} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
           </FormField>

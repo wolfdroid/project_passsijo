@@ -13,7 +13,7 @@ const show = (props = {}) => render(<OrderTicket symbol="BNSA" lotSize={100} {..
 const card = () => screen.getByRole('region', { name: 'Order BNSA' });
 
 describe('the ticket follows the FigCraft frame', () => {
-  it('is one card named for the instrument, with "Uang virtual", a Beli / Jual group, the order type, the price, the lots, the estimate and the review button, in that order', () => {
+  it('is one card named for the instrument, with "Uang virtual", a Beli / Jual group, the price, the lots, the order type, the estimate and the review button, in that order', () => {
     show({ figures: TICKET_FIGURES });
     const panel = card();
     expect(within(panel).getByRole('heading', { level: 2, name: 'Order BNSA' })).toBeInTheDocument();
@@ -22,17 +22,16 @@ describe('the ticket follows the FigCraft frame', () => {
     expect(within(panel).getByRole('group', { name: 'Sisi order' })).toBeInTheDocument();
     const order = [...panel.querySelectorAll('label, dt, button')].map((e) => e.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean);
     expect(order).toEqual(expect.arrayContaining(['Jenis order', 'Harga limit per lembar (wajib)*', 'Jumlah (lot) (wajib)*', 'Perkiraan nilai order', 'Biaya', 'Daya beli', 'Tinjau order beli']));
-    expect(order.indexOf('Jenis order')).toBeLessThan(order.indexOf('Harga limit per lembar (wajib)*'));
-    expect(order.indexOf('Jumlah (lot) (wajib)*')).toBeLessThan(order.indexOf('Perkiraan nilai order'));
+    expect(order.indexOf('Harga limit per lembar (wajib)*')).toBeLessThan(order.indexOf('Jumlah (lot) (wajib)*'));
+    expect(order.indexOf('Jumlah (lot) (wajib)*')).toBeLessThan(order.indexOf('Jenis order'));
+    expect(order.indexOf('Jenis order')).toBeLessThan(order.indexOf('Perkiraan nilai order'));
     expect(order.at(-1)).toBe('Tinjau order beli');
   });
 
-  it('the order type is the contract\'s only order, read-only: a limit order for the day; the hint says the simulation takes nothing else', () => {
+  it('the order type is the contract\'s only order: a limit order for the day, said as a fact and not as a field', () => {
     show();
-    const type = within(card()).getByRole('textbox', { name: 'Jenis order' });
-    expect(type).toHaveValue('Limit, berlaku hari ini');
-    expect(type).toHaveAttribute('readonly');
-    expect(type).toHaveAccessibleDescription('Simulasi hanya menerima order limit harian.');
+    expect(within(card()).getByText('Jenis order').nextSibling).toHaveTextContent('Limit, berlaku hari ini');
+    expect(within(card()).queryByRole('textbox', { name: 'Jenis order' })).not.toBeInTheDocument();
   });
 });
 
@@ -85,20 +84,16 @@ describe('Beli and Sell are told apart by words, by the checked radio, and by wh
 });
 
 describe('the fields are the shape of a form, not a working one', () => {
-  it('price and lots are required (said in words), labelled, disabled with the reason read out, empty with a placeholder, with named steppers that are disabled too', () => {
+  it('price and lots are required (said in words), labelled, disabled with the reason read out, empty with a placeholder', () => {
     show();
     const panel = card();
-    for (const [name, minus, plus] of [[/^Harga limit per lembar\s*\(wajib\)$/, 'Kurangi harga limit', 'Tambah harga limit'], [/^Jumlah \(lot\)\s*\(wajib\)$/, 'Kurangi jumlah lot', 'Tambah jumlah lot']]) {
+    for (const name of [/^Harga limit per lembar\s*\(wajib\)$/, /^Jumlah \(lot\)\s*\(wajib\)$/]) {
       const input = within(panel).getByRole('textbox', { name });
       expect(input).toBeDisabled();
       expect(input).toHaveAttribute('aria-required', 'true');
       expect(input).toHaveValue('');
       expect(input).toHaveAttribute('placeholder', 'Belum diisi');
       expect(input).toHaveAccessibleDescription(/belum dapat diisi/);
-      for (const label of [minus, plus]) {
-        expect(within(panel).getByRole('button', { name: label })).toBeDisabled();
-        expect(within(panel).getByRole('button', { name: label })).toHaveAccessibleDescription(/belum dapat diisi/);
-      }
     }
   });
 
@@ -119,7 +114,6 @@ describe('the fields are the shape of a form, not a working one', () => {
     const price = within(card()).getByRole('textbox', { name: /^Harga limit per lembar/ });
     await user.click(price);
     await user.keyboard('5500');
-    await user.click(within(card()).getByRole('button', { name: 'Tambah jumlah lot' }));
     expect(price).toHaveValue('');
     expect(within(card()).getByRole('textbox', { name: /^Jumlah \(lot\)/ })).toHaveValue('');
   });
@@ -202,7 +196,7 @@ describe('accessibility of the ticket as the DOM can show it (REAL SCREEN READER
     expect(within(card()).getByRole('textbox', { name: /^Jumlah \(lot\)/ })).toHaveAccessibleDescription(/1 lot = 100 lembar\. 5 lot = 500 lembar\./);
   });
 
-  it('keyboard: Tab goes to the side group, then to the read-only order type (it can be read); disabled fields and buttons are skipped, and the order is the order they are drawn', async () => {
+  it('keyboard: Tab goes to the side group, and the disabled fields and button are skipped', async () => {
     const user = userEvent.setup();
     show();
     const stops = [];
@@ -211,14 +205,14 @@ describe('accessibility of the ticket as the DOM can show it (REAL SCREEN READER
       if (document.activeElement === document.body) break;
       stops.push(document.activeElement.getAttribute('aria-label') ?? document.activeElement.labels?.[0]?.textContent.trim() ?? document.activeElement.textContent.trim());
     }
-    expect(stops).toEqual(['Beli', 'Jenis order']);
+    expect(stops).toEqual(['Beli']);
   });
 
-  it('the controls are big enough to touch: the side segments, the fields and the steppers are 48 px (the review button 44 px) from the shared styles', () => {
+  it('the controls are big enough to touch: the side segments and the fields are 48 px (the review button 44 px) from the shared styles', () => {
     show();
     for (const label of within(card()).getByRole('group', { name: 'Sisi order' }).querySelectorAll('label')) expect(label.className).toMatch(/min-h-12/);
     for (const input of card().querySelectorAll('input:not([type="radio"])')) expect(input.closest('div').className).toMatch(/h-12/);
-    for (const button of within(card()).getAllByRole('button')) expect(button.className).toMatch(/min-h-11|size-11|size-12/);
+    for (const button of within(card()).getAllByRole('button')) expect(button.className).toMatch(/min-h-11/);
   });
 
   it('Beli and Jual are never only a colour: each is a word, and the chosen one is the checked radio, the bold word and the lifted segment', () => {

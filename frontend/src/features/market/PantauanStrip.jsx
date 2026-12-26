@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Icon, MoneyText, StockLogo, Timestamp } from '../../components/index.js';
+import { IconButton, MoneyText, StockLogo, Timestamp } from '../../components/index.js';
 import { cx } from '../../utils/cx.js';
 import { MarketLink } from './MarketLink.jsx';
 import { Missing } from './Missing.jsx';
@@ -63,9 +63,7 @@ function RunningList({ data }) {
         </div>
       </div>
       {runs ? (
-        <button type="button" aria-label={t(paused ? 'pantauan.run' : 'pantauan.pause')} title={t(paused ? 'pantauan.run' : 'pantauan.pause')} onClick={() => setPaused(!paused)} className="mo-run-copy mo-tint focus-ring size-11 shrink-0 cursor-pointer items-center justify-center rounded-pill text-ink-2 hover:bg-bg hover:text-ink">
-          <Icon key={String(paused)} name={paused ? 'play' : 'pause'} size={20} className="mo-fade" />
-        </button>
+        <span className="mo-run-copy"><IconButton icon={paused ? 'play' : 'pause'} size={20} label={t(paused ? 'pantauan.run' : 'pantauan.pause')} onClick={() => setPaused(!paused)} /></span>
       ) : null}
     </div>
   );

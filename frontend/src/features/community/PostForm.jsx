@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { Button, FormField, Icon, TextInput } from '../../components/index.js';
+import { Button, FormField, Icon, IconButton, TextInput } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { cx } from '../../utils/cx.js';
 import { checkPostInput, fieldLabel, MAX_SYMBOLS, MAX_TOPICS, toPostInput } from '../../utils/postContract.js';
@@ -156,28 +156,27 @@ export function PostForm({ post, topics, saving, onSend, onCancel, onUpload, lab
           <BodyField draft={draft} label={t('form.body')} placeholder={isEdit ? t('form.placeholder') : (prompt ?? t('form.placeholder'))} rows={open ? 5 : 1} compact={!isEdit} closed={closed} onFocus={() => setOpened(true)} />
         </div>
         {closed && onUpload ? (
-          <button
-            type="button"
+          <IconButton
+            icon="add-photo-alternate"
+            variant="accent"
+            label={t('pic.add')}
             onClick={() => {
               toPicture.current = true;
               setOpened(true);
             }}
-            data-tip={t('pic.add')}
-            className="mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-primary hover:bg-bg"
-          >
-            <span className="mo-face"><span className="mo-icon"><Icon name="add-photo-alternate" size={24} /></span></span>
-            <span className="sr-only">{t('pic.add')}</span>
-          </button>
+          />
         ) : null}
       </div>
       {open ? (
-        <>
+        // an edit is open from the start: only a new post unfolds
+        <div className={cx('flex flex-col', isEdit ? 'gap-5' : 'mo-enter gap-4')}>
           <AffiliationField draft={draft} auto={autoChoice(holdings, hits)} hits={hits} held={holdings} />
           {onUpload ? <PictureField picture={picture} error={problems.attachments ?? (held ? picture.holdsBack() : null) ?? undefined} saving={saving} /> : null}
           <div>
-            <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)} className="mo-ulink mo-tint focus-ring inline-flex min-h-11 items-center -mx-1 rounded-sm px-1 text-label font-bold text-ink underline">
+            <Button variant="link" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)}>
               {t(more ? 'form.moreOpen' : 'form.moreClosed')}
-            </button>
+              <span className="mo-chevron"><Icon name="chevron-down" size={16} /></span>
+            </Button>
             <div id={moreId} hidden={!more} className="mo-enter mt-3">
               {more ? (
                 <div className="flex flex-col gap-5">
@@ -195,7 +194,7 @@ export function PostForm({ post, topics, saving, onSend, onCancel, onUpload, lab
               ) : null}
             </div>
           </div>
-        </>
+        </div>
       ) : null}
       <DraftProblems draft={draft} kind="post" saving={saving} />
       {isEdit ? (

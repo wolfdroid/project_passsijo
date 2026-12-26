@@ -1,5 +1,6 @@
-import { StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
+import { LotBar, StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
 import { formatIDR } from '../../utils/money.js';
+import { formatFilledOf } from '../orders/orderFormat.js';
 import { describeOrderStatus } from '../orders/orderStatus.js';
 import { DashboardLink } from './DashboardLink.jsx';
 import { Panel, PanelHeader } from './Panel.jsx';
@@ -28,6 +29,7 @@ export function RecentOrdersCard({ section }) {
             {orders.map((order) => {
               const status = describeOrderStatus(order.status, language); // the one place that words an order status (features/orders/orderStatus.js)
               const size = order.lots === null ? say('size.shares', { count: order.quantity.toLocaleString('id-ID') }) : say('size.lots', { count: order.lots });
+              const filledOf = formatFilledOf(order.filledQuantity, order.quantity, order.lotSize, language);
               return (
                 <li key={order.id} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-b-0">
                   <StockLogo symbol={order.ticker} className="mt-0.5" />
@@ -36,7 +38,10 @@ export function RecentOrdersCard({ section }) {
                     <p className="mt-0.5 text-label text-ink-2">{t('orders.size', { size, price: formatIDR(order.limitPrice, { symbol: false }) })}</p>
                     <p className="mt-0.5 text-label text-ink-2"><Timestamp value={order.placedAt} /></p>
                   </div>
-                  <StatusBadge tone={status.tone} changeValue={order.status} className="shrink-0 text-label">{status.label}</StatusBadge>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <StatusBadge tone={status.tone} changeValue={order.status} className="text-label">{status.label}</StatusBadge>
+                    {filledOf ? <LotBar filled={order.filledQuantity} total={order.quantity} lotSize={order.lotSize} label={say('summary.filled', { filled: filledOf })} className="w-24" /> : null}
+                  </div>
                 </li>
               );
             })}

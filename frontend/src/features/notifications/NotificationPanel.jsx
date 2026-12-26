@@ -54,7 +54,7 @@ export function NotificationPanel({ section, actions, onNavigate }) {
       ) : null}
 
       <div className="border-t border-line p-2">
-        <NotificationLink to="/app/notifications" onClick={onNavigate} className="mo-tint focus-ring flex min-h-11 items-center justify-center rounded-sm px-3 text-body font-bold text-ink hover:bg-bg">{t('panel.all')}</NotificationLink>
+        <NotificationLink to="/app/notifications" onClick={onNavigate} className="mo-control mo-tint focus-ring flex min-h-11 items-center justify-center rounded-sm px-3 text-body font-bold text-ink hover:bg-bg"><span className="mo-face">{t('panel.all')}</span></NotificationLink>
       </div>
     </div>
   );

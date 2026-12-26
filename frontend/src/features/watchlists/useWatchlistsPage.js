@@ -22,8 +22,8 @@ const statusWord = (status, language) => (['SUSPENDED', 'DELISTED'].includes(sta
  *   GET /instruments?page      the picker behind "Tambah saham" (read only while it is open)
  *   writes                     add, remove, and "Buat daftar Pantauan Utama" (useWatchlistWrites)
  *
- * Nothing is fetched for the page until it is on screen; nothing is written until the user presses a button. An item has no previous close, so the change column says "belum tersedia"
- * (as the strip does) and no figure is made up. The price shown is the item's own quote, with "Data lama" when that quote is stale.
+ * Nothing is fetched for the page until it is on screen; nothing is written until the user presses a button. An item has no previous close, so there is no change column
+ * and no figure is made up. The price shown is the item's own quote, with "Data lama" when that quote is stale.
  */
 export function useWatchlistsPage() {
   const marketApi = getMarketApi();

@@ -48,7 +48,7 @@ const value = (name, label) => within(card(name)).getByText(label).nextSibling;
 const ERROR = (status = 503) => HttpResponse.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'raw server text', details: [], requestId: 'r-9' }, status }, { status });
 
 describe('success: every figure is the contract field it is mapped to (docs/batches/batch-12-portfolio.md)', () => {
-  it('Total ekuitas: equity and profit/loss from the performance read, cash and buying power from the cash read; the return is "Belum tersedia"', async () => {
+  it('Total ekuitas: equity and profit/loss from the performance read, cash and buying power from the cash read; no return in percent', async () => {
     renderApp('/app/portfolio', { user: CUSTOMER });
     await within(await screen.findByRole('region', { name: 'Total ekuitas' })).findByText('Rp10.494.128,00');
     expect(card('Total ekuitas')).toHaveTextContent('Kas + nilai saham + piutang jual − utang beli yang belum settle');
@@ -60,7 +60,7 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     expect(value('Total ekuitas', 'Piutang jual belum settle')).toHaveTextContent('Rp0,00');
     expect(value('Total ekuitas', 'Belum terealisasi')).toHaveTextContent('naik +Rp494.128,00');
     expect(value('Total ekuitas', 'Sudah terealisasi')).toHaveTextContent('Rp0,00');
-    expect(value('Total ekuitas', 'Imbal hasil (%)')).toHaveTextContent('Belum tersedia');
+    expect(card('Total ekuitas')).not.toHaveTextContent('%');
   });
 
   it('Posisi saham: the holdings of the run, in lots from the instruments read, valued by the performance read; "Bisa dijual" is the contract\'s sellable quantity', async () => {
@@ -79,7 +79,7 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     expect(rows[1]).toHaveTextContent('BMDK');
     expect(rows[1]).toHaveTextContent('2 lot');
     expect(rows[1]).toHaveTextContent('0 lot'); // 200 shares owned, none settled yet: sellable is 0, not "unavailable"
-    expect(card('Posisi saham')).toHaveTextContent('Nilai dihitung layanan pada');
+    expect(card('Posisi saham')).toHaveTextContent(/Dihitung \d+ \w+ 2026/);
     expect(card('Posisi saham')).toHaveTextContent('dari harga terakhir yang tersedia.');
     expect(card('Posisi saham')).toHaveTextContent('sudah settle dikurangi yang ditahan');
     expect(card('Posisi saham').textContent).not.toMatch(/penutupan|T\+2/);
@@ -94,13 +94,11 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     await waitFor(() => expect(value('Run simulasi', 'Run sebelumnya')).toHaveTextContent('Run 1, ditutup 1 Des 2026'));
   });
 
-  it('Komposisi aset and Mutasi kas have no source in the contract: they say so, show no figure, and no request is made for them', async () => {
+  it('Komposisi aset comes from the performance read; Mutasi kas is not read yet, so it is not drawn and no request is made for it', async () => {
     renderApp('/app/portfolio', { user: CUSTOMER });
     await ready();
-    expect(card('Komposisi aset')).toHaveTextContent('Komposisi aset belum tersedia.');
-    expect(card('Komposisi aset').querySelector('svg')).toBeNull();
-    expect(card('Mutasi kas')).toHaveTextContent('Mutasi kas belum tersedia: layanan belum menyediakan daftar mutasi kas.');
-    expect(within(card('Mutasi kas')).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(card('Komposisi aset')).getByRole('img', { name: 'Komposisi aset: Kas 46,5%, Saham 53,5%' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Mutasi kas' })).not.toBeInTheDocument();
     await within(card('Posisi saham')).findByRole('table');
     expect(requests.filter((r) => /transfers|ledger|allocation|portfolio|statements/.test(r.path))).toEqual([]);
   });
@@ -117,7 +115,7 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     const user = userEvent.setup();
     renderApp('/app/portfolio', { user: CUSTOMER });
     await within(await screen.findByRole('region', { name: 'Posisi saham' })).findByRole('table');
-    for (const name of ['Mulai run baru', 'Lihat semua mutasi']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mulai run baru' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Tarik dana' })).toHaveAttribute('href', '/app/funding?direction=WITHDRAW');
     await user.click(screen.getByRole('link', { name: 'Tambah dana virtual' }));
     expect(currentLocation()).toBe('/app/funding');
@@ -251,7 +249,6 @@ describe('what the contract allows to be null, or contradicts, is shown as it is
     renderApp('/app/portfolio', { user: CUSTOMER });
     await within(await screen.findByRole('region', { name: 'Total ekuitas' })).findByText('Rp10.494.128,00');
     expect(document.body.textContent).not.toMatch(/JANGAN TAMPIL|12,50|12\.50/);
-    expect(value('Total ekuitas', 'Imbal hasil (%)')).toHaveTextContent('Belum tersedia');
   });
 
   it('a malformed answer is a failure of that card (a safe sentence), never a half-read figure', async () => {
@@ -322,7 +319,6 @@ describe('Batch 12c: holdings link to their Stock Detail, zero-share positions, 
     expect(rows[1].textContent).not.toMatch(/Rp|\+75|75\.000/); // the realized profit of a closed position is not read from the positions read for this card
     expect(within(rows[1]).getByRole('button', { name: 'Jual TLNK' })).toBeDisabled();
     expect(rows[0]).toHaveTextContent('5.500.000,00');
-    expect(holdings).toHaveTextContent('Posisi dengan jumlah 0 ditampilkan apa adanya.');
     expect(holdings).not.toHaveTextContent('waktu berbeda');
     expect(within(card('Total ekuitas')).getByText('Rp10.492.500,00')).toBeInTheDocument();
   });

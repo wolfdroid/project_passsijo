@@ -26,9 +26,9 @@ export function UploadField({ idValue, onId, idProblem, fileProblem, uploading, 
   };
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-line p-4">
-      <legend className="px-1 text-label font-bold text-ink">{t('pick.legend')}</legend>
+      <legend className="px-1 text-label text-ink">{t('pick.legend')}</legend>
       <div className="flex min-w-0 flex-col gap-2">
-        <label htmlFor={inputId} className="text-label font-bold text-ink">{t('pick.label')}</label>
+        <label htmlFor={inputId} className="text-label text-ink">{t('pick.label')}</label>
         <input id={inputId} type="file" accept="application/pdf,.pdf" disabled={disabled || uploading} onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="min-h-11 w-full min-w-0 text-label text-ink" aria-describedby={`${inputId}-hint`} />
         <p id={`${inputId}-hint`} className="text-caption text-ink-2">{t('pick.hint')}</p>
         {file ? <p className="min-w-0 break-words text-label text-ink">{t('pick.chosen', { name: file.name, size: formatFileSize(file.size, language) })}</p> : null}

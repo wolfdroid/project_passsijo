@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon } from '../atoms/Icon.jsx';
+import { IconButton } from '../atoms/IconButton.jsx';
 import { useT } from '../../i18n/index.js';
 import { MASKS } from '../../utils/credentialMask.js';
 import { COMPONENT_MESSAGES } from '../messages.js';
@@ -51,16 +51,17 @@ export function MaskedValue({ value, kind, label, onReveal, className = '' }) {
   return (
     <span className={`inline-flex min-w-0 flex-wrap items-center gap-x-2 ${className}`.trim()}>
       <span className="min-w-0 break-all" data-masked={shown ? undefined : ''}>{shown ? asked.full : onReveal ? value : mask(value)}</span>
-      <button
-        type="button"
+      <IconButton
+        icon={shown ? 'visibility-off' : 'visibility'}
+        size={20}
+        variant="accent"
+        tip={null}
+        label={t(shown ? 'mask.hideLabel' : 'mask.showLabel', { label })}
         aria-pressed={shown}
         aria-busy={request === 'pending'}
-        aria-label={t(shown ? 'mask.hideLabel' : 'mask.showLabel', { label })}
         onClick={shown ? () => setAsked(null) : reveal}
-        className="mo-tint focus-ring -my-3 inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-primary-ink hover:bg-bg"
-      >
-        <Icon key={String(shown)} name={shown ? 'visibility-off' : 'visibility'} size={20} className="mo-fade" />
-      </button>
+        className="-my-3"
+      />
       {request === 'failed' ? <span role="alert" className="text-caption font-normal text-loss">{t('mask.failed')}</span> : null}
     </span>
   );

@@ -53,7 +53,7 @@ const open = (path, user) => renderApp(path, { user });
 const nav = () => screen.getByRole('navigation', { name: 'Navigasi staf' });
 const menu = () => within(nav()).getAllByRole('link').map((link) => link.textContent);
 const heading = (name) => screen.findByRole('heading', { level: 1, name }, FIRST);
-const home = () => heading(/^Selamat (pagi|siang|sore|malam)/); // UX-1B.3F: the greeting is the h1 of the Dashboard
+const home = () => heading('Ringkasan Operasional');
 
 describe('the menu follows the grants of the session', () => {
   it.each([

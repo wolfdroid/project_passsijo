@@ -46,7 +46,7 @@ export function SessionIntro() {
         type="button"
         aria-disabled={skipped ? 'true' : undefined}
         onClick={() => setSkipped(true)}
-        className="focus-ring relative min-h-11 rounded-sm px-3 text-label font-bold text-ink underline aria-disabled:cursor-default aria-disabled:text-ink-3 aria-disabled:no-underline"
+        className="mo-ulink focus-ring relative min-h-11 rounded-sm px-3 text-label font-bold text-ink underline aria-disabled:cursor-default aria-disabled:text-ink-3 aria-disabled:no-underline"
       >
         {t(skipped ? 'intro.waiting' : 'intro.skip')}
       </button>

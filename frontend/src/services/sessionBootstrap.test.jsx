@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore, resetAuthStoreForTests } from '../stores/useAuthStore.js';
 import { CUSTOMER, sessionOf } from '../test/authFixtures.js';
 import { createFakeLockManager, installLocks } from '../test/fakeLocks.js';
-import { currentLocation, renderApp } from '../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../test/routerHelpers.jsx';
 import { bootstrapSession } from './authRefreshSetup.js';
 import { createRefreshLock, REFRESH_LOCK_NAME } from './refreshLock.js';
 import { createSessionBootstrap } from './sessionBootstrap.js';
@@ -87,7 +87,8 @@ describe('bootstrap shared lock and marker gate', () => {
     expect(store()).toMatchObject({ status: 'anonymous', generation: before + 1, sessionNotice: null, accessToken: null });
     expect(screen.queryByText('Portofolio')).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(currentLocation()).toBe('/login?next=%2Fapp%2Fportfolio');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app/portfolio');
     expect(localStorage.getItem(SIGN_OUT_MARKER_KEY)).toBe(raw);
     expect(network).not.toHaveBeenCalled();
   });

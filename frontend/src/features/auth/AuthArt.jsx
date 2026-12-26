@@ -4,7 +4,7 @@ import { AUTH_MESSAGES } from './messages.js';
 
 const BASE = import.meta.env.BASE_URL;
 
-/** The three things BIONS offers, each at the left edge of its white card in the picture. */
+/** The three things BIONS offers, each at the left edge of its white card in the picture, halfway down the empty part. */
 const OFFERS = [{ id: 'order', left: 'left-[10%]' }, { id: 'research', left: 'left-[39%]' }, { id: 'community', left: 'left-[68%]' }];
 
 /**
@@ -23,9 +23,8 @@ function AuthIllustration() {
       </div>
       <ul>
         {OFFERS.map(({ id, left }) => (
-          <li key={id} className={`absolute top-[82.6%] w-[24%] ${left}`}>
+          <li key={id} className={`absolute top-[81.1%] flex h-[14.3%] w-[24%] items-center ${left}`}>
             <p className="text-[max(12px,1.95cqw)] font-bold leading-[1.4]">{t(`hero.${id}.title`)}</p>
-            <p className="mt-[0.4cqw] hidden text-[max(11px,1.6cqw)] leading-[1.4] opacity-80 @min-[600px]:block">{t(`hero.${id}.text`)}</p>
           </li>
         ))}
       </ul>

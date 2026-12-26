@@ -9,7 +9,7 @@ import { resetAuthStoreForTests, useAuthStore } from '../stores/useAuthStore.js'
 import { CUSTOMER, STAFF, STAFF_EXPIRED_ROLE, SYSTEM_USER, sessionOf } from '../test/authFixtures.js';
 import { createFakeLockManager, installLocks } from '../test/fakeLocks.js';
 import { setupMockServer } from '../test/mockServer.js';
-import { currentLocation, renderApp } from '../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../test/routerHelpers.jsx';
 import { bootstrapSession, retryBootstrapVerification } from './authRefreshSetup.js';
 import { getAuthApi } from './authServices.js';
 import { REFRESH_LOCK_NAME } from './refreshLock.js';
@@ -157,7 +157,8 @@ describe('initial session restore through the real auth composition', () => {
     await act(async () => expect(await bootstrapSession()).toMatchObject({ kind: 'noSession', code: 'REFRESH_TOKEN_INVALID' }));
     expect(store().status).toBe('anonymous');
     assertNoPrivateState();
-    expect(currentLocation()).toBe('/login?next=%2Fapp%2Fsimulasi-dan-akun-asli');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app/simulasi-dan-akun-asli');
     expect(requests.map(({ path }) => path)).toEqual([refreshPath]);
   });
 

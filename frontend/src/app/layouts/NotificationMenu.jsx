@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Icon } from '../../components/index.js';
+import { IconButton } from '../../components/index.js';
 import { useNotificationFeedContext } from '../../features/notifications/notificationContext.js';
 import { NotificationLinkContext } from '../../features/notifications/notificationLinks.js';
 import { badgeText } from '../../features/notifications/notificationModel.js';
@@ -53,23 +53,25 @@ export function NotificationMenu() {
 
   return (
     <div ref={containerRef} className="sm:relative">
-      <button
+      <IconButton
         ref={buttonRef}
-        type="button"
+        icon="bell"
+        size={22}
+        variant="soft"
+        label={label}
+        tip={null}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={label}
         onClick={() => {
           if (!open) refresh(); // K9: the panel reads again each time it is opened
           setOpen((value) => !value);
         }}
-        className="mo-tint focus-ring relative inline-flex size-11 items-center justify-center rounded-pill bg-bg text-ink hover:bg-primary-soft"
+        className="relative"
       >
-        <Icon name="bell" size={22} />
         {count !== null && count > 0 ? (
           <span aria-hidden="true" className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-orange px-1 text-caption font-bold text-ink">{badgeText(count)}</span>
         ) : null}
-      </button>
+      </IconButton>
       {open ? (
         <div id={panelId} role="region" aria-label={t('notifications')} aria-busy={writing ? 'true' : undefined} className="mo-pop absolute inset-x-4 top-16 z-30 mt-2 overflow-hidden rounded-card border border-line bg-panel shadow-overlay sm:inset-x-auto sm:right-0 sm:top-full sm:w-96">
           <NotificationLinkContext.Provider value={renderLink}>

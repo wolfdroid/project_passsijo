@@ -155,7 +155,6 @@ describe('B2: the run changes while the first run\'s answers are still on the wi
 
     await shown(card('Total ekuitas'), rupiah(cashOf(1, 3)));
     expect(screen.getByText('Run 3, diarsipkan, dimulai 1 Nov 2026')).toBeInTheDocument();
-    expect(within(card('Total ekuitas')).getByText('Run dimulai')).toBeInTheDocument(); // archived: not "Run aktif sejak"
     await sleep(450);
     expect(screen.queryByText(rupiah(cashOf(1, 2)))).not.toBeInTheDocument();
     expect(await within(card('Posisi saham')).findByText('P1R3')).toBeInTheDocument();

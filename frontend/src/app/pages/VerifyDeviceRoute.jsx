@@ -1,13 +1,15 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { VerifyDevicePage } from '../../features/auth/VerifyDevicePage.jsx';
 import { leaveVerification, submitCode } from '../../features/auth/authActions.js';
 import { SignedInRedirect } from './SignedInRedirect.jsx';
 
-/** Every way back to the password step forgets the challenge first (so an answer still on its way is refused), then navigates. */
+/** Every way back to the password step forgets the challenge first (so an answer still on its way is refused), then navigates. The page to return to goes back with it. */
 function LeaveLink({ onClick, ...rest }) {
+  const { state } = useLocation();
   return (
     <Link
       {...rest}
+      state={state}
       onClick={(event) => {
         leaveVerification();
         onClick?.(event);

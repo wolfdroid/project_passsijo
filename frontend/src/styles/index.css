@@ -83,16 +83,20 @@
   --shadow-card: 0 1px 3px rgb(24 34 46 / 0.06);
   --shadow-overlay: 0 24px 16px rgb(24 34 46 / 0.16);
 
-  /* Type scale: size + line height */
+  /* Type scale: size + line height, and the space between letters: Verdana is drawn wide for small sizes, so the large ones are set tighter and the smallest a little looser */
   --text-display: 37px;
   --text-display--line-height: 48px;
+  --text-display--letter-spacing: -0.02em;
   /* Narrow-screen step of Display/Amount (not in FigCraft; keeps "Rp10.492.500,00" inside 375px) */
   --text-display-sm: 28px;
   --text-display-sm--line-height: 36px;
+  --text-display-sm--letter-spacing: -0.02em;
   --text-page: 32px;
   --text-page--line-height: 40px;
+  --text-page--letter-spacing: -0.02em;
   --text-section: 23px;
   --text-section--line-height: 32px;
+  --text-section--letter-spacing: -0.01em;
   --text-sub: 15px;
   --text-sub--line-height: 20px;
   /* What a person wrote in the community: 15/24, a size the design uses without a style (design-system.md §3, not yet recorded there as a token), larger than the words around it so it reads first. */
@@ -104,11 +108,15 @@
   --text-label--line-height: 18px;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
+  --text-caption--letter-spacing: 0.01em;
 
   /* Layout */
   --container-page: 1280px;
   --container-col-major: 776px;
   --container-col-minor: 480px;
+  /* Two columns of 1.618 : 1 (golden ratio), the main thing first (grid-cols-golden) or last (grid-cols-golden-end) */
+  --grid-template-columns-golden: minmax(0, 1.618fr) minmax(0, 1fr);
+  --grid-template-columns-golden-end: minmax(0, 1fr) minmax(0, 1.618fr);
 
   /* Transition: the same time and curve as --mo-fast and --mo-out of motion.css, where every movement of the app is defined */
   --default-transition-duration: 140ms;
@@ -178,6 +186,17 @@
     color: var(--color-ink);
     background-color: var(--color-bg);
     text-underline-offset: 0.35em; /* the line of a link stays clear of its words */
+  }
+
+  /* A heading that wraps has lines of about the same length; a paragraph does not end on a single word. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   /* Edge draws its own eye button in a password box; the forms have their own "Tampilkan / Show" button, so one is enough. */

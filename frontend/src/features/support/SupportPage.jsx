@@ -18,7 +18,7 @@ export function SupportPage({ view, onPageChange }) {
         <h1 className="text-page font-bold text-ink">{t('title')}</h1>
         <p className="mt-1 text-body text-ink-2">{t('lead')}</p>
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-golden">
         <SupportCaseList list={view.list} onPageChange={onPageChange} />
         <SupportCaseForm create={view.create} />
       </div>

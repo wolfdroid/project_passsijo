@@ -70,8 +70,8 @@ describe('the data of the ticket comes from the contract reads, not from anythin
     expect(lots(p)).toHaveValue('');
     expect(p).toHaveTextContent('1 lot = 100 lembar.');
     expect(p.textContent).not.toMatch(/4\.992\.500/); // the settled cash of the same run is not the buying power
-    expect(within(p).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Dihitung saat ditinjau');
-    expect(within(p).getByText('Biaya').nextSibling).toHaveTextContent('Dihitung saat ditinjau');
+    expect(within(p).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Saat ditinjau');
+    expect(within(p).getByText('Biaya').nextSibling).toHaveTextContent('Saat ditinjau');
     expect(writes()).toEqual([]);
   });
 
@@ -134,7 +134,7 @@ describe('typing: local, strict, never rounded, never sent', () => {
     await user.type(price(p), '5.500');
     await user.type(lots(p), '5');
     expect(price(p)).toHaveValue('5.500');
-    expect(p).toHaveTextContent('Dibaca sebagai Rp5.500,00 per lembar.');
+    expect(p).toHaveTextContent('= Rp5.500,00 per lembar.');
     expect(p).toHaveTextContent('5 lot = 500 lembar.');
     const review = within(p).getByRole('button', { name: 'Tinjau order beli' });
     expect(review).toBeEnabled();
@@ -172,14 +172,12 @@ describe('typing: local, strict, never rounded, never sent', () => {
     }
   });
 
-  it('a price off its step is refused with the step of that price level; the steppers stay disabled (TKT-16)', async () => {
+  it('a price off its step is refused with the step of that price level', async () => {
     const user = userEvent.setup();
     const p = await open();
     await user.type(price(p), '5.510');
     expect(await within(p).findByRole('alert')).toHaveTextContent('Di tingkat harga ini, harga harus kelipatan Rp25,00.');
     expect(within(p).getByRole('button', { name: 'Tinjau order beli' })).toBeDisabled();
-    expect(within(p).getByRole('button', { name: 'Kurangi harga limit' })).toBeDisabled();
-    expect(within(p).getByRole('button', { name: 'Tambah harga limit' })).toBeDisabled();
   });
 
   it('SELL: more than the sellable quantity is refused (8 lots = 800 > 700); 7 lots is accepted as a shape; BUY has no such check', async () => {
@@ -332,9 +330,9 @@ describe('"Maks. dana" and "Maks. dimiliki": the most whole lots the side\'s own
     const p = await open();
     await within(p).findByText('Rp3.427.155,50');
     expect(most(p, 'Maks. dana')).toBeDisabled();
-    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Isi harga limit dulu untuk menghitung lot terbanyak.');
+    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Isi harga limit dulu.');
     await user.type(price(p), '5.500');
-    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Daya beli cukup untuk 6 lot di harga ini, belum termasuk biaya.');
+    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Cukup untuk 6 lot, belum termasuk biaya.');
     await user.click(most(p, 'Maks. dana'));
     expect(lots(p)).toHaveValue('6');
     expect(p).toHaveTextContent('6 lot = 600 lembar.');
@@ -349,11 +347,11 @@ describe('"Maks. dana" and "Maks. dimiliki": the most whole lots the side\'s own
     await within(p).findByText('Rp3.427.155,50');
     await user.type(price(p), '5.510');
     expect(most(p, 'Maks. dana')).toBeDisabled();
-    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Isi harga limit dulu untuk menghitung lot terbanyak.');
+    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Isi harga limit dulu.');
     await user.clear(price(p));
     await user.type(price(p), '50.000');
     expect(most(p, 'Maks. dana')).toBeDisabled();
-    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Daya beli belum cukup untuk 1 lot di harga ini.');
+    expect(most(p, 'Maks. dana')).toHaveAccessibleDescription('Daya beli belum cukup untuk 1 lot.');
     expect(lots(p)).toHaveValue('');
   });
 
@@ -363,7 +361,7 @@ describe('"Maks. dana" and "Maks. dimiliki": the most whole lots the side\'s own
     await user.click(within(p).getByRole('radio', { name: 'Jual' }));
     await within(p).findByText('700 lembar');
     expect(within(p).queryByRole('button', { name: 'Maks. dana' })).not.toBeInTheDocument();
-    expect(most(p, 'Maks. dimiliki')).toHaveAccessibleDescription('Saham yang bisa dijual cukup untuk 7 lot.');
+    expect(most(p, 'Maks. dimiliki')).toHaveAccessibleDescription('Bisa menjual 7 lot.');
     await user.click(most(p, 'Maks. dimiliki'));
     expect(lots(p)).toHaveValue('7');
     expect(within(p).queryByRole('alert')).not.toBeInTheDocument(); // not over the sellable quantity
@@ -377,7 +375,7 @@ describe('"Maks. dana" and "Maks. dimiliki": the most whole lots the side\'s own
     await user.click(within(p).getByRole('radio', { name: 'Jual' }));
     await within(p).findByText('0 lembar (tidak ada posisi)');
     expect(most(p, 'Maks. dimiliki')).toBeDisabled();
-    expect(most(p, 'Maks. dimiliki')).toHaveAccessibleDescription('Belum ada 1 lot utuh saham ini yang bisa dijual.');
+    expect(most(p, 'Maks. dimiliki')).toHaveAccessibleDescription('Belum ada 1 lot utuh untuk dijual.');
   });
 
   it('a press after a review ends that review, like typing: what is reviewed is always what the fields hold', async () => {
@@ -392,7 +390,7 @@ describe('"Maks. dana" and "Maks. dimiliki": the most whole lots the side\'s own
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(most(p, 'Maks. dana'));
     expect(lots(p)).toHaveValue('6');
-    expect(within(p).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Dihitung saat ditinjau');
+    expect(within(p).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Saat ditinjau');
   });
 });
 

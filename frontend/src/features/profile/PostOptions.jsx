@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Icon } from '../../components/index.js';
+import { Icon, IconButton } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { POST_MESSAGES } from './postMessages.js';
 import { ProfileLink } from './ProfileLink.jsx';
 
-const ITEM = 'mo-tint focus-ring flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-body text-ink hover:bg-bg';
+const ITEM = 'mo-control mo-tint focus-ring flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-body text-ink hover:bg-bg';
 
 /**
  * The "…" button in the head of a post, and the short list it opens: Edit (my own post) and Laporkan (someone else's).
@@ -47,32 +47,19 @@ export function PostOptions({ label, edit, onReport }) {
   const close = () => setOpen(false);
   return (
     <div ref={box} className="relative -mr-2 -mt-1 shrink-0">
-      <button
-        ref={button}
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        data-tip={t('options')}
-        onClick={() => setOpen((value) => !value)}
-        className="mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 items-center justify-center rounded-pill text-ink-2 hover:bg-bg hover:text-ink aria-expanded:bg-bg aria-expanded:text-ink"
-      >
-        <span className="mo-face">
-          <span className="mo-icon"><Icon name="more-horiz" size={24} /></span>
-        </span>
-        <span className="sr-only">{t('optionsFor', { label })}</span>
-      </button>
+      <IconButton ref={button} icon="more-horiz" label={t('optionsFor', { label })} tip={t('options')} aria-expanded={open} aria-controls={listId} onClick={() => setOpen((value) => !value)} />
       {open ? (
         <ul id={listId} className="mo-pop absolute right-0 top-full z-20 mt-1 w-60 rounded-lg border border-line bg-panel p-2 shadow-overlay">
           {edit ? (
             <li>
               {edit.to ? (
                 <ProfileLink to={edit.to} onClick={close} className={ITEM}>
-                  <Icon name="edit" size={20} />
+                  <span className="mo-icon"><Icon name="edit" size={20} /></span>
                   <span>{t('editNoun', { noun })}</span>{' '}<span className="sr-only">{rest.join(' ')}</span>
                 </ProfileLink>
               ) : (
                 <button type="button" onClick={() => { button.current?.focus(); close(); edit.onClick(); }} className={ITEM}>
-                  <Icon name="edit" size={20} />
+                  <span className="mo-icon"><Icon name="edit" size={20} /></span>
                   <span>{t('editNoun', { noun })}</span>{' '}<span className="sr-only">{rest.join(' ')}</span>
                 </button>
               )}
@@ -81,7 +68,7 @@ export function PostOptions({ label, edit, onReport }) {
           {onReport ? (
             <li>
               <button type="button" onClick={() => { button.current?.focus(); close(); onReport(); }} className={ITEM}>
-                <Icon name="flag" size={20} />
+                <span className="mo-icon"><Icon name="flag" size={20} /></span>
                 <span>{t('reportNoun', { noun })}</span>{' '}<span className="sr-only">{rest.join(' ')}</span>
               </button>
             </li>

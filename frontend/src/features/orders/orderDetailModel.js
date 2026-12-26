@@ -1,6 +1,6 @@
 /**
  * Pure builders for the order detail: the checked answer (utils/orderContract.js, normalizeOrderDetail) becomes what the cards draw. Nothing is calculated or invented: a fill's value and fee,
- * and the amount held when the order was sent, are not in the contract.
+ * and the amount held when the order was sent, are not read by this app yet (docs/backend-dependencies.md, ORD-04), so they are left out.
  */
 
 /** The words for the event types of the contract (schema OrderDetail). */
@@ -23,7 +23,7 @@ export function buildFunds({ side, reservation }) {
 
 export function buildFills(fills) {
   if (!fills) return null;
-  return fills.map((fill) => ({ id: fill.fillId, executedAt: fill.executedAt, quantity: fill.quantity, price: fill.price, value: null, fee: null }));
+  return fills.map((fill) => ({ id: fill.fillId, executedAt: fill.executedAt, quantity: fill.quantity, price: fill.price }));
 }
 
 /** Newest first, by the server's sequence. An event type that is not in the contract is said to be another event, never taken for one that is. */

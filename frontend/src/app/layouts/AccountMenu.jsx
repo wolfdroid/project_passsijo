@@ -69,9 +69,9 @@ export function AccountMenu() {
           else setAsked(true);
           setOpen((value) => !value);
         }}
-        className="focus-ring inline-flex items-center rounded-pill"
+        className="mo-control focus-ring inline-flex items-center rounded-pill"
       >
-        <UserAvatar />
+        <span className="mo-face"><UserAvatar /></span>
       </button>
       {open ? (
         <div id={menuId} className="mo-pop absolute inset-x-4 top-16 z-30 mt-2 overflow-hidden rounded-card border border-line bg-panel shadow-overlay sm:inset-x-auto sm:right-0 sm:top-full sm:w-88">
@@ -85,10 +85,10 @@ export function AccountMenu() {
                   to={item.to}
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `mo-tint focus-ring flex min-h-11 items-center gap-3 rounded-sm px-3 text-body text-ink hover:bg-bg ${isActive ? 'font-bold' : ''}`
+                    `mo-control mo-tint focus-ring flex min-h-11 items-center gap-3 rounded-sm px-3 text-body text-ink hover:bg-bg ${isActive ? 'font-bold' : ''}`
                   }
                 >
-                  <Icon name={item.icon} size={20} />
+                  <span className="mo-icon"><Icon name={item.icon} size={20} /></span>
                   {t(item.labelKey)}
                 </NavLink>
               </li>
@@ -115,9 +115,9 @@ export function AccountMenu() {
               aria-busy={pending ? 'true' : undefined}
               aria-disabled={pending ? 'true' : undefined}
               onClick={exit}
-              className="mo-tint focus-ring flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-body text-ink hover:bg-bg aria-disabled:cursor-wait aria-disabled:text-ink-3"
+              className="mo-control mo-tint focus-ring flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-body text-ink hover:bg-bg aria-disabled:cursor-wait aria-disabled:text-ink-3"
             >
-              <Icon name="logout" size={20} />
+              <span className="mo-icon"><Icon name="logout" size={20} /></span>
               {pending ? t('exiting') : t('exit')}
             </button>
             {message ? <p role="alert" className="px-3 py-2 text-label text-loss">{message}</p> : null}

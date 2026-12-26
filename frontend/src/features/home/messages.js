@@ -25,9 +25,6 @@ export const HOME_MESSAGES = {
     'steps.2.text': 'Setujui ketentuan dan jawab pertanyaan profil risiko singkat.',
     'steps.3.title': 'Mulai berlatih',
     'steps.3.text': 'Akun simulasi Anda dibuka dengan dana virtual untuk berlatih.',
-
-    'cta.title': 'Siap mulai berlatih?',
-    'cta.text': 'Semua saldo, harga, dan order di BIONS adalah simulasi. Tidak ada uang sungguhan yang berpindah.',
   },
   en: {
     eyebrow: 'A simulation with virtual money',
@@ -54,8 +51,5 @@ export const HOME_MESSAGES = {
     'steps.2.text': 'Accept the terms and answer a short risk-profile questionnaire.',
     'steps.3.title': 'Start practising',
     'steps.3.text': 'Your simulation account opens with virtual funds to practise with.',
-
-    'cta.title': 'Ready to start practising?',
-    'cta.text': 'Every balance, price and order on BIONS is simulated. No real money moves.',
   },
 };

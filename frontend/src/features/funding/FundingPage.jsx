@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button, ChoiceGroup, EmptyState, ErrorState, FormField, Icon, InlineNotice, LoadingState, MoneyText, StatusBadge, TextInput, Timestamp } from '../../components/index.js';
+import { Button, ChoiceGroup, EmptyState, ErrorState, FormField, Icon, InlineNotice, LoadingState, MoneyText, Reveal, StatusBadge, TextInput, Timestamp } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { formatInstant } from '../../utils/dates.js';
 import { formatIDR } from '../../utils/money.js';
@@ -16,7 +16,7 @@ function Card({ labelledBy, className, children }) {
   );
 }
 
-const CHIP = 'mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-line px-4 text-label font-bold text-ink hover:bg-bg disabled:cursor-not-allowed disabled:text-ink-3';
+const CHIP = 'mo-control mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-line px-4 text-label font-bold text-ink hover:bg-bg disabled:cursor-not-allowed disabled:text-ink-3';
 
 /**
  * "Dana virtual" (/app/funding), as presentation: the title, the account box, the form that moves funds, the cash balance, a few plain rules, and the history of the run. It draws what it is given; the reads are
@@ -63,7 +63,7 @@ export function FundingPage({ hero, balance, list, canMove, noRun, direction, on
         </InlineNotice>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="grid items-start gap-6 lg:grid-cols-golden">
         <TransferForm balance={balance} canMove={canMove} noRun={noRun} direction={direction} onDirectionChange={onDirectionChange} transfer={transfer} target={target} />
         <div className="flex min-w-0 flex-col gap-6">
           <BalanceCard balance={balance} />
@@ -142,12 +142,12 @@ function TransferForm({ balance, canMove, noRun, direction, onDirectionChange, t
         <div role="group" aria-label={t('form.presets')} className="-mt-2 flex flex-wrap gap-2">
           {PRESETS.map((value) => (
             <button key={value} type="button" className={CHIP} disabled={!ready || sending} onClick={() => { setText(value); setShown(true); }}>
-              {`Rp${value}`}
+              <span className="mo-face">{`Rp${value}`}</span>
             </button>
           ))}
           {direction === 'WITHDRAW' && cash ? (
             <button type="button" className={CHIP} disabled={!ready || sending || typedMoney(cash.withdrawableCash) === '' || cash.withdrawableCash === '0.00'} onClick={() => { setText(typedMoney(cash.withdrawableCash)); setShown(true); }}>
-              {t('form.all')}
+              <span className="mo-face">{t('form.all')}</span>
             </button>
           ) : null}
         </div>
@@ -192,7 +192,7 @@ function BalanceCard({ balance }) {
   return (
     <Card labelledBy={titleId}>
       <h2 id={titleId} className="mb-4 text-section text-ink">{t('balance.title')}</h2>
-      {body}
+      <Reveal status={balance.status}>{body}</Reveal>
     </Card>
   );
 }
@@ -238,7 +238,7 @@ function HistoryCard({ list, page, onPageChange }) {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <MoneyText value={row.amount} signed className={cx('font-bold', row.failed && 'text-ink-3 line-through')} />
+                <MoneyText value={row.amount} signed className={row.failed ? 'text-ink-3 line-through' : undefined} />
                 <StatusBadge tone={row.statusTone}>{row.statusText}</StatusBadge>
               </div>
             </li>
@@ -257,7 +257,7 @@ function HistoryCard({ list, page, onPageChange }) {
   return (
     <Card labelledBy={titleId}>
       <h2 id={titleId} className="mb-4 text-section text-ink">{t('history.title')}</h2>
-      {body}
+      <Reveal status={list.status}>{body}</Reveal>
     </Card>
   );
 }

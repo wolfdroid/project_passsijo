@@ -1,7 +1,11 @@
 // Atoms: single-purpose building blocks. They do not depend on molecules or organisms.
 export { Button } from './Button.jsx';
+export { buttonClass } from './buttonClass.js';
+export { CellLabel } from './CellLabel.jsx';
 export { ChangeMark } from './ChangeMark.jsx';
 export { Icon } from './Icon.jsx';
+export { IconButton } from './IconButton.jsx';
+export { LotBar } from './LotBar.jsx';
 export { MockDataBadge } from './MockDataBadge.jsx';
 export { MoneyText } from './MoneyText.jsx';
 export { PendingDots } from './PendingDots.jsx';

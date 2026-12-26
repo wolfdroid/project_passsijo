@@ -1,6 +1,5 @@
-import { InlineNotice } from '../../components/index.js';
+import { IconButton, InlineNotice } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
-import { IconButton } from '../staff/StaffParts.jsx';
 import { EvidenceCard } from './EvidenceCard.jsx';
 import { MODERATION_MESSAGES } from './messages.js';
 
@@ -25,11 +24,11 @@ export function AttachmentList({ attachments, download }) {
             return (
               <li key={id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="break-words text-label font-bold text-ink">{t('file.one', { id, type: known(`type.${attachment.type}`) ? t(`type.${attachment.type}`) : attachment.type })}</p>
+                  <p className="break-words text-label text-ink">{t('file.one', { id, type: known(`type.${attachment.type}`) ? t(`type.${attachment.type}`) : attachment.type })}</p>
                   <p className="break-words text-caption text-ink-2">{known(`file.${attachment.status}`) ? t(`file.${attachment.status}`) : t('status.other', { code: attachment.status })} · {size(attachment.sizeBytes)}</p>
                   {!downloadable ? <p className="text-caption text-ink-2">{t('file.locked')}</p> : null}
                 </div>
-                {downloadable ? <IconButton icon="download" label={t('file.download', { id })} onClick={() => download.download(id)} busy={download.busy === id} disabled={download.busy !== null && download.busy !== id} /> : null}
+                {downloadable ? <IconButton variant="outline" icon="download" label={t('file.download', { id })} onClick={() => download.download(id)} busy={download.busy === id} disabled={download.busy !== null && download.busy !== id} /> : null}
               </li>
             );
           })}

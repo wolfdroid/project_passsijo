@@ -12,6 +12,7 @@ const OPTIONS = [{ id: '1m', label: '1 bln', long: '1 bulan' }, { id: '3m', labe
 const rangeOf = (id = '1m', onChange = vi.fn()) => ({ id, long: OPTIONS.find((option) => option.id === id).long, options: OPTIONS, onChange });
 const ready = (data = BARS_A) => ({ status: 'ready', data });
 const show = ({ section = ready(), lastPrice = '5500.00', range = rangeOf() } = {}) => render(<StockChartPanel symbol="BNSA" section={section} lastPrice={lastPrice} range={range} />);
+const legend = () => within(screen.getByRole('list', { name: 'Arti tanda grafik' })).getAllByRole('listitem').map((item) => item.textContent);
 const plot = () => screen.getByRole('group', { name: /Grafik harga BNSA/ });
 
 describe('the chart panel draws real bars', () => {
@@ -26,12 +27,12 @@ describe('the chart panel draws real bars', () => {
 
   it('says in words what a candle is and what the dashed line is (not colour alone), and that the last session still runs', () => {
     show();
-    expect(screen.getByText(/Lilin terbuka = naik, lilin penuh = turun\. Garis putus-putus = harga terakhir\. Sesi terakhir masih berjalan/)).toBeInTheDocument();
+    expect(legend()).toEqual(['Naik', 'Turun', 'Harga terakhir', 'Sesi berjalan']);
   });
 
   it('with no quote price there is no last price line and no claim of one', () => {
     const { container } = show({ lastPrice: null });
-    expect(screen.queryByText(/Garis putus-putus = harga terakhir/)).not.toBeInTheDocument();
+    expect(legend()).not.toContain('Harga terakhir');
     expect(plot()).not.toHaveAccessibleDescription(/harga terakhir/);
     expect(container.querySelectorAll('line[stroke-dasharray="4 3"]')).toHaveLength(0);
   });
@@ -39,7 +40,7 @@ describe('the chart panel draws real bars', () => {
   it('the volume strip and every figure carry no unit that the contract does not give: no "lot", no "lembar"', () => {
     show();
     const panel = screen.getByRole('region', { name: 'Grafik harga harian' });
-    expect(within(panel).getByText('Rata-rata volume per sesi')).toBeInTheDocument();
+    expect(within(panel).getByText('Rata-rata volume')).toBeInTheDocument();
     expect(panel.textContent).not.toMatch(/\blot\b|lembar/);
   });
 
@@ -80,14 +81,14 @@ describe('the states of the chart', () => {
     const { container } = show({ section: { status: 'loading' } });
     expect(screen.getByText('Memuat grafik…')).toBeInTheDocument();
     expect(container.querySelector('svg[preserveAspectRatio]')).toBeNull();
-    expect(screen.queryByRole('button', { name: /tabel data/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tabel data' })).not.toBeInTheDocument();
   });
 
   it('empty bars: "no history", no line, no table toggle', () => {
     const { container } = show({ section: ready([]) });
     expect(screen.getByText('Riwayat harga harian belum tersedia.')).toBeInTheDocument();
     expect(container.querySelector('svg[preserveAspectRatio]')).toBeNull();
-    expect(screen.queryByRole('button', { name: /tabel data/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tabel data' })).not.toBeInTheDocument();
   });
 
   it('bars without any price are "no history" too (not a flat line)', () => {
@@ -119,14 +120,14 @@ describe('the states of the chart', () => {
 });
 
 describe('the table alternative', () => {
-  it('is behind a real toggle that says what it does and whether it is open, and holds the SAME bars, oldest first, with their status', async () => {
+  it('is behind a real toggle that says whether it is open, and holds the SAME bars, oldest first, with their status', async () => {
     const user = userEvent.setup();
     show();
-    const toggle = screen.getByRole('button', { name: 'Tampilkan tabel data' });
+    const toggle = screen.getByRole('button', { name: 'Tabel data' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await user.click(toggle);
-    expect(screen.getByRole('button', { name: 'Sembunyikan tabel data' })).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const table = screen.getByRole('table', { name: /Harga harian BNSA/ });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Tanggal', 'Dibuka', 'Tertinggi', 'Terendah', 'Ditutup', 'Volume', 'Status']);
     const rows = within(table).getAllByRole('row');
@@ -137,24 +138,24 @@ describe('the table alternative', () => {
     expect(rows[24]).toHaveTextContent('5.500,00');
     expect(rows[24]).toHaveTextContent('1.248.000');
     expect(rows[24]).toHaveTextContent('Berjalan');
-    await user.click(screen.getByRole('button', { name: 'Sembunyikan tabel data' }));
+    await user.click(toggle);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('is in a scroll region that the keyboard can reach, and the toggle is reachable before it', async () => {
     const user = userEvent.setup();
     show();
-    await user.click(screen.getByRole('button', { name: 'Tampilkan tabel data' }));
+    await user.click(screen.getByRole('button', { name: 'Tabel data' }));
     const region = screen.getByRole('region', { name: /Tabel harga harian BNSA, dapat digeser/ });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('button', { name: 'Sembunyikan tabel data' }).compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tabel data' }).compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('a day without a price is listed as such, never as zero or filled in', async () => {
     const user = userEvent.setup();
     const bars = [...BARS_A.slice(-2), { sessionDate: '2026-12-11', open: null, high: null, low: null, close: null, previousClose: null, volume: 0, isFinal: false }];
     show({ section: ready(bars) });
-    await user.click(screen.getByRole('button', { name: 'Tampilkan tabel data' }));
+    await user.click(screen.getByRole('button', { name: 'Tabel data' }));
     const row = within(screen.getByRole('table')).getByRole('row', { name: /11 Des 2026/ });
     expect(within(row).getAllByText('Belum tersedia')).toHaveLength(4);
     expect(row).toHaveTextContent('Belum ada harga');
@@ -164,7 +165,7 @@ describe('the table alternative', () => {
 describe('reading one session by pointer and by keyboard', () => {
   it('the readout starts with how to use it; hovering a position reads that session', async () => {
     show();
-    expect(screen.getByText(/Arahkan kursor ke grafik, atau fokuskan lalu gunakan tombol panah/)).toBeInTheDocument();
+    expect(screen.getByText(/pakai tombol panah untuk rincian/)).toBeInTheDocument();
     const element = plot();
     element.getBoundingClientRect = () => ({ left: 0, width: 240, top: 0, height: 260, right: 240, bottom: 260 });
     const { fireEvent } = await import('@testing-library/react');
@@ -173,7 +174,10 @@ describe('reading one session by pointer and by keyboard', () => {
     fireEvent.pointerMove(element, { clientX: 239 });
     expect(screen.getByText(/^10 Des 2026: dibuka 5\.350,00.*\(sesi masih berjalan\)/)).toBeInTheDocument();
     fireEvent.pointerLeave(element);
-    expect(screen.getByText(/Arahkan kursor ke grafik/)).toBeInTheDocument();
+    expect(screen.getByText(/pakai tombol panah/)).toBeInTheDocument();
+    fireEvent.pointerDown(element, { clientX: 5, pointerType: 'touch' }); // a tap moves no pointer, and its answer stays after the finger lifts
+    fireEvent.pointerLeave(element, { pointerType: 'touch' });
+    expect(screen.getByText(/^9 Nov 2026: dibuka 4\.700,00/)).toBeInTheDocument();
   });
 
   it('keyboard: the plot takes focus; Left starts at the last session and moves back, Right moves on, Home and End jump, Escape clears; the readout is announced politely', async () => {
@@ -196,7 +200,7 @@ describe('reading one session by pointer and by keyboard', () => {
     expect(screen.getByText(/^10 Des 2026/)).toBeInTheDocument();
     expect(screen.getByText(/^10 Des 2026/).closest('p')).toHaveAttribute('aria-live', 'polite');
     await user.keyboard('{Escape}');
-    expect(screen.getByText(/Arahkan kursor ke grafik/)).toBeInTheDocument();
+    expect(screen.getByText(/pakai tombol panah/)).toBeInTheDocument();
   });
 
   it('Tab order: the chart type buttons, the range buttons, the plot, then the table toggle; nothing in the SVG is focusable', async () => {
@@ -206,13 +210,13 @@ describe('reading one session by pointer and by keyboard', () => {
     await user.tab();
     expect(plot()).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Tampilkan tabel data' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Tabel data' })).toHaveFocus();
     expect(container.querySelectorAll('svg [tabindex], svg a, svg button')).toHaveLength(0);
   });
 
   it('the readout is a separate line of text, so the numbers are never only in the picture', () => {
     show();
-    expect(plot().closest('figure')).toContainElement(screen.getByText(/Arahkan kursor/));
+    expect(plot().closest('figure')).toContainElement(screen.getByText(/pakai tombol panah/));
   });
 });
 
@@ -228,7 +232,7 @@ describe('a panel that keeps no state of its own across data', () => {
     await user.keyboard('{Home}');
     expect(screen.getByText(/^9 Nov 2026/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '3 bln' }));
-    expect(screen.getByText(/Arahkan kursor ke grafik/)).toBeInTheDocument();
+    expect(screen.getByText(/pakai tombol panah/)).toBeInTheDocument();
     expect(screen.queryByText(/^9 Nov 2026/)).not.toBeInTheDocument();
   });
 });
@@ -254,10 +258,10 @@ describe('the chart type switch (candles or a line)', () => {
     const price = container.querySelectorAll('svg[preserveAspectRatio]')[0];
     expect(price.querySelectorAll('rect')).toHaveLength(0);
     expect(price.querySelectorAll('path[fill="none"]').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Garis = harga penutupan tiap sesi/)).toBeInTheDocument();
+    expect(legend()).toEqual(['Penutupan', 'Harga terakhir', 'Sesi berjalan']);
     await user.click(screen.getByRole('button', { name: 'Lilin' }));
     expect(price.querySelectorAll('rect').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Lilin terbuka = naik/)).toBeInTheDocument();
+    expect(legend()).toContain('Naik');
   });
 
   it('the line view is read the same way: the plot still takes the keys and the readout names the session', async () => {

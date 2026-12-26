@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, LoadingState, Reveal } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { SUPPORT_MESSAGES } from './messages.js';
 import { SupportCard } from './SupportCard.jsx';
@@ -25,33 +25,32 @@ export function SupportCaseList({ list, onPageChange }) {
 
   return (
     <SupportCard labelledBy="pertanyaan-saya-title">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1 basis-56">
-          <h2 id="pertanyaan-saya-title" ref={titleRef} tabIndex={-1} className="text-section text-ink">{t('list.title')}</h2>
-          <p className="mt-1 text-label text-ink-2">{t('list.lead')}</p>
-        </div>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 id="pertanyaan-saya-title" ref={titleRef} tabIndex={-1} className="min-w-0 text-section text-ink">{t('list.title')}</h2>
         {list.status === 'ready' || list.status === 'empty' ? <Button variant="secondary" onClick={list.retry} loading={list.retrying} loadingLabel={t('reloading')}>{t('list.reload')}</Button> : null}
       </div>
 
-      {list.status === 'loading' ? <LoadingState embedded label={t('loading')} shape="text" rows={4} className="mt-6 min-h-[200px]" /> : null}
-      {list.status === 'error' ? (
-        <ErrorState embedded className="mt-6" title={t('loadError')} message={list.errorMessage} requestId={list.error?.requestId ?? null} onRetry={list.retry} retrying={list.retrying} />
-      ) : null}
-      {list.status === 'empty' && list.reason === 'none' ? (
-        <EmptyState embedded className="mt-6" title={t('list.emptyTitle')} description={t('list.emptyText')} />
-      ) : null}
-      {list.status === 'empty' && list.reason === 'range' ? (
-        <EmptyState embedded className="mt-6" title={t('range.title')} description={t('range.text', { pages: data.pageCount })} action={<Button variant="secondary" onClick={() => go(1)}>{t('range.first')}</Button>} />
-      ) : null}
+      <Reveal status={list.status}>
+        {list.status === 'loading' ? <LoadingState embedded label={t('loading')} shape="text" rows={4} className="mt-6 min-h-[200px]" /> : null}
+        {list.status === 'error' ? (
+          <ErrorState embedded className="mt-6" title={t('loadError')} message={list.errorMessage} requestId={list.error?.requestId ?? null} onRetry={list.retry} retrying={list.retrying} />
+        ) : null}
+        {list.status === 'empty' && list.reason === 'none' ? (
+          <EmptyState embedded className="mt-6" title={t('list.emptyTitle')} description={t('list.emptyText')} />
+        ) : null}
+        {list.status === 'empty' && list.reason === 'range' ? (
+          <EmptyState embedded className="mt-6" title={t('range.title')} description={t('range.text', { pages: data.pageCount })} action={<Button variant="secondary" onClick={() => go(1)}>{t('range.first')}</Button>} />
+        ) : null}
 
-      {list.status === 'ready' ? (
-        <>
-          {list.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('list.stale')}</p> : null}
-          <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mo-rows mt-4 divide-y divide-line">
-            {data.rows.map((item) => <SupportCaseRow key={item.id} item={item} />)}
-          </ul>
-        </>
-      ) : null}
+        {list.status === 'ready' ? (
+          <>
+            {list.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('list.stale')}</p> : null}
+            <ul aria-label={t('list.label', { page: data.page, pages: data.pageCount })} className="mo-rows mt-4 divide-y divide-line">
+              {data.rows.map((item) => <SupportCaseRow key={item.id} item={item} />)}
+            </ul>
+          </>
+        ) : null}
+      </Reveal>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <p role="status" className="text-label text-ink-2">

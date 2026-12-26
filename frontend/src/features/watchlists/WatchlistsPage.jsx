@@ -1,4 +1,4 @@
-import { Button, EmptyState, ErrorState, InlineNotice, LoadingState, StaleNotice } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, InlineNotice, LoadingState, Reveal, StaleNotice } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { WATCHLIST_MESSAGES } from './messages.js';
 import { Card } from './Card.jsx';
@@ -27,32 +27,33 @@ export function WatchlistsPage({ view }) {
       ) : null}
       {writing ? <p role="status" className="text-label text-ink-2">{t(busy.kind === 'remove' ? 'busy.remove' : busy.kind === 'create' ? 'busy.create' : 'busy.add')}</p> : null}
 
-      {lists.status === 'loading' ? <LoadingState label={t('loading')} /> : null}
-      {lists.status === 'error' ? <ErrorState title={t('loadError')} message={lists.errorMessage} requestId={lists.error?.requestId ?? null} onRetry={lists.retry} retrying={lists.retrying} /> : null}
-      {lists.status === 'empty' ? (
-        <Card label={t('empty.label')}>
-          <EmptyState embedded title={t('empty.title')} description={t('empty.text')} action={<Button onClick={view.onCreateDefault} disabled={writing} loading={busy?.kind === 'create'} loadingLabel={t('empty.creating')}>{t('empty.create')}</Button>} />
-        </Card>
-      ) : null}
-      {lists.status === 'ready' ? (
-        <>
-          {lists.stale ? <StaleNotice onRefresh={lists.retry} refreshing={lists.retrying} /> : null}
-          {lists.cards.length > 1 ? <p className="text-label text-ink-2">{t('manyLists', { count: lists.cards.length })}</p> : null}
-          {lists.cards.map((card) => (
-            <WatchlistCard
-              key={card.watchlistId}
-              card={card}
-              busy={writing}
-              picker={picker !== null && picker.watchlistId === card.watchlistId ? picker : null}
-              onOpenPicker={() => view.onOpenPicker(card.watchlistId)}
-              onClosePicker={view.onClosePicker}
-              onPickerPage={view.onPickerPage}
-              onAdd={(instrument) => view.onAdd(card.watchlistId, instrument)}
-              onRemove={(item) => view.onRemove(card.watchlistId, item)}
-            />
-          ))}
-        </>
-      ) : null}
+      <Reveal status={lists.status} className="flex flex-col gap-6">
+        {lists.status === 'loading' ? <LoadingState label={t('loading')} /> : null}
+        {lists.status === 'error' ? <ErrorState title={t('loadError')} message={lists.errorMessage} requestId={lists.error?.requestId ?? null} onRetry={lists.retry} retrying={lists.retrying} /> : null}
+        {lists.status === 'empty' ? (
+          <Card label={t('empty.label')}>
+            <EmptyState embedded title={t('empty.title')} description={t('empty.text')} action={<Button onClick={view.onCreateDefault} disabled={writing} loading={busy?.kind === 'create'} loadingLabel={t('empty.creating')}>{t('empty.create')}</Button>} />
+          </Card>
+        ) : null}
+        {lists.status === 'ready' ? (
+          <>
+            {lists.stale ? <StaleNotice onRefresh={lists.retry} refreshing={lists.retrying} /> : null}
+            {lists.cards.map((card) => (
+              <WatchlistCard
+                key={card.watchlistId}
+                card={card}
+                busy={writing}
+                picker={picker !== null && picker.watchlistId === card.watchlistId ? picker : null}
+                onOpenPicker={() => view.onOpenPicker(card.watchlistId)}
+                onClosePicker={view.onClosePicker}
+                onPickerPage={view.onPickerPage}
+                onAdd={(instrument) => view.onAdd(card.watchlistId, instrument)}
+                onRemove={(item) => view.onRemove(card.watchlistId, item)}
+              />
+            ))}
+          </>
+        ) : null}
+      </Reveal>
     </div>
   );
 }

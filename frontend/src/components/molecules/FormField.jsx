@@ -53,7 +53,7 @@ export function FormField({ label, error, hint, required = false, hideLabel = fa
           <span>{error}</span>
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-caption text-ink-2">
+        <p id={messageId} className="min-h-4.5 text-caption text-ink-2">
           {hint}
         </p>
       ) : null}

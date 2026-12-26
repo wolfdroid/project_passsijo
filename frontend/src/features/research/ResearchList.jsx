@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, LoadingState, Reveal } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { ResearchCard } from './ResearchCard.jsx';
@@ -27,14 +27,11 @@ export function ResearchList({ list, onResetFilters, onPageChange }) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <Reveal status={list.status} className="flex min-w-0 flex-col gap-6">
       {ready && list.stale ? <p role="status" className="rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('stale')}</p> : null}
       {featured ? <ResearchFeatured item={featured} /> : null}
       <ResearchPanel labelledBy="riset-terbaru-title" className="flex-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="riset-terbaru-title" ref={titleRef} tabIndex={-1} className="text-section text-ink outline-none">{featured ? t('others.title') : t('list.title')}</h2>
-          <p className="text-caption text-ink-2">{t('list.lead')}</p>
-        </div>
+        <h2 id="riset-terbaru-title" ref={titleRef} tabIndex={-1} className="text-section text-ink outline-none">{featured ? t('others.title') : t('list.title')}</h2>
 
         {list.status === 'loading' ? <LoadingState embedded label={t('loading')} shape="text" rows={4} className="mt-6 min-h-[200px]" /> : null}
         {list.status === 'error' ? <ErrorState embedded className="mt-6" title={t('loadError')} message={list.errorMessage} requestId={list.error?.requestId ?? null} onRetry={list.retry} retrying={list.retrying} /> : null}
@@ -58,6 +55,6 @@ export function ResearchList({ list, onResetFilters, onPageChange }) {
           ) : null}
         </div>
       </ResearchPanel>
-    </div>
+    </Reveal>
   );
 }

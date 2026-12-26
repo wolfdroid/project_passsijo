@@ -78,6 +78,8 @@ describe('cash, positions, instruments, orders', () => {
     const rows = normalizeOrders({ data: [{ ...base, submittedAt: '2026-12-10T07:00:00Z', queuedAt: null }, { ...base, orderId: 8, submittedAt: null, queuedAt: '2026-12-10T06:00:00Z' }, { ...base, orderId: 7, submittedAt: null, queuedAt: null }] });
     expect(rows.map((row) => row.placedAt)).toEqual(['2026-12-10T07:00:00Z', '2026-12-10T06:00:00Z', null]);
     expect(() => normalizeOrders({ data: [{ ...base, side: 'HOLD' }] })).toThrow(TypeError);
+    expect(normalizeOrders({ data: [{ ...base, filledQuantity: 200 }, base] }).map((row) => row.filledQuantity)).toEqual([200, null]); // a filled quantity that is not given is not zero
+    expect(() => normalizeOrders({ data: [{ ...base, filledQuantity: -1 }] })).toThrow(TypeError);
   });
 });
 

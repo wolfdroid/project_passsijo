@@ -3,6 +3,7 @@ import { formatInstant } from '../../utils/dates.js';
 import { PORTFOLIO_MESSAGES } from './messages.js';
 import { moneyToMinor } from '../../utils/money.js';
 import { runName } from '../../utils/runs.js';
+import { buildSplit } from '../dashboard/dashboardModel.js';
 
 /**
  * What the Portofolio shows, made from what the contract gives (Batch 12b). Pure functions: no request, no store, no React. This is the DATA layer: the cards (presentation) receive its result and
@@ -86,6 +87,20 @@ export function buildEquity({ performance, cash, language = 'id' }) {
   };
 }
 
+/** "Komposisi aset": cash and shares, by the same rule as the split on the Beranda (buildSplit). Null when the split is not known or the figures contradict each other: the card then says so. */
+export function buildAllocation(performance, language = 'id') {
+  const { cashShare, stockShare } = isPerformanceConsistent(performance) ? buildSplit(performance.settledCash, performance.marketValue) : { cashShare: null, stockShare: null };
+  if (cashShare === null || stockShare === null) return null;
+  const say = sayIn(language);
+  const shareOf = (text) => Number.parseFloat(text.replace(',', '.'));
+  return {
+    slices: [
+      { id: 'cash', label: say('equity.cash'), share: shareOf(cashShare), amount: performance.settledCash },
+      { id: 'stocks', label: say('equity.stocks'), share: shareOf(stockShare), amount: performance.marketValue },
+    ],
+  };
+}
+
 /**
  * "Posisi saham": one row per POSITION of the positions read, with the valuation of the performance read joined by instrument (price, value, profit or loss) and the lot size of the instruments read. A
  * figure a source does not give is `null`. Nothing is multiplied or summed; the price is the one the performance gives (with the time it was observed), not a quote.
@@ -134,7 +149,6 @@ export function buildHoldings({ positions, performance, lotSizes, language = 'id
     rows,
     valuationUnavailable: performance === null,
     readsDiffer,
-    hasZero: rows.some((row) => row.zero),
     priceNote: when ? say('priceNote', { when }) : null,
     note: say('sellableNote'),
   };

@@ -7,17 +7,18 @@ import { SHELL_MESSAGES } from './layouts/messages.js';
 import { SessionEndedScreen } from './SessionEndedScreen.jsx';
 import { SessionIntro } from './SessionIntro.jsx';
 import { StandaloneScreen } from './StandaloneScreen.jsx';
-import { canAccess, loginPathFor, staffRolesLoaded } from './routePolicy.js';
+import { canAccess, returnPathOf, staffRolesLoaded } from './routePolicy.js';
 
-function LoginRedirect({ to }) {
+/** To /login. The page to return to (`next`, or null) goes along in the navigation state, so the address stays plain and shows nobody where the last person was. */
+function LoginRedirect({ next }) {
   const navigate = useNavigate();
-  const destination = useRef(null);
+  const sent = useRef(undefined); // not null: null is a value of `next`
 
   useEffect(() => {
-    if (destination.current === to) return;
-    destination.current = to;
-    navigate(to, { replace: true });
-  }, [navigate, to]);
+    if (sent.current === next) return;
+    sent.current = next;
+    navigate('/login', { replace: true, state: next === null ? null : { next } });
+  }, [navigate, next]);
 
   return null;
 }
@@ -48,6 +49,9 @@ export function RequireSession({ area, staffRoles }) {
       ? state.sessionNotice
       : null
   ));
+  const signedOut = useAuthStore((state) => (
+    state.sessionNotice !== null && state.sessionNotice.kind !== 'sessionEnded' && state.sessionNotice.generation === state.generation
+  ));
   const location = useLocation();
 
   if (status === 'checking') {
@@ -66,7 +70,8 @@ export function RequireSession({ area, staffRoles }) {
   }
   if (status === 'verificationRequired') return <Navigate to="/verify-device" replace />;
   if (status !== 'authenticated') {
-    const loginPath = loginPathFor(location);
+    // Somebody who chose to sign out is done: the next person at this browser does not see or get their last page.
+    const next = signedOut ? null : returnPathOf(location);
     if (status === 'anonymous' && notice) {
       const confirm = () => {
         const state = useAuthStore.getState();
@@ -76,12 +81,12 @@ export function RequireSession({ area, staffRoles }) {
         <SessionEndedScreen
           key={notice.generation}
           notice={notice}
-          remembersPage={loginPath !== '/login'}
+          remembersPage={next !== null}
           onConfirm={confirm}
         />
       );
     }
-    return <LoginRedirect to={loginPath} />;
+    return <LoginRedirect next={next} />;
   }
   if (area === 'staff' && user?.role === 'STAFF' && !staffRolesLoaded(user)) {
     return (

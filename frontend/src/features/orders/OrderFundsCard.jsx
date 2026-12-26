@@ -13,7 +13,7 @@ function Row({ label, children, strong = false }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <dt className={strong ? 'text-ink' : 'text-ink-2'}>{label}</dt>
-      <dd className="text-right font-bold text-ink">{children}</dd>
+      <dd className="text-right text-ink">{children}</dd>
     </div>
   );
 }

@@ -31,20 +31,20 @@ export function StaffAccessPage({ username, grants }) {
         <div className="flex min-w-0 flex-col gap-5 xl:order-2">
           <section aria-labelledby="akses-saya" className={`${CARD} flex flex-col gap-3`}>
             <CardHead icon="person" id="akses-saya" title={t('access.mine')} />
-            <p className="text-label text-ink-2">{t('access.signedIn')} <span className="break-words font-bold text-ink">{maskUsername(username) || '—'}</span></p>
+            <p className="text-label text-ink-2">{t('access.signedIn')} <span className="break-words text-ink">{maskUsername(username) || '—'}</span></p>
             {held.length + grants.unknown.length === 0 ? (
               <EmptyState embedded title={t('access.none')} description={t('access.noneText')} />
             ) : (
               <ul aria-label={t('roles.title')} className="flex flex-col divide-y divide-line">
                 {held.map((code) => (
                   <li key={code} className="flex flex-col gap-0.5 py-2">
-                    <span className="text-body font-bold text-ink">{describeGrant(code, language)}</span>
+                    <span className="text-body text-ink">{describeGrant(code, language)}</span>
                     <span className="text-caption text-ink-2">{opensOf(code).map((page) => t(`page.${page}`)).join(', ')}</span>
                   </li>
                 ))}
                 {grants.unknown.map((code) => (
                   <li key={code} className="flex flex-col gap-0.5 py-2">
-                    <span className="text-body font-bold text-ink">{describeGrant(code, language)}: <span className="break-all font-normal">{code}</span></span>
+                    <span className="text-body text-ink">{describeGrant(code, language)}: <span className="break-all">{code}</span></span>
                     <span className="text-caption text-ink-2">{t('access.opensNothing')}</span>
                   </li>
                 ))}
@@ -53,7 +53,7 @@ export function StaffAccessPage({ username, grants }) {
           </section>
           <section aria-labelledby="administrasi-peran" className={`${CARD} flex flex-col gap-3`}>
             <CardHead icon="lock" tone="quiet" id="administrasi-peran" title={t('access.manage')} />
-            <p className="text-label text-ink-2"><span className="font-bold">{t('unavailable')}</span>. {t('access.manageText')}</p>
+            <p className="text-label text-ink-2"><span>{t('unavailable')}</span>. {t('access.manageText')}</p>
           </section>
         </div>
         <section aria-labelledby="peran-modul" className={`${CARD} flex flex-col gap-3`}>
@@ -64,9 +64,9 @@ export function StaffAccessPage({ username, grants }) {
               <caption className="sr-only">{t('access.caption')}</caption>
               <thead>
                 <tr className="border-b border-line align-bottom">
-                  <th scope="col" className="w-32 px-2 py-2 font-bold text-ink-2">{t('access.role')}</th>
+                  <th scope="col" className="w-32 px-2 py-2 font-normal text-ink-2">{t('access.role')}</th>
                   {STAFF_DOMAIN_PAGES.map((page) => (
-                    <th key={page} scope="col" className="px-0.5 py-2 text-center text-caption font-bold text-ink-2">
+                    <th key={page} scope="col" className="px-0.5 py-2 text-center text-caption font-normal text-ink-2">
                       <span className="mb-1 flex justify-center text-ink-3"><Icon name={PAGE_ICONS[page]} size={20} /></span>
                       {t(`page.${page}`)}
                     </th>
@@ -76,9 +76,9 @@ export function StaffAccessPage({ username, grants }) {
               <tbody>
                 {STAFF_GRANTS.map((code) => (
                   <tr key={code} className={`border-b border-line last:border-b-0 ${grants.known.includes(code) ? 'bg-primary-soft' : ''}`}>
-                    <th scope="row" className="py-2 pl-2 font-bold text-ink">
+                    <th scope="row" className="py-2 pl-2 font-normal text-ink">
                       {describeGrant(code, language)}
-                      {grants.known.includes(code) ? <span className="block text-caption font-normal text-ink-2">{t('access.yours')}</span> : null}
+                      {grants.known.includes(code) ? <span className="block text-caption text-ink-2">{t('access.yours')}</span> : null}
                     </th>
                     {STAFF_DOMAIN_PAGES.map((page) => {
                       const opens = STAFF_PAGES[page].grants.includes(code);
