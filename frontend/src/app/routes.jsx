@@ -21,6 +21,7 @@ import { StockDetailRoute } from './pages/StockDetailRoute.jsx';
 import { DocumentsRoute } from './pages/DocumentsRoute.jsx';
 import { FundingRoute } from './pages/FundingRoute.jsx';
 import { HomeRoute } from './pages/HomeRoute.jsx';
+import { EducationRoute } from './pages/EducationRoute.jsx';
 import { ForgotPasswordRoute } from './pages/ForgotPasswordRoute.jsx';
 import { LegalRoute } from './pages/LegalRoute.jsx';
 import { NotificationsRoute } from './pages/NotificationsRoute.jsx';
@@ -87,6 +88,7 @@ export function AppRoutes() {
           <Route path="documents" element={<DocumentsRoute />} />
           <Route path="research" element={<ResearchRoute />} />
           <Route path="research/:researchId" element={<ResearchDetailRoute />} />
+          <Route path="education" element={<EducationRoute />} />
           <Route path="community" element={<CommunityRoute />} />
           <Route path="community/posts/:postId" element={<PostDetailRoute />} />
           <Route path="community/profiles/:handle" element={<PublicProfileRoute />} />

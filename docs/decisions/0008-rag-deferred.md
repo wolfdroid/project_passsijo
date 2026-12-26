@@ -4,6 +4,10 @@
 - **Related:** D13, developer guide 14
 - **Owner:** ML, with Backend for consent and ownership
 
+## Update, 24 December 2026
+
+A small education chatbot now exists (`backend/src/modules/education/`): keyword and synonym retrieval over the Markdown files in `backend/education-content/`, then the Gemini API writes the answer. It reads no research documents, portfolio data or database tables, and stores no questions. The assistant over research and portfolio data described below stays deferred.
+
 ## Context
 
 The guide's AI assistant (section 14) answers from research documents and, with consent, the user's own portfolio. It needs a retrieval method: Oracle vector search or an evaluated keyword search.

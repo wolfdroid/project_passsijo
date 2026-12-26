@@ -63,6 +63,10 @@ tags:
       Published research. Readers see APPROVED documents they may read (PUBLIC; ENTITLED with an access
       grant; INTERNAL for staff) and only PUBLISHED or SUPERSEDED versions. Staff routes need the
       RESEARCH_PUBLISHER role; approving needs a second publisher (four eyes).
+  - name: Education
+    description: |
+      Education chatbot: answers from the BIONS education material only (keyword retrieval, then Gemini).
+      No portfolio or account data is read, and questions are not stored.
   - name: Transfers
   - name: Portfolio
   - name: Orders
@@ -173,6 +177,29 @@ components:
       schema: { type: string, format: uuid }
 
   schemas:
+    EducationAnswer:
+      type: object
+      required: [status, retrievalMethod, answer, citations, notice]
+      properties:
+        status: { type: string, enum: [ANSWERED, NOT_FOUND, OUT_OF_SCOPE] }
+        retrievalMethod: { type: string, enum: [HYBRID_KEYWORD_GEMINI] }
+        answer: { type: [string, 'null'] }
+        citations:
+          type: array
+          items:
+            type: object
+            required: [rank, sourceCode, documentTitle, sectionTitle, publisher, versionNo, excerpt, truncated, sourceUrl]
+            properties:
+              rank: { type: integer }
+              sourceCode: { type: string }
+              documentTitle: { type: string }
+              sectionTitle: { type: string }
+              publisher: { type: [string, 'null'] }
+              versionNo: { type: integer }
+              excerpt: { type: string, maxLength: 800 }
+              truncated: { type: boolean }
+              sourceUrl: { type: [string, 'null'] }
+        notice: { type: string }
     Error:
       type: object
       required: [error]
@@ -4235,6 +4262,51 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: FILE_NOT_FOUND (also for another user's file) }
 
+  /api/v1/ai/education/questions:
+    post:
+      tags: [Education]
+      operationId: askEducationQuestion
+      summary: Ask the education chatbot
+      description: |
+        Price predictions, buy/sell advice and single-stock movement questions are answered
+        `OUT_OF_SCOPE`; a question the material does not cover is `NOT_FOUND`. Neither calls Gemini.
+        A question can also be `NOT_FOUND` after Gemini read the sections and found no answer in them.
+        `citations` are built by the server from the sections found, not by the model. The question text
+        is sent to Google's Gemini API; tell the user not to type personal data.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: { type: string, minLength: 3, maxLength: 300, description: Trimmed. The maximum is EDUCATION_MAX_QUESTION_CHARS. }
+                language: { type: string, enum: [id, en], default: id }
+            examples:
+              settlement:
+                value: { question: Kenapa saham yang baru dibeli belum bisa dijual?, language: id }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EducationAnswer' }
+        '400':
+          description: VALIDATION_FAILED or MALFORMED_JSON
+        '401':
+          description: Not signed in
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+        '429':
+          description: TOO_MANY_QUESTIONS (EDUCATION_QUESTIONS_PER_HOUR per user; see Retry-After)
+        '502':
+          description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no complete answer)
+        '503':
+          description: SERVICE_PAUSED (the AI switch is off) or AI_PROVIDER_ERROR (no API key, timeout or rate limit at Gemini)
   /api/v1/research:
     get:
       tags: [Research]

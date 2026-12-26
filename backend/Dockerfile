@@ -34,6 +34,7 @@ WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY backend/package.json ./package.json
 COPY backend/src ./src
+COPY backend/education-content ./education-content
 COPY backend/docs/openapi.yaml ./docs/openapi.yaml
 RUN mkdir -p var/files && chown -R node:node var
 USER node

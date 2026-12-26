@@ -28,6 +28,7 @@ import { requireJson } from './middleware/requireJson.js';
 import { createAccountsController } from './modules/accounts/accounts.controller.js';
 import { createAccountsRouter } from './modules/accounts/accounts.routes.js';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
+import { createEducationRouter } from './modules/education/education.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createAuthController } from './modules/identity/auth.controller.js';
 import { createAuthRouter } from './modules/identity/auth.routes.js';
@@ -131,6 +132,7 @@ export function createApp({ config, logger, db, readiness, services }) {
   );
   api.use(createOpsStatusRouter({ opsStatusService: services.opsStatus, authService: services.auth, authenticate, config }));
   api.use(createOutboxOpsRouter({ outboxOpsService: services.outboxOps, authService: services.auth, authenticate, config }));
+  api.use(createEducationRouter({ educationService: services.education, authenticate, config }));
   app.use('/api/v1', api);
 
   // 7-8. Unknown routes, then errors

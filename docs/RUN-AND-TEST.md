@@ -1,6 +1,6 @@
 # How to run the backend and test it by hand
 
-A short guide for the backend as it is now: every slice, the later fixes and the staff tools, but not the AI assistant, which is not built. For the full first-time setup (installing Docker and Node, creating the database users), see [`README.md`](../README.md). For every endpoint, see [`backend/README.md`](../backend/README.md).
+A short guide for the backend as it is now: every slice, the later fixes, the staff tools and the education chatbot. The larger AI assistant is not built. For the full first-time setup (installing Docker and Node, creating the database users), see [`README.md`](../README.md). For every endpoint, see [`backend/README.md`](../backend/README.md).
 
 All commands are for PowerShell. Run them in the `backend` folder unless a step says otherwise.
 
@@ -244,6 +244,14 @@ As `sim.budi`:
 - As any user:
   - `GET /api/v1/me/devices` lists your devices.
   - `POST /api/v1/me/devices/{deviceId}/revoke` signs that device out.
+
+### Test 11. Education chatbot (needs a Gemini key)
+
+1. Put your own key from Google AI Studio in `GEMINI_API_KEY` in `backend/.env`, then restart the API.
+2. As a customer, `POST /ai/education/questions` with `{ "question": "Apa itu satu lot?" }`: `ANSWERED`, with sources.
+3. Ask `"Apa itu saham syariah?"`: `NOT_FOUND`, because the lessons do not cover it. Ask `"Saham apa yang harus saya beli?"`: `OUT_OF_SCOPE`.
+4. As staff, switch the `AI` service off and ask again: `503 SERVICE_PAUSED`. Switch it on again.
+5. On the web, start the frontend with `VITE_ENABLE_AI=true`, open **Riset** and choose **Tanya asisten**: the same answers appear on `/app/education`.
 
 ### Things that should be refused
 

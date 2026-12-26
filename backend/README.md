@@ -124,6 +124,7 @@ Open `.env` and fill in the values marked as required:
 - `DEV_DEMO_PASSWORD`: a password of at least 15 characters for the demo users.
 - E-mail (slice E1, required): start Mailpit as shown in [6g](#6g-documents-and-e-mail-slice-c2) and keep `EMAIL_ENABLED=true`. Sign-in codes go there, so without it nobody can sign in on a new device, and the API refuses to start.
 - Optional (slice D2): `UPLOADS_ENABLED=true` and `CLAMAV_HOST=127.0.0.1` once ClamAV runs (see [6i](#6i-uploads-and-published-research-slice-d2)). Without them uploads answer `503 UPLOADS_DISABLED`.
+- Optional (education chatbot): `GEMINI_API_KEY`, a key from Google AI Studio. Without it a question that needs Gemini answers `503 AI_PROVIDER_ERROR`.
 
 Then:
 
@@ -212,6 +213,7 @@ backend/
                          the orphaned-file cleanup (orphanFiles.service.js)
       research/          published research: access and workflow rules (research.rules.js), reader
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
+      education/         education chatbot: lesson search and refusal rules (education.rules.js), the Gemini call
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
       ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
@@ -1028,6 +1030,8 @@ These close items the developer guide asks for that earlier slices left out.
 | `POST /api/v1/staff/username-reveals` | staff with a role of the page the name is on | Show one customer's full username (audited) |
 | `GET /api/v1/staff/role-grants?role=` | staff: SECURITY_OPS or ADMIN | Staff role grants in force now |
 | `GET /api/v1/staff/audit-events` | staff: COMPLIANCE, SECURITY_OPS or ADMIN | The audit log, newest first, with filters |
+| **Education chatbot** | | |
+| `POST /api/v1/ai/education/questions` | signed in, 20 per hour (`EDUCATION_QUESTIONS_PER_HOUR`) | Ask about the lessons in `education-content/`: Gemini writes the answer, the server adds the sources |
 
 The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
@@ -1133,13 +1137,13 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
 ## 9. Known limits
 
-- The login rate limit is counted in memory. With more than one API instance, a shared store is needed.
+- The login rate limit and the chatbot's question limit are counted in memory. A restart clears them, and with more than one API instance a shared store is needed.
 - Sign-in codes go only by e-mail: no authenticator app (TOTP), SMS or passkeys yet, and no recovery path when someone has lost access to their mailbox (support has to help).
 - A trusted device stays trusted until it is removed; there is no "ask again after N days". The device list does not show IP addresses or places.
 - Sign-in through an external identity provider (`BNS_AUTH_IDENTITY`) is not built yet.
 - Without `npm run worker:dev` running, orders stay `PENDING_ACK` / `QUEUED` and quotes go stale.
 - Notifications are delivered in the app and by e-mail. Push delivery is built but off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`), and its sender only writes a log line: no FCM or APNs account is connected. Websocket delivery is not built.
-- The AI assistant (guide section 14) is not built at all: no AI routes, no retrieval, no provider. The `AI` service switch and the AI tables exist for later. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
+- Of the AI assistant (guide section 14) only a small education chatbot is built: keyword search over the lessons in `education-content/`, then Gemini. It reads no research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
 - A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.

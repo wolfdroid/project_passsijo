@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ResearchLinkContext } from '../../features/research/researchLinks.js';
 import { ResearchPage } from '../../features/research/ResearchPage.jsx';
 import { useResearchList } from '../../features/research/useResearchList.js';
+import { isAiEnabled } from '../../services/educationApi.js';
 import { parseResearchFilters, researchFilterSearch } from '../../utils/researchFilters.js';
 
 const renderLink = (props) => <Link {...props} />;
@@ -19,6 +20,7 @@ export function ResearchRoute() {
     <ResearchLinkContext.Provider value={renderLink}>
       <ResearchPage
         view={{ list, filters }}
+        assistantReady={isAiEnabled()}
         onApplyFilters={({ documentType, symbol }) => setParams(researchFilterSearch({ documentType, symbol, page: 1 }))}
         onResetFilters={() => setParams({})}
         onPageChange={(page) => setParams(researchFilterSearch({ ...filters, page }))}

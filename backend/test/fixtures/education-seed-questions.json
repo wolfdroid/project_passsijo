@@ -1,0 +1,32 @@
+{
+  "datasetVersion": "0.1",
+  "purpose": "Training set for keyword retrieval. Use it to find words that users type but the index does not match (add them to education.synonyms.js after review) and to check the score threshold. Never copy these questions into the evaluation file.",
+  "sourceFiles": [
+    "education-content/simulator-rules.md",
+    "education-content/investing-basics.md"
+  ],
+  "cases": [
+    { "id": "S01", "question": "Apa itu 1 lot?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Satu lot itu berapa lembar", "termsToCheck": ["lot"] },
+    { "id": "S02", "question": "satu lot berapa lembar sih", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Satu lot itu berapa lembar", "termsToCheck": ["lot", "lembar"] },
+    { "id": "S03", "question": "Kenapa order saya masih antre?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Kenapa pesanan masih antre", "termsToCheck": ["order", "antre"] },
+    { "id": "S04", "question": "order saya statusnya QUEUED itu artinya apa", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Arti status pesanan", "termsToCheck": ["queued", "status"] },
+    { "id": "S05", "question": "Kapan saham yang baru saya beli bisa dijual?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Settlement T+2", "termsToCheck": ["dijual", "jual", "beli"] },
+    { "id": "S06", "question": "kenapa saham hasil beli belum bisa dijual", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Settlement T+2", "termsToCheck": ["hasil beli", "dijual"] },
+    { "id": "S07", "question": "Apa itu T+2?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Settlement T+2", "termsToCheck": ["t+2"] },
+    { "id": "S08", "question": "Apa bedanya LIMIT dan DAY?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Jenis pesanan yang tersedia", "termsToCheck": ["limit", "day"] },
+    { "id": "S09", "question": "Kenapa pesanan saya EXPIRED?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Arti status pesanan", "termsToCheck": ["expired"] },
+    { "id": "S10", "question": "Kenapa saldo saya berkurang padahal belum ada transaksi terisi?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Dana dan saham yang ditahan", "termsToCheck": ["saldo", "berkurang"] },
+    { "id": "S11", "question": "Apa arti PARTIALLY_FILLED?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Arti status pesanan", "termsToCheck": ["partially_filled", "partially", "filled"] },
+    { "id": "S12", "question": "Kenapa harga yang saya pasang harus kelipatan tertentu?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Harga saham dan batas harga", "termsToCheck": ["harga", "kelipatan", "fraksi"] },
+    { "id": "S13", "question": "Kenapa harga pesanan saya ditolak?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Arti status pesanan", "alsoAcceptable": ["Harga saham dan batas harga"], "termsToCheck": ["ditolak", "rejected"] },
+    { "id": "S14", "question": "Biaya transaksi di simulator dihitung dari mana?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Biaya transaksi", "termsToCheck": ["biaya", "fee"] },
+    { "id": "S15", "question": "Harga saham di BIONS itu harga asli bursa nggak?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Harga di simulator", "termsToCheck": ["harga", "asli", "bursa"] },
+    { "id": "S16", "question": "Apa itu saham?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Apa itu saham", "termsToCheck": ["saham"] },
+    { "id": "S17", "question": "Bedanya saham dan reksa dana apa?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Beda saham sendiri dan reksa dana saham", "termsToCheck": ["beda", "reksa dana"] },
+    { "id": "S18", "question": "Kenapa harga saham bisa turun?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Kenapa harga saham naik atau turun", "termsToCheck": ["turun"] },
+    { "id": "S19", "question": "Kenapa nilai reksa dana bisa turun?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Kenapa nilai reksa dana bisa turun", "termsToCheck": ["reksa dana", "turun"] },
+    { "id": "S20", "question": "Apa maksud diversifikasi?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Apa itu diversifikasi", "termsToCheck": ["diversifikasi"] },
+    { "id": "S21", "question": "Apa itu risiko investasi?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Apa itu risiko investasi", "termsToCheck": ["risiko"] },
+    { "id": "S22", "question": "Apa itu simulator BIONS?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Apa itu simulator BIONS", "termsToCheck": ["bions", "simulator"] }
+  ]
+}

@@ -53,7 +53,7 @@ Salin `.env.example` ke `.env.local` bila perlu mengubah nilai. Nilai `VITE_*` m
 | `VITE_API_BASE_URL` | Base path API, dibaca `src/config.js` dan dipakai HTTP client. Wajib bila mode `real`; di mode `mock` yang kosong memakai `/api/v1` | `/api/v1` |
 | `VITE_API_MODE` | `mock` (data dummy) atau `real`. Wajib di build produksi | `mock` (dev) |
 | `VITE_APP_ENV` | `development`, `test`, `staging`, `production` (alias `dev`, `prod`). Wajib di build produksi | `development` (dev) |
-| `VITE_ENABLE_AI` | Feature flag AI. Nilai: `true`, `false`, `1`, `0` | `false` |
+| `VITE_ENABLE_AI` | Menampilkan asisten belajar AI (`/app/education`). Nilai: `true`, `false`, `1`, `0` | `false` |
 | `VITE_ENABLE_PUSH` | Feature flag push. Nilai: `true`, `false`, `1`, `0` | `false` |
 | `VITE_ENABLE_ORDER_SUBMISSION` | Saklar pengiriman order pelanggan (Review, Kirim, dan layanan `POST /orders`; Batch 17b-PM). **Mati bila kosong, di semua mode.** Nyalakan hanya di mock development atau setelah kontrak order terverifikasi di backend nyata. Nilai: `true`, `false`, `1`, `0` | `false` |
 | `VITE_DEV_PROXY_TARGET` | Target proxy `/api` saat dev (opsional) | `http://localhost:3000` |

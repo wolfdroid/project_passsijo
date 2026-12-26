@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as mockAuth from '../../mocks/auth/index.js';
+import { errorResponse } from '../../mocks/http.js';
+import { server } from '../../mocks/server.js';
+import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.js';
+import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
+import { resetWorkspaceStoreForTests } from '../../stores/useWorkspaceStore.js';
+import { CUSTOMER } from '../../test/authFixtures.js';
+import { setupMockServer } from '../../test/mockServer.js';
+import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
+
+/** The learning assistant (/app/education) through the real route, hook, service and transport, against the demo mock API. */
+setupMockServer();
+const PATH = '*/api/v1/ai/education/questions';
+let bodies;
+const observe = async ({ request }) => {
+  if (request.url.endsWith('/ai/education/questions')) bodies.push(await request.clone().json());
+};
+
+beforeEach(() => {
+  resetAuthStoreForTests();
+  resetWorkspaceStoreForTests();
+  vi.stubEnv('VITE_API_MODE', 'mock');
+  vi.stubEnv('VITE_ENABLE_AI', 'true');
+  mockAuth.resetAuthMock({ now: Date.now() });
+  bodies = [];
+  server.events.on('request:start', observe);
+});
+afterEach(() => {
+  server.events.removeListener('request:start', observe);
+  resetAuthStoreForTests();
+  resetWorkspaceStoreForTests();
+  usePreferencesStore.getState().setPreferences({ language: 'id' });
+  vi.unstubAllEnvs();
+});
+
+const input = () => screen.getByRole('textbox', { name: /Pertanyaan Anda/ });
+const answered = (name) => screen.findByRole('region', { name }, { timeout: 5000 });
+async function askFor(text) {
+  const user = userEvent.setup();
+  renderApp('/app/education', { user: CUSTOMER });
+  await user.type(input(), text);
+  await user.click(screen.getByRole('button', { name: 'Tanya' }));
+  return user;
+}
+const body = (changes = {}) => ({
+  status: 'ANSWERED', retrievalMethod: 'HYBRID_KEYWORD_GEMINI', answer: 'Jawaban uji.', notice: 'Bukan saran investasi.',
+  citations: [{ rank: 1, sourceCode: 'X', documentTitle: 'Dokumen', sectionTitle: 'Bagian', publisher: null, versionNo: '1.0', excerpt: 'Kutipan.', truncated: false, sourceUrl: null }], ...changes,
+});
+
+describe('asking', () => {
+  it('sends the trimmed question with the language, then shows the answer, its sources and the notice, and moves focus to it', async () => {
+    await askFor('  Apa itu 1 lot?  ');
+    const card = await answered('Apa itu 1 lot?');
+    expect(bodies).toEqual([{ question: 'Apa itu 1 lot?', language: 'id' }]);
+    expect(card).toHaveTextContent('Satu lot berisi 100 lembar saham.');
+    expect(within(card).getByRole('heading', { name: 'Sumber jawaban' })).toBeInTheDocument();
+    expect(card).toHaveTextContent('Aturan Simulator BIONS, versi 2.0');
+    expect(card).toHaveTextContent('Ini bukan saran investasi');
+    expect(card.parentElement).toHaveFocus();
+  });
+
+  it('every sample question gets an answer, in both languages', async () => {
+    for (const [language, label] of [['id', 'Pertanyaan contoh'], ['en', 'Sample questions']]) {
+      usePreferencesStore.getState().setPreferences({ language });
+      const { unmount } = renderApp('/app/education', { user: CUSTOMER });
+      const samples = within(screen.getByRole('list', { name: label })).getAllByRole('button');
+      expect(samples).toHaveLength(4);
+      for (const sample of samples) {
+        await userEvent.click(sample);
+        expect(await answered(sample.textContent)).toHaveTextContent(language === 'id' ? 'Sumber jawaban' : 'Sources of this answer');
+      }
+      unmount();
+    }
+    expect(bodies.map((sent) => sent.language)).toEqual(['id', 'id', 'id', 'id', 'en', 'en', 'en', 'en']);
+  });
+
+  it.each([['Apa itu obligasi?', 'Aku belum menemukan jawabannya'], ['Rekomendasi saham dong', 'Aku tidak bisa memprediksi harga']])('"%s" shows only the notice of the server', async (question, notice) => {
+    await askFor(question);
+    const card = await answered(question);
+    expect(card).toHaveTextContent(notice);
+    expect(within(card).queryByRole('heading', { name: 'Sumber jawaban' })).not.toBeInTheDocument();
+  });
+
+  it('a question that is too short is refused here, next to the field, and nothing is sent', async () => {
+    await askFor('ab');
+    expect(screen.getByText('Tulis pertanyaan minimal 3 karakter.')).toBeInTheDocument();
+    expect(input()).toHaveFocus();
+    expect(bodies).toEqual([]);
+  });
+
+  it('while an answer is on its way another click sends nothing', async () => {
+    let release;
+    server.use(http.post(PATH, async () => { await new Promise((resolve) => { release = resolve; }); return HttpResponse.json(body()); }));
+    const user = await askFor('Apa itu 1 lot?');
+    await user.click(screen.getByRole('button', { name: 'Apa itu diversifikasi?' }));
+    await user.click(screen.getByRole('button', { name: /Mencari jawaban/ }));
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    release();
+    await answered('Apa itu 1 lot?');
+    expect(bodies).toHaveLength(1);
+  });
+});
+
+describe('when there is no answer', () => {
+  it.each([
+    [{ status: 429, code: 'TOO_MANY_QUESTIONS', message: 'x', retryAfterSeconds: 610 }, 'Coba lagi dalam 11 menit.'],
+    [{ status: 503, code: 'SERVICE_PAUSED', message: 'x' }, 'Asisten sedang dihentikan sementara.'],
+    [{ status: 502, code: 'AI_PROVIDER_ERROR', message: 'raw provider text' }, 'Asisten belum dapat menjawab.'],
+  ])('%o is said in our own words and the question stays in the box', async (error, text) => {
+    server.use(http.post(PATH, () => errorResponse(error)));
+    await askFor('Apa itu 1 lot?');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(text);
+    expect(alert).not.toHaveTextContent('raw provider text');
+    expect(input()).toHaveValue('Apa itu 1 lot?');
+  });
+
+  it.each(['TOKEN_INVALID', 'SESSION_ENDED'])('401 %s ends the session: the app shows its own screen for that', async (code) => {
+    server.use(http.post(PATH, () => errorResponse({ status: 401, code, message: 'x' })));
+    await askFor('Apa itu 1 lot?');
+    expect(await screen.findByRole('heading', { name: 'Sesi Anda berakhir' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it.each([['no sources', { citations: [] }], ['no text', { answer: null }], ['an unknown status', { status: 'MAYBE' }]])('an answer with %s is not shown as an answer', async (_name, changes) => {
+    server.use(http.post(PATH, () => HttpResponse.json(body(changes))));
+    await askFor('Apa itu 1 lot?');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Asisten belum dapat menjawab.');
+  });
+
+  it('an expired token is renewed with one read and the question is asked once more', async () => {
+    let refused = 0;
+    server.use(http.post(PATH, () => { refused += 1; return errorResponse({ status: 401, code: 'TOKEN_EXPIRED', message: 'x' }); }, { once: true }));
+    await askFor('Apa itu 1 lot?');
+    await answered('Apa itu 1 lot?');
+    expect(refused).toBe(1);
+    expect(bodies).toHaveLength(2);
+    expect(useAuthStore.getState().status).toBe('authenticated');
+  });
+});
+
+it('only an https source becomes a link, and markup in an answer stays text', async () => {
+  const source = body().citations[0];
+  server.use(http.post(PATH, () => HttpResponse.json(body({
+    answer: '<b>tebal</b>',
+    citations: [{ ...source, sourceUrl: 'https://example.com/a' }, { ...source, sourceUrl: 'javascript:alert(1)' }],
+  }))));
+  await askFor('Apa itu 1 lot?');
+  const card = await answered('Apa itu 1 lot?');
+  expect(card).toHaveTextContent('<b>tebal</b>');
+  expect([...card.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['https://example.com/a']);
+});
+
+describe('the build setting VITE_ENABLE_AI', () => {
+  it('on: Home and Research link to the page', async () => {
+    const { unmount } = renderApp('/app', { user: CUSTOMER });
+    expect(await screen.findByRole('link', { name: 'Tanya asisten' }, { timeout: 5000 })).toHaveAttribute('href', '/app/education');
+    unmount();
+    renderApp('/app/research', { user: CUSTOMER });
+    await userEvent.click(await screen.findByRole('link', { name: 'Tanya asisten' }));
+    expect(currentLocation()).toBe('/app/education');
+    expect(screen.getByRole('heading', { level: 1, name: 'Asisten belajar AI' })).toBeInTheDocument();
+  });
+
+  it('off: the address is not a page', () => {
+    vi.stubEnv('VITE_ENABLE_AI', 'false');
+    renderApp('/app/education', { user: CUSTOMER });
+    expect(screen.getByRole('heading', { level: 1, name: 'Halaman tidak ditemukan' })).toBeInTheDocument();
+  });
+});

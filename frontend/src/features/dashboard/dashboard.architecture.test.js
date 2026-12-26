@@ -49,7 +49,7 @@ describe('Batch 9a/9b: the Beranda is presentation on top of a data layer', () =
       expect(text, rel(file)).not.toMatch(/dashboardFixture|DashboardPreview/);
     }
     expect(importsOf('src/app/pages/DashboardRoute.jsx').sort()).toEqual([
-      '../../features/dashboard/DashboardPage.jsx', '../../features/dashboard/dashboardLinks.js', '../../features/dashboard/useDashboardData.js', '../../features/onboarding/onboardingModel.js', 'react-router', // Batch 18c: the pure "server confirmed no account" check (D-05)
+      '../../features/dashboard/DashboardPage.jsx', '../../features/dashboard/dashboardLinks.js', '../../features/dashboard/useDashboardData.js', '../../features/onboarding/onboardingModel.js', '../../services/educationApi.js', 'react-router', // Batch 18c: the pure "server confirmed no account" check (D-05)
     ]);
   });
 

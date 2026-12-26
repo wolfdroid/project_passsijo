@@ -125,6 +125,16 @@ const envSchema = z.object({
   UPLOADS_PER_HOUR: int(1, 1000, 20),
   // Files never attached to a post or research version are deleted after this many hours.
   UPLOAD_RETENTION_HOURS: int(1, 720, 24),
+
+  // Education chatbot (RAG + Gemini). Without a key the API still starts, and a question that
+  // needs Gemini answers 503 AI_PROVIDER_ERROR.
+  GEMINI_API_KEY: z.string().trim().optional().transform((value) => value || undefined),
+  GEMINI_MODEL: z.preprocess(unsetIfEmpty, z.string().trim().regex(/^[\w.-]+$/, 'Use a model name like "gemini-3.5-flash-lite".').default('gemini-3.5-flash-lite')),
+  GEMINI_TIMEOUT_MS: int(1000, 120000, 15000),
+  EDUCATION_MAX_QUESTION_CHARS: int(3, 2000, 300),
+  EDUCATION_QUESTIONS_PER_HOUR: int(1, 1000, 20),
+  EDUCATION_MAX_MATCHES: int(1, 10, 3),
+  EDUCATION_MIN_TERM_RATIO: z.preprocess(unsetIfEmpty, z.coerce.number().min(0).max(1).default(0.5)),
 });
 
 /** Turns "a, b" into ["a", "b"] and drops empty items. */
@@ -275,6 +285,17 @@ export function loadConfig(env) {
       maxBytes: Object.freeze({ pdf: e.UPLOAD_PDF_MAX_BYTES, image: e.UPLOAD_IMAGE_MAX_BYTES }),
       perHour: e.UPLOADS_PER_HOUR,
       retentionHours: e.UPLOAD_RETENTION_HOURS,
+    }),
+    gemini: Object.freeze({
+      apiKey: e.GEMINI_API_KEY ?? null,
+      model: e.GEMINI_MODEL,
+      timeoutMs: e.GEMINI_TIMEOUT_MS,
+    }),
+    education: Object.freeze({
+      maxQuestionChars: e.EDUCATION_MAX_QUESTION_CHARS,
+      questionsPerHour: e.EDUCATION_QUESTIONS_PER_HOUR,
+      maxMatches: e.EDUCATION_MAX_MATCHES,
+      minTermRatio: e.EDUCATION_MIN_TERM_RATIO,
     }),
     // null when no scanner is configured: then the worker scans nothing and every upload stays quarantined.
     scanner: e.CLAMAV_HOST

@@ -6,14 +6,14 @@ import { DASHBOARD_MESSAGES } from './messages.js';
 
 
 /**
- * "Riset terbaru" card (FigCraft Beranda): the latest published research and the announced AI assistant. The assistant does not exist
- * yet, so its row is plain text with "Segera hadir" and no link.
+ * "Riset terbaru" card (FigCraft Beranda): the latest published research and the AI learning assistant: a link to it, or plain text
+ * with "Segera hadir" in a build that does not offer it.
  *
  * Data: GET /research (newest first). The two reads that fail or are empty do not affect the assistant row, which is not data.
  *
- * @param {{ section: object }} props
+ * @param {{ section: object, assistantReady?: boolean }} props
  */
-export function ResearchCard({ section }) {
+export function ResearchCard({ section, assistantReady = false }) {
   const t = useT(DASHBOARD_MESSAGES);
   return (
     <Panel labelledBy="riset-title" busy={section.status === 'loading'}>
@@ -35,7 +35,9 @@ export function ResearchCard({ section }) {
           <p className="text-body text-ink-2">{t('research.assistant')}</p>
           <p className="mt-1 text-label text-ink-3">{t('research.assistantText')}</p>
         </div>
-        <span className="shrink-0 rounded-badge bg-disabled px-3 py-1 text-label text-ink-2">{t('research.soon')}</span>
+        {assistantReady
+          ? <span className="shrink-0"><DashboardLink to="/app/education">{t('research.ask')}</DashboardLink></span>
+          : <span className="shrink-0 rounded-badge bg-disabled px-3 py-1 text-label text-ink-2">{t('research.soon')}</span>}
       </div>
     </Panel>
   );

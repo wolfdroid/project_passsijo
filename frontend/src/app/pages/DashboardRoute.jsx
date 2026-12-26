@@ -3,6 +3,7 @@ import { DashboardPage } from '../../features/dashboard/DashboardPage.jsx';
 import { DashboardLinkContext } from '../../features/dashboard/dashboardLinks.js';
 import { useDashboardData } from '../../features/dashboard/useDashboardData.js';
 import { accountsConfirmedEmpty } from '../../features/onboarding/onboardingModel.js';
+import { isAiEnabled } from '../../services/educationApi.js';
 
 const renderLink = (props) => <Link {...props} />;
 
@@ -17,7 +18,7 @@ export function DashboardRoute() {
   if (accountsConfirmedEmpty(sections)) return <Navigate to="/onboarding" replace />;
   return (
     <DashboardLinkContext.Provider value={renderLink}>
-      <DashboardPage sections={sections} />
+      <DashboardPage sections={sections} assistantReady={isAiEnabled()} />
     </DashboardLinkContext.Provider>
   );
 }

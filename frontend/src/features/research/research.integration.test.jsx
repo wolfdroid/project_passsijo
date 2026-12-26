@@ -159,7 +159,7 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     expect(top).toHaveTextContent('1 PDF attachment');
     expect(within(top).getByRole('link', { name: /^Read the research: / })).toHaveTextContent('Read');
     expect(screen.getByRole('heading', { level: 2, name: 'More research' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'AI research assistant, coming soon' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'AI learning assistant, coming soon' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Before you use research' })).toBeInTheDocument();
   });
 
@@ -178,9 +178,9 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     expect(cards[3]).toHaveTextContent('PDF belum tersedia');
     expect(within(cards[0]).getByRole('link', { name: /Baca riset: Membaca order limit/ })).toHaveAttribute('href', '/app/research/101');
     expect(main()).toHaveTextContent('Menampilkan 1–4 dari 4 riset, halaman 1 dari 1');
-    expect(screen.getByRole('region', { name: /Asisten riset AI, segera hadir/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Asisten belajar AI, segera hadir/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sebelum memakai riset' })).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: /Asisten riset AI/ })).queryAllByRole('button')).toEqual([]);
+    expect(within(screen.getByRole('region', { name: /Asisten belajar AI/ })).queryAllByRole('button')).toEqual([]);
     expect(researchRequests().map((request) => `${request.method} ${request.path}${request.search}`)).toEqual(['GET /research?page=1&pageSize=10']);
   });
 

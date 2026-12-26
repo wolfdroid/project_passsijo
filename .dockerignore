@@ -5,4 +5,5 @@
 !backend/package.json
 !backend/package-lock.json
 !backend/src/
+!backend/education-content/
 !backend/docs/openapi.yaml
