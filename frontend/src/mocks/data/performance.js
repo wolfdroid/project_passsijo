@@ -57,7 +57,7 @@ export const performanceByRun = deepFreeze({
     holdings: [
       {
         instrumentId: 1,
-        symbol: 'DEMO-A',
+        symbol: 'BNSA',
         totalQuantity: 1000,
         settledQuantity: 1000,
         price: '5500.00',
@@ -69,7 +69,7 @@ export const performanceByRun = deepFreeze({
       },
       {
         instrumentId: 2,
-        symbol: 'DEMO-B',
+        symbol: 'BMDK',
         totalQuantity: 200,
         settledQuantity: 0,
         price: '1250.00',

@@ -31,7 +31,7 @@ export function NotificationsPage({ view, unreadOnly, invalidFilter = false, onF
   const canMarkAll = list.unreadCount !== null && list.unreadCount > 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <header className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h1 className="text-page font-bold text-ink">{t('title')}</h1>
@@ -50,7 +50,7 @@ export function NotificationsPage({ view, unreadOnly, invalidFilter = false, onF
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div role="group" aria-label={t('list.views')} className="inline-flex max-w-full flex-wrap rounded-pill bg-disabled">
             {[{ unread: false, label: t('tab.all') }, { unread: true, label: list.unreadCount === null ? t('tab.unread') : t('tab.unreadCount', { count: list.unreadCount }) }].map((tab) => (tab.unread === unreadOnly ? (
-              <span key={String(tab.unread)} aria-current="true" className="inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{tab.label}</span>
+              <span key={String(tab.unread)} aria-current="true" className="mo-fade inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{tab.label}</span>
             ) : (
               <button key={String(tab.unread)} type="button" onClick={() => onFilterChange(tab.unread)} className="mo-tint focus-ring min-h-11 rounded-pill px-3 text-label text-ink sm:px-4">{tab.label}</button>
             )))}

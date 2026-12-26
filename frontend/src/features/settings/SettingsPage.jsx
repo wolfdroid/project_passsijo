@@ -30,7 +30,7 @@ export function SettingsPage({ tab, invalidTab = false, onTabChange }) {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <header className="mt-2">
         <h1 id="settings-title" tabIndex={-1} className="text-page font-bold text-ink">{t('title')}</h1>
         <p className="mt-1 text-body text-ink-2">{t('lead')}</p>

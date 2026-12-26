@@ -11,11 +11,11 @@ const REASON = 'Alasan yang cukup panjang.';
 const author = (extra = {}) => ({ authorId: 2, displayName: 'Rina', organization: null, authorType: 'INTERNAL_ANALYST', role: 'LEAD', conflictDisclosure: 'Tidak ada.', ...extra });
 const event = (eventType, extra = {}) => ({ eventType, actorUserId: 902, actorUsername: 'penerbit_hadi', occurredAt: '2026-12-20T01:00:00Z', reason: null, supersedesVersionId: null, ...extra });
 const version = (extra = {}) => ({ versionNo: 1, status: 'DRAFT', reportingPeriod: null, publishedAt: null, scheduledPublishAt: null, approvedByUserId: null, sha256: 'a'.repeat(64), file: { fileId: 8001, status: 'CLEAN', sizeBytes: 30 }, createdAt: '2026-12-20T01:00:00Z', authors: [author()], tradingIdeas: [], events: [event('DRAFT_CREATED')], ...extra });
-const document = (extra = {}) => ({ documentId: 7, title: 'Judul', publisher: 'BIONS Riset', documentType: 'COMPANY', accessClass: 'ENTITLED', canonicalUrl: null, licenseReference: 'SIM-LIC', symbols: ['DEMO-A'], status: 'DRAFT', createdAt: '2026-12-20T01:00:00Z', versions: [], ...extra });
+const document = (extra = {}) => ({ documentId: 7, title: 'Judul', publisher: 'BIONS Riset', documentType: 'COMPANY', accessClass: 'ENTITLED', canonicalUrl: null, licenseReference: 'SIM-LIC', symbols: ['BNSA'], status: 'DRAFT', createdAt: '2026-12-20T01:00:00Z', versions: [], ...extra });
 const file = (extra = {}) => ({ fileId: 8001, purpose: 'RESEARCH_VERSION', status: 'PENDING', usable: false, type: 'application/pdf', sizeBytes: 5, sha256: 'b'.repeat(64), uploadedAt: '2026-12-20T01:00:00Z', scan: { scanner: null, result: null }, ...extra });
 const grant = (extra = {}) => ({ grantId: 11, userId: 9, username: 'pelanggan', documentId: 7, validFrom: '2026-12-20T01:00:00Z', validUntil: null, revokedAt: null, createdAt: '2026-12-20T01:00:00Z', active: true, ...extra });
 const pdf = () => new Blob(['%PDF-'], { type: 'application/pdf' });
-const DOCBODY = { title: 'Judul', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC', documentType: 'COMPANY', symbols: ['DEMO-A'] };
+const DOCBODY = { title: 'Judul', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC', documentType: 'COMPANY', symbols: ['BNSA'] };
 const AUTHORS = [{ authorId: 2, role: 'LEAD', conflictDisclosure: 'Tidak ada.' }];
 const D = '/staff/research/documents/7';
 const answers = (path) => {

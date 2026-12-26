@@ -18,7 +18,7 @@ const VARIANTS = {
     'focus-ring-offset rounded-pill bg-teal-deep px-5 text-body font-bold text-on-deep hover:bg-nav-active disabled:bg-disabled disabled:text-ink-3 disabled:hover:bg-disabled aria-busy:bg-disabled aria-busy:text-ink-3 aria-busy:hover:bg-disabled',
   danger:
     'focus-ring-offset rounded-pill bg-danger px-5 text-body font-bold text-on-deep hover:bg-danger-hover disabled:bg-disabled disabled:text-ink-3 disabled:hover:bg-disabled aria-busy:bg-disabled aria-busy:text-ink-3 aria-busy:hover:bg-disabled',
-  link: 'focus-ring rounded-sm bg-transparent px-1 text-label font-bold text-ink underline disabled:text-ink-3 disabled:no-underline',
+  link: 'mo-ulink focus-ring -mx-1 rounded-sm bg-transparent px-1 text-label font-bold text-ink underline disabled:text-ink-3 disabled:no-underline',
 };
 
 /**

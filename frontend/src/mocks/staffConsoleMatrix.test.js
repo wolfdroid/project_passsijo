@@ -206,7 +206,7 @@ describe('Staff Moderation and Customer Community are the SAME posts', () => {
   it('a held post enters the queue, one exact revision is decided, the customer sees the outcome; a restriction stops the customer\'s own route and its revoke gives it back; nothing internal is in a customer answer', async () => {
     const raka = signIn('raka_demo');
     const dina = signIn('moderator_dina');
-    const held = (await outcome(client.post('/posts', { body: 'Saham DEMO-B pasti untung besok.', conflictDisclosure: 'Tidak ada.' }, as(raka.token)))).data;
+    const held = (await outcome(client.post('/posts', { body: 'Saham BMDK pasti untung besok.', conflictDisclosure: 'Tidak ada.' }, as(raka.token)))).data;
     expect(held.status).toBe('HELD_FOR_REVIEW');
     const revisionId = held.postId * 1000 + 1;
     const queue = (await outcome(client.get('/staff/moderation/queue', as(dina.token)))).data.data;
@@ -238,7 +238,7 @@ describe('Staff Research and Customer Research are the SAME documents', () => {
     const hadi = signIn('penerbit_hadi');
     const raka = signIn('raka_demo');
     const PDF = '%PDF-1.4\n% journey\n%%EOF\n';
-    const doc = (await outcome(client.post('/staff/research/documents', { title: 'Prospek DEMO-A 2027', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC-01', documentType: 'COMPANY', symbols: ['DEMO-A'] }, as(hadi.token)))).data;
+    const doc = (await outcome(client.post('/staff/research/documents', { title: 'Prospek BNSA 2027', publisher: 'BIONS Riset', accessClass: 'ENTITLED', licenseReference: 'SIM-LIC-01', documentType: 'COMPANY', symbols: ['BNSA'] }, as(hadi.token)))).data;
     const id = doc.documentId;
     const upload = (await outcome(client.post('/staff/research/uploads', new Blob([PDF], { type: 'application/pdf' }), as(hadi.token)))).data;
     expect(upload.status).toBe('PENDING');

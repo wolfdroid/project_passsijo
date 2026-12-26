@@ -6,7 +6,7 @@ export const RESULT_PREVIEW_VARIANTS = Object.freeze(['accepted', 'accepted-sell
 
 const request = (side) => ({ accountId: 1, paperRunId: 2, instrumentId: 3, side, orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY' });
 const order = (side) => ({
-  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'DEMO-A', side, orderType: 'LIMIT', timeInForce: 'DAY', quantity: 500, filledQuantity: 0, limitPrice: '5500.00', status: 'PENDING_ACK', version: 1,
+  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'BNSA', side, orderType: 'LIMIT', timeInForce: 'DAY', quantity: 500, filledQuantity: 0, limitPrice: '5500.00', status: 'PENDING_ACK', version: 1,
   sessionDate: '2026-12-17', expiresAt: '2026-12-17T09:00:00Z', submittedAt: '2026-12-17T04:00:00Z', queuedAt: null, placedAt: '2026-12-17T04:00:00Z', cancelRequestedAt: null, terminalReasonCode: null,
   reservedCash: side === 'BUY' ? '2754125.00' : '0.00', reservedQuantity: side === 'SELL' ? 500 : 0, estimatedFees: side === 'BUY' ? '4125.00' : null, createdAt: '2026-12-17T04:00:00Z',
 });
@@ -30,5 +30,5 @@ const VARIANTS = {
 
 /** @returns {{ submission: object | null, unavailable?: boolean, canRetry?: boolean, label: string } | null} the props of the panel for a variant, or null for an unknown one */
 export function resultPreviewOf(variant) {
-  return Object.hasOwn(VARIANTS, variant) ? { label: 'DEMO-A', ...VARIANTS[variant] } : null;
+  return Object.hasOwn(VARIANTS, variant) ? { label: 'BNSA', ...VARIANTS[variant] } : null;
 }

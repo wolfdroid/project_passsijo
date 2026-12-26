@@ -12,8 +12,8 @@ afterEach(() => {
 const SAME_DAY = '2026-12-10T10:00:00Z'; // 17.00 WIB on 10 Des 2026
 
 const BASE = {
-  symbol: 'DEMO-A',
-  name: 'Saham sintetis A',
+  symbol: 'BNSA',
+  name: 'PT Bank Nusa Sentosa Tbk (SIM)',
   price: '5500.00',
   change: { amount: '150.00', percent: '+2,80%' },
   asOf: '2026-12-10T07:05:00Z',
@@ -24,9 +24,9 @@ const BASE = {
 describe('QuoteSummary', () => {
   it('shows the instrument, the price without a currency symbol, and the change', () => {
     render(<QuoteSummary {...BASE} />);
-    const card = screen.getByRole('region', { name: 'Kutipan DEMO-A' });
-    expect(within(card).getByText('DEMO-A')).toBeInTheDocument();
-    expect(within(card).getByText('Saham sintetis A')).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Kutipan BNSA' });
+    expect(within(card).getByText('BNSA')).toBeInTheDocument();
+    expect(within(card).getByText('PT Bank Nusa Sentosa Tbk (SIM)')).toBeInTheDocument();
     expect(within(card).getByText('5.500,00')).toBeInTheDocument();
     expect(within(card).getByText('+150,00')).toBeInTheDocument();
     expect(within(card).getByText(/naik/)).toHaveClass('sr-only');
@@ -34,11 +34,9 @@ describe('QuoteSummary', () => {
     expect(card).not.toHaveTextContent('Rp');
   });
 
-  it('uses the last part of a synthetic code as the avatar letter', () => {
-    const { rerender } = render(<QuoteSummary {...BASE} />);
-    expect(screen.getByText('A', { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
-    rerender(<QuoteSummary {...BASE} symbol="BBRI" />);
-    expect(screen.getByText('B', { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+  it('shows the logo of the company', () => {
+    const { container } = render(<QuoteSummary {...BASE} />);
+    expect(container.querySelector('img[data-logo="BNSA"]')).toBeInTheDocument();
   });
 
   it('colours the percentage with the direction of the change', () => {
@@ -147,7 +145,7 @@ describe('QuoteSummary', () => {
     render(<QuoteSummary {...BASE} loading />);
     expect(screen.getByRole('status')).toHaveTextContent('Memuat harga…');
     expect(screen.queryByText('5.500,00')).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Kutipan DEMO-A' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('region', { name: 'Kutipan BNSA' })).toHaveAttribute('aria-busy', 'true');
   });
 
   it('shows no time caption when neither caption nor time is given', () => {

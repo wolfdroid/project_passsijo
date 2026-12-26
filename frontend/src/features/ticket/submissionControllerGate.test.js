@@ -23,7 +23,7 @@ function world({ enabled = () => true, storage = memory(), now } = {}) {
 describe('the switch', () => {
   it('while submission is off, submit and retry send nothing, make no key, and write no note', async () => {
     const { api, controller, storage } = world({ enabled: () => false });
-    expect(await controller.submit(request(), { label: 'DEMO-A' })).toEqual({ started: false, reason: 'SUBMISSION_DISABLED' });
+    expect(await controller.submit(request(), { label: 'BNSA' })).toEqual({ started: false, reason: 'SUBMISSION_DISABLED' });
     expect(await controller.retry()).toEqual({ started: false, reason: 'SUBMISSION_DISABLED' });
     expect(api.placeOrder).not.toHaveBeenCalled();
     expect(storage.map.size).toBe(0);
@@ -34,7 +34,7 @@ describe('the switch', () => {
     let on = true;
     const { api, controller, recovery } = world({ enabled: () => on });
     api.placeOrder.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'AppError', code: 'NETWORK_ERROR', outcomeUncertain: true }));
-    await controller.submit(request(), { label: 'DEMO-A' });
+    await controller.submit(request(), { label: 'BNSA' });
     expect(controller.getState().status).toBe('OUTCOME_UNCERTAIN');
     on = false;
     expect((await controller.recover()).started).toBe(true);
@@ -45,8 +45,8 @@ describe('the switch', () => {
 
   it('on, it sends once and a second submit while the first is open does nothing', async () => {
     const { api, controller } = world();
-    const first = controller.submit(request(), { label: 'DEMO-A' });
-    const second = await controller.submit(request(), { label: 'DEMO-A' });
+    const first = controller.submit(request(), { label: 'BNSA' });
+    const second = await controller.submit(request(), { label: 'BNSA' });
     await first;
     expect(second.started).toBe(false);
     expect(api.placeOrder).toHaveBeenCalledTimes(1);
@@ -59,7 +59,7 @@ describe('a note that could not be kept', () => {
     storage.setItem = () => { throw new Error('quota'); };
     const { api, controller } = world({ storage });
     api.placeOrder.mockImplementationOnce(() => new Promise(() => {})); // stays in flight
-    controller.submit(request(), { label: 'DEMO-A' });
+    controller.submit(request(), { label: 'BNSA' });
     const state = controller.getState();
     expect(state.status).toBe('SUBMITTING');
     expect(state.attempt.reloadProtected).toBe(false);
@@ -69,7 +69,7 @@ describe('a note that could not be kept', () => {
   it('a note that WAS kept leaves the attempt without that warning', async () => {
     const { api, controller } = world();
     api.placeOrder.mockImplementationOnce(() => new Promise(() => {}));
-    controller.submit(request(), { label: 'DEMO-A' });
+    controller.submit(request(), { label: 'BNSA' });
     expect(controller.getState().attempt.reloadProtected).toBeUndefined();
   });
 });
@@ -80,12 +80,12 @@ describe('a note that expired', () => {
     let t = 1_000_000;
     const first = world({ storage, now: () => t });
     first.api.placeOrder.mockImplementationOnce(() => new Promise(() => {}));
-    first.controller.submit(request(), { label: 'DEMO-A' });
+    first.controller.submit(request(), { label: 'BNSA' });
     t += 7 * 60 * 60 * 1000; // seven hours later, on a reloaded page
     const reloaded = world({ storage, now: () => t });
     expect(reloaded.controller.getState().status).toBe('IDLE');
     const note = reloaded.controller.getNote();
-    expect(note).toEqual({ label: 'DEMO-A' });
+    expect(note).toEqual({ label: 'BNSA' });
     expect(reloaded.controller.getNote()).toBe(note); // the same object: a screen can subscribe to it
     expect(reloaded.api.placeOrder).not.toHaveBeenCalled();
     expect(reloaded.recovery.getReceipt).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('a note that expired', () => {
     let t = 1_000_000;
     const first = world({ storage, now: () => t });
     first.api.placeOrder.mockImplementationOnce(() => new Promise(() => {}));
-    first.controller.submit(request(), { label: 'DEMO-A' });
+    first.controller.submit(request(), { label: 'BNSA' });
     t += 60_000;
     const reloaded = world({ storage, now: () => t });
     const state = reloaded.controller.getState();
@@ -114,7 +114,7 @@ describe('a note that expired', () => {
     const storage = memory();
     const first = world({ storage });
     first.api.placeOrder.mockImplementationOnce(() => new Promise(() => {}));
-    first.controller.submit(request(), { label: 'DEMO-A' });
+    first.controller.submit(request(), { label: 'BNSA' });
     const other = world({ storage });
     other.context.key = 'b';
     other.context.runId = 3;

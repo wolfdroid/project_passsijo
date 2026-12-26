@@ -198,7 +198,7 @@ describe('an outcome that cannot be established is UNCERTAIN and is never sent a
 
 describe('Batch 14d: a success that is not exactly what the contract promises is never ACCEPTED', () => {
   const valid = () => ({
-    orderId: 1000, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'DEMO-A', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY', status: 'PENDING_ACK', version: 1,
+    orderId: 1000, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'BNSA', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY', status: 'PENDING_ACK', version: 1,
     sessionDate: '2026-12-17', expiresAt: '2026-12-17T09:00:00Z', submittedAt: '2026-12-17T04:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 0,
     reservedCash: '551000.00', reservedQuantity: 0, estimatedFees: '1000.00', createdAt: '2026-12-17T04:00:00Z',
   });

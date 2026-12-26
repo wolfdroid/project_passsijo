@@ -38,7 +38,7 @@ export function OrderFillsCard({ fills, lotSize }) {
             </thead>
             <tbody>
               {fills.map((fill) => (
-                <tr key={fill.id} className="border-b border-line last:border-b-0">
+                <tr key={fill.id} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft">
                   <th scope="row" className="px-4 py-4 text-left font-normal text-ink"><Timestamp value={fill.executedAt} /></th>
                   <td className="whitespace-nowrap px-4 py-4 text-right text-ink-2">{formatQuantity(fill.quantity, lotSize, language) ?? <Missing />}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-right text-ink-2"><MoneyText value={fill.price} symbol={false} /></td>

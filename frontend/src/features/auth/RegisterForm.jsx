@@ -24,7 +24,7 @@ function FieldTip({ id, children }) {
 /** A tick, or an empty ring, in front of a password rule. */
 function RuleMark({ met }) {
   return met ? (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-gain"><circle cx="8" cy="8" r="8" fill="currentColor" /><path d="M4.5 8.2l2.3 2.3 4.7-4.9" fill="none" stroke="var(--color-panel)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="mo-fade size-4 shrink-0 text-gain"><circle cx="8" cy="8" r="8" fill="currentColor" /><path d="M4.5 8.2l2.3 2.3 4.7-4.9" fill="none" stroke="var(--color-panel)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
   ) : (
     <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-ink-2"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
   );
@@ -36,7 +36,7 @@ function AgreeText({ text, t }) {
     const name = part.slice(1, -1);
     if (!Object.hasOwn(LEGAL_LINKS, name)) return <Fragment key={index}>{part}</Fragment>;
     return (
-      <a key={index} href={LEGAL_LINKS[name]} target="_blank" rel="noopener noreferrer" className="mo-ulink focus-ring rounded-sm font-bold text-primary-ink underline underline-offset-2">
+      <a key={index} href={LEGAL_LINKS[name]} target="_blank" rel="noopener noreferrer" className="mo-ulink focus-ring rounded-sm font-bold text-primary-ink underline">
         {t(`register.${name}`)}
         <span className="sr-only"> {t('register.newTab')}</span>
       </a>
@@ -124,7 +124,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit} aria-busy={submitting || status === 'created' ? 'true' : undefined} className="mt-6 flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} aria-busy={submitting || status === 'created' ? 'true' : undefined} className="mt-8 flex flex-col gap-5">
         {failure && !fieldsOnly ? (
           <InlineNotice
             tone={NOTICE_TONE[failure.kind] ?? 'error'}
@@ -142,6 +142,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
                 aria-describedby={usernameWrong && focused === 'username' ? `${id}-username-tip` : control['aria-describedby']}
                 invalid={control.invalid || usernameWrong}
                 ref={usernameRef}
+                icon="person"
                 name="username"
                 type="text"
                 autoComplete="username"
@@ -165,6 +166,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
                 aria-describedby={emailWrong && focused === 'email' ? `${id}-email-tip` : control['aria-describedby']}
                 invalid={control.invalid || emailWrong}
                 ref={emailRef}
+                icon="mail"
                 name="email"
                 type="email"
                 inputMode="email"
@@ -184,11 +186,11 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
 
         <div className="flex flex-col gap-3">
           <PasswordField label={t('register.password')} value={password} onChange={edit(setPassword, 'password')} error={fieldErrors.password ?? (passwordTooLong ? problems.password : undefined)} inputRef={passwordRef} describedBy={`${id}-rules`} />
-          <div id={`${id}-rules`}>
+          <div id={`${id}-rules`} className="rounded-md bg-bg p-4">
             <p className="text-label text-ink-2">{t('register.rules')}</p>
-            <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
+            <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
               {PASSWORD_RULES.map((rule) => (
-                <li key={rule.id} className={`flex items-center gap-2 text-label ${rules[rule.id] ? 'text-ink' : 'text-ink-2'}`}>
+                <li key={rule.id} className={`mo-tint flex items-start gap-2 text-label ${rules[rule.id] ? 'text-ink' : 'text-ink-2'}`}>
                   <RuleMark met={rules[rule.id]} />
                   <span>{t(`register.rule.${rule.id}`, { min: PASSWORD_MIN_LENGTH })}</span>
                   <span className="sr-only">({t(rules[rule.id] ? 'register.rule.met' : 'register.rule.notMet')})</span>
@@ -198,8 +200,8 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 text-label text-ink">
-          <input type="checkbox" name="agree" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="focus-ring mt-0.5 size-5 shrink-0 cursor-pointer rounded-sm accent-[var(--color-primary)]" />
+        <label className="mo-tint flex cursor-pointer items-start gap-3 rounded-md border border-line p-4 text-label text-ink hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+          <input type="checkbox" name="agree" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="focus-ring size-5 shrink-0 cursor-pointer rounded-sm accent-[var(--color-primary)]" />
           <span><AgreeText text={copy.agree} t={t} /></span>
         </label>
 

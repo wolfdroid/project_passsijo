@@ -10,7 +10,7 @@ const ticket = (open, state = { status: 'SUBMITTING', attempt: null, outcome: nu
   review: { open: open === 'review', model, onClose: noop, onSend: noop, onRetry: noop, problem: null },
   result: { open: open === 'result', state, canRetry: false, canAbandon: false, onClose: noop, onRecover: noop, onRetry: noop, onAbandon: noop },
 });
-const draw = (value) => <OrderDialogs ticket={value} symbol="DEMO-A" onOpenOrder={noop} onOpenOrders={noop} />;
+const draw = (value) => <OrderDialogs ticket={value} symbol="BNSA" onOpenOrder={noop} onOpenOrders={noop} />;
 const ACCEPTED = { status: 'ACCEPTED', attempt: null, outcome: { order: { orderId: 7, side: 'BUY', quantity: 100, limitPrice: '1000.00', status: 'OPEN' } } };
 
 describe('the order dialogs come in once (motion guide O01, §4)', () => {
@@ -32,7 +32,7 @@ describe('the order dialogs come in once (motion guide O01, §4)', () => {
 });
 
 describe('the result panel', () => {
-  const panel = (submission) => <SubmissionResultPanel submission={submission} label="DEMO-A" onClose={noop} />;
+  const panel = (submission) => <SubmissionResultPanel submission={submission} label="BNSA" onClose={noop} />;
 
   it('marks the receipt only when it arrives while the panel is open; an unsure result has no movement', () => {
     const { container, rerender } = render(panel({ status: 'SUBMITTING', attempt: null, outcome: null }));

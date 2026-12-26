@@ -20,7 +20,7 @@ import { DocumentListCard } from './DocumentListCard.jsx';
 export function DocumentsPage({ hero, list, page, type, invalidType = false, downloads, onPageChange, onTypeChange }) {
   const t = useT(DOCUMENT_MESSAGES);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <header className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h1 className="text-page font-bold text-ink">{t('title')}</h1>

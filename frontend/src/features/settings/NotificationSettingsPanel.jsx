@@ -7,7 +7,7 @@ function Section({ title, titleId, section, loadingLabel, errorTitle, empty, chi
   const t = useT(SETTINGS_MESSAGES);
   return (
     <SettingsCard labelledBy={titleId}>
-      <h2 id={titleId} className="text-section font-bold text-ink">{title}</h2>
+      <h2 id={titleId} className="text-section text-ink">{title}</h2>
       {section.status === 'loading' ? <LoadingState embedded label={loadingLabel} shape="text" rows={3} className="mt-6 min-h-[160px]" /> : null}
       {section.status === 'error' ? (
         <ErrorState embedded className="mt-6" title={errorTitle} message={section.errorMessage} requestId={section.error?.requestId ?? null} onRetry={section.retry} retrying={section.retrying} />

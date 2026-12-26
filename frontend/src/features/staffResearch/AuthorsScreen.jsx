@@ -40,7 +40,7 @@ export function AuthorsScreen({ user }) {
         {read.status === 'ready' ? (
           <section aria-labelledby="authors-list" className={`${CARD} flex flex-col gap-3`}>
             <CardHead icon="group" id="authors-list" title={t('people.list', { count: read.data.data.length })} />
-            <ul className="flex flex-col divide-y divide-line">
+            <ul className="mo-rows flex flex-col divide-y divide-line">
               {read.data.data.map((author) => (
                 <li key={author.authorId} className="flex min-w-0 flex-col gap-1 py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">

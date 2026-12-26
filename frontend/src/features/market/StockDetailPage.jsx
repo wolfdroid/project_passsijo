@@ -121,11 +121,11 @@ function DetailBody({ instrument, quote, position, chart, range, reference, watc
   const stock = instrument.data;
   const price = quote.status === 'ready' ? quote.data : null;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('detail.titleOf', { symbol: stock.symbol })}</h1>
-      <nav aria-label={t('detail.breadcrumb')} className="text-label text-ink-2">
+      <nav aria-label={t('detail.breadcrumb')} className="-my-3 text-label text-ink-2">
         <ol className="flex flex-wrap items-center gap-x-2">
-          <li><MarketLink to="/app/market" className="mo-ulink focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink underline">{t('hero.title')}</MarketLink></li>
+          <li><MarketLink to="/app/market" className="mo-ulink focus-ring inline-flex min-h-11 min-w-11 items-center rounded-sm text-ink underline">{t('hero.title')}</MarketLink></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="text-ink">{stock.symbol}</li>
         </ol>
@@ -147,7 +147,7 @@ function DetailBody({ instrument, quote, position, chart, range, reference, watc
         {watchlist?.notice ? (
           <InlineNotice tone={watchlist.notice.tone} onDismiss={watchlist.onDismissNotice} action={watchlist.notice.recheck ? { label: t('detail.recheck'), onClick: watchlist.onRecheck } : undefined}>{watchlist.notice.text}</InlineNotice>
         ) : null}
-        {freshnessOf(quote, language) ? <p className="px-2 text-caption text-ink-3">{freshnessOf(quote, language)}</p> : null}
+        {freshnessOf(quote, language) ? <p className="px-4 text-caption text-ink-3 md:px-6 lg:px-8">{freshnessOf(quote, language)}</p> : null}
         {quote.status === 'error' ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">
             <span>{t('detail.priceError', { symbol: stock.symbol })}</span>

@@ -21,9 +21,9 @@ const selectExitNotice = (state) => (
  * (so it stays readable while the user types, fails a sign-in or is sent to the code screen and back within the visit) and is
  * marked as shown after it was painted. A notice that was shown on an earlier visit is not shown again, and neither is
  * a notice of an older context: it only shows while it is still the store's notice of the current anonymous context.
- * No timer, no store write.
+ * No timer, no store write. The notice is kept, not its words: they are read in the `language` it is shown in.
  */
-export function useExitNotice() {
+export function useExitNotice(language) {
   const current = useAuthStore(selectExitNotice);
   const [kept, setKept] = useState(null);
 
@@ -33,5 +33,5 @@ export function useExitNotice() {
     if (kept !== null) shown.add(kept);
   }, [kept]);
 
-  return kept !== null && kept === current ? describeExitNotice(kept) : null;
+  return kept !== null && kept === current ? describeExitNotice(kept, language) : null;
 }

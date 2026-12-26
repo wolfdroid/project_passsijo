@@ -16,7 +16,7 @@ export function WatchlistsPage({ view }) {
   const writing = busy !== null;
   const t = useT(WATCHLIST_MESSAGES);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <header className="mt-2">
         <h1 className="text-page font-bold text-ink">{t('title')}</h1>
         <p className="mt-1 text-body text-ink-2">{t('lead')}</p>

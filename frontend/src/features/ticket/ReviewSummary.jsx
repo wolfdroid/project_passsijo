@@ -1,4 +1,4 @@
-import { MoneyText } from '../../components/index.js';
+import { MoneyText, StockLogo } from '../../components/index.js';
 import { formatBusinessDate } from '../../utils/dates.js';
 import { TicketRow } from './TicketRow.jsx';
 import { useLanguage, useT } from '../../i18n/index.js';
@@ -25,7 +25,7 @@ export function ReviewSummary({ review }) {
   const { instrument, estimates, funds, price, lots, sharesText } = review;
   return (
     <dl className="flex flex-col gap-3 rounded-md bg-bg p-4 text-body sm:p-5">
-      <TicketRow label={t('row.stock')}>{instrument.symbol}</TicketRow>
+      <TicketRow label={t('row.stock')}><span className="inline-flex items-center gap-2"><StockLogo symbol={instrument.symbol} size="sm" />{instrument.symbol}</span></TicketRow>
       <TicketRow label={t('row.side')}>{review.sideLabel}</TicketRow>
       <TicketRow label={t('ticket.type')}>{review.orderTypeLabel}</TicketRow>
       <TicketRow label={t('row.limit')}><MoneyText value={price} className="font-bold" /></TicketRow>

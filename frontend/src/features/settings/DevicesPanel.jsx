@@ -25,7 +25,7 @@ export function DevicesPanel({ view }) {
 
   return (
     <SettingsCard labelledBy="perangkat-title">
-      <h2 id="perangkat-title" className="text-section font-bold text-ink">{t('devices.title')}</h2>
+      <h2 id="perangkat-title" className="text-section text-ink">{t('devices.title')}</h2>
       <p className="mt-1 text-body text-ink-2">{t('devices.lead')}</p>
 
       {notice ? <InlineNotice className="mt-4" tone={notice.tone} onDismiss={view.onDismissNotice} action={notice.recheck ? { label: t('recheck'), onClick: view.onRecheck } : undefined}>{notice.text}</InlineNotice> : null}
@@ -40,7 +40,7 @@ export function DevicesPanel({ view }) {
         <>
           {list.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('devices.stale')}</p> : null}
           {list.data.currentNotice ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{list.data.currentNotice}</p> : null}
-          <ul aria-label={t('devices.list')} className="mt-6 divide-y divide-line">
+          <ul aria-label={t('devices.list')} className="mo-rows mt-6 divide-y divide-line">
             {rows.map((device) => {
               const removing = busy?.deviceId === device.id;
               const hintId = `perangkat-${device.id}-alasan`;

@@ -18,11 +18,11 @@ const ForgotLink = ({ to, className, children }) => <Link to={to} className={cla
 export function LoginRoute() {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
-  const exitNotice = useExitNotice();
+  const language = useLanguage();
+  const exitNotice = useExitNotice(language);
   // Batch 18b: arriving from /register. Read once (the user name and a notice, never a password) and cleared from the history entry, so a reload does not repeat it.
   // the history state is kept as it came; its notice is worded in the language of the moment
   const [arrival] = useState(() => state);
-  const language = useLanguage();
   const handoff = useMemo(() => readRegistrationHandoff(arrival, language), [arrival, language]);
   useEffect(() => {
     if (readRegistrationHandoff(arrival) !== null) navigate({ pathname, search }, { replace: true, state: null });

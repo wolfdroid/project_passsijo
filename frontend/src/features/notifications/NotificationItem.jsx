@@ -30,7 +30,7 @@ export function NotificationItem({ item, compact = false, busy, onMarkRead, onNa
         </div>
         <h3 className={cx('text-body text-ink', item.unread && 'font-bold')}>{item.title}</h3>
         {item.body ? <p className={cx('break-words text-label text-ink-2', compact && 'line-clamp-2')}>{item.body}</p> : null}
-        <div className="flex flex-wrap items-center gap-x-3">
+        <div className="flex flex-wrap items-center gap-x-6">
           {item.destination ? (
             <NotificationLink to={item.destination.to} onClick={onNavigate} aria-label={t('item.linkLabel', { link: item.destination.label, title: item.title })}>{item.destination.label}</NotificationLink>
           ) : item.hadLink ? (

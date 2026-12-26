@@ -8,7 +8,7 @@ const text = readFileSync(join(import.meta.dirname, 'LoginPage.jsx'), 'utf8').re
 describe('Batch 8e-1 scope of the login screen', () => {
   it('imports no authentication service, store, transport or mock, and starts no request', () => {
     const imports = [...text.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
-    expect(imports.sort()).toEqual(['../../components/index.js', '../../i18n/index.js', '../../i18n/translate.js', '../../services/authErrors.js', '../../utils/dates.js', './AuthArt.jsx', './messages.js', 'react']);
+    expect(imports.sort()).toEqual(['../../components/index.js', '../../i18n/index.js', '../../i18n/translate.js', '../../services/authErrors.js', '../../utils/dates.js', './AuthArt.jsx', './PasswordField.jsx', './messages.js', 'react']);
     expect(text).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|getAuthApi|useAuthStore|mocks\//);
   });
 

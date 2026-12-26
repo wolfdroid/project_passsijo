@@ -5,7 +5,7 @@ import { createUnresolvedOrderStore, UNRESOLVED_MAX_AGE_MS, UNRESOLVED_ORDERS_KE
 const KEY = '3f0f6d0e-6a55-4b8e-9a55-0c2f6f3f7a11';
 const OTHER = '8a1b6d0e-6a55-4b8e-9a55-0c2f6f3f7a22';
 const request = (over = {}) => ({ accountId: 1, paperRunId: 2, instrumentId: 3, side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY', ...over });
-const record = (over = {}) => ({ key: KEY, request: request(), label: 'DEMO-A', userId: 7, ...over });
+const record = (over = {}) => ({ key: KEY, request: request(), label: 'BNSA', userId: 7, ...over });
 const memory = () => {
   const map = new Map();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k), map };
@@ -73,7 +73,7 @@ describe('the bounds of the note (Batch 17b-PM)', () => {
     c.advance(1);
     const found = store.lookup(place);
     expect(found.record).toBeNull();
-    expect(found.expired).toEqual({ key: KEY, label: 'DEMO-A' });
+    expect(found.expired).toEqual({ key: KEY, label: 'BNSA' });
     expect(storage.map.size).toBe(0);
     expect(store.lookup(place)).toEqual({ record: null, expired: null }); // reported once, then gone
   });

@@ -128,7 +128,7 @@ function BarsTable({ symbol, bars, id }) {
         </thead>
         <tbody>
           {bars.map((bar) => (
-            <tr key={bar.sessionDate} className="border-b border-line last:border-b-0">
+            <tr key={bar.sessionDate} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft">
               <th scope="row" className="px-3 py-2 text-left font-normal text-ink">{formatBusinessDate(bar.sessionDate, { language })}</th>
               <td className="px-3 py-2 text-right">{price(bar.open)}</td>
               <td className="px-3 py-2 text-right">{price(bar.high)}</td>
@@ -176,9 +176,10 @@ function Plot({ symbol, chart, range, kind }) {
   };
 
   return (
-    <figure className="m-0 mt-6">
+    <figure className="m-0 mt-6 flex flex-1 flex-col">
       <p id={summaryId} className="sr-only">{chart.text}</p>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
+      {/* as high as the card beside it leaves room for */}
+      <div className="grid min-h-[260px] flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3">
         <div
           role="group"
           tabIndex={0}
@@ -188,7 +189,7 @@ function Plot({ symbol, chart, range, kind }) {
           onPointerMove={onPointerMove}
           onPointerLeave={() => setActive((previous) => (previous.keyboard ? previous : { index: null, keyboard: false }))}
           onBlur={() => setActive({ index: null, keyboard: false })}
-          className="focus-ring relative h-[260px] rounded-sm"
+          className="focus-ring relative rounded-sm"
         >
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
             {chart.axis.ticks.map((tick) => (
@@ -216,7 +217,7 @@ function Plot({ symbol, chart, range, kind }) {
             />
           ) : null}
         </div>
-        <div aria-hidden="true" className="relative h-[260px] w-16 text-label text-ink-2">
+        <div aria-hidden="true" className="relative w-16 text-label text-ink-2">
           {chart.axis.ticks.map((tick) => (
             <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${yOf(chart, tick)}%` }}>{TICK.format(tick)}</span>
           ))}

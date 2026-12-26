@@ -50,7 +50,7 @@ describe('CancelPreview', () => {
   });
 
   it('every other button only closes the preview (confirm included: no cancellation exists)', () => {
-    for (const [variant, name] of [['confirm', 'Batalkan sisa 3 lot'], ['confirm', 'Tetap aktif'], ['canceled', 'Kembali ke DEMO-A'], ['rejected-stale', 'Periksa order lagi'], ['rejected-unavailable', 'Coba lagi'], ['unavailable', 'Buka Daftar order']]) {
+    for (const [variant, name] of [['confirm', 'Batalkan sisa 3 lot'], ['confirm', 'Tetap aktif'], ['canceled', 'Kembali ke BNSA'], ['rejected-stale', 'Periksa order lagi'], ['rejected-unavailable', 'Coba lagi'], ['unavailable', 'Buka Daftar order']]) {
       const onClose = vi.fn();
       const { unmount } = render(<CancelPreview variant={variant} onClose={onClose} />);
       fireEvent.click(screen.getByRole('button', { name }));

@@ -56,13 +56,13 @@ describe('/app/orders, the order list, behind the route guard', () => {
   it('an anonymous visitor is sent to /login and sees nothing of the orders', async () => {
     renderApp('/app/orders', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/DEMO-A|Daftar order/);
+    expect(document.body.textContent).not.toMatch(/BNSA|Daftar order/);
   });
 
   it.each([['staff', STAFF], ['system', SYSTEM_USER]])('%s is denied: no order list, no order', async (_name, user) => {
     renderApp('/app/orders', { user });
     expect(await screen.findByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/DEMO-A|Daftar order/);
+    expect(document.body.textContent).not.toMatch(/BNSA|Daftar order/);
   });
 
   it('the session ending takes the list away with the layout', async () => {
@@ -70,7 +70,7 @@ describe('/app/orders, the order list, behind the route guard', () => {
     await list();
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/DEMO-A|0011/);
+    expect(document.body.textContent).not.toMatch(/BNSA|0011/);
   });
 
   it('a row opens its detail with a router link (no page load), and the path back returns to the list', async () => {
@@ -141,13 +141,13 @@ describe('/app/orders/:orderId, the order detail', () => {
   it.each(['abc', '0', '-1', '1.5', '01', '1e3', '99999999999999999999'])('the id "%s" is the 404 page, before anything is shown', async (id) => {
     renderApp(`/app/orders/${id}`, { user: CUSTOMER });
     expect(await screen.findByRole('heading', { level: 1, name: 'Halaman tidak ditemukan' })).toBeInTheDocument();
-    expect(main().queryByText('DEMO-A')).not.toBeInTheDocument();
+    expect(main().queryByText('BNSA')).not.toBeInTheDocument();
   });
 
   it('an anonymous visitor, a staff member and SYSTEM never see an order', async () => {
     const anonymous = renderApp('/app/orders/7', { status: 'anonymous' });
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/DEMO-B|Ringkasan order/);
+    expect(document.body.textContent).not.toMatch(/BMDK|Ringkasan order/);
     anonymous.unmount();
     for (const user of [STAFF, SYSTEM_USER]) {
       resetAuthStoreForTests();

@@ -39,7 +39,7 @@ export function createSubmissionMock({ directive, readDirective, expiredTokens =
     accountId: request.accountId,
     paperRunId: request.paperRunId,
     instrumentId: request.instrumentId,
-    symbol: 'DEMO-A',
+    symbol: 'BNSA',
     side: request.side,
     orderType: 'LIMIT',
     quantity: request.quantity,

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { FormField } from '../../components/index.js';
+import { FormField, RequiredMark } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { GRANTABLE_SCOPES } from '../../utils/staffModerationContract.js';
 import { Choice, FIELD } from '../staff/StaffParts.jsx';
@@ -12,7 +12,7 @@ export function RestrictionFields({ draft, onDraft, problems, disabled }) {
   return (
     <>
       <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problems.scope ? `${group}-problem` : undefined}>
-        <legend className="mb-1 text-label font-bold text-ink">{t('res.legend')}</legend>
+        <legend className="mb-1 text-label font-bold text-ink">{t('res.legend')}<RequiredMark /></legend>
         {GRANTABLE_SCOPES.map((scope) => <Choice key={scope} name={group} value={scope} checked={draft.scope === scope} disabled={disabled} onChange={() => onDraft({ scope })} icon="block" title={t(`scope.${scope}`)} destructive>{t(`scopeEffect.${scope}`)}</Choice>)}
         {problems.scope ? <p id={`${group}-problem`} role="alert" className="text-label text-loss">{problems.scope}</p> : null}
       </fieldset>

@@ -196,12 +196,12 @@ export function ListCard({ icon, tone, title, badge, meta, children }) {
 /** Text that is needed now and then: one line until it is opened (a native disclosure). */
 export function More({ label, children }) {
   return (
-    <details className="group min-w-0">
+    <details className="min-w-0">
       <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-sm text-label font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-        <Icon name="chevron-right" size={20} className="group-open:rotate-90" />
+        <span className="mo-chevron"><Icon name="chevron-right" size={20} /></span>
         {label}
       </summary>
-      <div className="flex min-w-0 flex-col gap-3 pb-2">{children}</div>
+      <div className="mo-enter flex min-w-0 flex-col gap-3 pb-2">{children}</div>
     </details>
   );
 }

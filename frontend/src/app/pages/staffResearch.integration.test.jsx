@@ -157,7 +157,7 @@ describe('the list (FigCraft s72): only the filters the contract has', () => {
 
 describe('a new document and its details', () => {
   const fill = async () => {
-    await userEvent.type(screen.getByLabelText(/^Judul/), 'Prospek DEMO-A 2027');
+    await userEvent.type(screen.getByLabelText(/^Judul/), 'Prospek BNSA 2027');
     await userEvent.type(screen.getByLabelText(/^Nama penerbit/), 'BIONS Riset');
     await userEvent.selectOptions(screen.getByLabelText(/^Jenis dokumen/), 'COMPANY');
     await userEvent.click(screen.getByRole('radio', { name: /Hanya yang diberi izin baca/ }));
@@ -184,13 +184,13 @@ describe('a new document and its details', () => {
     open('/staff/riset/baru');
     await heading('Dokumen riset baru');
     await fill();
-    await userEvent.type(screen.getByLabelText(/^Kode saham/), 'DEMO-A, DEMO-B');
+    await userEvent.type(screen.getByLabelText(/^Kode saham/), 'BNSA, BMDK');
     await press('Buat dokumen');
-    await heading('Prospek DEMO-A 2027');
+    await heading('Prospek BNSA 2027');
     expect(writes()).toHaveLength(1);
     expect(writes()[0]).toMatchObject({ method: 'POST', path: '/staff/research/documents' });
     expect(await screen.findByText('Dokumen ini belum punya versi. Buat versi pertama dari PDF yang Anda unggah, di tab Versi.', {}, FIRST)).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('DEMO-A, DEMO-B');
+    expect(document.body).toHaveTextContent('BNSA, BMDK');
     expect(staffResearchWritesForTests()).toBe(1);
   });
 
@@ -201,7 +201,7 @@ describe('a new document and its details', () => {
     await userEvent.type(screen.getByLabelText(/^Kode saham/), 'ZZZ');
     await press('Buat dokumen');
     expect(await screen.findByText(/kode saham yang tidak dikenal server/, {}, FIRST)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Judul/)).toHaveValue('Prospek DEMO-A 2027');
+    expect(screen.getByLabelText(/^Judul/)).toHaveValue('Prospek BNSA 2027');
     expect(staffResearchWritesForTests()).toBe(0);
   });
 
@@ -214,7 +214,7 @@ describe('a new document and its details', () => {
     expect(await screen.findByText(/Hasil pembuatan atau perubahan dokumen belum pasti/, {}, FIRST)).toBeInTheDocument();
     expect(writes()).toHaveLength(1);
     expect(staffResearchWritesForTests()).toBe(1);
-    expect(screen.getByLabelText(/^Judul/)).toHaveValue('Prospek DEMO-A 2027');
+    expect(screen.getByLabelText(/^Judul/)).toHaveValue('Prospek BNSA 2027');
     expect(screen.getByRole('link', { name: 'Buka daftar dokumen' })).toHaveAttribute('href', '/staff/riset');
     await new Promise((resolve) => { setTimeout(resolve, 150); });
     expect(writes()).toHaveLength(1);

@@ -24,7 +24,7 @@ const NOW = '2026-12-17T05:00:00Z';
 
 /** A well-formed order for the tests (an Order of the OpenAPI schema). Quantities are in SHARES. */
 export const makeOrder = (over = {}) => ({
-  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'DEMO-A', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY',
+  orderId: 1042, accountId: 1, paperRunId: 2, instrumentId: 3, symbol: 'BNSA', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '5500.00', timeInForce: 'DAY',
   status: 'PARTIALLY_FILLED', version: 4, sessionDate: '2026-12-17', expiresAt: '2026-12-17T09:00:00Z', submittedAt: '2026-12-17T04:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 200, ...over,
 });
 

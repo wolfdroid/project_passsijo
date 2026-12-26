@@ -82,7 +82,7 @@ describe('/app/portfolio behind the route guard', () => {
     await main().findByText('Rp10.494.128,00');
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|DEMO-A/);
+    expect(document.body.textContent).not.toMatch(/Rp10\.494\.128|BNSA/);
   });
 
   it('the other customer routes are unaffected (the Beranda and the order list still render their own pages)', async () => {

@@ -20,7 +20,7 @@ export function ResearchCard({ section }) {
       <PanelHeader id="riset-title" title={t('research.title')} pillar="learn" pillarLabel="LEARN" action={<DashboardLink to="/app/research">{t('research.all')}</DashboardLink>} />
       <SectionView section={section} loadingLabel={t('research.loading')} emptyTitle={t('research.empty')} placeholderClass="min-h-[140px]" skeleton={{ shape: 'text', rows: 2 }}>
         {(research) => (
-          <ul className="mt-4">
+          <ul className="mo-rows mt-4">
             {research.map((item) => (
               <li key={item.id} className="border-b border-line py-3 first:pt-2">
                 <DashboardLink to={`/app/research/${item.id}`} className="mo-link focus-ring flex min-h-11 items-center rounded-sm text-body text-ink"><span className="mo-link-text">{item.title}</span></DashboardLink>

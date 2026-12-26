@@ -10,11 +10,11 @@ import { usePageEntrance } from '../usePageEntrance.js';
 import { useRouteFocus } from '../useRouteFocus.js';
 import { BrandLogo } from './BrandLogo.jsx';
 import { SHELL_MESSAGES } from './messages.js';
+import { ProductOf } from './SiteFooter.jsx';
 import { staffPageTitleKey } from './staffPageTitle.js';
 import { UserAvatar } from './UserAvatar.jsx';
 import { useExit } from './useExit.js';
 
-const BASE = import.meta.env.BASE_URL;
 const ITEM = 'mo-tint focus-ring-light flex min-h-11 items-center gap-3 rounded-sm border-l-4 px-2 py-2 text-left text-body';
 const GROUP_TITLE = 'px-3 pb-1 text-label uppercase tracking-wide text-nav-ink';
 
@@ -42,12 +42,14 @@ function StaffNavLink({ item, onNavigate }) {
  * Bantuan and Akun, and the BNI Sekuritas identity; and a header with the page title, the language and the simulation chip.
  *
  * On a screen narrower than 1024px the sidebar becomes a top bar and its navigation opens with the "Menu" button,
- * so navigation is never lost on a small screen. "Keluar" asks the sign-out service (useExit.js).
+ * so navigation is never lost on a small screen. From 1024px the button at the start of the header hides the sidebar and shows it again; that lasts until the page is reloaded. "Keluar" asks the sign-out service (useExit.js).
  * The simulation chip is in the header at every width.
  */
 export function StaffLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebar, setSidebar] = useState(true); // from 1024px
   const panelId = useId();
+  const sidebarId = useId();
   const menuButtonRef = useRef(null);
   const { pathname } = useLocation();
   const mainRef = useRouteFocus();
@@ -62,11 +64,12 @@ export function StaffLayout() {
   const help = visibleStaffNav([{ titleKey: '', items: STAFF_FOOTER_NAV }], user).flatMap((group) => group.items);
 
   return (
-    <div className="min-h-screen bg-bg lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className={`mo-side min-h-screen bg-bg lg:grid ${sidebar ? 'lg:grid-cols-[272px_minmax(0,1fr)]' : 'lg:grid-cols-[0px_minmax(0,1fr)]'}`}>
       <a href="#konten-utama" className="focus-ring-light sr-only rounded-sm bg-panel px-4 py-2 font-bold focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50">
         {t('skip')}
       </a>
       <aside
+        id={sidebarId}
         onKeyDown={(event) => {
           // Escape closes the open menu of a small screen and gives the focus back to the Menu button.
           if (event.key === 'Escape' && menuOpen) {
@@ -74,9 +77,9 @@ export function StaffLayout() {
             menuButtonRef.current?.focus();
           }
         }}
-        className="bg-teal-deep text-nav-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:[scrollbar-color:var(--color-nav-ink)_transparent] lg:[scrollbar-width:thin]"
+        className={`bg-teal-deep text-nav-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-color:var(--color-nav-ink)_transparent] lg:[scrollbar-width:thin] ${sidebar ? '' : 'lg:invisible'}`}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:pt-6">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:min-w-64 lg:px-6 lg:pb-6 lg:pt-6">
           <Link to="/staff" aria-label={t('staff.home')} className="focus-ring-light inline-flex min-h-11 items-center rounded-sm">
             <BrandLogo tone="white" className="h-9 w-auto" />
           </Link>
@@ -93,8 +96,8 @@ export function StaffLayout() {
           </button>
         </div>
 
-        <div id={panelId} className={`${menuOpen ? 'mo-sheet flex' : 'hidden'} flex-col gap-4 px-3 pb-4 lg:flex lg:flex-1`}>
-          <nav aria-label={t('staff.nav')} className="flex flex-col gap-4">
+        <div id={panelId} className={`${menuOpen ? 'mo-sheet flex' : 'hidden'} flex-col gap-6 px-3 pb-6 lg:flex lg:min-w-64 lg:flex-1`}>
+          <nav aria-label={t('staff.nav')} className="flex flex-col gap-6">
             {groups.map((group) => (
               <div key={group.titleKey}>
                 <p className={GROUP_TITLE}>{t(group.titleKey)}</p>
@@ -140,17 +143,21 @@ export function StaffLayout() {
                 </li>
               </ul>
             </div>
-            <div className="px-3">
-              <p className="text-label text-nav-ink">{t('staff.productOf')}</p>
-              <img src={`${BASE}assets/brand/logo_bnisek_white.png`} alt="BNI Sekuritas" width={83} height={40} className="mt-1 h-10 w-auto" />
-            </div>
+            <ProductOf className="border-t border-nav-active px-3 pt-4" />
           </nav>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 md:px-6 lg:px-10">
-          <p className="min-w-0 break-words text-section font-bold text-ink">{t(staffPageTitleKey(pathname))}</p>
+        <header className="px-4 py-4 md:px-6 lg:px-10">
+          {/* the same width as the pages (StaffParts PAGE), so both keep one left edge when the sidebar is hidden */}
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" aria-controls={sidebarId} aria-label={t(sidebar ? 'staff.hideNav' : 'staff.showNav')} title={t(sidebar ? 'staff.hideNav' : 'staff.showNav')} onClick={() => setSidebar(!sidebar)} className="mo-control mo-tint focus-ring hidden size-11 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-line bg-panel text-ink hover:bg-primary-soft lg:inline-flex">
+              <span className="mo-face"><Icon name="sidebar" size={20} /></span>
+            </button>
+            <p className="min-w-0 break-words text-section font-bold text-ink">{t(staffPageTitleKey(pathname))}</p>
+          </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {/* The widest sentence of both languages fits this width, so nothing beside it moves when the language changes. */}
             <span role="note" className="inline-flex min-h-8 min-w-52 items-center justify-center rounded-pill bg-sim px-2 text-caption font-bold text-on-bright sm:min-w-60 sm:text-label">
@@ -165,6 +172,7 @@ export function StaffLayout() {
               className="w-28"
             />
             <span className="hidden sm:inline-flex"><UserAvatar /></span>
+          </div>
           </div>
         </header>
         <main id="konten-utama" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 px-4 pb-10 focus:outline-none md:px-6 lg:px-10">

@@ -59,9 +59,9 @@ describe('the dataset is fictional', () => {
     }
   });
 
-  it('instruments are synthetic stocks named DEMO-A to DEMO-D', () => {
-    expect(instruments.map((item) => item.symbol)).toEqual(['DEMO-A', 'DEMO-B', 'DEMO-C', 'DEMO-D']);
-    for (const item of instruments) expect(item.name).toMatch(/^Saham sintetis [A-D]$/);
+  it('instruments are the fictional companies of the database seed, each marked as a simulation', () => {
+    expect(instruments.map((item) => item.symbol)).toEqual(['BNSA', 'BMDK', 'TLNK', 'PNGN']);
+    for (const item of instruments) expect(item.name).toMatch(/^PT .+ Tbk \(SIM\)$/);
   });
 
   it('every quote and every bar response is marked synthetic', () => {
@@ -327,7 +327,7 @@ describe('market data', () => {
     }
   });
 
-  it('the price limits of DEMO-A match the range of the FigCraft prototype (5,075.00 to 5,625.00)', () => {
+  it('the price limits of BNSA match the range of the FigCraft prototype (5,075.00 to 5,625.00)', () => {
     expect(barsByInstrument[1].at(-1)).toMatchObject({ lowerLimit: '5075.00', upperLimit: '5625.00' });
     expect(priceLimitsFor('5350.00', '25.00')).toEqual({ lowerLimit: '5075.00', upperLimit: '5625.00' });
   });

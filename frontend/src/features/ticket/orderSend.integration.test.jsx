@@ -50,7 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const panel = () => screen.findByRole('region', { name: 'Order DEMO-A' });
+const panel = () => screen.findByRole('region', { name: 'Order BNSA' });
 const price = (p) => within(p).getByRole('textbox', { name: /^Harga limit per lembar/ });
 const lots = (p) => within(p).getByRole('textbox', { name: /^Jumlah \(lot\)/ });
 const posts = () => requests.filter((r) => r.method === 'POST' && r.path === '/orders');
@@ -173,7 +173,7 @@ describe('sending an order the server accepts', () => {
 
   it('"Kembali" leaves an empty ticket with the new buying power, ready for the next order', async () => {
     const { p, user } = await send();
-    await user.click(await button('Kembali ke DEMO-A'));
+    await user.click(await button('Kembali ke BNSA'));
     expect(price(p)).toHaveValue('');
     expect(lots(p)).toHaveValue('');
     expect(await within(p).findByText('Rp673.030,50')).toBeInTheDocument(); // 3.427.155,50 less 2.754.125,00
@@ -185,7 +185,7 @@ describe('sending an order the server accepts', () => {
     const { p, user } = await send({ side: 'jual', lotsText: '2' });
     const result = await screen.findByRole('dialog', { name: 'Order diterima untuk diproses.' });
     expect(line(result, 'Saham ditahan (menurut server)')).toHaveTextContent('200 lembar');
-    await user.click(within(result).getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    await user.click(within(result).getByRole('button', { name: 'Kembali ke BNSA' }));
     expect(await within(p).findByText('500 lembar')).toBeInTheDocument(); // 700 less 200; the side stays Jual
   });
 
@@ -205,7 +205,7 @@ describe('sending an order the server refuses', () => {
     const { p, user } = await send();
     const result = await screen.findByRole('dialog', { name: 'Order tidak dibuat' });
     expect(noted()).toEqual([]);
-    await user.click(within(result).getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    await user.click(within(result).getByRole('button', { name: 'Kembali ke BNSA' }));
     expect(price(p)).toHaveValue('5.500');
     await user.click(within(p).getByRole('button', { name: 'Tinjau order beli' }));
     const again = await screen.findByRole('dialog', { name: 'Tinjau order beli' });
@@ -249,8 +249,8 @@ describe('an order whose answer was lost: never two orders', () => {
     expect(screen.queryByRole('button', { name: 'Kirim ulang order ini' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lepaskan catatan' })).not.toBeInTheDocument(); // not before a check
     expect(noted()).toHaveLength(1);
-    await user.click(await button('Kembali ke DEMO-A'));
-    expect(p).toHaveTextContent('Hasil order DEMO-A belum pasti');
+    await user.click(await button('Kembali ke BNSA'));
+    expect(p).toHaveTextContent('Hasil order BNSA belum pasti');
     expect(within(p).queryByRole('button', { name: /^Tinjau order/ })).not.toBeInTheDocument();
     await user.click(within(p).getByRole('button', { name: 'Lihat status order' }));
     await user.click(await button('Periksa status'));
@@ -302,7 +302,7 @@ describe('an order whose answer was lost: never two orders', () => {
     const sameToken = useAuthStore.getState().accessToken; // a reload keeps the session: the receipt of the order belongs to this token
     reset(); // everything in memory is gone; the tab's storage is not
     const { p, user } = await openTicket({ accessToken: sameToken });
-    expect(p).toHaveTextContent('Hasil order DEMO-A belum pasti');
+    expect(p).toHaveTextContent('Hasil order BNSA belum pasti');
     await user.click(within(p).getByRole('button', { name: 'Lihat status order' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('Halaman dimuat ulang sebelum ada jawaban');
     await user.click(await button('Periksa status'));

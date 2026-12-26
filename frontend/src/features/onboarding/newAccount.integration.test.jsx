@@ -116,7 +116,7 @@ describe('a customer with an account the application opened', () => {
     open('/app/orders', made);
     expect(await screen.findByText('Belum ada order pada run ini.', {}, FIRST_RENDER_WAIT)).toBeInTheDocument();
     expect(requests.some((request) => request.path === '/api/v1/orders' && request.search.includes(`accountId=${made.account.accountId}`) && request.search.includes(`paperRunId=${made.account.activeRun.paperRunId}`))).toBe(true);
-    expect(screen.getByRole('main')).not.toHaveTextContent(/DEMO-A|SIM-ORD/);
+    expect(screen.getByRole('main')).not.toHaveTextContent(/BNSA|SIM-ORD/);
   });
 
   it('the documents list shows "Belum ada dokumen." for the own account', async () => {
@@ -132,7 +132,7 @@ describe('a customer with an account the application opened', () => {
     open('/app/watchlists', made);
     await screen.findByRole('navigation', { name: 'Navigasi utama' }, FIRST_RENDER_WAIT);
     await waitFor(() => expect(requests.some((request) => request.path === '/api/v1/watchlists')).toBe(true));
-    expect(screen.getByRole('main')).not.toHaveTextContent(/DEMO-A/);
+    expect(screen.getByRole('main')).not.toHaveTextContent(/BNSA/);
   });
 
   it('a stock page shows the position card of the OWN account (no holding), and no demo holding', async () => {

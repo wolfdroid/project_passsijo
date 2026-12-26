@@ -1,4 +1,4 @@
-import { StatusBadge, Timestamp } from '../../components/index.js';
+import { StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
 import { formatOrderNumber, formatQuantity, remainingQuantity } from './orderFormat.js';
 import { describeOrderStatus } from './orderStatus.js';
 import { useLanguage, useT } from '../../i18n/index.js';
@@ -7,7 +7,7 @@ import { ORDERS_MESSAGES } from './messages.js';
 
 
 /**
- * Identity of the order (FigCraft "Detail order"): "Beli DEMO-A" with its status, when it was sent and until when it holds, and the place of "Batalkan sisa". Cancelling is Batch 15: the
+ * Identity of the order (FigCraft "Detail order"): "Beli BNSA" with its status, when it was sent and until when it holds, and the place of "Batalkan sisa". Cancelling is Batch 15: the
  * button is drawn, disabled and explained, and nothing is sent. When the server reports another status or more shares filled, the figures change at once and ONE mark beside the status fades (motion guide P05). It only appears for an order that may still be open; a finished order has none (as in the prototype).
  *
  * @param {{ order: object }} props see OrderDetailPage
@@ -30,6 +30,7 @@ export function OrderHeaderCard({ order, cancelAction = null }) {
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <StockLogo symbol={order.symbol} />
             <h2 id="order-identitas" tabIndex={-1} className="text-page font-bold text-ink outline-none">{['BUY', 'SELL'].includes(order.side) ? t(`side.${order.side}`) : order.side} {order.symbol}</h2>
             <StatusBadge key={order.id} tone={status.tone} changeValue={`${order.status}:${order.filledQuantity}`} className="text-label">{status.label}</StatusBadge>
           </div>

@@ -16,7 +16,7 @@ export const SAMPLE_EQUITY = {
 };
 
 export const SAMPLE_HOLDING = {
-  id: 1, instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', ownedShares: 1000, sellableShares: 1000, zero: false, lotSize: 100, averagePrice: '5007.50', lastPrice: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', priceStale: false,
+  id: 1, instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', ownedShares: 1000, sellableShares: 1000, zero: false, lotSize: 100, averagePrice: '5007.50', lastPrice: '5500.00', priceAsOf: '2026-12-10T07:05:00Z', priceStale: false,
   marketValue: '5500000.00', unrealizedProfitLoss: '492500.00',
 };
 
@@ -28,7 +28,7 @@ export const SAMPLE_VIEW = {
   holdings: ready({ rows: [SAMPLE_HOLDING], valuationUnavailable: false, priceNote: 'Harga terakhir yang tersedia, per 10 Des 2026, 14.05 WIB', note: 'Bisa dijual adalah jumlah yang sudah settle dikurangi yang ditahan oleh order jual yang masih terbuka.' }),
   run: ready({ active: 'Run 2, sejak 1 Des 2026', capitalLabel: 'Modal bersih run', netContributions: '10000000.00', previous: 'Run 1, ditutup 30 Nov 2026' }),
   ledger: ready({ runLabel: 'Run 2', entries: [
-    { id: 1, title: 'Settle beli DEMO-A, order 0987', occurredAt: '2026-12-03T01:00:00Z', detail: 'Termasuk biaya Rp7.500,00', amount: '-5007500.00' },
+    { id: 1, title: 'Settle beli BNSA, order 0987', occurredAt: '2026-12-03T01:00:00Z', detail: 'Termasuk biaya Rp7.500,00', amount: '-5007500.00' },
     { id: 2, title: 'Modal awal run', occurredAt: '2026-12-01T01:30:00Z', detail: null, amount: '10000000.00' },
   ] }),
 };

@@ -20,7 +20,7 @@ import { ORDERS_MESSAGES } from './messages.js';
 export function OrdersPage({ hero, list, page, status = null, invalidStatus = false, onPageChange, onStatusChange }) {
   const t = useT(ORDERS_MESSAGES);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <OrdersHero account={hero} />
       {invalidStatus ? <p role="status" className="rounded-card bg-warning-soft px-5 py-4 text-label text-warning sm:px-8">{t('page.invalidStatus')}</p> : null}
       <OrderListCard section={list} page={page} status={status} onPageChange={onPageChange} onStatusChange={onStatusChange} />

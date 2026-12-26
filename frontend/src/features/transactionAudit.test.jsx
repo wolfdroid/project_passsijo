@@ -42,7 +42,7 @@ const signIn = (token = 'token-one') => useAuthStore.getState().setSession(sessi
 const err = (status, code, extra = {}) => new AppError('x', { status, code, ...extra });
 
 // ------------------------------------------------------------------------------------------------------------ hand-made controllers (no HTTP): the API is a fake
-const orderOnScreen = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'DEMO-A', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4, ...over });
+const orderOnScreen = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'BNSA', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'PARTIALLY_FILLED', version: 4, ...over });
 const cancelWorld = ({ api, recovery, newKey } = {}) => {
   const place = { accountId: 1, runId: 2, orderId: 1042, authGeneration: 1 };
   const controller = createCancelController({ api: api ?? { cancelOrder: vi.fn() }, recovery, readContext: () => cancellationContextOf(place), newKey: newKey ?? (() => K1) });
@@ -479,7 +479,7 @@ describe('CAN-08: reconcileOrder invariants over every combination of status, ve
   const TERMINAL = ['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED'];
   const VERSIONS = [null, 0, 1, 5, 6, 7];
   const FILLS = [0, 200, 500];
-  const make = (status, version, filledQuantity, over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'DEMO-A', side: 'BUY', quantity: 500, filledQuantity, limitPrice: '5500.00', status, version, ...over });
+  const make = (status, version, filledQuantity, over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'BNSA', side: 'BUY', quantity: 500, filledQuantity, limitPrice: '5500.00', status, version, ...over });
   const combos = [];
   for (const ks of STATUSES) for (const kv of VERSIONS) for (const kf of FILLS) for (const is of STATUSES) for (const iv of VERSIONS) for (const inf of FILLS) combos.push([make(ks, kv, kf), make(is, iv, inf)]);
 

@@ -167,14 +167,14 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     await openList('/app/research');
     expect(screen.getByText('Analisis dan materi belajar yang sudah diterbitkan tim riset BIONS.')).toBeInTheDocument();
     const cards = rows();
-    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['Membaca order limit: kapan order Anda terisi', 'Settlement T+2: kapan saham dan uang berpindah', 'DEMO-A: kas naik, margin masih tipis', 'Sektor sintetis: membaca laporan keuangan DEMO-A dan DEMO-B']);
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['Membaca order limit: kapan order Anda terisi', 'Settlement T+2: kapan saham dan uang berpindah', 'BNSA: kas naik, margin masih tipis', 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK']);
     expect(cards[0]).toHaveTextContent('Edukasi');
     expect(cards[0]).toHaveTextContent('Tim Riset BIONS');
     expect(cards[0]).toHaveTextContent('versi 2');
     expect(cards[0]).toHaveTextContent('1 lampiran PDF');
     expect(cards[2]).toHaveTextContent('Khusus pelanggan yang punya akses');
     expect(cards[2]).toHaveTextContent('periode Kuartal III 2026');
-    expect(cards[2]).toHaveTextContent('Saham: DEMO-A');
+    expect(cards[2]).toHaveTextContent('Saham: BNSA');
     expect(cards[3]).toHaveTextContent('PDF belum tersedia');
     expect(within(cards[0]).getByRole('link', { name: /Baca riset: Membaca order limit/ })).toHaveAttribute('href', '/app/research/101');
     expect(main()).toHaveTextContent('Menampilkan 1–4 dari 4 riset, halaman 1 dari 1');
@@ -186,7 +186,7 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
 
   it('a newly registered customer sees three documents (no ENTITLED 103, no INTERNAL 105); a customer without any (an empty scenario) sees the empty state', async () => {
     await openList('/app/research', registered('plain_reader'));
-    expect(rows().map((card) => card.getAttribute('aria-label')).join('|')).not.toMatch(/DEMO-A: kas naik/);
+    expect(rows().map((card) => card.getAttribute('aria-label')).join('|')).not.toMatch(/BNSA: kas naik/);
     expect(rows()).toHaveLength(3);
   });
 
@@ -220,10 +220,10 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(location()).toBe('/app/research?type=EDUCATION');
     expect(researchRequests().at(-1).search).toBe('?page=1&pageSize=10&documentType=EDUCATION');
-    await user.type(within(filterForm()).getByLabelText(/Kode saham/), 'DEMO-A');
+    await user.type(within(filterForm()).getByLabelText(/Kode saham/), 'BNSA');
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Tidak ada riset yang cocok dengan saringan ini.')).toBeInTheDocument();
-    expect(location()).toBe('/app/research?type=EDUCATION&symbol=DEMO-A');
+    expect(location()).toBe('/app/research?type=EDUCATION&symbol=BNSA');
     await user.click(screen.getAllByRole('button', { name: /Atur ulang/ })[0]);
     await waitFor(() => expect(rows()).toHaveLength(4));
     expect(location()).toBe('/app/research');
@@ -297,7 +297,7 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
 describe('the detail /app/research/:id (FigCraft s26, metadata first)', () => {
   it('metadata, authors, "Lampiran", the stocks and the version history; a card says the content is the PDF; NO article, summary or trading idea; the heading takes focus', async () => {
     await openDetail(103);
-    const title = screen.getByRole('heading', { level: 1, name: 'DEMO-A: kas naik, margin masih tipis' });
+    const title = screen.getByRole('heading', { level: 1, name: 'BNSA: kas naik, margin masih tipis' });
     expect(title).toHaveFocus();
     const facts = main().querySelector('dl');
     expect(facts).toHaveTextContent('Perusahaan');
@@ -317,10 +317,10 @@ describe('the detail /app/research/:id (FigCraft s26, metadata first)', () => {
   });
 
   it('RELATED STOCKS: a code the stock list knows links to ITS page (/app/market/{id}); a code it does not know is text with "tidak tersedia" and no link', async () => {
-    seedResearchDocuments([{ ...RESEARCH_DOCUMENTS[3], accessClass: 'PUBLIC', symbols: ['DEMO-A', 'ZZZ-9'] }]);
+    seedResearchDocuments([{ ...RESEARCH_DOCUMENTS[3], accessClass: 'PUBLIC', symbols: ['BNSA', 'ZZZ-9'] }]);
     await openDetail(104);
     const stocks = screen.getByRole('region', { name: 'Saham di riset ini' });
-    expect(await within(stocks).findByRole('link', { name: 'Buka halaman DEMO-A' })).toHaveAttribute('href', '/app/market/1');
+    expect(await within(stocks).findByRole('link', { name: 'Buka halaman BNSA' })).toHaveAttribute('href', '/app/market/1');
     expect(within(stocks).getByText(/Halaman saham ini tidak tersedia/)).toBeInTheDocument();
     expect(within(stocks).queryByRole('link', { name: /ZZZ-9/ })).not.toBeInTheDocument();
     expect(within(stocks).queryAllByRole('button')).toEqual([]);
@@ -370,7 +370,7 @@ describe('the detail /app/research/:id (FigCraft s26, metadata first)', () => {
       const view = await openDetail(id, registered(`visitor_${id}`));
       expect(screen.getByRole('heading', { name: 'Riset tidak ditemukan' })).toHaveFocus();
       texts.push(main().textContent);
-      expect(document.body).not.toHaveTextContent(/DEMO-A: kas naik|Catatan internal|LISENSI-SINTETIS/);
+      expect(document.body).not.toHaveTextContent(/BNSA: kas naik|Catatan internal|LISENSI-SINTETIS/);
       view.unmount();
     }
     expect(new Set(texts).size).toBe(1);
@@ -564,20 +564,20 @@ describe('session isolation: what one session read is never drawn for another', 
     });
     release();
     await act(async () => { await delay(100); });
-    expect(document.body).not.toHaveTextContent('DEMO-A: kas naik');
+    expect(document.body).not.toHaveTextContent('BNSA: kas naik');
     expect(await screen.findByRole('heading', { name: 'Riset tidak ditemukan' })).toBeInTheDocument();
     expect(researchRequests().at(-1).authorization).toBe(`Bearer ${b.token}`);
   });
 
   it('user switching on the list: A\'s four documents are replaced by B\'s three, with nothing of A (the ENTITLED one) for a moment', async () => {
     await openList('/app/research');
-    expect(screen.getByText('DEMO-A: kas naik, margin masih tipis')).toBeInTheDocument();
+    expect(screen.getByText('BNSA: kas naik, margin masih tipis')).toBeInTheDocument();
     const b = registered('list_b');
     act(() => {
       useAuthStore.getState().clearSession();
       useAuthStore.getState().setSession(sessionOf(b.profile, { accessToken: b.token }));
     });
-    expect(screen.queryByText('DEMO-A: kas naik, margin masih tipis')).not.toBeInTheDocument();
+    expect(screen.queryByText('BNSA: kas naik, margin masih tipis')).not.toBeInTheDocument();
     await waitFor(() => expect(rows()).toHaveLength(3));
   });
 
@@ -610,13 +610,13 @@ describe('keyboard', () => {
     await user.selectOptions(within(filterForm()).getByLabelText('Jenis riset'), 'COMPANY');
     await user.tab();
     expect(within(filterForm()).getByLabelText(/Kode saham/)).toHaveFocus();
-    fireEvent.change(within(filterForm()).getByLabelText(/Kode saham/), { target: { value: 'DEMO-A' } });
+    fireEvent.change(within(filterForm()).getByLabelText(/Kode saham/), { target: { value: 'BNSA' } });
     await user.keyboard('{Enter}');
     await waitFor(() => expect(rows()).toHaveLength(1));
-    expect(location()).toBe('/app/research?type=COMPANY&symbol=DEMO-A');
+    expect(location()).toBe('/app/research?type=COMPANY&symbol=BNSA');
     const link = within(rows()[0]).getByRole('link');
     act(() => link.focus());
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('heading', { level: 1, name: 'DEMO-A: kas naik, margin masih tipis' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { level: 1, name: 'BNSA: kas naik, margin masih tipis' })).toHaveFocus();
   });
 });

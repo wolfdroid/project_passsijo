@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppError, ERROR_CODES } from '../../services/appError.js';
 import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.js';
+import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
 import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
 import { LoginPage } from './LoginPage.jsx';
 
@@ -38,10 +39,14 @@ describe('rendering (prototype "Masuk")', () => {
     expect(screen.queryByText(/Hubungi Bantuan/)).not.toBeInTheDocument();
   });
 
-  it('shows the hero illustration with its text as the accessible name, and no badge above the card', () => {
+  it('shows the illustration with its words as text, in the chosen language, and no badge above the card', () => {
     const { container } = show();
-    const hero = screen.getByRole('img', { name: /Latihan investasi saham dengan uang virtual/ });
-    expect(hero).toHaveAttribute('src', expect.stringContaining('assets/illustrations/masuk-panel.webp'));
+    expect(container.querySelector('img[src*="assets/illustrations/masuk-panel-tanpa-teks.webp"]')).toHaveAttribute('alt', '');
+    for (const words of ['Latihan investasi saham dengan uang virtual', 'Berlatih order', 'Belajar dari riset', 'Diskusi bersama']) expect(screen.getByText(words)).toBeInTheDocument();
+    act(() => usePreferencesStore.setState({ language: 'en' }));
+    for (const words of ['Practise investing in stocks with virtual money', 'Practise orders', 'Learn from research', 'Talk together']) expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.queryByText(/Latihan investasi|Berlatih|Belajar|Diskusi/)).toBeNull();
+    act(() => usePreferencesStore.setState({ language: 'id' }));
     expect(container.querySelector('img[src*="candlestick-kecil"]')).toBeNull();
   });
 });
@@ -232,7 +237,7 @@ describe('error presentation', () => {
 });
 
 describe('keyboard', () => {
-  it('tabs through username, password, the toggle and the button, and Enter submits', async () => {
+  it('tabs through username, password, the toggle, the reset link and the button, and Enter submits', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(() => Promise.resolve());
     show({ onSubmit });
@@ -244,6 +249,8 @@ describe('keyboard', () => {
     await user.keyboard('rahasia-123');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Tampilkan sandi' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Lupa sandi?' })).toHaveFocus();
     await user.tab();
     expect(submit()).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Tampilkan sandi' }));

@@ -1,5 +1,5 @@
 import { useT } from '../../i18n/index.js';
-import { AuthIllustration } from './AuthArt.jsx';
+import { AuthCard, AuthIllustration } from './AuthArt.jsx';
 import { AUTH_MESSAGES } from './messages.js';
 
 /** A plain link, for when no router link is given (tests, a page drawn on its own). */
@@ -27,10 +27,7 @@ export function ForgotPasswordPage({ Link = PlainLink, staff = false }) {
     <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,736fr)_minmax(0,478fr)] lg:gap-16">
       <AuthIllustration />
 
-      <section aria-labelledby="judul-lupa" className="mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-6 sm:p-10 lg:mx-0 lg:flex lg:flex-col lg:justify-center">
-        <h1 id="judul-lupa" className="text-section text-ink">{t(staff ? 'forgot.staff.title' : 'forgot.title')}</h1>
-        <p className="mt-1 text-body text-ink-2">{t(staff ? 'forgot.staff.intro' : 'forgot.intro')}</p>
-
+      <AuthCard id="judul-lupa" icon="help" title={t(staff ? 'forgot.staff.title' : 'forgot.title')} intro={t(staff ? 'forgot.staff.intro' : 'forgot.intro')}>
         <ol className="mt-6 flex flex-col gap-4">
           {steps.map((step, index) => (
             <li key={step} className="flex gap-3">
@@ -51,7 +48,7 @@ export function ForgotPasswordPage({ Link = PlainLink, staff = false }) {
           {t(staff ? 'forgot.staff.notStaff' : 'forgot.staff.ask')}{' '}
           <Link to={staff ? '/forgot-password' : '/forgot-password/staff'} className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm px-1 font-bold text-ink underline">{t(staff ? 'forgot.staff.toCustomer' : 'forgot.staff.open')}</Link>
         </p>
-      </section>
+      </AuthCard>
     </div>
   );
 }

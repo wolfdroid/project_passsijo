@@ -50,7 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const panel = () => screen.findByRole('region', { name: 'Order DEMO-A' });
+const panel = () => screen.findByRole('region', { name: 'Order BNSA' });
 const price = (p) => within(p).getByRole('textbox', { name: /^Harga limit per lembar/ });
 const lots = (p) => within(p).getByRole('textbox', { name: /^Jumlah \(lot\)/ });
 const open = async () => {
@@ -215,7 +215,7 @@ describe('typing: local, strict, never rounded, never sent', () => {
 
 describe('an instrument that cannot be traded, and data that is missing (TKT-12)', () => {
   it.each([['SUSPENDED', /dihentikan sementara/], ['DELISTED', /tidak lagi diperdagangkan/]])('a %s instrument: the fields are closed, the reason is said, the ticket is not offered as tradable', async (status, message) => {
-    server.use(http.get('*/api/v1/instruments/1', () => HttpResponse.json({ instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status, assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: 100, settlementDays: 2 })));
+    server.use(http.get('*/api/v1/instruments/1', () => HttpResponse.json({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status, assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: 100, settlementDays: 2 })));
     renderApp('/app/market/1', { user: CUSTOMER });
     const p = await panel();
     expect(await within(p).findByRole('status')).toHaveTextContent(message);
@@ -225,7 +225,7 @@ describe('an instrument that cannot be traded, and data that is missing (TKT-12)
   });
 
   it('a halted quote closes the fields too; a closed session and a missing quote do NOT claim the instrument is tradable (they list it as unverified)', async () => {
-    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 1, symbol: 'DEMO-A', observedAt: '2026-12-10T07:05:00Z', lastPrice: '5500.00', tradingStatus: 'HALTED', isStale: false, ageSeconds: 1, maxQuoteAgeSeconds: 300 })));
+    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 1, symbol: 'BNSA', observedAt: '2026-12-10T07:05:00Z', lastPrice: '5500.00', tradingStatus: 'HALTED', isStale: false, ageSeconds: 1, maxQuoteAgeSeconds: 300 })));
     renderApp('/app/market/1', { user: CUSTOMER });
     const p = await panel();
     await waitFor(() => expect(price(p)).toBeDisabled());
@@ -239,7 +239,7 @@ describe('an instrument that cannot be traded, and data that is missing (TKT-12)
   });
 
   it('no lot size (null): the lots field stays closed and says the size is not given; nothing is converted', async () => {
-    server.use(http.get('*/api/v1/instruments/1', () => HttpResponse.json({ instrumentId: 1, symbol: 'DEMO-A', name: 'Saham sintetis A', status: 'ACTIVE', assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: null, settlementDays: 2 })));
+    server.use(http.get('*/api/v1/instruments/1', () => HttpResponse.json({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: null, settlementDays: 2 })));
     renderApp('/app/market/1', { user: CUSTOMER });
     const p = await panel();
     await waitFor(() => expect(price(p)).toBeEnabled());
@@ -467,7 +467,7 @@ describe('account, run and session isolation: a form belongs to ONE context', ()
     await user.type(lots(p), '5');
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
-    expect(document.body.textContent).not.toMatch(/DEMO-A|5\.500|3\.427/);
+    expect(document.body.textContent).not.toMatch(/BNSA|5\.500|3\.427/);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
   });
@@ -494,7 +494,7 @@ describe('account, run and session isolation: a form belongs to ONE context', ()
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(450);
-    expect(document.body.textContent).not.toMatch(/3\.427|DEMO-A/);
+    expect(document.body.textContent).not.toMatch(/3\.427|BNSA/);
   });
 
   it('nothing of the form is kept in storage while typing (no autosave)', async () => {

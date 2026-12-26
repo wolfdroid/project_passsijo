@@ -19,13 +19,13 @@ describe('the order detail follows the FigCraft frame (prototype "Detail order 1
     expect(h1).toHaveTextContent('Order / 1042');
     expect(within(h1).getByRole('link', { name: 'Order' })).toHaveAttribute('href', '/app/orders');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Beli DEMO-A', 'Ringkasan order', 'Dana untuk order ini', 'Isian (fill)', 'Riwayat kejadian',
+      'Beli BNSA', 'Ringkasan order', 'Dana untuk order ini', 'Isian (fill)', 'Riwayat kejadian',
     ]);
   });
 
   it('the identity: side and instrument in words, the status badge, when it was sent and until when it holds', () => {
     show();
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(within(header).getByText('Terisi sebagian')).toBeInTheDocument();
     expect(header.textContent).toMatch(/Order 1042, dikirim 10 Des 2026, 14\.06 WIB\./);
     expect(header.textContent).toMatch(/Berlaku sampai 10 Des 2026, 15\.50 WIB\./);
@@ -139,8 +139,8 @@ describe('the order detail follows the FigCraft frame (prototype "Detail order 1
 describe('the order by its status', () => {
   it('a canceled order that was partly filled: the status is "Dibatalkan" (never renamed), and a sentence from the FILLED QUANTITY says what was canceled and that the filled part stays; no cancel button', () => {
     show({ ...withOrder({ status: 'CANCELED' }), funds: { held: '2754125.00', used: '1101650.00', remaining: '0.00', usedLabel: 'Terpakai untuk 2 lot terisi', remainingLabel: 'Masih ditahan' } });
-    expect(within(card('Beli DEMO-A')).getByText('Dibatalkan')).toBeInTheDocument();
-    expect(card('Beli DEMO-A').textContent).not.toMatch(/Dibatalkan sebagian/);
+    expect(within(card('Beli BNSA')).getByText('Dibatalkan')).toBeInTheDocument();
+    expect(card('Beli BNSA').textContent).not.toMatch(/Dibatalkan sebagian/);
     expect(screen.getByRole('status')).toHaveTextContent('Sisa 3 lot sudah dibatalkan. 2 lot yang terisi tetap berlaku.');
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
     expect(within(card('Ringkasan order')).getByText('Sisa 3 lot dibatalkan')).toBeInTheDocument();
@@ -149,14 +149,14 @@ describe('the order by its status', () => {
 
   it('a canceled order with NO fill says "Dibatalkan" and no sentence about a filled part', () => {
     show(withOrder({ status: 'CANCELED', filledQuantity: 0 }));
-    expect(within(card('Beli DEMO-A')).getByText('Dibatalkan')).toBeInTheDocument();
+    expect(within(card('Beli BNSA')).getByText('Dibatalkan')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByText(/yang terisi tetap berlaku/)).not.toBeInTheDocument();
   });
 
   it.each([['FILLED', 'Terisi'], ['REJECTED', 'Ditolak'], ['EXPIRED', 'Kedaluwarsa']])('%s: "%s", no cancel button (a finished order has none)', (status, label) => {
     show(withOrder({ status, filledQuantity: status === 'FILLED' ? 500 : 0 }));
-    expect(within(card('Beli DEMO-A')).getByText(label)).toBeInTheDocument();
+    expect(within(card('Beli BNSA')).getByText(label)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
   });
 
@@ -167,7 +167,7 @@ describe('the order by its status', () => {
 
   it('UNKNOWN: "Hasil belum pasti", said in a note: it is not taken for a success or a failure; no cancel button', () => {
     show(withOrder({ status: 'UNKNOWN' }));
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(within(header).getByText('Hasil belum pasti')).toBeInTheDocument();
     expect(within(header).getByRole('note')).toHaveTextContent('Order tidak dianggap berhasil atau gagal.');
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -175,7 +175,7 @@ describe('the order by its status', () => {
 
   it('a status that is not known: "Status belum dikenal" and a note, no cancel button, no crash, no claim of what it was', () => {
     show(withOrder({ status: 'SOMETHING_NEW' }));
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(within(header).getByText('Status belum dikenal')).toBeInTheDocument();
     expect(within(header).getByRole('note')).toHaveTextContent('Status order ini belum dikenali. Order tidak dianggap berhasil atau gagal.');
     expect(screen.queryByRole('button', { name: /Batalkan/ })).not.toBeInTheDocument();
@@ -183,15 +183,15 @@ describe('the order by its status', () => {
   });
 
   it('a SELL order says "Jual"', () => {
-    show(withOrder({ side: 'SELL', symbol: 'DEMO-C' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Jual DEMO-C' })).toBeInTheDocument();
+    show(withOrder({ side: 'SELL', symbol: 'TLNK' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Jual TLNK' })).toBeInTheDocument();
   });
 });
 
 describe('what is not given is not made up', () => {
   it('without a time of sending or an expiry the sentence says so or leaves it out', () => {
     show(withOrder({ submittedAt: null, expiresAt: null }));
-    const header = card('Beli DEMO-A');
+    const header = card('Beli BNSA');
     expect(header.textContent).toMatch(/dikirim Belum tersedia\./);
     expect(header.textContent).not.toMatch(/Berlaku sampai/);
   });

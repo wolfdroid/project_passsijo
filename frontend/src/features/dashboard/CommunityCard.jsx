@@ -25,7 +25,7 @@ export function CommunityCard({ section }) {
       <PanelHeader id="komunitas-title" title={t('community.title')} pillar="connect" pillarLabel="CONNECT" action={<DashboardLink to="/app/community">{t('community.open')}</DashboardLink>} />
       <SectionView section={section} loadingLabel={t('community.loading')} emptyTitle={t('community.empty')} placeholderClass="min-h-[180px]" skeleton={{ shape: 'text', rows: 3 }}>
         {(posts) => (
-          <ul className="mt-4">
+          <ul className="mo-rows mt-4">
             {posts.map((post) => (
               <li key={post.id} className="flex gap-3 border-b border-line py-3 first:pt-2 last:border-b-0">
                 <span aria-hidden="true" className={cx('mt-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-label font-bold', AVATARS[post.tone] ?? AVATARS.teal)}>{post.initials}</span>

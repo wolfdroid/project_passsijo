@@ -35,14 +35,14 @@ describe('structure', () => {
     const table = screen.getByRole('table', { name: /Saham yang dimiliki pada run aktif/ });
     expect(table.querySelector('caption')).not.toBeNull();
     for (const header of within(table).getAllByRole('columnheader')) expect(header).toHaveAttribute('scope', 'col');
-    expect(within(table).getByRole('rowheader')).toHaveTextContent('DEMO-A');
+    expect(within(table).getByRole('rowheader')).toHaveTextContent('BNSA');
     expect(screen.getByRole('region', { name: 'Tabel posisi saham, dapat digeser ke samping' })).toHaveAttribute('tabindex', '0');
   });
 });
 
 describe('what a reader is told', () => {
   it('gain and loss are words as well as colour: the accessible text of a profit has "naik" and a plus, a loss has "turun" and the real minus', () => {
-    show({ ...SAMPLE_VIEW, holdings: section({ rows: [SAMPLE_HOLDING, { ...SAMPLE_HOLDING, id: 2, instrumentId: 2, symbol: 'DEMO-B', unrealizedProfitLoss: '-1500.00' }] }) });
+    show({ ...SAMPLE_VIEW, holdings: section({ rows: [SAMPLE_HOLDING, { ...SAMPLE_HOLDING, id: 2, instrumentId: 2, symbol: 'BMDK', unrealizedProfitLoss: '-1500.00' }] }) });
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('naik +492.500,00');
     expect(rows[1]).toHaveTextContent('turun −1.500,00');
@@ -81,7 +81,7 @@ describe('keyboard and announcements', () => {
       if (document.activeElement === document.body) break;
       stops.push(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent.trim());
     }
-    expect(stops).toEqual(['Tambah dana virtual', 'Tarik dana', 'Tabel posisi saham, dapat digeser ke samping', 'DEMO-A, lihat detail saham', 'Jual DEMO-A']);
+    expect(stops).toEqual(['Tambah dana virtual', 'Tarik dana', 'Tabel posisi saham, dapat digeser ke samping', 'BNSA, lihat detail saham', 'Jual BNSA']);
   });
 
   it('a ready page announces nothing by itself: no live region, no alert, no status (only loading states are statuses)', () => {

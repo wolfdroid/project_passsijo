@@ -45,12 +45,15 @@ describe('motion.css: reduced motion is the baseline', () => {
     }
   });
 
-  it('nothing runs for ever, nothing transitions "all" or the size of a box, and no rule keeps will-change', () => {
-    expect(css).not.toMatch(/infinite|will-change|transition:\s*all|transition:[^;]*\b(width|height|margin|padding|top|left|box-shadow|outline)\b/);
+  it('nothing runs for ever but the watchlist strip, which rests under the pointer, on focus and with its button; nothing transitions "all" or the size of a box, and no rule keeps will-change', () => {
+    expect(rules.filter((rule) => /infinite/.test(rule.body)).map((rule) => rule.selector)).toEqual([":root:not([data-motion='reduce']) .mo-run"]);
+    expect(css).toMatch(/:is\(\.mo-run-box:hover, \.mo-run-box\[data-paused='true'\]\) \.mo-run \{ animation-play-state: paused; \}/);
+    expect(css).toMatch(/\.mo-run-box:has\(:focus-visible\) \.mo-run \{ animation: none; \}/);
+    expect(css).not.toMatch(/will-change|transition:\s*all|transition:[^;]*\b(width|height|margin|padding|top|left|box-shadow|outline)\b/);
   });
 
   it('hover decoration is only for a pointer that can hover', () => {
-    for (const rule of rules.filter((r) => /:hover/.test(r.selector))) expect(rule.around.join(' '), rule.selector).toMatch(/\(hover: hover\) and \(pointer: fine\)/);
+    for (const rule of rules.filter((r) => /:hover/.test(r.selector) && !/mo-run/.test(r.selector))) expect(rule.around.join(' '), rule.selector).toMatch(/\(hover: hover\) and \(pointer: fine\)/);
   });
 });
 

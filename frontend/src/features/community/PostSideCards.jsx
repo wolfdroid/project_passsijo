@@ -1,4 +1,4 @@
-import { StatusBadge } from '../../components/index.js';
+import { StatusBadge, StockLogo } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { ProfileAvatar } from '../profile/ProfileAvatar.jsx';
 import { OUTLINE_LINK, ProfileLink } from '../profile/ProfileLink.jsx';
@@ -41,8 +41,13 @@ export function StocksCard({ stocks }) {
       <ul className="mt-4 flex flex-col gap-5">
         {stocks.map(({ symbol, name, instrumentId }) => (
           <li key={symbol}>
-            <p className="text-sub font-bold text-ink">{symbol}</p>
-            {name ? <p className="break-words text-label text-ink-2">{name}</p> : null}
+            <div className="flex items-center gap-3">
+              <StockLogo symbol={symbol} />
+              <div className="min-w-0">
+                <p className="text-sub font-bold text-ink">{symbol}</p>
+                {name ? <p className="break-words text-label text-ink-2">{name}</p> : null}
+              </div>
+            </div>
             {instrumentId ? <ProfileLink to={`/app/market/${instrumentId}`} className={`${WIDE_LINK} mt-3`}><span className="mo-face">{t('stocks.open', { symbol })}</span></ProfileLink> : null}
           </li>
         ))}

@@ -44,7 +44,7 @@ describe('the data service of Pasar and Detail saham', () => {
   });
 
   it('getBars with no dates sends NO query at all: the contract then means the 30 days up to the server\'s today, and the answer names the dates it used', async () => {
-    const body = { instrumentId: 3, symbol: 'DEMO-C', from: '2026-11-11', to: '2026-12-10', data: [{ sessionDate: '2026-12-10', open: '900.00', high: '910.00', low: '895.00', close: '900.00', previousClose: '900.00', volume: 10, isFinal: false }] };
+    const body = { instrumentId: 3, symbol: 'TLNK', from: '2026-11-11', to: '2026-12-10', data: [{ sessionDate: '2026-12-10', open: '900.00', high: '910.00', low: '895.00', close: '900.00', previousClose: '900.00', volume: 10, isFinal: false }] };
     const { get, api } = make(body);
     const signal = new AbortController().signal;
     const answer = await api.getBars({ instrumentId: 3, signal });
@@ -81,7 +81,7 @@ describe('the data service of Pasar and Detail saham', () => {
   });
 
   it('listWatchlists reads GET /watchlists with no query, and nothing else (the lists come with their items and quotes)', async () => {
-    const { get, api } = make({ data: [{ watchlistId: 1, name: 'Utama', items: [{ instrumentId: 1, symbol: 'DEMO-A', name: 'A', status: 'ACTIVE', quote: { lastPrice: '1.00', observedAt: '2026-12-10T07:05:00Z', isStale: false } }] }] });
+    const { get, api } = make({ data: [{ watchlistId: 1, name: 'Utama', items: [{ instrumentId: 1, symbol: 'BNSA', name: 'A', status: 'ACTIVE', quote: { lastPrice: '1.00', observedAt: '2026-12-10T07:05:00Z', isStale: false } }] }] });
     const signal = new AbortController().signal;
     const lists = await api.listWatchlists({ signal });
     expect(get).toHaveBeenCalledExactlyOnceWith('/watchlists', { signal, query: undefined });

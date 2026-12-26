@@ -7,7 +7,7 @@ import * as all from './index.js';
 describe('component folders follow Atomic Design', () => {
   it('atoms', () => {
     expect(Object.keys(atoms).sort()).toEqual(
-      ['Button', 'ChangeMark', 'Icon', 'MockDataBadge', 'MoneyText', 'PendingDots', 'Spinner', 'StatusBadge', 'TextInput', 'Timestamp'],
+      ['Button', 'ChangeMark', 'Icon', 'MockDataBadge', 'MoneyText', 'PendingDots', 'RequiredMark', 'Spinner', 'StatusBadge', 'StockLogo', 'TextInput', 'Timestamp'],
     );
   });
 

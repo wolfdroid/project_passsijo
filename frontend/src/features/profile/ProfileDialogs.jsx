@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FormField, ModalFrame } from '../../components/index.js';
+import { Button, FormField, ModalFrame, RequiredMark } from '../../components/index.js';
 import { REPORT_DETAIL_MAX } from '../../utils/profileContract.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { POST_MESSAGES } from './postMessages.js';
@@ -71,7 +71,7 @@ export function ReportDialog({ post, pending, message, onReport, onClose, return
       ) : (
         <form noValidate onSubmit={submit} className="flex flex-col gap-5">
           <fieldset aria-describedby={problems.reason ? 'lapor-alasan' : undefined}>
-            <legend className="text-label text-ink">{t('report.reason')} <span className="text-ink-2">{t('required')}</span></legend>
+            <legend className="text-label text-ink">{t('report.reason')}<RequiredMark /></legend>
             <div className="mt-2 flex flex-col">
               {REPORT_REASONS.map((code) => (
                 <label key={code} className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-ink">

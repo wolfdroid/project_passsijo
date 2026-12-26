@@ -96,12 +96,12 @@ describe('SubmissionResultPanel: what each state says (Batch 14c)', () => {
 });
 
 describe('SubmissionResultPanel: it only calls what it is given', () => {
-  it('"Periksa status", "Coba lagi", "Lihat detail order" (with the order id), "Buka Daftar order" and "Kembali ke DEMO-A" call their callbacks once, and nothing else is called', async () => {
+  it('"Periksa status", "Coba lagi", "Lihat detail order" (with the order id), "Buka Daftar order" and "Kembali ke BNSA" call their callbacks once, and nothing else is called', async () => {
     const user = userEvent.setup();
     const handlers = { onRecover: vi.fn(), onRetry: vi.fn(), onClose: vi.fn(), onOpenOrder: vi.fn(), onOpenOrders: vi.fn() };
     const { unmount } = show('uncertain', handlers);
     await user.click(screen.getByRole('button', { name: 'Periksa status' }));
-    await user.click(screen.getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    await user.click(screen.getByRole('button', { name: 'Kembali ke BNSA' }));
     expect(handlers.onRecover).toHaveBeenCalledTimes(1);
     expect(handlers.onClose).toHaveBeenCalledTimes(1);
     unmount();
@@ -123,7 +123,7 @@ describe('SubmissionResultPanel: it only calls what it is given', () => {
     const user = userEvent.setup();
     show('uncertain');
     await user.click(screen.getByRole('button', { name: 'Periksa status' }));
-    await user.click(screen.getByRole('button', { name: 'Kembali ke DEMO-A' }));
+    await user.click(screen.getByRole('button', { name: 'Kembali ke BNSA' }));
   });
   it('an unknown preview variant has no props, and an unknown rejected category or uncertain reason still gets a safe sentence', () => {
     expect(resultPreviewOf('nope')).toBeNull();

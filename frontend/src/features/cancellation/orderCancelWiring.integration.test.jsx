@@ -15,7 +15,7 @@ import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
 import { resetOrderCancelForTests } from './useOrderCancel.js';
 
 /**
- * "Batalkan order" on the order page, through the real route, the hook, the guarded transport and the demo mock API (src/mocks/orderCancellation.js). Seeded order 8 is WORKING, version 3, 3 lots of DEMO-A.
+ * "Batalkan order" on the order page, through the real route, the hook, the guarded transport and the demo mock API (src/mocks/orderCancellation.js). Seeded order 8 is WORKING, version 3, 3 lots of BNSA.
  * Off (VITE_ENABLE_ORDER_CANCEL missing): the page keeps its disabled button and nothing is ever posted.
  */
 setupMockServer();

@@ -31,7 +31,7 @@ export function GrantsSection({ accessClass, read, draft, onDraft, problems, can
         <ReadState read={{ ...read, stale: false }} loadingLabel={t('grant.loading')} title={t('grant.error')} rows={2} />
         {ready && read.data.data.length === 0 ? <p className="text-label text-ink-2">{t('grant.none')}</p> : null}
         {ready && read.data.data.length > 0 ? (
-          <ul className="flex flex-col divide-y divide-line">
+          <ul className="mo-rows flex flex-col divide-y divide-line">
             {read.data.data.map((grant) => (
               <li key={grant.grantId} className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">

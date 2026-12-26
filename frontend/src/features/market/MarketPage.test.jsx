@@ -69,8 +69,8 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
     const table = within(card('Daftar saham')).getByRole('table', { name: /Daftar saham simulasi dengan harga terakhir/ });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Saham', 'Harga terakhir', 'Perubahan', 'Tertinggi', 'Terendah', 'Volume (lot)', 'Pantau']);
     expect(within(table).getAllByRole('row')).toHaveLength(8);
-    const row = within(table).getByRole('row', { name: /DEMO-A/ });
-    for (const text of ['Saham sintetis A', '5.500,00', '5.525,00', '5.300,00', '12.480']) expect(within(row).getByText(text)).toBeInTheDocument();
+    const row = within(table).getByRole('row', { name: /BNSA/ });
+    for (const text of ['PT Bank Nusa Sentosa Tbk (SIM)', '5.500,00', '5.525,00', '5.300,00', '12.480']) expect(within(row).getByText(text)).toBeInTheDocument();
     expect(within(row).getByText('+2,80%')).toBeInTheDocument();
     expect(within(row).getByText('naik', { exact: false })).toBeInTheDocument();
   });
@@ -78,11 +78,11 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
   it('numbers are the exact change of the last price against the previous close; flat is a dash with a word; down has the real minus sign', () => {
     show();
     const table = within(card('Daftar saham')).getByRole('table');
-    expect(within(within(table).getByRole('row', { name: /DEMO-B/ })).getByText('\u22121,19%')).toBeInTheDocument();
-    const flat = within(table).getByRole('row', { name: /DEMO-C/ });
+    expect(within(within(table).getByRole('row', { name: /BMDK/ })).getByText('\u22121,19%')).toBeInTheDocument();
+    const flat = within(table).getByRole('row', { name: /TLNK/ });
     expect(within(flat).getByText('0,00%')).toBeInTheDocument();
     expect(within(flat).getByText('tetap', { exact: false })).toBeInTheDocument();
-    expect(within(within(table).getByRole('row', { name: /DEMO-D/ })).getByText('+0,65%')).toBeInTheDocument();
+    expect(within(within(table).getByRole('row', { name: /PNGN/ })).getByText('+0,65%')).toBeInTheDocument();
     expect(within(within(table).getByRole('row', { name: /DEMO-F/ })).getByText('+1,33%')).toBeInTheDocument();
   });
 
@@ -90,7 +90,7 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
     show();
     const table = within(card('Daftar saham')).getByRole('table');
     expect(within(within(table).getByRole('row', { name: /DEMO-G/ })).getByText('Dihentikan sementara')).toBeInTheDocument();
-    expect(within(within(table).getByRole('row', { name: /DEMO-A/ })).getByText('Ada di pantauan')).toBeInTheDocument();
+    expect(within(within(table).getByRole('row', { name: /BNSA/ })).getByText('Ada di pantauan')).toBeInTheDocument();
     expect(within(within(table).getByRole('row', { name: /DEMO-E/ })).getByText('Tidak ada di pantauan')).toBeInTheDocument();
     expect(within(table).queryAllByRole('button')).toHaveLength(0); // a star is information here, not a control that pretends to work
   });
@@ -127,7 +127,7 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
     show();
     const links = within(card('Daftar saham')).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([1, 2, 3, 4, 5, 6, 7].map((id) => `/app/market/${id}`));
-    for (const link of links) expect(link.textContent).toMatch(/^DEMO-[A-G]/);
+    for (const link of links) expect(link).toHaveAccessibleName(/^(BNSA|BMDK|TLNK|PNGN|DEMO-[E-G])/);
   });
 
   it('keyboard: Tab reaches the scroll region, then each ticker link in order, then the enabled paging button, and never a disabled control', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeOrder, normalizeOrderDetail, normalizeOrderPage } from './orderContract.js';
 
 const order = (over = {}) => ({
-  orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'DEMO-B', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '1250.00', timeInForce: 'DAY', status: 'PARTIALLY_FILLED',
+  orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'BMDK', side: 'BUY', orderType: 'LIMIT', quantity: 500, limitPrice: '1250.00', timeInForce: 'DAY', status: 'PARTIALLY_FILLED',
   version: 4, sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', submittedAt: '2026-12-10T03:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 200, ...over,
 });
 const page = (over = {}) => ({ data: [order(), order({ orderId: 6 })], page: 1, pageSize: 10, total: 2, paperRunId: 2, ...over });
@@ -10,7 +10,7 @@ const page = (over = {}) => ({ data: [order(), order({ orderId: 6 })], page: 1, 
 describe('normalizeOrder', () => {
   it('keeps the checked fields, with the price as exact money text, and the time the list shows (sent, else queued)', () => {
     const value = normalizeOrder(order());
-    expect(value).toMatchObject({ orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'DEMO-B', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '1250.00', status: 'PARTIALLY_FILLED', version: 4, placedAt: '2026-12-10T03:00:00Z' });
+    expect(value).toMatchObject({ orderId: 7, accountId: 1, paperRunId: 2, instrumentId: 2, symbol: 'BMDK', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '1250.00', status: 'PARTIALLY_FILLED', version: 4, placedAt: '2026-12-10T03:00:00Z' });
     expect(normalizeOrder(order({ submittedAt: null, queuedAt: '2026-12-10T07:00:00Z' })).placedAt).toBe('2026-12-10T07:00:00Z');
     expect(normalizeOrder(order({ submittedAt: null, queuedAt: null })).placedAt).toBeNull(); // never a made-up time
   });

@@ -31,7 +31,7 @@ const ACCESS_CLASSES = ['PUBLIC', 'ENTITLED', 'INTERNAL'];
 const AUTHOR_TYPES = ['INTERNAL_ANALYST', 'EXTERNAL_ANALYST', 'EDITORIAL'];
 const ROLES = ['LEAD', 'CO_AUTHOR', 'REVIEWER'];
 const ACTIONS = ['submit', 'requestChanges', 'approve', 'publish', 'withdraw'];
-const SYMBOL = /^[A-Z0-9-]{1,12}$/; // the contract's pattern has no hyphen; the mock's stocks ("DEMO-A") do (as in the customer's Research)
+const SYMBOL = /^[A-Z0-9-]{1,12}$/; // the contract's pattern has no hyphen; the mock's stocks ("BNSA") do (as in the customer's Research)
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isSafeId = (value) => Number.isSafeInteger(value) && value >= 1;

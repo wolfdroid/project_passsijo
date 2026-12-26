@@ -40,7 +40,7 @@ export function DocumentListCard({ section, page, type, busyId, onPageChange, on
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="group" aria-label={t('list.types')} className="inline-flex max-w-full flex-wrap rounded-pill bg-disabled">
           {DOCUMENT_TABS.map((tab) => (tab.type === type ? (
-            <span key={tab.key} aria-current="true" className="inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{t(tab.key)}</span>
+            <span key={tab.key} aria-current="true" className="mo-fade inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{t(tab.key)}</span>
           ) : (
             <button key={tab.key} type="button" onClick={() => onTypeChange(tab.type)} className="mo-tint focus-ring min-h-11 rounded-pill px-3 text-label text-ink hover:bg-panel/60 sm:px-4">{t(tab.key)}</button>
           )))}
@@ -77,7 +77,7 @@ export function DocumentListCard({ section, page, type, busyId, onPageChange, on
               </thead>
               <tbody>
                 {data.rows.map((row) => (
-                  <tr key={row.id} className="border-b border-line align-middle last:border-b-0">
+                  <tr key={row.id} className="mo-tint border-b border-line align-middle last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
                     <th scope="row" className="px-4 py-4 text-left font-normal">
                       <span className="block text-ink">{row.title}</span>
                       {row.subtitle ? <span className="block text-label text-ink-2">{row.subtitle}</span> : null}

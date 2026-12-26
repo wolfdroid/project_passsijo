@@ -57,7 +57,7 @@ describe('"Lupa kata sandi?" (/forgot-password)', () => {
     expect(screen.getByText(/Mengatur ulang kata sandi lewat situs ini belum tersedia/)).toBeInTheDocument();
     expect(main().queryAllByRole('textbox')).toHaveLength(0);
     expect(main().queryAllByRole('button')).toHaveLength(0);
-    expect(within(main().getByRole('list')).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(main().getAllByRole('list').at(-1)).getAllByRole('listitem')).toHaveLength(3);
     expect(main().getByRole('link', { name: 'Buat akun baru' })).toHaveAttribute('href', '/register');
     await user.click(main().getByRole('link', { name: 'Kembali ke halaman masuk' }));
     expect(currentLocation()).toBe('/login');

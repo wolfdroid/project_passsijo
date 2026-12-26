@@ -1,3 +1,4 @@
+import { StockLogo } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { ResearchLink } from './ResearchLink.jsx';
@@ -13,14 +14,20 @@ export function ResearchStocks({ stocks }) {
   const t = useT(RESEARCH_MESSAGES);
   return (
     <ResearchPanel labelledBy="saham-riset-title">
-      <h2 id="saham-riset-title" className="text-section font-bold text-ink">{t('stocks.title')}</h2>
+      <h2 id="saham-riset-title" className="text-section text-ink">{t('stocks.title')}</h2>
       {stocks.length === 0 ? (
         <p className="mt-3 text-body text-ink-2">{t('stocks.none')}</p>
       ) : (
         <ul className="mt-3 flex flex-col gap-3">
           {stocks.map((stock) => (
             <li key={stock.symbol} className="min-w-0">
-              <p className="text-body text-ink [overflow-wrap:anywhere]">{stock.symbol}{stock.name ? <span className="text-label text-ink-2">, {stock.name}</span> : null}</p>
+              <div className="flex items-center gap-3">
+                <StockLogo symbol={stock.symbol} />
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="text-body font-bold text-ink">{stock.symbol}</p>
+                  {stock.name ? <p className="text-label text-ink-2">{stock.name}</p> : null}
+                </div>
+              </div>
               {stock.instrumentId !== null ? (
                 <ResearchLink to={`/app/market/${stock.instrumentId}`} aria-label={t('stocks.open', { symbol: stock.symbol })}>{t('stocks.open', { symbol: stock.symbol })}</ResearchLink>
               ) : stock.resolved ? (

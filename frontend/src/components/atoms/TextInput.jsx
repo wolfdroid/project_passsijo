@@ -1,4 +1,5 @@
 import { cx } from '../../utils/cx.js';
+import { Icon } from './Icon.jsx';
 
 // Focus styles come from the shared utilities in styles/index.css (focus-box, focus-ring-within).
 const STATES = {
@@ -21,7 +22,8 @@ const STATES = {
  * @param {boolean} [props.readOnly=false]
  * @param {boolean} [props.disabled=false]
  * @param {string} [props.type='text']
- * @param {React.ReactNode} [props.endAdornment] e.g. a text button on the right
+ * @param {string} [props.icon] a decorative icon at the start, a name of icons.js; it takes the primary colour while the box has focus
+ * @param {React.ReactNode} [props.endAdornment] e.g. an icon button on the right
  * @param {string} [props.className]
  */
 export function TextInput({
@@ -29,6 +31,7 @@ export function TextInput({
   readOnly = false,
   disabled = false,
   type = 'text',
+  icon,
   endAdornment,
   className,
   ...rest
@@ -39,7 +42,8 @@ export function TextInput({
   else if (readOnly) state = STATES.readOnly;
 
   return (
-    <div className={cx('mo-tint flex h-12 w-full items-center rounded-md border', state, className)}>
+    <div className={cx('mo-tint group flex h-12 w-full items-center rounded-md border', state, className)}>
+      {icon ? <Icon name={icon} size={20} className="mo-tint pointer-events-none ml-4 -mr-1 text-ink-3 group-focus-within:text-primary" /> : null}
       <input
         type={type}
         readOnly={readOnly}

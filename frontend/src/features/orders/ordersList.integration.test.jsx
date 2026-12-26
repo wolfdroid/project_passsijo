@@ -59,7 +59,7 @@ const SEARCH = (extra = '') => `?accountId=1&paperRunId=2${extra}&page=1&pageSiz
 
 /** One order the way the contract writes it. */
 const json = (id, over = {}) => ({
-  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'DEMO-A', side: 'BUY', orderType: 'LIMIT', quantity: 100, limitPrice: '5000.00', timeInForce: 'DAY', status: 'WORKING', version: 2,
+  orderId: id, accountId: 1, paperRunId: 2, instrumentId: 1, symbol: 'BNSA', side: 'BUY', orderType: 'LIMIT', quantity: 100, limitPrice: '5000.00', timeInForce: 'DAY', status: 'WORKING', version: 2,
   sessionDate: '2026-12-10', expiresAt: '2026-12-10T09:00:00Z', submittedAt: '2026-12-10T03:00:00Z', queuedAt: null, cancelRequestedAt: null, terminalReasonCode: null, filledQuantity: 0, ...over,
 });
 /** A run with `count` orders, served page by page (newest first) and filtered by status like the contract says. */
@@ -105,10 +105,10 @@ describe('the order list reads what the contract offers, through the authenticat
     const rows = await rowsOf();
     expect(rows).toHaveLength(9);
     expect(await numbers()).toEqual(['0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003']);
-    expect(within(rows[0]).getByText('Beli DEMO-A')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Beli BNSA')).toBeInTheDocument();
     expect(within(rows[0]).getByText('Hasil belum pasti')).toBeInTheDocument(); // UNKNOWN: neither a success nor a failure
     expect(within(rows[8]).getByText('Terisi')).toBeInTheDocument();
-    expect(list().textContent).not.toMatch(/1042|1031|1019|Tidak ada DEMO-C yang bisa dijual|Harga tidak tercapai/);
+    expect(list().textContent).not.toMatch(/1042|1031|1019|Tidak ada TLNK yang bisa dijual|Harga tidak tercapai/);
     expect(await within(list()).findByText('Menampilkan 1–9 dari 9 order di run 2, halaman 1 dari 1')).toBeInTheDocument();
     expect(await screen.findByText('Akun simulasi utama')).toBeInTheDocument();
   });
@@ -399,10 +399,10 @@ describe('states of the list', () => {
   });
 
   it('an order of ANOTHER account inside the answer makes the whole page unreadable: it is never listed', async () => {
-    server.use(http.get('*/api/v1/orders', () => HttpResponse.json({ data: [json(5), json(4, { accountId: 99, symbol: 'DEMO-D' })], page: 1, pageSize: 10, total: 2, paperRunId: 2 })));
+    server.use(http.get('*/api/v1/orders', () => HttpResponse.json({ data: [json(5), json(4, { accountId: 99, symbol: 'PNGN' })], page: 1, pageSize: 10, total: 2, paperRunId: 2 })));
     renderApp('/app/orders', { user: CUSTOMER });
     expect(await within(list()).findByText('Daftar order tidak dapat dimuat')).toBeInTheDocument();
-    expect(list().textContent).not.toMatch(/DEMO-D|0004|0005/);
+    expect(list().textContent).not.toMatch(/PNGN|0004|0005/);
   });
 
   it('an answer for another run than the one asked is refused', async () => {

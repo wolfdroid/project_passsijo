@@ -9,7 +9,7 @@ import { ORDERS_MESSAGES } from './messages.js';
 
 function Row({ label, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
+    <div className="flex min-h-12 items-center justify-between gap-4 py-2">
       <dt className="text-ink-2">{label}</dt>
       <dd className="text-right text-ink">{children}</dd>
     </div>
@@ -59,19 +59,19 @@ export function OrderSummaryCard({ order, summary }) {
             aria-valuenow={order.filledQuantity}
             className="mt-2 h-2 overflow-hidden rounded-pill bg-disabled"
           >
-            <div className="h-full rounded-pill bg-primary" style={{ width: `${order.quantity === 0 ? 0 : (order.filledQuantity / order.quantity) * 100}%` }} />
+            <div className="mo-grow h-full rounded-pill bg-primary" style={{ width: `${order.quantity === 0 ? 0 : (order.filledQuantity / order.quantity) * 100}%` }} />
           </div>
         </div>
       ) : (
         <p className="mt-5 text-body text-ink-2">{t('summary.noFilled')}</p>
       )}
       <div className="mt-6 grid gap-x-8 gap-y-3 text-label md:grid-cols-2">
-        <dl className="flex flex-col gap-3">
+        <dl className="divide-y divide-line">
           <Row label={t('summary.type')}>{type ?? <Missing />}</Row>
           <Row label={t('col.limit')}><MoneyText value={order.limitPrice} symbol={false} className="font-bold" /></Row>
           <Row label={t('col.quantity')}>{formatQuantityLong(order.quantity, order.lotSize, language) ?? <Missing />}</Row>
         </dl>
-        <dl className="flex flex-col gap-3">
+        <dl className="divide-y divide-line">
           <Row label={t('summary.average')}>{average === null ? <Missing /> : <MoneyText value={average} symbol={false} className="font-bold" />}</Row>
           <Row label={t('summary.fees')}>{fees === null ? <Missing /> : <MoneyText value={fees} className="font-bold" />}</Row>
           <Row label={t('summary.version')}>{Number.isSafeInteger(order.version) ? <span className="font-bold">{order.version}</span> : <Missing />}</Row>

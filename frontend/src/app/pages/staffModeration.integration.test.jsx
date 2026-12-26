@@ -183,7 +183,7 @@ describe('the review of a revision (FigCraft s66): the exact revision, as text',
   it('shows the reporters, flags, earlier decisions, the author\'s restrictions and the attachments of the revision that was opened', async () => {
     open('/staff/moderasi/revisi/212002');
     await heading('Tinjau revisi 2 dari postingan #212');
-    expect(await screen.findByText('Saham DEMO-C pasti untung minggu ini. Jangan lewatkan.', {}, FIRST)).toBeInTheDocument();
+    expect(await screen.findByText('Saham TLNK pasti untung minggu ini. Jangan lewatkan.', {}, FIRST)).toBeInTheDocument();
     expect(document.body).toHaveTextContent('Ditahan untuk ditinjau');
     expect(document.body).toHaveTextContent('Janji untung pasti · SIM-GUARANTEE · skor 0.95');
     expect(document.body).toHaveTextContent('frasa daftar: "pasti untung"');
@@ -745,9 +745,9 @@ describe('UX-1B.6: one title, the queue, the layout, and what each decision does
   it('RESTRICT says what is restricted and for how long only once they are chosen (nothing is assumed): scope and duration are fields of the form and of the confirmation', async () => {
     open('/staff/moderasi/revisi/212002');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
-    expect(screen.queryByText('Yang dibatasi (wajib dipilih)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Yang dibatasi')).not.toBeInTheDocument();
     await userEvent.click(radio('Batasi penulis'));
-    expect(screen.getByText('Yang dibatasi (wajib dipilih)')).toBeInTheDocument();
+    expect(screen.getByText('Yang dibatasi')).toBeInTheDocument();
     expect(screen.getByText(/Bilangan bulat 1 sampai 365\. Kosongkan untuk sampai dicabut\./)).toBeInTheDocument();
     expect(posts()).toEqual([]);
   });

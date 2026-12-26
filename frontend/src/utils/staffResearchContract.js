@@ -199,7 +199,7 @@ export function checkPlain(raw, { max, maxBytes = 4000, required = false, label:
   return { ok: true, value, problem: null };
 }
 
-/** Stock codes typed as text ("DEMO-A, DEMO-B"): split on commas and spaces, each once. @returns {{ ok: boolean, value: string[], problem: string | null }} */
+/** Stock codes typed as text ("BNSA, BMDK"): split on commas and spaces, each once. @returns {{ ok: boolean, value: string[], problem: string | null }} */
 export function checkSymbols(raw, language = 'id') {
   const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const parts = String(raw ?? '').split(/[\s,]+/).filter(Boolean);

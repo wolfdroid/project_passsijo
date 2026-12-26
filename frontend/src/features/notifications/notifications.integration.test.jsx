@@ -62,7 +62,7 @@ const otherSession = () => {
     useAuthStore.getState().setSession(sessionOf({ ...CUSTOMER, userId: 9, username: 'orang_lain' }, { accessToken: issuedTokenForSwitch() }));
   });
 };
-const MARK_FIRST = 'Tandai dibaca: Order DEMO-A terisi sebagian';
+const MARK_FIRST = 'Tandai dibaca: Order BNSA terisi sebagian';
 
 describe('the unread count (K9): read at mount, when the bell opens, after a write; never by a timer', () => {
   it('the layout reads once at mount and the bell says the SERVER\'s number in its name and in a badge that is not the only carrier', async () => {
@@ -137,9 +137,9 @@ describe('the bell\'s panel (FigCraft s44, with the conventions of AccountMenu)'
     const panel = await openBell(user);
     const list = within(panel).getByRole('list', { name: 'Notifikasi terbaru' });
     expect(within(list).getAllByRole('article')).toHaveLength(6);
-    const first = within(list).getByRole('article', { name: 'Belum dibaca: Order DEMO-A terisi sebagian' });
+    const first = within(list).getByRole('article', { name: 'Belum dibaca: Order BNSA terisi sebagian' });
     expect(within(first).getByText('Belum dibaca')).toBeInTheDocument();
-    expect(within(first).getByRole('link', { name: 'Buka order: Order DEMO-A terisi sebagian' })).toHaveAttribute('href', '/app/orders/7');
+    expect(within(first).getByRole('link', { name: 'Buka order: Order BNSA terisi sebagian' })).toHaveAttribute('href', '/app/orders/7');
     expect(within(panel).getByRole('link', { name: 'Lihat semua notifikasi' })).toHaveAttribute('href', '/app/notifications');
   });
 
@@ -169,7 +169,7 @@ describe('the bell\'s panel (FigCraft s44, with the conventions of AccountMenu)'
     const user = userEvent.setup();
     renderApp('/app', { user: CUSTOMER });
     const panel = await openBell(user);
-    await user.click(within(panel).getByRole('link', { name: 'Buka order: Order DEMO-A terisi sebagian' }));
+    await user.click(within(panel).getByRole('link', { name: 'Buka order: Order BNSA terisi sebagian' }));
     expect(currentLocation()).toBe('/app/orders/7');
     expect(writes()).toEqual([]);
   });

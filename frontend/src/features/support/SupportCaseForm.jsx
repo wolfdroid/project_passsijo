@@ -53,7 +53,7 @@ export function SupportCaseForm({ create }) {
 
   return (
     <SupportCard labelledBy="kirim-pertanyaan-title">
-      <h2 id="kirim-pertanyaan-title" className="text-section font-bold text-ink">{t('form.title')}</h2>
+      <h2 id="kirim-pertanyaan-title" className="text-section text-ink">{t('form.title')}</h2>
       <form
         aria-labelledby="kirim-pertanyaan-title"
         aria-busy={submitting ? 'true' : undefined}

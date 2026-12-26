@@ -15,6 +15,7 @@ import { useRouteFocus } from '../useRouteFocus.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { BrandLogo } from './BrandLogo.jsx';
 import { SHELL_MESSAGES } from './messages.js';
+import { SiteFooter } from './SiteFooter.jsx';
 import { NotificationMenu } from './NotificationMenu.jsx';
 
 const renderLink = (props) => <Link {...props} />;
@@ -93,17 +94,11 @@ export function CustomerLayout() {
         </div>
       </header>
 
-
       <MarketLinkContext.Provider value={renderLink}>
         <PantauanStrip section={pantauan} frameClass={FRAME} />
       </MarketLinkContext.Provider>
 
-      <main id="konten-utama" ref={mainRef} tabIndex={-1} className={`${FRAME} flex-1 py-6 focus:outline-none`}>
-        {isMock ? (
-          <div className="mb-4 flex justify-end">
-            <MockDataBadge visible />
-          </div>
-        ) : null}
+      <main id="konten-utama" ref={mainRef} tabIndex={-1} className={`${FRAME} flex-1 pb-12 pt-6 focus:outline-none`}>
         <PantauanContext.Provider value={pantauan}>
           <div key={page.key} className={page.className}>
             <Outlet />
@@ -111,9 +106,7 @@ export function CustomerLayout() {
         </PantauanContext.Provider>
       </main>
 
-      <footer className="border-t border-line">
-        <p className={`${FRAME} py-6 text-label text-ink-2`}>{t('disclaimer')}</p>
-      </footer>
+      <SiteFooter frameClass={FRAME} disclaimer={t('disclaimer')}>{isMock ? <MockDataBadge visible /> : null}</SiteFooter>
     </div>
     </NotificationFeedContext.Provider>
   );

@@ -7,7 +7,7 @@
  */
 export function PortfolioTemplate({ hero, equity, allocation, holdings, run, ledger }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {hero}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
         {equity}

@@ -51,12 +51,12 @@ describe('where it is used', () => {
   });
 
   it('QuoteSummary: a new price of the same symbol is marked; another symbol, or stale data, is not', () => {
-    const { container, rerender } = render(<QuoteSummary symbol="DEMO-A" price="1000.00" />);
-    rerender(<QuoteSummary symbol="DEMO-B" price="2000.00" />);
+    const { container, rerender } = render(<QuoteSummary symbol="BNSA" price="1000.00" />);
+    rerender(<QuoteSummary symbol="BMDK" price="2000.00" />);
     expect(mark(container)).toBeNull();
-    rerender(<QuoteSummary symbol="DEMO-B" price="2005.00" stale />);
+    rerender(<QuoteSummary symbol="BMDK" price="2005.00" stale />);
     expect(mark(container)).toBeNull();
-    rerender(<QuoteSummary symbol="DEMO-B" price="2010.00" />);
+    rerender(<QuoteSummary symbol="BMDK" price="2010.00" />);
     expect(mark(container)).not.toBeNull();
     expect(screen.getByText('2.010,00')).toBeInTheDocument(); // the exact figure, at once
   });

@@ -13,7 +13,7 @@ import { reviewPreviewOf } from './ticket/reviewFixture.js';
  */
 afterEach(() => { document.body.style.overflow = ''; });
 
-const openOrder = { id: 1042, side: 'BUY', symbol: 'DEMO-A', status: 'PARTIALLY_FILLED', quantity: 500, filledQuantity: 200, lotSize: 100, submittedAt: '2026-12-17T04:00:00Z', expiresAt: '2026-12-17T09:00:00Z' };
+const openOrder = { id: 1042, side: 'BUY', symbol: 'BNSA', status: 'PARTIALLY_FILLED', quantity: 500, filledQuantity: 200, lotSize: 100, submittedAt: '2026-12-17T04:00:00Z', expiresAt: '2026-12-17T09:00:00Z' };
 const readyRun = { status: 'ready', data: { active: 'Run 2, sejak 1 Des 2026', capitalLabel: 'Modal bersih run', netContributions: '10000000.00', previous: 'Run 1, ditutup 30 Nov 2026' } };
 
 function guarded(button, reasonPattern) {
@@ -68,7 +68,7 @@ describe('the activation guard: a transaction control that may not be used is di
 
   it('Order Review ("Tinjau order") on a ticket that is not filled in: disabled, explained, inert', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    render(<OrderTicket symbol="DEMO-A" lotSize={100} />);
+    render(<OrderTicket symbol="BNSA" lotSize={100} />);
     const button = screen.getByRole('button', { name: /Tinjau order beli/ });
     guarded(button);
     fireEvent.click(button);

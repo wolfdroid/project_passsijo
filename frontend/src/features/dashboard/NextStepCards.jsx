@@ -20,7 +20,7 @@ function Arrow() {
 }
 
 /** The link of a card: `after` stretches its target over the card. The arrow says that it opens something before anybody hovers; the line under the words grows on hover and focus. */
-const STEP_LINK_CLASS = 'focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm px-1 text-label font-bold text-ink after:absolute after:inset-0';
+const STEP_LINK_CLASS = 'focus-ring inline-flex min-h-11 items-center gap-2 -mx-1 rounded-sm px-1 text-label font-bold text-ink after:absolute after:inset-0';
 
 /**
  * Three "next step" cards (FigCraft Beranda): an illustration on a tinted surface, a title, one sentence and a link. The pictures are

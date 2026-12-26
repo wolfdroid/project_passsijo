@@ -37,7 +37,7 @@ export const DEMO_SUPPORT_CASES = deepFreeze([
   {
     caseId: 2,
     caseNumber: 'SUP-20261209-7HZ9RT',
-    subject: 'Order DEMO-A belum terisi semua',
+    subject: 'Order BNSA belum terisi semua',
     category: 'TRADING',
     priority: 'NORMAL',
     status: 'ASSIGNED',
@@ -48,7 +48,7 @@ export const DEMO_SUPPORT_CASES = deepFreeze([
     firstRespondedAt: '2026-12-09T08:15:00Z',
     resolvedAt: null,
     messages: [
-      message(4, 'CUSTOMER', 'Order saya untuk DEMO-A baru terisi sebagian.\nApakah sisanya masih menunggu di antrean simulasi?', '2026-12-09T03:30:00Z'),
+      message(4, 'CUSTOMER', 'Order saya untuk BNSA baru terisi sebagian.\nApakah sisanya masih menunggu di antrean simulasi?', '2026-12-09T03:30:00Z'),
       message(5, 'STAFF', 'Kami sedang memeriksa antrean order Anda di simulasi.', '2026-12-09T08:15:00Z'),
       message(6, 'CUSTOMER', 'Baik, saya tunggu kabarnya.', '2026-12-09T09:00:00Z'),
       message(7, 'STAFF', 'Sisa order masih menunggu harga yang sesuai. Kami kabari lagi bila ada perubahan.', '2026-12-10T04:06:00Z'),

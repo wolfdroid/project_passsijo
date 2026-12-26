@@ -25,7 +25,7 @@ export const QUEUE_SEEDS = deepFreeze({
   },
   802: {
     username: 'nasabah_contoh_b',
-    cases: [open(902, 'SUP-20261212-4FGHJK', 'Pertanyaan tentang urutan eksekusi order limit yang saya pasang kemarin sore pada saham simulasi DEMO-B dan hasilnya berbeda dari penjelasan di halaman bantuan', 'TRADING', '2026-12-12T05:30:00Z', '2026-12-13T05:30:00Z', [msg(9002, 'Halo,\nsaya memasang order limit beli kemarin sore.\n\nPenjelasan di halaman bantuan mengatakan order dengan harga lebih baik dieksekusi lebih dulu, tetapi order saya yang harganya lebih tinggi justru terisi belakangan. Apakah ada yang saya lewatkan? Berikut kronologi lengkap yang saya catat: pukul 14.01 saya memasang order pertama, pukul 14.03 order kedua, lalu pukul 14.10 saya melihat hasilnya. ' + 'Mohon penjelasan terperinci. '.repeat(6), '2026-12-12T05:30:00Z')])],
+    cases: [open(902, 'SUP-20261212-4FGHJK', 'Pertanyaan tentang urutan eksekusi order limit yang saya pasang kemarin sore pada saham simulasi BMDK dan hasilnya berbeda dari penjelasan di halaman bantuan', 'TRADING', '2026-12-12T05:30:00Z', '2026-12-13T05:30:00Z', [msg(9002, 'Halo,\nsaya memasang order limit beli kemarin sore.\n\nPenjelasan di halaman bantuan mengatakan order dengan harga lebih baik dieksekusi lebih dulu, tetapi order saya yang harganya lebih tinggi justru terisi belakangan. Apakah ada yang saya lewatkan? Berikut kronologi lengkap yang saya catat: pukul 14.01 saya memasang order pertama, pukul 14.03 order kedua, lalu pukul 14.10 saya melihat hasilnya. ' + 'Mohon penjelasan terperinci. '.repeat(6), '2026-12-12T05:30:00Z')])],
   },
   803: {
     username: 'nasabah_contoh_c',

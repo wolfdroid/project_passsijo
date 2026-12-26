@@ -601,7 +601,7 @@ describe('replying', () => {
     release();
     await act(async () => { await delay(150); });
     expect(document.body).not.toHaveTextContent('Balasan lama');
-    expect(document.body).not.toHaveTextContent('Order DEMO-A belum terisi semua');
+    expect(document.body).not.toHaveTextContent('Order BNSA belum terisi semua');
     expect(screen.queryByText('Balasan terkirim. Bila belum tampil di percakapan, pakai "Muat ulang percakapan".')).not.toBeInTheDocument();
   });
 

@@ -64,9 +64,9 @@ describe('text as the backend reads it', () => {
   });
 
   it('stock codes: each once, at most ten, valid codes', () => {
-    expect(checkSymbols('DEMO-A, DEMO-B')).toEqual({ ok: true, value: ['DEMO-A', 'DEMO-B'], problem: null });
+    expect(checkSymbols('BNSA, BMDK')).toEqual({ ok: true, value: ['BNSA', 'BMDK'], problem: null });
     expect(checkSymbols('').value).toEqual([]);
-    for (const text of ['DEMO-A DEMO-A', 'demo-a', 'A B C D E F G H I J K', 'TOOLONGSYMBOL123', 'A_B']) expect(checkSymbols(text).ok, text).toBe(false);
+    for (const text of ['BNSA BNSA', 'demo-a', 'A B C D E F G H I J K', 'TOOLONGSYMBOL123', 'A_B']) expect(checkSymbols(text).ok, text).toBe(false);
   });
 
   it('the reason of a step: required and 10+ for request changes and withdraw, optional otherwise', () => {
@@ -87,9 +87,9 @@ describe('text as the backend reads it', () => {
 });
 
 describe('the document form', () => {
-  const draft = { title: 'Judul', publisher: 'BIONS', accessClass: 'ENTITLED', licenseReference: 'LIC', documentType: 'COMPANY', canonicalUrl: '', symbols: 'DEMO-A' };
+  const draft = { title: 'Judul', publisher: 'BIONS', accessClass: 'ENTITLED', licenseReference: 'LIC', documentType: 'COMPANY', canonicalUrl: '', symbols: 'BNSA' };
   it('a new document needs every required field and sends exactly the contract fields', () => {
-    expect(checkDocumentInput(draft, { creating: true })).toEqual({ ok: true, body: { title: 'Judul', publisher: 'BIONS', licenseReference: 'LIC', accessClass: 'ENTITLED', documentType: 'COMPANY', symbols: ['DEMO-A'] }, problems: {} });
+    expect(checkDocumentInput(draft, { creating: true })).toEqual({ ok: true, body: { title: 'Judul', publisher: 'BIONS', licenseReference: 'LIC', accessClass: 'ENTITLED', documentType: 'COMPANY', symbols: ['BNSA'] }, problems: {} });
     const empty = checkDocumentInput({ ...draft, title: '', accessClass: null, documentType: null }, { creating: true });
     expect(Object.keys(empty.problems).sort()).toEqual(['accessClass', 'documentType', 'title']);
     expect(checkDocumentInput({ ...draft, canonicalUrl: 'http://x.test' }, { creating: true }).problems.canonicalUrl).toMatch(/https/);
@@ -103,9 +103,9 @@ describe('the document form', () => {
   });
 
   it('knows which fields of a form differ from the document', () => {
-    const document = { title: 'Judul', publisher: 'BIONS', accessClass: 'ENTITLED', licenseReference: 'LIC', documentType: 'COMPANY', canonicalUrl: null, symbols: ['DEMO-A', 'DEMO-B'] };
+    const document = { title: 'Judul', publisher: 'BIONS', accessClass: 'ENTITLED', licenseReference: 'LIC', documentType: 'COMPANY', canonicalUrl: null, symbols: ['BNSA', 'BMDK'] };
     expect(changedFields(draftOfDocument(document), document)).toEqual([]);
-    expect(changedFields({ ...draftOfDocument(document), accessClass: 'PUBLIC', symbols: 'DEMO-A' }, document)).toEqual(['accessClass', 'symbols']);
+    expect(changedFields({ ...draftOfDocument(document), accessClass: 'PUBLIC', symbols: 'BNSA' }, document)).toEqual(['accessClass', 'symbols']);
   });
 });
 

@@ -79,7 +79,7 @@ describe('Pasar reads what the contract offers, through the authenticated read t
   it('a signed-in customer sees the instruments, prices and indices the mock API answered, and none of the 10a presentation figures', async () => {
     renderApp('/app/market', { user: CUSTOMER });
     const rows = within(await table());
-    for (const [symbol, price] of [['DEMO-A', '5.500,00'], ['DEMO-B', '1.250,00'], ['DEMO-C', '900,00'], ['DEMO-D', '3.120,00']]) {
+    for (const [symbol, price] of [['BNSA', '5.500,00'], ['BMDK', '1.250,00'], ['TLNK', '900,00'], ['PNGN', '3.120,00']]) {
       const row = await rows.findByRole('row', { name: new RegExp(symbol) });
       await within(row).findByText(price);
     }
@@ -106,17 +106,17 @@ describe('Pasar reads what the contract offers, through the authenticated read t
 
   it('the change, high, low and volume are not in the contract: they are dashes with "Belum tersedia", never a figure from the prototype; the star comes from the watchlist read', async () => {
     renderApp('/app/market', { user: CUSTOMER });
-    const row = await within(await table()).findByRole('row', { name: /DEMO-A/ });
+    const row = await within(await table()).findByRole('row', { name: /BNSA/ });
     await within(row).findByText('5.500,00');
     expect(within(row).getAllByText('Belum tersedia').length).toBeGreaterThanOrEqual(3);
     expect(within(row).getByText(/Perubahan belum tersedia/)).toBeInTheDocument();
     expect(row.textContent).not.toMatch(/5\.525|5\.300|2,80/);
-    expect(await within(row).findByText('Ada di pantauan')).toBeInTheDocument(); // DEMO-A is on the mock Pantauan
+    expect(await within(row).findByText('Ada di pantauan')).toBeInTheDocument(); // BNSA is on the mock Pantauan
   });
 
   it('each price says when it was observed (for a screen reader), and "Harga sintetis" is named in the card', async () => {
     renderApp('/app/market', { user: CUSTOMER });
-    const row = await within(await table()).findByRole('row', { name: /DEMO-A/ });
+    const row = await within(await table()).findByRole('row', { name: /BNSA/ });
     await within(row).findByText('5.500,00');
     expect(row.textContent).toMatch(/per .*WIB/);
     expect(list().textContent).toMatch(/Harga sintetis/);
@@ -127,7 +127,7 @@ describe('Pasar reads what the contract offers, through the authenticated read t
     await within(await table()).findByText('3.120,00');
     const box = within(list()).getByRole('searchbox', { name: 'Cari saham' });
     expect(box).toBeDisabled();
-    await userEvent.setup().type(box, 'DEMO-B').catch(() => {});
+    await userEvent.setup().type(box, 'BMDK').catch(() => {});
     expect(await rowCount()).toBe(4);
     expect(within(list()).getByText('Pencarian saham belum tersedia.')).toBeInTheDocument();
     for (const request of dataRequests()) expect(request.search, request.path).not.toMatch(/search|query|filter|name|symbol|[?&]q=/);
@@ -301,23 +301,23 @@ describe('prices of the rows', () => {
     server.use(http.get('*/api/v1/instruments/2/quote', () => (failing ? ERROR(500, 'INTERNAL_ERROR') : undefined)));
     renderApp('/app/market', { user: CUSTOMER });
     const rows = within(await table());
-    await within(await rows.findByRole('row', { name: /DEMO-A/ })).findByText('5.500,00');
-    await within(rows.getByRole('row', { name: /DEMO-C/ })).findByText('900,00');
+    await within(await rows.findByRole('row', { name: /BNSA/ })).findByText('5.500,00');
+    await within(rows.getByRole('row', { name: /TLNK/ })).findByText('900,00');
     expect(await within(list()).findByText('Harga 1 saham di halaman ini belum dapat dimuat.')).toBeInTheDocument();
-    const broken = rows.getByRole('row', { name: /DEMO-B/ });
+    const broken = rows.getByRole('row', { name: /BMDK/ });
     expect(within(broken).queryByText('1.250,00')).not.toBeInTheDocument();
     expect(within(broken).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
     failing = false;
     await userEvent.setup().click(within(list()).getByRole('button', { name: 'Coba lagi' }));
-    await within(await within(await table()).findByRole('row', { name: /DEMO-B/ })).findByText('1.250,00');
+    await within(await within(await table()).findByRole('row', { name: /BMDK/ })).findByText('1.250,00');
     expect(screen.queryByText(/belum dapat dimuat\./)).not.toBeInTheDocument();
   });
 
   it('QUOTE_NOT_FOUND for a row is a missing price, not a zero', async () => {
     server.use(http.get('*/api/v1/instruments/3/quote', () => ERROR(404, 'QUOTE_NOT_FOUND')));
     renderApp('/app/market', { user: CUSTOMER });
-    const row = await within(await table()).findByRole('row', { name: /DEMO-C/ });
-    await within(await within(await table()).findByRole('row', { name: /DEMO-A/ })).findByText('5.500,00');
+    const row = await within(await table()).findByRole('row', { name: /TLNK/ });
+    await within(await within(await table()).findByRole('row', { name: /BNSA/ })).findByText('5.500,00');
     expect(row.textContent).not.toMatch(/900|0,00/);
     expect(within(row).getAllByText('Belum tersedia').length).toBeGreaterThan(0);
     expect(screen.queryByText(/belum dapat dimuat\./)).not.toBeInTheDocument(); // not a failure: asking again would not help
@@ -325,35 +325,35 @@ describe('prices of the rows', () => {
   });
 
   it('a null or malformed price is refused for that row (never shown as zero)', async () => {
-    server.use(http.get('*/api/v1/instruments/4/quote', () => HttpResponse.json({ instrumentId: 4, symbol: 'DEMO-D', observedAt: '2026-12-10T07:05:00Z', lastPrice: null, tradingStatus: 'TRADING', isStale: false })));
+    server.use(http.get('*/api/v1/instruments/4/quote', () => HttpResponse.json({ instrumentId: 4, symbol: 'PNGN', observedAt: '2026-12-10T07:05:00Z', lastPrice: null, tradingStatus: 'TRADING', isStale: false })));
     renderApp('/app/market', { user: CUSTOMER });
-    await within(await within(await table()).findByRole('row', { name: /DEMO-A/ })).findByText('5.500,00');
-    const row = within(await table()).getByRole('row', { name: /DEMO-D/ });
+    await within(await within(await table()).findByRole('row', { name: /BNSA/ })).findByText('5.500,00');
+    const row = within(await table()).getByRole('row', { name: /PNGN/ });
     expect(row.textContent).not.toMatch(/\b0,00|3\.120/);
     expect(await within(list()).findByText('Harga 1 saham di halaman ini belum dapat dimuat.')).toBeInTheDocument();
   });
 
   it('a quote that answers for ANOTHER instrument is refused: its price never appears under this name', async () => {
-    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 2, symbol: 'DEMO-B', observedAt: '2026-12-10T07:05:00Z', lastPrice: '1250.00', tradingStatus: 'TRADING', isStale: false, ageSeconds: 1, maxQuoteAgeSeconds: 300 })));
+    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 2, symbol: 'BMDK', observedAt: '2026-12-10T07:05:00Z', lastPrice: '1250.00', tradingStatus: 'TRADING', isStale: false, ageSeconds: 1, maxQuoteAgeSeconds: 300 })));
     renderApp('/app/market', { user: CUSTOMER });
-    await within(await within(await table()).findByRole('row', { name: /DEMO-C/ })).findByText('900,00');
-    const rowA = within(await table()).getByRole('row', { name: /DEMO-A/ });
+    await within(await within(await table()).findByRole('row', { name: /TLNK/ })).findByText('900,00');
+    const rowA = within(await table()).getByRole('row', { name: /BNSA/ });
     expect(within(rowA).queryByText('1.250,00')).not.toBeInTheDocument();
-    expect(within(within(await table()).getByRole('row', { name: /DEMO-B/ })).getByText('1.250,00')).toBeInTheDocument();
+    expect(within(within(await table()).getByRole('row', { name: /BMDK/ })).getByText('1.250,00')).toBeInTheDocument();
   });
 
   it('a stale quote is marked "Data lama"; a suspended instrument says so in words', async () => {
     server.use(
-      http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 1, symbol: 'DEMO-A', observedAt: '2026-12-10T07:05:00Z', lastPrice: '5500.00', tradingStatus: 'TRADING', isStale: true, ageSeconds: 900, maxQuoteAgeSeconds: 300 })),
+      http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json({ instrumentId: 1, symbol: 'BNSA', observedAt: '2026-12-10T07:05:00Z', lastPrice: '5500.00', tradingStatus: 'TRADING', isStale: true, ageSeconds: 900, maxQuoteAgeSeconds: 300 })),
       http.get('*/api/v1/instruments', () => HttpResponse.json({
-        data: [{ instrumentId: 1, symbol: 'DEMO-A', name: 'A', status: 'ACTIVE', lotSize: 100, settlementDays: 2 }, { instrumentId: 2, symbol: 'DEMO-B', name: 'B', status: 'SUSPENDED', lotSize: 100, settlementDays: 2 }],
+        data: [{ instrumentId: 1, symbol: 'BNSA', name: 'A', status: 'ACTIVE', lotSize: 100, settlementDays: 2 }, { instrumentId: 2, symbol: 'BMDK', name: 'B', status: 'SUSPENDED', lotSize: 100, settlementDays: 2 }],
         page: 1, pageSize: 10, total: 2,
       })),
     );
     renderApp('/app/market', { user: CUSTOMER });
     const rows = within(await table());
-    expect(await within(await rows.findByRole('row', { name: /DEMO-A/ })).findByText('Data lama')).toBeInTheDocument();
-    expect(within(rows.getByRole('row', { name: /DEMO-B/ })).getByText('Dihentikan sementara')).toBeInTheDocument();
+    expect(await within(await rows.findByRole('row', { name: /BNSA/ })).findByText('Data lama')).toBeInTheDocument();
+    expect(within(rows.getByRole('row', { name: /BMDK/ })).getByText('Dihentikan sementara')).toBeInTheDocument();
   });
 });
 
@@ -365,7 +365,7 @@ describe('session safety and access', () => {
     act(() => useAuthStore.getState().clearSession());
     await waitFor(() => expect(currentLocation()).toMatch(/^\/login/));
     await sleep(450);
-    expect(document.body.textContent).not.toMatch(/TST-|DEMO-|Saham uji/);
+    expect(document.body.textContent).not.toMatch(/TST-|BNSA|BMDK|TLNK|PNGN|Saham uji/);
     expect(dataRequests().filter((request) => /quote$/.test(request.path))).toEqual([]); // the late list did not start price reads for a signed-out visitor
   });
 
@@ -381,7 +381,7 @@ describe('session safety and access', () => {
       unmount();
     }
     expect(dataRequests().filter((request) => /instruments|market|accounts/.test(request.path))).toEqual([]);
-    expect(document.body.textContent).not.toMatch(/DEMO-/);
+    expect(document.body.textContent).not.toMatch(/BNSA|BMDK|TLNK|PNGN/);
   });
 
   it('the token is not written anywhere and not shown; nothing is stored', async () => {

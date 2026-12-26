@@ -156,7 +156,7 @@ describe('the order detail by the state of its read', () => {
   });
 
   it('ready: the detail, with the parts the contract does not give as "belum tersedia" (summary, funds, fills, history)', () => {
-    const order = { id: 7, side: 'BUY', symbol: 'DEMO-B', status: 'WORKING', quantity: 500, lotSize: 100, limitPrice: '1250.00', filledQuantity: 0, version: 3, orderType: 'LIMIT', timeInForce: 'DAY', submittedAt: '2026-12-10T03:00:00Z', expiresAt: '2026-12-10T09:00:00Z' };
+    const order = { id: 7, side: 'BUY', symbol: 'BMDK', status: 'WORKING', quantity: 500, lotSize: 100, limitPrice: '1250.00', filledQuantity: 0, version: 3, orderType: 'LIMIT', timeInForce: 'DAY', submittedAt: '2026-12-10T03:00:00Z', expiresAt: '2026-12-10T09:00:00Z' };
     render(<OrderDetailScreen section={{ status: 'ready', data: { order } }} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Order / 0007');
     expect(screen.getByText('Rincian dana untuk order ini belum tersedia.')).toBeInTheDocument();

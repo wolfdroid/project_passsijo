@@ -153,7 +153,7 @@ describe('/app/community, reading', () => {
     resetCommunity({ ownProfile: false });
     open('/app/community');
     expect(await screen.findByRole('link', { name: 'Buat profil' })).toHaveAttribute('href', '/app/profile');
-    await screen.findByText(/Order beli DEMO-B saya kedaluwarsa/);
+    await screen.findByText(/Order beli BMDK saya kedaluwarsa/);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Suka/ })).not.toBeInTheDocument();
   });
@@ -197,12 +197,12 @@ describe('/app/community, writing a post', () => {
 
   it('the affiliation follows the portfolio until the writer picks: a held stock in the text is Ya, and is sent as a sentence naming it', async () => {
     open('/app/community');
-    await fill(/Isi postingan/, 'Limit order saya untuk DEMO-B belum terisi.');
+    await fill(/Isi postingan/, 'Limit order saya untuk BMDK belum terisi.');
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Ya' })).toBeChecked());
-    expect(screen.getByText('Dipilih otomatis: Anda memegang DEMO-B di portofolio simulasi.')).toBeInTheDocument();
+    expect(screen.getByText('Dipilih otomatis: Anda memegang BMDK di portofolio simulasi.')).toBeInTheDocument();
     await press('Posting');
     expect(await screen.findByText('Postingan Anda sudah terbit.')).toBeInTheDocument();
-    expect(writes[0].body.conflictDisclosure).toBe('Ya, penulis memegang DEMO-B.');
+    expect(writes[0].body.conflictDisclosure).toBe('Ya, penulis memegang BMDK.');
   });
 
   it('without a held stock it is Tidak; once the writer picks it stays, and a held stock named later is pointed out', async () => {
@@ -212,9 +212,9 @@ describe('/app/community, writing a post', () => {
     expect(screen.getByText('Dipilih otomatis: tidak ada saham di portofolio simulasi Anda yang disebut.')).toBeInTheDocument();
     await choose('Tidak'); // already checked: the press makes it the writer's own
     await press('Tambah judul, saham, dan rincian');
-    await fill('Kode saham', 'DEMO-A');
+    await fill('Kode saham', 'BNSA');
     expect(screen.getByRole('radio', { name: 'Tidak' })).toBeChecked();
-    expect(screen.getByText('Portofolio simulasi Anda memegang DEMO-A. Pastikan pilihan ini benar.')).toBeInTheDocument();
+    expect(screen.getByText('Portofolio simulasi Anda memegang BNSA. Pastikan pilihan ini benar.')).toBeInTheDocument();
     await press('Posting');
     expect(await screen.findByText('Postingan Anda sudah terbit.')).toBeInTheDocument();
     expect(writes[0].body.conflictDisclosure).toBe('Tidak ada afiliasi dengan saham yang dibahas.');
@@ -223,7 +223,7 @@ describe('/app/community, writing a post', () => {
   it('a portfolio that can not be read decides nothing: the writer is asked to pick', async () => {
     refuse('get', '/accounts/:accountId/positions', { status: 503, code: 'DATABASE_BUSY' });
     open('/app/community');
-    await fill(/Isi postingan/, 'Limit order saya untuk DEMO-B belum terisi.');
+    await fill(/Isi postingan/, 'Limit order saya untuk BMDK belum terisi.');
     expect(await screen.findByText('Portofolio Anda tidak dapat diperiksa. Pilih sendiri.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Ya' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Tidak' })).not.toBeChecked();
@@ -252,14 +252,14 @@ describe('/app/community, writing a post', () => {
     await writeNew();
     await press('Tambah judul, saham, dan rincian');
     await fill('Judul', 'Daftar periksa');
-    await fill('Kode saham', 'demo-b, demo-a');
+    await fill('Kode saham', 'bmdk, bnsa');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Jenis order' }));
     await press('Posting');
     expect(await screen.findByText('Postingan Anda sudah terbit.')).toBeInTheDocument();
     expect(writes).toEqual([
       {
         call: 'POST /posts',
-        body: { title: 'Daftar periksa', body: 'Apa yang kalian cek sebelum membeli saham?', thesis: null, evidenceText: null, riskStatement: null, investmentHorizon: null, conflictDisclosure: 'Tidak ada afiliasi dengan saham yang dibahas.', sponsorName: null, topics: ['jenis-order'], symbols: ['DEMO-B', 'DEMO-A'] },
+        body: { title: 'Daftar periksa', body: 'Apa yang kalian cek sebelum membeli saham?', thesis: null, evidenceText: null, riskStatement: null, investmentHorizon: null, conflictDisclosure: 'Tidak ada afiliasi dengan saham yang dibahas.', sponsorName: null, topics: ['jenis-order'], symbols: ['BMDK', 'BNSA'] },
       },
     ]);
     expect(screen.getByRole('textbox', { name: /Isi postingan/ })).toHaveValue('');
@@ -296,12 +296,12 @@ describe('/app/community, writing a post', () => {
     expect(symbols).toHaveValue('XYZ1');
   });
 
-  it('a stock code of the wrong form is said at its field: the backend names it "symbols.0"', async () => {
+  it('a stock code the server refuses is said at its field: the backend names it "symbols.0"', async () => {
     refuse('post', '/posts', { status: 400, code: 'VALIDATION_FAILED', details: [{ location: 'body', field: 'symbols.0', issue: 'INVALID_FORMAT', message: 'x' }] });
     open('/app/community');
     await writeNew();
     await press('Tambah judul, saham, dan rincian');
-    await fill('Kode saham', 'AB-C');
+    await fill('Kode saham', 'ABCD');
     await press('Posting');
     expect(await screen.findByText('Ada kode saham yang tidak dikenal. Periksa lagi penulisannya.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Kode saham' })).toHaveFocus());
@@ -544,7 +544,7 @@ describe('/app/community/posts/:postId, reading', () => {
     expect(await title('Komunitas / Postingan Dimas W.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Tiga angka yang saya baca lebih dulu' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Buka profil' })).toHaveAttribute('href', '/app/community/profiles/dimas_analis');
-    expect(await screen.findByRole('link', { name: 'Buka halaman DEMO-A' })).toHaveAttribute('href', '/app/market/1');
+    expect(await screen.findByRole('link', { name: 'Buka halaman BNSA' })).toHaveAttribute('href', '/app/market/1');
     expect(await screen.findByText('Menampilkan 1–10 dari 12 balasan, halaman 1 dari 2')).toBeInTheDocument();
     await press('Berikutnya');
     expect(currentLocation()).toBe('/app/community/posts/203?page=2');
@@ -556,7 +556,7 @@ describe('/app/community/posts/:postId, reading', () => {
     open('/app/community/posts/203');
     const card = await screen.findByRole('region', { name: 'Saham di postingan ini' });
     await screen.findByText(/Arus kas operasi dilihat/);
-    expect(within(card).getByText('DEMO-A')).toBeInTheDocument();
+    expect(within(card).getByText('BNSA')).toBeInTheDocument();
     expect(within(card).queryByRole('link')).not.toBeInTheDocument();
   });
 

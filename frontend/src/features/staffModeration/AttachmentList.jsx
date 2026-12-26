@@ -18,7 +18,7 @@ export function AttachmentList({ attachments, download }) {
     <EvidenceCard id="mod-attachments" icon="image" title={t('ev.attachments')} count={attachments.length}>
       {download.notice ? <InlineNotice tone={download.notice.tone === 'success' ? 'success' : 'error'} onDismiss={download.clearNotice}>{download.notice.text}</InlineNotice> : null}
       {attachments.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-line">
+        <ul className="mo-rows flex flex-col divide-y divide-line">
           {attachments.map((attachment) => {
             const downloadable = attachment.status === 'CLEAN' && attachment.fileId !== null;
             const id = attachment.attachmentId;

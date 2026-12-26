@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { reconcileOrder } from './orderReconcile.js';
 
-const order = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'DEMO-A', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'WORKING', version: 5, ...over });
+const order = (over = {}) => ({ orderId: 1042, accountId: 1, paperRunId: 2, symbol: 'BNSA', side: 'BUY', quantity: 500, filledQuantity: 200, limitPrice: '5500.00', status: 'WORKING', version: 5, ...over });
 const canceled = order({ status: 'CANCELED', version: 6 });
 
 describe('reconcileOrder (CAN-08): which reading of the SAME order is newer', () => {

@@ -115,7 +115,7 @@ export function IndexCard({ section }) {
   return (
     <Panel labelledBy="indeks-title" busy={section.status === 'loading'}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-56">
           <h2 id="indeks-title" className="text-section text-ink">{title}</h2>
           {section.data ? <p className="mt-1 text-label text-ink-3">{section.data.code}{t(section.data.isComposite ? 'index.composite' : 'index.other')}</p> : null}
         </div>

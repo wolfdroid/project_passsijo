@@ -14,11 +14,11 @@ export function ResearchVersionList({ documentId, versions, selectedNo }) {
   const t = useT(RESEARCH_MESSAGES);
   return (
     <ResearchPanel labelledBy="riwayat-versi-title">
-      <h2 id="riwayat-versi-title" className="text-section font-bold text-ink">{t('versions.title')}</h2>
+      <h2 id="riwayat-versi-title" className="text-section text-ink">{t('versions.title')}</h2>
       {versions.length === 0 ? (
         <p className="mt-3 text-body text-ink-2">{t('versions.none')}</p>
       ) : (
-        <ol aria-label={t('versions.list')} className="mt-3 divide-y divide-line">
+        <ol aria-label={t('versions.list')} className="mo-rows mt-3 divide-y divide-line">
           {versions.map((version) => (
             <li key={version.versionNo} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
               <div className="min-w-0">

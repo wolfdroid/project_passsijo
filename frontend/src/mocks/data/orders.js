@@ -10,22 +10,22 @@ import { findInstrument } from './instruments.js';
  * The ledger behind these orders (all amounts exact, illustrative fee of 0.15% per side):
  *
  *  Run 1 (ARCHIVED)
- *   1  BUY  DEMO-D 100 @ 3000.00  FILLED       cost 300,000.00 + fee 450.00 = payable 300,450.00 (settled)
- *   2  SELL DEMO-D 100 @ 3060.00  FILLED       proceeds 306,000.00 - fee 459.00 = 305,541.00 (settled)
+ *   1  BUY  PNGN 100 @ 3000.00  FILLED       cost 300,000.00 + fee 450.00 = payable 300,450.00 (settled)
+ *   2  SELL PNGN 100 @ 3060.00  FILLED       proceeds 306,000.00 - fee 459.00 = 305,541.00 (settled)
  *                                               realized profit 305,541.00 - 300,450.00 = 5,091.00
  *
  *  Run 2 (ACTIVE) at the snapshot 10 Dec 2026 14.06 WIB
- *   3  BUY  DEMO-A 1000 @ 5000.00 FILLED       cost 5,000,000.00 + fee 7,500.00 = 5,007,500.00 (settled 4 Dec)
- *   4  BUY  DEMO-B  500 @ 1200.00 EXPIRED      nothing happened, nothing reserved
- *   5  BUY  DEMO-C  200 @  900.00 REJECTED     nothing reserved
- *   6  BUY  DEMO-D  100 @ 3000.00 CANCELED     reservation released
- *   7  BUY  DEMO-B  500 @ 1250.00 PARTIALLY_FILLED, 200 filled at 1240.00 (a better price than the limit)
+ *   3  BUY  BNSA 1000 @ 5000.00 FILLED       cost 5,000,000.00 + fee 7,500.00 = 5,007,500.00 (settled 4 Dec)
+ *   4  BUY  BMDK  500 @ 1200.00 EXPIRED      nothing happened, nothing reserved
+ *   5  BUY  TLNK  200 @  900.00 REJECTED     nothing reserved
+ *   6  BUY  PNGN  100 @ 3000.00 CANCELED     reservation released
+ *   7  BUY  BMDK  500 @ 1250.00 PARTIALLY_FILLED, 200 filled at 1240.00 (a better price than the limit)
  *                                               filled part: 248,000.00 + fee 372.00 = 248,372.00 (not settled yet, due 14 Dec)
  *                                               open part: 300 x 1250.00 = 375,000.00 + fee 562.50 = 375,562.50 reserved
- *   8  SELL DEMO-A  300 @ 5600.00 WORKING      300 shares reserved
- *   9  BUY  DEMO-C  100 @  900.00 PENDING_ACK  90,000.00 + fee 135.00 = 90,135.00 reserved
- *  10  BUY  DEMO-D  100 @ 3100.00 QUEUED       310,000.00 + fee 465.00 = 310,465.00 reserved
- *  11  BUY  DEMO-A  100 @ 5400.00 UNKNOWN      540,000.00 + fee 810.00 = 540,810.00 reserved (kept until reconciled)
+ *   8  SELL BNSA  300 @ 5600.00 WORKING      300 shares reserved
+ *   9  BUY  TLNK  100 @  900.00 PENDING_ACK  90,000.00 + fee 135.00 = 90,135.00 reserved
+ *  10  BUY  PNGN  100 @ 3100.00 QUEUED       310,000.00 + fee 465.00 = 310,465.00 reserved
+ *  11  BUY  BNSA  100 @ 5400.00 UNKNOWN      540,000.00 + fee 810.00 = 540,810.00 reserved (kept until reconciled)
  *
  * The cash, positions and performance datasets are derived from exactly this ledger, and the tests check it.
  *
