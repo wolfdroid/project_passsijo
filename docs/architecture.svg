@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" role="img" aria-labelledby="t d" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <title id="t">BIONS architecture</title>
+  <desc id="d">Customers use the mobile app and the customer area of the web app. Staff use the staff console in the same web app. The mobile app uses Firebase in development and the BIONS backend in API mode and production builds. The web app uses mock data today and will use the BIONS backend. The backend is an Express API and a worker on Oracle.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#33474d"/></marker>
+    <style>
+      .h{font-size:19px;font-weight:600;fill:#10302f}.c{font-size:15px;font-weight:600;fill:#10302f}
+      .s{font-size:13px;fill:#4a5f63}.l{font-size:13px;fill:#33474d}
+      .m{text-anchor:middle}
+      .now{stroke:#33474d;stroke-width:2;fill:none;marker-end:url(#a)}
+      .next{stroke:#33474d;stroke-width:2;fill:none;stroke-dasharray:7 6;marker-end:url(#a)}
+      .card{fill:#fff;stroke:#b9c9c9}
+    </style>
+  </defs>
+  <rect width="1200" height="880" fill="#fff"/>
+  <text class="h" x="40" y="42" font-size="22">BIONS architecture</text>
+
+  <!-- people -->
+  <rect x="320" y="62" width="200" height="48" rx="24" fill="#10484a"/><text class="m" x="420" y="92" font-size="15" font-weight="600" fill="#fff">Customer</text>
+  <rect x="860" y="62" width="240" height="48" rx="24" fill="#10484a"/><text class="m" x="980" y="92" font-size="15" font-weight="600" fill="#fff">Staff and admin</text>
+  <path class="now" d="M380 110V138H220V168"/><path class="now" d="M460 110V138H620V168"/><path class="now" d="M980 110V168"/>
+
+  <!-- apps -->
+  <rect x="40" y="170" width="360" height="230" rx="12" fill="#e4f3f1" stroke="#7fb5b1"/>
+  <text class="h" x="60" y="200">Mobile app</text><text class="s" x="60" y="220">React Native with Expo</text>
+  <rect class="card" x="60" y="234" width="320" height="106" rx="8"/>
+  <text class="c" x="76" y="260">Customer view</text>
+  <text class="s" x="76" y="282">Home, market, orders, portfolio</text><text class="s" x="76" y="302">Virtual funds, notifications, support</text><text class="s" x="76" y="322">Research, community, profile</text>
+  <text class="s" x="60" y="374">No staff view: staff work on the web</text>
+
+  <rect x="440" y="170" width="720" height="230" rx="12" fill="#e4f3f1" stroke="#7fb5b1"/>
+  <text class="h" x="460" y="200">Web app</text><text class="s" x="460" y="220">React with Vite, one app with two areas</text>
+  <rect class="card" x="460" y="234" width="330" height="106" rx="8"/>
+  <text class="c" x="476" y="260">Customer view</text>
+  <text class="s" x="476" y="282">Dashboard, market, orders, portfolio</text><text class="s" x="476" y="302">Virtual funds, documents, support</text><text class="s" x="476" y="322">Research, community, profile</text>
+  <rect class="card" x="810" y="234" width="330" height="106" rx="8"/>
+  <text class="c" x="826" y="260">Staff console, pages by role</text>
+  <text class="s" x="826" y="282">Moderation, support, research</text><text class="s" x="826" y="302">Simulation controls, service status</text><text class="s" x="826" y="322">Audit log, roles and access</text>
+  <rect x="460" y="352" width="680" height="34" rx="8" fill="#fff4d6" stroke="#dfb95a"/>
+  <text class="l m" x="800" y="374">Today: mock data inside the browser (demo on Netlify)</text>
+
+  <!-- links -->
+  <path class="now" d="M130 400V498"/><text class="l" x="142" y="484">Development</text>
+  <path class="now" d="M270 400V446H560V498"/><text class="l" x="282" y="438">API mode and</text><text class="l" x="282" y="464">production builds</text>
+  <path class="next" d="M800 400V498"/><text class="l" x="814" y="454">Future integration: REST /api/v1</text>
+
+  <!-- services -->
+  <rect x="40" y="500" width="360" height="200" rx="12" fill="#fff0e6" stroke="#e8a677"/>
+  <text class="h" x="60" y="530">Firebase</text><text class="s" x="60" y="550">Temporary backend for mobile</text>
+  <rect class="card" x="60" y="564" width="150" height="80" rx="8"/><text class="c" x="74" y="590">Authentication</text><text class="s" x="74" y="612">E-mail and</text><text class="s" x="74" y="630">password</text>
+  <rect class="card" x="230" y="564" width="150" height="80" rx="8"/><text class="c" x="244" y="590">Firestore</text><text class="s" x="244" y="612">Accounts, orders,</text><text class="s" x="244" y="630">community</text>
+  <text class="s" x="60" y="668">Separate data, not synced with Oracle.</text><text class="s" x="60" y="686">Prices are calculated on the phone.</text>
+
+  <rect x="440" y="500" width="720" height="200" rx="12" fill="#e6eefb" stroke="#8fabd8"/>
+  <text class="h" x="460" y="530">BIONS backend</text><text class="s" x="460" y="550">Node.js, shared by web and mobile</text>
+  <rect class="card" x="460" y="564" width="330" height="120" rx="8"/>
+  <text class="c" x="476" y="590">Express API</text>
+  <text class="s" x="476" y="614">Sign-in with e-mail code, staff roles</text><text class="s" x="476" y="634">Orders, funds, portfolio, market</text><text class="s" x="476" y="654">Community, research, support</text><text class="s" x="476" y="674">Staff operations and audit records</text>
+  <rect class="card" x="810" y="564" width="330" height="120" rx="8"/>
+  <text class="c" x="826" y="590">Background worker</text>
+  <text class="s" x="826" y="614">Simulated prices and order matching</text><text class="s" x="826" y="634">Settlement and PDF documents</text><text class="s" x="826" y="654">E-mail and push delivery</text><text class="s" x="826" y="674">File scans and data checks</text>
+
+  <path class="now" d="M506 700V758"/><path class="now" d="M653 700V758"/><path class="now" d="M800 700V758"/><path class="now" d="M947 700V758"/><path class="next" d="M1094 700V758"/>
+  <g>
+    <rect x="440" y="760" width="132" height="76" rx="8" fill="#10484a"/><text class="m" x="506" y="792" font-size="15" font-weight="600" fill="#fff">Oracle</text><text class="m" x="506" y="814" font-size="13" fill="#fff">Main database</text>
+    <rect class="card" x="587" y="760" width="132" height="76" rx="8"/><text class="c m" x="653" y="792">File storage</text><text class="s m" x="653" y="814">PDFs, pictures</text>
+    <rect class="card" x="734" y="760" width="132" height="76" rx="8"/><text class="c m" x="800" y="792">ClamAV</text><text class="s m" x="800" y="814">Virus scanner</text>
+    <rect class="card" x="881" y="760" width="132" height="76" rx="8"/><text class="c m" x="947" y="792">Mail server</text><text class="s m" x="947" y="814">Mailpit in dev</text>
+    <rect class="card" x="1028" y="760" width="132" height="76" rx="8" stroke-dasharray="6 5"/><text class="c m" x="1094" y="792">Firebase push</text><text class="s m" x="1094" y="814">Logged only now</text>
+  </g>
+
+  <!-- legend -->
+  <path class="now" d="M40 782H92"/><text class="l" x="106" y="787">Built today</text>
+  <path class="next" d="M40 814H92"/><text class="l" x="106" y="819">Future, not connected yet</text>
+</svg>

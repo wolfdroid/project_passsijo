@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { resetAuthStoreForTests } from '../stores/useAuthStore.js';
 import { currentLocation, renderApp } from '../test/routerHelpers.jsx';
 import { CUSTOMER } from '../test/authFixtures.js';
@@ -51,7 +51,6 @@ describe('nested routes and the Outlet', () => {
   });
 
   it('every route of the allowlist (FE guide §6) has a page, in the right layout', () => {
-    vi.stubEnv('VITE_ENABLE_AI', 'true'); // /app/education is a page only in a build that switches it on
     for (const pattern of REDIRECT_ALLOWLIST) {
       const path = pattern.replace(/:[A-Za-z]+/g, '1');
       const { unmount } = renderApp(path, { user: path.startsWith('/staff') ? STAFF_ALL : CUSTOMER });
@@ -60,7 +59,6 @@ describe('nested routes and the Outlet', () => {
       expect(currentLocation(), path).toBe(path);
       unmount();
     }
-    vi.unstubAllEnvs();
   });
 
   it('onboarding is a signed-in customer page (Batch 18c: "Siapkan akun simulasi")', () => {

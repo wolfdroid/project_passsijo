@@ -65,8 +65,6 @@ describe('the five statuses (FE guide §9.1)', () => {
     act().markUnavailable();
     expect(act().status).toBe('temporarilyUnavailable');
     expect(selectIsAuthenticated(act())).toBe(false);
-    act().startChecking();
-    expect(act().status).toBe('checking');
   });
 });
 
@@ -145,8 +143,8 @@ describe('the challenge (the code screen) lives in memory only', () => {
     });
   });
 
-  it('is gone as soon as the session starts, ends or the check restarts', () => {
-    for (const leave of [() => act().setSession(session), () => act().clearSession(), () => act().markAnonymous(), () => act().markUnavailable(), () => act().startChecking()]) {
+  it('is gone as soon as the session starts, ends or can not be checked', () => {
+    for (const leave of [() => act().setSession(session), () => act().clearSession(), () => act().markAnonymous(), () => act().markUnavailable()]) {
       act().requireVerification(CHALLENGE);
       leave();
       expect(act().challenge).toBeNull();
@@ -182,7 +180,7 @@ describe('the challenge (the code screen) lives in memory only', () => {
   });
 });
 
-describe('clearSession, markAnonymous, markUnavailable and startChecking', () => {
+describe('clearSession, markAnonymous and markUnavailable', () => {
   it('clearSession forgets user, token and both end times, and raises the generation', () => {
     act().setSession(session);
     act().clearSession();
@@ -210,14 +208,6 @@ describe('clearSession, markAnonymous, markUnavailable and startChecking', () =>
     expect(act().generation).toBe(2);
   });
 
-  it('startChecking after an outage starts a new context; while already checking it changes nothing', () => {
-    act().startChecking();
-    expect(act().generation).toBe(0);
-    act().markUnavailable();
-    act().startChecking();
-    expect(act()).toMatchObject({ status: 'checking', generation: 2 });
-  });
-
   it('the generation never goes down', () => {
     const seen = [];
     useAuthStore.subscribe((state) => seen.push(state.generation));
@@ -226,7 +216,6 @@ describe('clearSession, markAnonymous, markUnavailable and startChecking', () =>
     act().markAnonymous();
     act().requireVerification(CHALLENGE);
     act().markUnavailable();
-    act().startChecking();
     act().setSession(session);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
     expect(new Set(seen).size).toBe(seen.length);
@@ -278,45 +267,15 @@ describe('an old session is invalidated', () => {
     expect(act().acceptRefreshedToken('', act().generation)).toBe(false);
     expect(act().accessToken).toBe(session.accessToken);
   });
-
-  it('a profile re-read from an old generation is refused', () => {
-    act().setSession(session);
-    const startedAt = act().generation;
-    act().clearSession();
-    expect(act().updateUser(CUSTOMER, startedAt)).toBe(false);
-    expect(act().user).toBeNull();
-  });
-
-  it('a profile re-read for the current session is applied (it brings the staff roles)', () => {
-    const { staffRoles, ...userOnly } = STAFF; // eslint-disable-line no-unused-vars
-    act().setSession(sessionOf(userOnly));
-    expect(act().user.staffRoles).toBeNull();
-    expect(act().updateUser(STAFF, act().generation)).toBe(true);
-    expect(act().user.staffRoles).toEqual([{ code: 'SUPPORT', expiresAt: null }]);
-  });
-
-  it('a profile of another user is never swapped in, even under the current generation', () => {
-    act().setSession(session);
-    expect(act().updateUser({ ...CUSTOMER, userId: 99 }, act().generation)).toBe(false);
-    expect(act().user.userId).toBe(CUSTOMER.userId);
-  });
-
-  it('a profile that does not follow the contract is refused by throwing, and changes nothing', () => {
-    act().setSession(session);
-    expect(() => act().updateUser({ ...CUSTOMER, staffRoles: ['ADMIN'] }, act().generation)).toThrow(TypeError);
-    expect(act().user.staffRoles).toEqual([]);
-  });
 });
 
 describe('nothing sensitive reaches browser storage', () => {
   it('never writes the token, the profile or the challenge, whatever happens (only sessionStorage, only the allowlist)', () => {
     act().setSession(session);
     act().acceptRefreshedToken('another-token', act().generation);
-    act().updateUser(CUSTOMER, act().generation);
     expectOnlyAllowedStorage();
     act().requireVerification(CHALLENGE);
     act().markUnavailable();
-    act().startChecking();
     act().clearSession();
     act().markAnonymous();
     expectOnlyAllowedStorage();
@@ -539,7 +498,6 @@ describe('persist: what a reload may keep (sessionStorage, this tab only)', () =
     await reload();
     expect(act()).toMatchObject({ status: 'checking', sessionNotice: null, carriedNotice: { kind: 'sessionEnded', reason: 'SESSION_EXPIRED' } });
     act().markUnavailable(); // the check had to wait: the notice waits with it
-    act().startChecking();
     expect(act().carriedNotice).toEqual({ kind: 'sessionEnded', reason: 'SESSION_EXPIRED' });
     const generation = act().generation;
     expect(act().completeBootstrap('anonymous', generation)).toBe(true);

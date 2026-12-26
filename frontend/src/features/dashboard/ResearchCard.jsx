@@ -1,3 +1,4 @@
+import { Button } from '../../components/index.js';
 import { DashboardLink } from './DashboardLink.jsx';
 import { Panel, PanelHeader } from './Panel.jsx';
 import { SectionView } from './SectionView.jsx';
@@ -6,14 +7,14 @@ import { DASHBOARD_MESSAGES } from './messages.js';
 
 
 /**
- * "Riset terbaru" card (FigCraft Beranda): the latest published research and the AI learning assistant: a link to it, or plain text
+ * "Riset terbaru" card (FigCraft Beranda): the latest published research and the AI learning assistant: a button that opens it, or plain text
  * with "Segera hadir" in a build that does not offer it.
  *
  * Data: GET /research (newest first). The two reads that fail or are empty do not affect the assistant row, which is not data.
  *
- * @param {{ section: object, assistantReady?: boolean }} props
+ * @param {{ section: object, onAskAssistant?: () => void }} props
  */
-export function ResearchCard({ section, assistantReady = false }) {
+export function ResearchCard({ section, onAskAssistant }) {
   const t = useT(DASHBOARD_MESSAGES);
   return (
     <Panel labelledBy="riset-title" busy={section.status === 'loading'}>
@@ -35,8 +36,8 @@ export function ResearchCard({ section, assistantReady = false }) {
           <p className="text-body text-ink-2">{t('research.assistant')}</p>
           <p className="mt-1 text-label text-ink-3">{t('research.assistantText')}</p>
         </div>
-        {assistantReady
-          ? <span className="shrink-0"><DashboardLink to="/app/education">{t('research.ask')}</DashboardLink></span>
+        {onAskAssistant
+          ? <span className="shrink-0"><Button variant="link" onClick={onAskAssistant}>{t('research.ask')}</Button></span>
           : <span className="shrink-0 rounded-badge bg-disabled px-3 py-1 text-label text-ink-2">{t('research.soon')}</span>}
       </div>
     </Panel>

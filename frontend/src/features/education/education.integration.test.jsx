@@ -13,7 +13,7 @@ import { CUSTOMER } from '../../test/authFixtures.js';
 import { setupMockServer } from '../../test/mockServer.js';
 import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
 
-/** The learning assistant (/app/education) through the real route, hook, service and transport, against the demo mock API. */
+/** The learning assistant (the round button of the customer layout and its chat) through the real layout, hook, service and transport, against the demo mock API. */
 setupMockServer();
 const PATH = '*/api/v1/ai/education/questions';
 let bodies;
@@ -38,11 +38,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const input = () => screen.getByRole('textbox', { name: /Pertanyaan Anda/ });
-const answered = (name) => screen.findByRole('region', { name }, { timeout: 5000 });
+const PAGE = '/app/simulasi-dan-akun-asli'; // a customer page without data of its own
+const bubble = () => screen.getByRole('button', { name: /^(Asisten belajar AI|AI learning assistant)$/ });
+const input = () => screen.getByRole('textbox', { name: 'Pertanyaan Anda' });
+const answered = async (question) => {
+  const turn = await screen.findByRole('article', { name: question });
+  await waitFor(() => expect(turn).not.toHaveTextContent(/Mencari jawaban|Looking for an answer/), { timeout: 5000 });
+  return turn;
+};
 async function askFor(text) {
   const user = userEvent.setup();
-  renderApp('/app/education', { user: CUSTOMER });
+  renderApp(PAGE, { user: CUSTOMER });
+  await user.click(bubble());
   await user.type(input(), text);
   await user.click(screen.getByRole('button', { name: 'Tanya' }));
   return user;
@@ -53,7 +60,7 @@ const body = (changes = {}) => ({
 });
 
 describe('asking', () => {
-  it('sends the trimmed question with the language, then shows the answer, its sources and the notice, and moves focus to it', async () => {
+  it('sends the trimmed question with the language, then shows the answer, its sources and the notice, and is ready for the next question', async () => {
     await askFor('  Apa itu 1 lot?  ');
     const card = await answered('Apa itu 1 lot?');
     expect(bodies).toEqual([{ question: 'Apa itu 1 lot?', language: 'id' }]);
@@ -61,13 +68,27 @@ describe('asking', () => {
     expect(within(card).getByRole('heading', { name: 'Sumber jawaban' })).toBeInTheDocument();
     expect(card).toHaveTextContent('Aturan Simulator BIONS, versi 2.0');
     expect(card).toHaveTextContent('Ini bukan saran investasi');
-    expect(card.parentElement).toHaveFocus();
+    expect(input()).toHaveValue('');
+    expect(input()).toHaveFocus();
+  });
+
+  it('keeps the earlier answers, also after the chat is closed and on another page', async () => {
+    const user = await askFor('Apa itu 1 lot?');
+    await answered('Apa itu 1 lot?');
+    await user.type(input(), 'Apa itu diversifikasi?{Enter}');
+    await answered('Apa itu diversifikasi?');
+    await user.click(bubble());
+    expect(screen.queryByRole('log')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Pasar' }));
+    await user.click(bubble());
+    expect(screen.getAllByRole('article').map((turn) => turn.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['Apa itu 1 lot?', 'Apa itu diversifikasi?']));
   });
 
   it('every sample question gets an answer, in both languages', async () => {
     for (const [language, label] of [['id', 'Pertanyaan contoh'], ['en', 'Sample questions']]) {
       usePreferencesStore.getState().setPreferences({ language });
-      const { unmount } = renderApp('/app/education', { user: CUSTOMER });
+      const { unmount } = renderApp(PAGE, { user: CUSTOMER });
+      await userEvent.click(bubble());
       const samples = within(screen.getByRole('list', { name: label })).getAllByRole('button');
       expect(samples).toHaveLength(4);
       for (const sample of samples) {
@@ -98,8 +119,9 @@ describe('asking', () => {
     server.use(http.post(PATH, async () => { await new Promise((resolve) => { release = resolve; }); return HttpResponse.json(body()); }));
     const user = await askFor('Apa itu 1 lot?');
     await user.click(screen.getByRole('button', { name: 'Apa itu diversifikasi?' }));
-    await user.click(screen.getByRole('button', { name: /Mencari jawaban/ }));
+    await user.click(screen.getByRole('button', { name: 'Tanya' }));
     await waitFor(() => expect(release).toBeTypeOf('function'));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
     release();
     await answered('Apa itu 1 lot?');
     expect(bodies).toHaveLength(1);
@@ -117,7 +139,7 @@ describe('when there is no answer', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(text);
     expect(alert).not.toHaveTextContent('raw provider text');
-    expect(input()).toHaveValue('Apa itu 1 lot?');
+    await waitFor(() => expect(input()).toHaveValue('Apa itu 1 lot?'));
   });
 
   it.each(['TOKEN_INVALID', 'SESSION_ENDED'])('401 %s ends the session: the app shows its own screen for that', async (code) => {
@@ -156,20 +178,29 @@ it('only an https source becomes a link, and markup in an answer stays text', as
   expect([...card.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['https://example.com/a']);
 });
 
-describe('the build setting VITE_ENABLE_AI', () => {
-  it('on: Home and Research link to the page', async () => {
-    const { unmount } = renderApp('/app', { user: CUSTOMER });
-    expect(await screen.findByRole('link', { name: 'Tanya asisten' }, { timeout: 5000 })).toHaveAttribute('href', '/app/education');
-    unmount();
-    renderApp('/app/research', { user: CUSTOMER });
-    await userEvent.click(await screen.findByRole('link', { name: 'Tanya asisten' }));
-    expect(currentLocation()).toBe('/app/education');
-    expect(screen.getByRole('heading', { level: 1, name: 'Asisten belajar AI' })).toBeInTheDocument();
+describe('the round button', () => {
+  it('opens the chat with the cursor in the question; Escape closes it and returns to the button', async () => {
+    const user = userEvent.setup();
+    renderApp(PAGE, { user: CUSTOMER });
+    expect(bubble()).toHaveAttribute('aria-expanded', 'false');
+    await user.click(bubble());
+    expect(bubble()).toHaveAttribute('aria-expanded', 'true');
+    expect(input()).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(bubble()).toHaveFocus();
   });
 
-  it('off: the address is not a page', () => {
+  it.each(['/app', '/app/research'])('"Tanya asisten" on %s opens the same chat', async (path) => {
+    renderApp(path, { user: CUSTOMER });
+    await userEvent.click(await screen.findByRole('button', { name: 'Tanya asisten' }, { timeout: 5000 }));
+    expect(input()).toHaveFocus();
+    expect(currentLocation()).toBe(path);
+  });
+
+  it('is not drawn in a build without VITE_ENABLE_AI', () => {
     vi.stubEnv('VITE_ENABLE_AI', 'false');
-    renderApp('/app/education', { user: CUSTOMER });
-    expect(screen.getByRole('heading', { level: 1, name: 'Halaman tidak ditemukan' })).toBeInTheDocument();
+    renderApp(PAGE, { user: CUSTOMER });
+    expect(screen.queryByRole('button', { name: 'Asisten belajar AI' })).not.toBeInTheDocument();
   });
 });

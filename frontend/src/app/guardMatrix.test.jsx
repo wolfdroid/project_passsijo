@@ -141,10 +141,9 @@ describe('the other session states', () => {
     act(() => {
       useAuthStore.getState().setSession(sessionOf(userOnly));
     });
-    const generation = useAuthStore.getState().generation;
     await screen.findByText('Memeriksa sesi…');
     act(() => {
-      useAuthStore.getState().updateUser(STAFF, generation);
+      useAuthStore.getState().setSession(sessionOf(STAFF));
     });
     expect(await screen.findByRole('navigation', { name: 'Navigasi staf' })).toBeInTheDocument();
   });

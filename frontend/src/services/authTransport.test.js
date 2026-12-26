@@ -127,18 +127,15 @@ describe('the authentication status decides', () => {
     expect(authorizationOf(sent[0])).toBeNull();
   });
 
-  it('the token of an old session is never used after the session was cleared or the check restarted', async () => {
+  it('the token of an old session is never used after the session was cleared or could not be checked', async () => {
     const { transport, sent } = fakeTransport();
     signIn(CUSTOMER, 'old-token');
     store().clearSession();
     await transport.get('/me', { auth: 'bearer' });
     signIn(CUSTOMER, 'old-token');
-    store().startChecking();
-    await transport.get('/me', { auth: 'bearer' });
-    signIn(CUSTOMER, 'old-token');
     store().markUnavailable();
     await transport.get('/me', { auth: 'bearer' });
-    expect(sent.map(authorizationOf)).toEqual([null, null, null]);
+    expect(sent.map(authorizationOf)).toEqual([null, null]);
   });
 
   it('a state that is not "authenticated" gives no token even if a token is somehow left in it', async () => {

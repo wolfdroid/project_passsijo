@@ -199,11 +199,6 @@ function safeSessionStorage() {
 export const useAuthStore = create(persist(immer((set, get) => ({
   ...initialState(),
 
-  /** A new check of the session starts (for example "try again" after temporarilyUnavailable). */
-  startChecking() {
-    set((state) => (state.status === 'checking' ? state : emptyContext(state, 'checking')));
-  },
-
   /**
    * A session was established (the context changed, so the generation goes up).
    * @param {{ user: object, accessToken: string, accessTokenExpiresAt: string, sessionExpiresAt: string }} session
@@ -306,22 +301,6 @@ export const useAuthStore = create(persist(immer((set, get) => ({
       draft.accessToken = accessToken;
       draft.accessTokenExpiresAt = parsed.accessTokenExpiresAt;
       draft.sessionExpiresAt = parsed.sessionExpiresAt;
-    });
-    return true;
-  },
-
-  /**
-   * Replace the profile of the current session (for example the answer of GET /me, which carries the staff roles).
-   * Same session, same generation. @returns {boolean}
-   */
-  updateUser(user, startedAtGeneration) {
-    const state = get();
-    if (state.status !== 'authenticated' || state.generation !== startedAtGeneration) return false;
-    const safeUser = Array.isArray(user?.staffRoles) ? normalizeProfile(user) : normalizeUser(user);
-    if (state.user && safeUser.userId !== state.user.userId) return false; // another user is never swapped in silently
-    set((draft) => {
-      draft.user = safeUser;
-      draft.lastUsername = safeUser.username;
     });
     return true;
   },

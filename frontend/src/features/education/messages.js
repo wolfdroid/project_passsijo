@@ -1,6 +1,6 @@
 import { defineMessages } from '../../i18n/index.js';
 
-/** The words of the learning assistant (/app/education). The server writes the notice under each answer. */
+/** The words of the learning assistant (the round button and its chat). The server writes the notice under each answer. */
 export const EDUCATION_MESSAGES = defineMessages({
   id: {
     title: 'Asisten belajar AI',

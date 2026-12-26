@@ -15,7 +15,7 @@ describe('Batch 8e-2 scope of the verification screen', () => {
   });
 
   it('never writes to the auth store and creates no session', () => {
-    expect(text).not.toMatch(/getState\(|setSession|requireVerification|updateAttemptsLeft|markAnonymous|clearSession|acceptBootstrappedSession|endSession|startChecking/);
+    expect(text).not.toMatch(/getState\(|setSession|requireVerification|updateAttemptsLeft|markAnonymous|clearSession|acceptBootstrappedSession|endSession/);
   });
 
   it('stores nothing in the browser, starts no timers and never logs the code', () => {

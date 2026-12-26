@@ -89,7 +89,7 @@ describe('Batch 8c-1 boundaries (authTransport)', () => {
   it('the transport only reads the authentication state: the setup file calls no action of the store', () => {
     const text = read('src/services/authTransportSetup.js');
     expect(text).toMatch(/useAuthStore\.getState\(\)/);
-    expect(text).not.toMatch(/\.(setSession|clearSession|markAnonymous|markUnavailable|acceptRefreshedToken|updateUser|startChecking|requireVerification)\b|setState/);
+    expect(text).not.toMatch(/\.(setSession|clearSession|markAnonymous|markUnavailable|acceptRefreshedToken|requireVerification)\b|setState/);
   });
 });
 
@@ -110,7 +110,7 @@ describe('Batch 8c-2 boundaries (single-flight refresh)', () => {
     const text = read('src/services/authRefreshSetup.js');
     expect(text).toMatch(/acceptRefreshedToken\(/);
     expect(text).toMatch(/endSession\(reason, context\.generation\)/);
-    expect(text).not.toMatch(/\.(setSession|clearSession|markAnonymous|markUnavailable|updateUser|startChecking|requireVerification|updateAttemptsLeft)\b|setState/);
+    expect(text).not.toMatch(/\.(setSession|clearSession|markAnonymous|markUnavailable|requireVerification|updateAttemptsLeft)\b|setState/);
   });
 
   it('nothing here uses a timer, Web Locks, storage, window, a cookie or the console, and nothing retries or replays', () => {
@@ -304,7 +304,7 @@ describe('Batch 8e-3 (sign-in flow and store bridge)', () => {
     const text = read('src/services/signInSetup.js');
     expect(text).toMatch(/acceptSignedInSession\(session, generation\)/);
     expect(text).toMatch(/acceptChallenge\(challenge, generation\)/);
-    expect(text).not.toMatch(/\.(setSession|requireVerification|clearSession|markAnonymous|markUnavailable|updateUser|startChecking|endSession|acceptBootstrappedSession|acceptRefreshedToken)\b|setState|setTimeout|setInterval|localStorage|sessionStorage/);
+    expect(text).not.toMatch(/\.(setSession|requireVerification|clearSession|markAnonymous|markUnavailable|endSession|acceptBootstrappedSession|acceptRefreshedToken)\b|setState|setTimeout|setInterval|localStorage|sessionStorage/);
   });
 
   it('only the flow files and the composition root know the sign-in flow; the sign-in screens know no service', () => {
@@ -342,7 +342,7 @@ describe('Batch 8f-1 (the exit button)', () => {
 
   it('the screens never clear a session by hand: no store action of the session lifecycle in the layouts or the hook', () => {
     for (const file of ['src/app/layouts/useExit.js', 'src/app/layouts/AccountMenu.jsx', 'src/app/layouts/StaffLayout.jsx']) {
-      expect(read(file), file).not.toMatch(/clearSession|endSession|markAnonymous|setSession|consumeSessionNotice|updateUser/);
+      expect(read(file), file).not.toMatch(/clearSession|endSession|markAnonymous|setSession|consumeSessionNotice/);
     }
   });
 });
@@ -355,7 +355,7 @@ describe('Batch 8f-2 (the notice on /login is shown once per event)', () => {
   it('the screen only READS the store notice and remembers in memory that it was shown: no write, no consumption, no storage, no timer', () => {
     const file = 'src/app/pages/useExitNotice.js';
     expect(importsOf(file).sort()).toEqual(['../../features/auth/exitFeedback.js', '../../stores/useAuthStore.js', 'react']);
-    expect(read(file)).not.toMatch(/localStorage|sessionStorage|document\.cookie|setTimeout|setInterval|navigator\.locks|\bnavigate\(|getState\(|setState\(|clearSession|endSession|markAnonymous|setSession|consumeSessionNotice|updateUser/);
+    expect(read(file)).not.toMatch(/localStorage|sessionStorage|document\.cookie|setTimeout|setInterval|navigator\.locks|\bnavigate\(|getState\(|setState\(|clearSession|endSession|markAnonymous|setSession|consumeSessionNotice/);
     expect(read('src/app/pages/LoginRoute.jsx')).not.toMatch(/consumeSessionNotice|sessionNotice/);
   });
 

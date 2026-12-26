@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Icon, MockDataBadge, ModeSwitch } from '../../components/index.js';
 import { getConfig } from '../../config.js';
+import { AssistantChat } from '../../features/education/AssistantChat.jsx';
 import { PantauanContext } from '../../features/market/pantauanContext.js';
 import { PantauanStrip } from '../../features/market/PantauanStrip.jsx';
 import { MarketLinkContext } from '../../features/market/marketLinks.js';
@@ -9,6 +10,7 @@ import { usePantauan } from '../../features/market/usePantauan.js';
 import { NotificationFeedContext } from '../../features/notifications/notificationContext.js';
 import { useNotificationFeed } from '../../features/notifications/useNotificationFeed.js';
 import { useT } from '../../i18n/index.js';
+import { isAiEnabled } from '../../services/educationApi.js';
 import { CUSTOMER_NAV } from '../navigation.js';
 import { usePageEntrance } from '../usePageEntrance.js';
 import { useRouteFocus } from '../useRouteFocus.js';
@@ -32,9 +34,12 @@ const FRAME = 'mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-20';
  *
  * The simulation strip (SimulationBanner) is not drawn (2026-12-22, at the owner's request); the header's ModeSwitch still says "Simulasi".
  * MockDataBadge (where the data comes from) appears only while the mock API is in use.
+ * The learning assistant (AssistantChat) is drawn only in a build that switches it on. A page opens it with the function in the Outlet's context, which is undefined when there is no assistant.
  */
 export function CustomerLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const hasAssistant = isAiEnabled();
   const panelId = useId();
   const mainRef = useRouteFocus();
   const page = usePageEntrance();
@@ -101,12 +106,13 @@ export function CustomerLayout() {
       <main id="konten-utama" ref={mainRef} tabIndex={-1} className={`${FRAME} flex-1 pb-12 pt-6 focus:outline-none`}>
         <PantauanContext.Provider value={pantauan}>
           <div key={page.key} className={page.className}>
-            <Outlet />
+            <Outlet context={hasAssistant ? () => setChatOpen(true) : undefined} />
           </div>
         </PantauanContext.Provider>
       </main>
     </div>
-    <SiteFooter frameClass={FRAME} disclaimer={t('disclaimer')}>{isMock ? <MockDataBadge visible /> : null}</SiteFooter>
+    <SiteFooter frameClass={`${FRAME} lg:pr-24`} disclaimer={t('disclaimer')}>{isMock ? <MockDataBadge visible /> : null}</SiteFooter>
+    {hasAssistant ? <AssistantChat open={chatOpen} onOpenChange={setChatOpen} /> : null}
     </NotificationFeedContext.Provider>
   );
 }

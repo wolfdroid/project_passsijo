@@ -39,7 +39,7 @@ describe('Batch 20b: the customer Research feature (read only)', () => {
   });
 
   it('the router lives only in src/app, which supplies the links through one context', () => {
-    expect(importsOf('src/app/pages/ResearchRoute.jsx').sort()).toEqual(['../../features/research/ResearchPage.jsx', '../../features/research/researchLinks.js', '../../features/research/useResearchList.js', '../../services/educationApi.js', '../../utils/researchFilters.js', 'react-router']);
+    expect(importsOf('src/app/pages/ResearchRoute.jsx').sort()).toEqual(['../../features/research/ResearchPage.jsx', '../../features/research/researchLinks.js', '../../features/research/useResearchList.js', '../../utils/researchFilters.js', 'react-router']);
     expect(importsOf('src/app/pages/ResearchDetailRoute.jsx').sort()).toEqual(['../../features/research/ResearchDetailPage.jsx', '../../features/research/researchLinks.js', '../../features/research/useResearchDetail.js', '../../features/research/useResearchDownload.js', '../../utils/identifiers.js', '../../utils/researchFilters.js', './NotFoundPage.jsx', 'react-router']);
   });
 

@@ -3,27 +3,34 @@ import { useLanguage } from '../../i18n/index.js';
 import { askEducationQuestion } from '../../services/educationApi.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 
-/** One question at a time: while it runs another one is ignored, and leaving the page stops it. Questions and answers live in memory only. */
+/** The questions of this chat and their answers, in memory only. One at a time: while one runs another is ignored, and signing out stops it. `ask` tells whether an answer came. */
 export function useAskQuestion() {
   const language = useLanguage();
-  const [state, setState] = useState({ busy: false, question: null, answer: null, error: null });
+  const [turns, setTurns] = useState([]);
+  const [busy, setBusy] = useState(false);
   const running = useRef(null);
   useEffect(() => () => running.current?.abort(), []);
 
   const ask = useCallback(async (question) => {
-    if (running.current) return;
+    if (running.current) return true;
     const controller = new AbortController();
     running.current = controller;
-    setState({ busy: true, question, answer: null, error: null });
+    const finish = (result) => {
+      setTurns((all) => [...all.slice(0, -1), { question, ...result }]);
+      setBusy(false);
+    };
+    setBusy(true);
+    setTurns((all) => [...all, { question }]);
     try {
-      const answer = await askEducationQuestion({ question, language, generation: useAuthStore.getState().generation, signal: controller.signal });
-      setState({ busy: false, question, answer, error: null });
+      finish({ answer: await askEducationQuestion({ question, language, generation: useAuthStore.getState().generation, signal: controller.signal }) });
+      return true;
     } catch (error) {
-      setState({ busy: false, question, answer: null, error });
+      finish({ error });
+      return false;
     } finally {
       running.current = null;
     }
   }, [language]);
 
-  return { ...state, ask };
+  return { turns, busy, ask };
 }
