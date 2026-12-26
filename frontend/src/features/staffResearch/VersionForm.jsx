@@ -11,8 +11,8 @@ import { UploadField } from './UploadField.jsx';
  */
 export function VersionForm({ mode, draft, onDraft, problems, authorsRead, upload, disabled, submitting, onSubmit, onCancel }) {
   return (
-    <form noValidate className="flex min-w-0 flex-col gap-4 rounded-md border border-ink-3 p-4" aria-label={mode === 'create' ? 'Versi baru' : 'Ubah versi'} onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <h3 className="text-label font-bold text-ink">{mode === 'create' ? 'Buat versi baru' : 'Ubah versi'}</h3>
+    <form noValidate className="flex min-w-0 flex-col gap-4 rounded-card bg-panel p-5 shadow-card sm:p-6" aria-label={mode === 'create' ? 'Versi baru' : 'Ubah versi'} onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      <h3 className="text-section font-bold text-ink">{mode === 'create' ? 'Buat versi baru' : 'Ubah versi'}</h3>
       {problems.form ? <p role="alert" className="text-label text-loss">{problems.form}</p> : null}
       <UploadField idValue={draft.fileId} onId={(fileId) => onDraft({ fileId })} idProblem={problems.fileId} fileProblem={problems.file} uploading={upload.uploading} disabled={disabled} onUpload={upload.onUpload} uploaded={upload.uploaded} tools={upload.tools} />
       <FormField label="Periode laporan (opsional)" error={problems.reportingPeriod} hint="Misalnya Kuartal IV 2026. Paling banyak 48 karakter.">

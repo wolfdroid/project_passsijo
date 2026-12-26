@@ -15,6 +15,7 @@ import { describeSupportRefusal } from './staffSupportModel.js';
  */
 export function useCaseActions({ caseId, onApplied }) {
   const [running, setRunning] = useState(null); // 'assign' | 'message' | 'resolve'
+  const [runningVisibility, setRunningVisibility] = useState(null); // which message form is on the wire (the reply and the note are two forms)
   const [refusal, setRefusal] = useState(null); // { action, message, refreshHelps }
   const [problems, setProblems] = useState({});
   const [notice, setNotice] = useState(null); // { kind: 'success' | 'uncertain', action, visibility? }
@@ -32,6 +33,7 @@ export function useCaseActions({ caseId, onApplied }) {
     const generation = useAuthStore.getState().generation;
     busy.current = true;
     setRunning(action);
+    setRunningVisibility(visibility ?? null);
     setRefusal(null);
     setProblems({});
     setNotice(null);
@@ -53,7 +55,10 @@ export function useCaseActions({ caseId, onApplied }) {
       return 'refused';
     } finally {
       busy.current = false;
-      if (alive.current) setRunning(null);
+      if (alive.current) {
+        setRunning(null);
+        setRunningVisibility(null);
+      }
     }
   }, [onApplied]);
 
@@ -61,11 +66,11 @@ export function useCaseActions({ caseId, onApplied }) {
 
   const postMessage = useCallback(async ({ body, visibility }) => {
     if (busy.current) return 'ignored';
-    const found = {};
+    const found = { scope: VISIBILITIES.includes(visibility) ? visibility : null }; // `scope`: the form the problems belong to (the reply and the note are two forms)
     if (!VISIBILITIES.includes(visibility)) found.visibility = 'Pilih tujuan pesan: balas nasabah atau catatan internal.';
     const checked = checkMessageText(body);
     if (!checked.ok) found.body = checked.problem;
-    if (Object.keys(found).length > 0) {
+    if (found.visibility || found.body) {
       setProblems(found);
       return 'invalid';
     }
@@ -82,5 +87,5 @@ export function useCaseActions({ caseId, onApplied }) {
     return run('resolve', (generation) => getStaffSupportWriteApi().resolveCase({ caseId, note: checked.value, generation }));
   }, [run, caseId]);
 
-  return { running, refusal, problems, notice, assign, postMessage, resolve, clearNotice: () => setNotice(null), clearRefusal: () => { setRefusal(null); setProblems({}); } };
+  return { running, runningVisibility, refusal, problems, notice, assign, postMessage, resolve, clearNotice: () => setNotice(null), clearRefusal: () => { setRefusal(null); setProblems({}); } };
 }

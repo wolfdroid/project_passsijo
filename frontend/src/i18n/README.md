@@ -35,7 +35,7 @@ A sentence has `{name}` gaps, or it is a function of the values when its words c
 
 ## Moving an older page over
 
-The pages written before this were listed in `legacyText.js`. Since 2026-12-18 every customer page is moved over. On 2026-12-21 PR #28 brought in the staff console, written in Indonesian only; its screens went on the list (the one exception to "a new screen is never added"), and the customer pages of that PR were moved over when it was merged. The list only gets shorter from here.
+The pages written before this were listed in `legacyText.js`. Since 2026-12-18 every customer page is moved over. On 2026-12-21 PR #28 brought in the staff console, written in Indonesian only; its screens went on the list (the one exception to "a new screen is never added"), and the customer pages of that PR were moved over when it was merged. With the redesign of PR #42 the menu, the header and the page titles of the staff console are in both languages (app/layouts/messages.js); what its pages say is still on the list. The list only gets shorter from here.
 
 To move one over:
 1. Move its words to a `messages.js` and write the English.

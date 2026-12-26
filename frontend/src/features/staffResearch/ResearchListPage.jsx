@@ -2,6 +2,7 @@ import { Button, EmptyState, ErrorState, LoadingState, StaleNotice } from '../..
 import { describeStaffReadError } from '../staff/staffModel.js';
 import { StaffLink } from '../staff/StaffLink.jsx';
 import { DocumentRow } from './DocumentRow.jsx';
+import { ResearchRoleLine } from './ResearchParts.jsx';
 import { DOCUMENT_STATUS_WORDS } from './staffResearchModel.js';
 import { DOCUMENT_STATUSES } from '../../utils/staffResearchContract.js';
 
@@ -20,11 +21,12 @@ export function ResearchListPage({ read, status, page, pageSize, onStatus, onPag
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 id={LIST_HEADING_ID} tabIndex={-1} className="text-page font-bold text-ink focus:outline-none">Penerbitan riset</h1>
-          <p className="mt-1 text-body text-ink-2">Dokumen riset, versinya, dan alur persetujuan empat mata.</p>
+          <h1 id={LIST_HEADING_ID} tabIndex={-1} className="sr-only focus:outline-none">Penerbitan Riset</h1>
+          <p className="text-body text-ink-2">Dokumen riset, versinya, dan persetujuan dua orang sebelum terbit.</p>
         </div>
         {read.status === 'ready' ? <Button variant="secondary" onClick={read.retry} loading={read.refreshing} loadingLabel="Memuat ulang…">Muat ulang</Button> : null}
       </div>
+      <ResearchRoleLine>Peran Anda: Penerbit riset (staf). Hanya peran ini yang membuka Penerbitan Riset; peran Admin saja tidak cukup.</ResearchRoleLine>
       <div className="flex flex-wrap gap-x-4">
         <StaffLink to="/staff/riset/baru">Buat dokumen baru</StaffLink>
         <StaffLink to="/staff/riset/penulis">Kelola penulis</StaffLink>
@@ -32,6 +34,7 @@ export function ResearchListPage({ read, status, page, pageSize, onStatus, onPag
       <div role="group" aria-label="Status dokumen" className="flex flex-wrap gap-2">
         {FILTERS.map((item) => <Button key={item ?? 'all'} variant={item === status ? 'primary' : 'secondary'} aria-pressed={item === status} onClick={() => onStatus(item)}>{item === null ? 'Semua' : DOCUMENT_STATUS_WORDS[item]}</Button>)}
       </div>
+      <p className="text-caption text-ink-2">Filter memakai status dokumen. Status versi dan pencarian teks tidak tersedia di server.</p>
       {read.status === 'loading' ? <LoadingState label="Memuat dokumen…" shape="text" rows={4} /> : null}
       {read.status === 'error' ? <ErrorState title="Dokumen tidak dapat dimuat" message={describeStaffReadError(read.error)} requestId={read.error?.requestId ?? null} onRetry={read.retry} retrying={read.retrying} /> : null}
       {read.status === 'ready' && read.stale ? <StaleNotice message="Pembaruan terakhir gagal. Daftar di bawah mungkin sudah berubah." onRefresh={read.retry} refreshing={read.refreshing} /> : null}
@@ -40,7 +43,7 @@ export function ResearchListPage({ read, status, page, pageSize, onStatus, onPag
       ) : null}
       {read.status === 'ready' && read.data.items.length > 0 ? (
         <>
-          <ul className="grid gap-4 lg:grid-cols-2">{read.data.items.map((document) => <DocumentRow key={document.documentId} document={document} />)}</ul>
+          <ul aria-label="Dokumen riset" className="grid gap-4 xl:grid-cols-2">{read.data.items.map((document) => <DocumentRow key={document.documentId} document={document} />)}</ul>
           <nav aria-label="Halaman daftar dokumen" className="flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="text-label text-ink-2">Halaman {read.data.page} dari {pages}, {total} dokumen</p>
             <div className="flex flex-wrap gap-3">

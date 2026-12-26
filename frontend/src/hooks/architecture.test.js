@@ -104,8 +104,8 @@ describe('architecture of stores and hooks (Batch 6)', () => {
     expect(walk(src).filter((p) => /\.tsx?$/.test(p))).toEqual([]);
   });
 
-  it('timers are created only inside the poller (one place to audit)', () => {
+  it('timers are created only inside the poller, the HTTP client and the masked value (which hides itself again)', () => {
     const users = code.filter((p) => /\bset(Timeout|Interval)\s*\(/.test(strip(readFileSync(p, 'utf8')))).map(rel);
-    expect(users).toEqual(['src/hooks/createPoller.js', 'src/services/httpClient.js']);
+    expect(users).toEqual(['src/components/molecules/MaskedValue.jsx', 'src/hooks/createPoller.js', 'src/services/httpClient.js']);
   });
 });

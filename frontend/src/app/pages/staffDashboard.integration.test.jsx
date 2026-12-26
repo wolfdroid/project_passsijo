@@ -38,11 +38,13 @@ afterEach(() => {
 const open = (path, user) => renderApp(path, { user });
 const home = async (username) => {
   const view = open('/staff', STAFF_USERS[username]);
-  await screen.findByRole('heading', { level: 1, name: 'Ringkasan' }, FIRST);
+  await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
   return view;
 };
-const cards = () => [...screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).children]; // the cards only (each card has its own list of what can be done)
-const titles = () => cards().map((card) => within(card).getByRole('heading').textContent);
+const WORK = 'Pekerjaan menunggu';
+const workRegion = () => screen.getByRole('region', { name: WORK }); // UX-1B.3F: ONE list of the pages the user may open (it replaced the cards)
+const workLinks = () => within(workRegion()).getAllByRole('link');
+const titles = () => workLinks().map((link) => link.getAttribute('aria-label').replace(/^Buka /, ''));
 const switchTo = (username) => {
   const user = STAFF_USERS[username];
   const token = mockAuth.issueAccessToken(mockAuth.createSession({ userId: user.userId, mfaVerified: true }).sessionId).token;
@@ -66,10 +68,10 @@ const BY_GRANT = [
   ['staf_semua_peran', [SUPPORT, MODERATION, RESEARCH, STATUS, CONTROLS]],
 ];
 
-describe('the cards follow the grants and nothing else', () => {
-  it.each(BY_GRANT)('%s sees %j (the order of the design), never another card to fill the space', async (username, expected) => {
+describe('the work list follows the grants and nothing else', () => {
+  it.each(BY_GRANT)('%s sees %j (the order of the design), never another row to fill the space', async (username, expected) => {
     await home(username);
-    expect(titles().sort()).toEqual([...expected].sort());
+    expect(titles()).toEqual(['Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi'].filter((title) => expected.includes(title)));
   });
 
   it('ADMIN does not inherit Moderation or Research; an expired grant, an unknown grant and a revoked grant unlock nothing', async () => {
@@ -80,49 +82,56 @@ describe('the cards follow the grants and nothing else', () => {
     for (const grants of [[{ code: 'SUPPORT', expiresAt: '2020-01-01T00:00:00Z' }, { code: 'COMPLIANCE', expiresAt: null }], [{ code: 'SUPERUSER', expiresAt: null }, { code: 'AUDITOR', expiresAt: null }]]) {
       const odd = open('/staff', { ...STAFF_USERS.staf_lain, staffRoles: grants });
       await screen.findByRole('heading', { level: 1 }, FIRST);
-      expect(screen.queryByRole('list', { name: 'Halaman yang dapat Anda buka' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument();
       odd.unmount();
     }
   });
 
   it('staff with a grant the app does not know, or none, get a safe empty state that points to "Peran dan akses"', async () => {
     await home('staf_lain');
-    expect(screen.queryByRole('list', { name: 'Halaman yang dapat Anda buka' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument();
     expect(screen.getByText(/belum memiliki peran yang membuka halaman operasional|belum membuka halaman operasional/)).toBeInTheDocument();
+    expect(screen.getByText(/Bila peran baru diberikan, masuk lagi agar peran terbaca/)).toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Peran dan akses' })).toHaveAttribute('href', '/staff/peran-akses');
   });
 });
 
-describe('the words: no placeholder on a page that is built', () => {
-  it('no card says "sedang disiapkan", names a development status or is marked unavailable; the header says what the page is', async () => {
+describe('the words: no placeholder, and no second copy of the same navigation', () => {
+  it('no text says "sedang disiapkan", names a development status or is marked unavailable; the page opens with the date and the greeting', async () => {
     await home('staf_semua_peran');
-    expect(document.body).not.toHaveTextContent(/sedang disiapkan|akan datang|belum tersedia|segera hadir/i);
-    expect(screen.getByText('Akses fitur operasional sesuai peran dan kewenangan Anda.')).toBeInTheDocument();
-    for (const card of cards()) {
-      expect(within(card).getByText('Yang dapat Anda lakukan')).toBeInTheDocument();
-      expect(within(card).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('main')).not.toHaveTextContent(/sedang disiapkan|akan datang|belum tersedia|segera hadir/i);
+    expect(screen.queryByText('Akses fitur operasional sesuai peran dan kewenangan Anda.')).not.toBeInTheDocument();
+  });
+
+  it('the legacy workspace cards are gone: no "Yang dapat Anda lakukan", no list of pages, no second link to the same page', async () => {
+    await home('staf_semua_peran');
+    expect(screen.queryByText('Yang dapat Anda lakukan')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Halaman yang dapat Anda buka' })).not.toBeInTheDocument();
+    const hrefs = [...document.querySelectorAll('main a')].map((link) => link.getAttribute('href'));
+    for (const path of ['/staff/dukungan', '/staff/moderasi', '/staff/status-layanan', '/staff/kontrol-simulasi']) {
+      const own = hrefs.filter((href) => href === path);
+      // the work list, plus (status page only) the banner link of the attention line when something needs attention
+      expect(own.length, path).toBeLessThanOrEqual(path === '/staff/status-layanan' ? 2 : 1);
     }
+    expect(hrefs.filter((href) => href === '/staff/riset')).toHaveLength(1);
   });
 
-  it('each card has its own description and the link words of the task', async () => {
+  it('every row says what the answers read here say: a short line, never a claim the reads do not make', async () => {
     await home('staf_semua_peran');
-    const text = Object.fromEntries(cards().map((card) => [within(card).getByRole('heading').textContent, card.textContent]));
-    expect(text[SUPPORT]).toContain('Kelola antrean bantuan, tangani kasus nasabah, dan tindak lanjuti permintaan dukungan.');
-    expect(text[MODERATION]).toContain('Tinjau tulisan yang dilaporkan atau ditahan');
-    expect(text[RESEARCH]).toContain('Kelola dokumen riset, tinjau versinya, dan jalankan alur persetujuan sampai terbit.');
-    expect(text[STATUS]).toContain('Pantau keadaan operasional yang tersedia');
-    expect(text[CONTROLS]).toContain('Atur saklar layanan simulasi yang menjadi kewenangan peran Anda');
-    for (const name of ['Buka Dukungan', 'Buka Moderasi', 'Buka Penerbitan Riset', 'Lihat Status Layanan', 'Buka Kontrol Simulasi']) expect(screen.getByRole('link', { name })).toBeInTheDocument();
-  });
-
-  it('what a card says a person can do is only what the page does: no claim about a figure, a total, a deadline or a statistic', async () => {
-    await home('staf_semua_peran');
-    for (const card of cards()) expect(card.textContent).not.toMatch(/\d|total|statistik|persen|%|uptime|SLA|hari ini/i);
+    const rows = [...within(workRegion()).getAllByRole('listitem')];
+    await waitFor(() => expect(within(workRegion()).queryByText('Memuat…')).not.toBeInTheDocument(), FIRST);
+    expect(rows.map((row) => row.textContent.replace(/Buka.*$/, ''))).toEqual([
+      'Dukungan Nasabah3 kasus menunggu di antrean',
+      'Moderasi Komunitas3 revisi menunggu keputusan',
+      'Penerbitan Riset7 dokumen masih draf',
+      'Status Layanan1 hal perlu perhatian',
+      'Kontrol Simulasi1 layanan mati',
+    ]);
   });
 
   it('Log audit and Peran dan akses stay honest: still said to be unavailable, and not described as done', async () => {
     open('/staff/log-audit', STAFF_USERS.sinta_ops);
-    await screen.findByRole('heading', { level: 1, name: 'Log audit' }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: 'Log Audit' }, FIRST);
     expect(document.querySelector('main').textContent).toMatch(/belum tersedia|tidak tersedia|belum ada/i);
   });
 });
@@ -130,9 +139,8 @@ describe('the words: no placeholder on a page that is built', () => {
 describe('every link of the dashboard goes to a route that exists and that the grants open', () => {
   it.each(BY_GRANT)('%s: each link opens a real page inside the area (no "no access", no "not found")', async (username) => {
     const view = await home(username);
-    const hrefs = [...document.querySelectorAll('ul[aria-label="Halaman yang dapat Anda buka"] a')].map((link) => link.getAttribute('href'));
+    const hrefs = [...new Set([...workRegion().querySelectorAll('a')].map((link) => link.getAttribute('href')))];
     expect(hrefs.length).toBeGreaterThan(0);
-    expect(new Set(hrefs).size).toBe(hrefs.length);
     view.unmount();
     for (const href of hrefs) {
       expect(href).toMatch(/^\/staff\/(dukungan|moderasi|riset(\/baru|\/penulis)?|status-layanan|kontrol-simulasi)$/);
@@ -143,54 +151,39 @@ describe('every link of the dashboard goes to a route that exists and that the g
     }
   });
 
-  it('Research has two more links, both real routes; no other card has a second link, and no link goes to a route that needs an id', async () => {
+  it('Research has two shortcuts, both real routes; no other panel has them, and no link goes to a route that needs an id', async () => {
     await home('staf_semua_peran');
-    const research = cards().find((card) => within(card).getByRole('heading').textContent === RESEARCH);
-    expect(within(research).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Buka Penerbitan Riset→', '/staff/riset'], ['Buat dokumen baru', '/staff/riset/baru'], ['Kelola penulis', '/staff/riset/penulis']]);
-    for (const card of cards().filter((item) => item !== research)) expect(within(card).getAllByRole('link')).toHaveLength(1);
+    const shortcuts = screen.getByRole('region', { name: 'Pintasan Penerbitan Riset' });
+    expect(within(shortcuts).getAllByRole('link').map((link) => [link.textContent.replace('→', ''), link.getAttribute('href')])).toEqual([['Buat dokumen baru', '/staff/riset/baru'], ['Kelola penulis', '/staff/riset/penulis']]);
+    expect(within(shortcuts).getByText('Dokumen baru dimulai sebagai draf. Persetujuan dilakukan penerbit riset lain.')).toBeInTheDocument();
     expect([...document.querySelectorAll('main a')].every((link) => !/\/\d+$|:/.test(link.getAttribute('href')))).toBe(true);
   });
 
-  it('the link a card gives is not offered to a person whose grants do not open it', async () => {
+  it('the shortcut and the link of a page are not offered to a person whose grants do not open it', async () => {
     await home('sinta_ops');
     expect(document.querySelector('main a[href="/staff/riset/baru"]')).toBeNull();
     expect(document.querySelector('main a[href="/staff/moderasi"]')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pintasan Penerbitan Riset' })).not.toBeInTheDocument();
   });
 });
 
-describe('the layout follows the number of cards', () => {
-  it('one card is WIDE (description beside the list of what can be done on a wide screen) in a single column; two sit side by side; three or more use three columns on a wide screen', async () => {
-    const one = await home('sinta_ops');
-    expect(screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).className).toContain('grid-cols-1');
-    expect(cards()[0].className).toMatch(/lg:grid-cols-\[/);
-    one.unmount();
-    const two = await home('ops_trading_aji');
-    expect(screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).className).toContain('sm:grid-cols-2');
-    expect(screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).className).not.toContain('xl:grid-cols-3');
-    expect(cards()[0].className).not.toMatch(/lg:grid-cols-\[/);
-    two.unmount();
-    const three = await home('admin_bayu');
-    expect(screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).className).toContain('xl:grid-cols-3');
-    three.unmount();
-    await home('staf_semua_peran');
-    expect(screen.getByRole('list', { name: 'Halaman yang dapat Anda buka' }).className).toContain('xl:grid-cols-3');
-    expect(cards()).toHaveLength(5);
-  });
-
-  it('the content keeps one comfortable width, and every card can wrap long words instead of widening the page', async () => {
+describe('the layout', () => {
+  it('the content keeps one comfortable width, the work list and the roles sit side by side on a wide screen, and long words wrap instead of widening the page', async () => {
     await home('staf_semua_peran');
     expect(screen.getByRole('heading', { level: 1 }).parentElement.parentElement.className).toContain('max-w-6xl');
-    for (const card of cards()) {
-      expect(card.className).toContain('min-w-0');
-      expect(within(card).getByRole('heading').className).toContain('break-words');
+    expect(workRegion().parentElement.className).toMatch(/lg:grid-cols-\[/);
+    expect(screen.getByRole('region', { name: 'Peran aktif' })).toBeInTheDocument();
+    for (const region of screen.getAllByRole('region')) {
+      expect(region.className, region.getAttribute('aria-labelledby')).toContain('min-w-0');
+      expect(within(region).getAllByRole('heading')[0].className).toContain('break-words');
     }
   });
 });
 
 describe('keyboard and focus', () => {
-  it('Tab reaches the links of the cards in order, every one shows a focus ring, and a link is a link (Enter opens it)', async () => {
+  it('Tab reaches the links of the work list in order, every one shows a focus ring, and a link is a link (Enter opens it)', async () => {
     await home('staf_semua_peran');
-    const links = [...document.querySelectorAll('ul[aria-label="Halaman yang dapat Anda buka"] a')];
+    const links = workLinks();
     for (const link of links) expect(link.className).toContain('focus-ring');
     links[0].focus();
     expect(document.activeElement).toBe(links[0]);
@@ -198,51 +191,73 @@ describe('keyboard and focus', () => {
     expect(links.includes(document.activeElement)).toBe(true);
     expect(document.activeElement).not.toBe(links[0]);
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Halaman yang dapat Anda buka' })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument(), FIRST);
   });
 
   it('every link is at least 44 px high by its class (the shared staff link), and the arrow is hidden from a screen reader', async () => {
     await home('staf_semua_peran');
-    for (const link of document.querySelectorAll('ul[aria-label="Halaman yang dapat Anda buka"] a')) expect(link.className).toContain('min-h-11');
-    for (const arrow of document.querySelectorAll('ul[aria-label="Halaman yang dapat Anda buka"] a span')) expect(arrow).toHaveAttribute('aria-hidden', 'true');
+    for (const link of document.querySelectorAll('main a')) expect(link.className).toContain('min-h-11');
+    for (const arrow of workRegion().querySelectorAll('a span')) expect(arrow).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
 describe('what the dashboard asks the server, and sessions', () => {
-  it('no figure is fetched for a card: SUPPORT, MODERATOR and RESEARCH_PUBLISHER send no request at all; the Ops grants send the ONE read of what needs attention', async () => {
-    for (const username of ['sinta_ops', 'moderator_dina', 'penerbit_hadi']) {
-      calls = [];
-      const view = await home(username);
-      await new Promise((resolve) => { setTimeout(resolve, 100); });
-      expect(calls.filter((call) => call.path.startsWith('/staff')), username).toEqual([]);
-      view.unmount();
-    }
-    calls = [];
-    await home('ops_trading_aji');
-    await screen.findAllByRole('status', {}, FIRST);
-    expect(calls.filter((call) => call.path.startsWith('/staff'))).toEqual([{ method: 'GET', path: '/staff/ops/status' }]);
+  // UX-1B.3 (explicit decision of the owner): the Dashboard now READS figures, but ONLY through the existing mock-backed domain reads, only for the grants the user holds, and only with GET. This replaces the older rule "no request at all for
+  // SUPPORT, MODERATOR and RESEARCH_PUBLISHER, and only the one attention read for Ops".
+  const PATHS = {
+    support: ['/staff/support/cases', '/staff/support/cases'],
+    moderation: ['/staff/moderation/queue'],
+    research: ['/staff/research/documents', '/staff/research/documents', '/staff/research/documents'],
+    status: ['/staff/ops/status'],
+    controls: ['/staff/ops/service-controls'],
+  };
+  const REQUESTS = [
+    ['sinta_ops', [...PATHS.support]],
+    ['moderator_dina', [...PATHS.moderation]],
+    ['penerbit_hadi', [...PATHS.research]],
+    ['ops_trading_aji', [...PATHS.status, ...PATHS.controls]],
+    ['ops_ai_maya', [...PATHS.controls]],
+    ['ops_keamanan_tio', [...PATHS.status, ...PATHS.controls]],
+    ['admin_bayu', [...PATHS.support, ...PATHS.status, ...PATHS.controls]], // ADMIN: Support and Operations, never Moderation or Research
+    ['staf_multi_sari', [...PATHS.support, ...PATHS.moderation]],
+    ['staf_semua_peran', [...PATHS.support, ...PATHS.moderation, ...PATHS.research, ...PATHS.status, ...PATHS.controls]],
+    ['staf_lain', []], // a grant the app does not know: no read at all
+  ];
+  it.each(REQUESTS)('%s: the Dashboard asks exactly the existing reads of its grants (GET only), and nothing else', async (username, expected) => {
+    const view = open('/staff', STAFF_USERS[username]);
+    await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
+    await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/staff')).length).toBe(expected.length), FIRST);
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    const staff = calls.filter((call) => call.path.startsWith('/staff'));
+    expect(staff.map((call) => call.path).sort()).toEqual([...expected].sort());
+    expect(staff.every((call) => call.method === 'GET')).toBe(true);
+    expect(calls.every((call) => call.path.startsWith('/staff') || call.path.startsWith('/auth') || call.path.startsWith('/me'))).toBe(true);
+    view.unmount();
   });
 
-  it('the cards of one staff member are replaced by the next one\'s: SUPPORT to MODERATOR to SUPPORT to a customer', async () => {
+  it('the rows of one staff member are replaced by the next one\'s: SUPPORT to MODERATOR to SUPPORT to a customer', async () => {
     await home('sinta_ops');
     expect(titles()).toEqual([SUPPORT]);
     switchTo('moderator_dina');
     await waitFor(() => expect(titles()).toEqual([MODERATION]), FIRST);
-    expect(screen.queryByRole('link', { name: 'Buka Dukungan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Buka Dukungan Nasabah' })).not.toBeInTheDocument();
     switchTo('sinta_ops');
     await waitFor(() => expect(titles()).toEqual([SUPPORT]), FIRST);
-    expect(screen.queryByRole('link', { name: 'Buka Moderasi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Buka Moderasi Komunitas' })).not.toBeInTheDocument();
     act(() => { useAuthStore.getState().clearSession(); useAuthStore.getState().setSession(sessionOf(CUSTOMER, { accessToken: mockAuth.issueAccessToken(mockAuth.createSession({ userId: CUSTOMER.userId, mfaVerified: true }).sessionId).token })); });
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Halaman yang dapat Anda buka' })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument(), FIRST);
     expect(document.body).not.toHaveTextContent('Dukungan Nasabah');
   });
 
-  it('a grant revoked or added while the page is open changes the cards at the next render, and nothing is requested for the new ones', async () => {
+  it('a grant revoked or added while the page is open changes the rows at the next render, and only the reads of the grants held NOW are asked', async () => {
     await home('sinta_ops');
+    await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/staff'))).toHaveLength(2), FIRST); // the two Support reads
     act(() => { useAuthStore.setState((state) => ({ user: { ...state.user, staffRoles: [{ code: 'SUPPORT', expiresAt: null }, { code: 'RESEARCH_PUBLISHER', expiresAt: null }] } })); });
-    await waitFor(() => expect(titles().sort()).toEqual([RESEARCH, SUPPORT].sort()), FIRST);
+    await waitFor(() => expect(titles()).toEqual([SUPPORT, RESEARCH]), FIRST);
+    await waitFor(() => expect(calls.filter((call) => call.path === '/staff/research/documents')).toHaveLength(3), FIRST);
     act(() => { useAuthStore.setState((state) => ({ user: { ...state.user, staffRoles: [{ code: 'RESEARCH_PUBLISHER', expiresAt: null }] } })); });
     await waitFor(() => expect(titles()).toEqual([RESEARCH]), FIRST);
-    expect(calls.filter((call) => call.path.startsWith('/staff'))).toEqual([]);
+    expect(screen.queryByRole('region', { name: SUPPORT })).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.path.startsWith('/staff/moderation') || call.path.startsWith('/staff/ops'))).toEqual([]);
   });
 });

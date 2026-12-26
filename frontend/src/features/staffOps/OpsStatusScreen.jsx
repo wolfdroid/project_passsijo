@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DeadOutboxSection, OUTBOX_HEADING_ID } from './DeadOutboxSection.jsx';
 import { OpsStatusPage } from './OpsStatusPage.jsx';
 import { OutboxReplayDialog } from './OutboxReplayDialog.jsx';
+import { describeOpsRole } from './staffOpsModel.js';
 import { DEAD_OUTBOX_PAGE_SIZE, useDeadOutbox, useOpsStatus } from './useStaffOpsReads.js';
 import { useOutboxReplay } from './useStaffOpsWrites.js';
 import { canReadDeadOutbox, canReadOpsStatus, canReplayOutbox } from '../../utils/staffOpsPermissions.js';
@@ -16,13 +17,18 @@ export function OpsStatusScreen({ user }) {
   const status = useOpsStatus({ enabled: canReadOpsStatus(user) });
   const dead = useDeadOutbox({ enabled: canReadDeadOutbox(user), page });
   const replay = useOutboxReplay({ onApplied: () => { dead.retry(); status.retry(); } });
+  const showFailed = () => {
+    const heading = document.getElementById(OUTBOX_HEADING_ID);
+    heading?.scrollIntoView?.({ block: 'start' });
+    heading?.focus();
+  };
   const refreshAfterRefusal = () => {
     replay.close();
     dead.retry();
   };
   return (
     <>
-      <OpsStatusPage read={status}>
+      <OpsStatusPage read={status} roleText={describeOpsRole(user)} onShowFailed={canReadDeadOutbox(user) ? showFailed : undefined}>
         {canReadDeadOutbox(user) ? (
           <DeadOutboxSection read={dead} page={page} pageSize={DEAD_OUTBOX_PAGE_SIZE} canReplay={canReplayOutbox(user)} writing={replay.submitting} notice={replay.notice} onPage={setPage} onReplay={replay.open} onDismissNotice={replay.dismissNotice} />
         ) : null}

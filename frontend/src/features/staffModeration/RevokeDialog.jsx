@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Button, FormField, ModalFrame } from '../../components/index.js';
+import { maskUsername } from '../../utils/credentialMask.js';
 import { AREA, Fact, RefusalAlert } from './ModerationParts.jsx';
 import { durationWords, scopeWord } from './staffModerationModel.js';
 
@@ -18,7 +19,7 @@ export function RevokeDialog({ restriction, username, userId, reason, onReasonCh
       <p id={descriptionId} className="text-body text-ink-2">Pembatasan ini berakhir sekarang. Pembatasan lain pada pengguna ini tidak berubah. Server mencatat tindakan ini dengan nama Anda.</p>
       {!allowed ? <p role="alert" className="rounded-md bg-loss-soft px-4 py-3 text-label text-loss">Pembatasan ini tidak lagi aktif atau Anda tidak lagi dapat mencabutnya. Tutup dialog ini dan muat ulang.</p> : null}
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Fact label="Pengguna">{username} · ID {userId}</Fact>
+        <Fact label="Pengguna">{maskUsername(username)} · ID {userId}</Fact>
         <Fact label="Yang dibatasi">{scopeWord(restriction.scope)}</Fact>
         <Fact label="Berlaku">{durationWords(restriction)}</Fact>
         <Fact label="Alasan pembatasan">{restriction.reason}</Fact>

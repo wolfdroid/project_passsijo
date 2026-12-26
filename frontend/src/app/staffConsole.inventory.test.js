@@ -152,15 +152,15 @@ describe('the Staff pages and the grants that open them (independent of the app\
   it('the sidebar of each identity lists exactly the domain pages its grants open (and the pages that need none), never a page it can not open', () => {
     const groups = [...STAFF_NAV_GROUPS, { title: 'Footer', items: STAFF_FOOTER_NAV }];
     const labels = (staff) => visibleStaffNav(groups, staff).flatMap((group) => group.items.map((item) => translate(SHELL_MESSAGES, 'id', item.labelKey)));
-    const always = ['Ringkasan', 'Log audit', 'Peran dan akses', 'Panduan staf', 'Pengaturan'];
-    const byPage = { moderation: 'Moderasi', support: 'Dukungan', research: 'Penerbitan riset', serviceStatus: 'Status layanan', serviceControls: 'Kontrol simulasi' };
+    const always = ['Ringkasan Operasional', 'Log Audit', 'Peran dan Akses', 'Panduan Staf', 'Pengaturan'];
+    const byPage = { moderation: 'Moderasi Komunitas', support: 'Dukungan Nasabah', research: 'Penerbitan Riset', serviceStatus: 'Status Layanan', serviceControls: 'Kontrol Simulasi' };
     for (const held of [[], ['COMPLIANCE'], ['ADMIN'], ['MODERATOR'], ['RESEARCH_PUBLISHER'], ['SUPPORT', 'MODERATOR'], ['AI_OPS'], GRANTS]) {
       const expected = held.length === 0 ? [] : [...always, ...Object.entries(PAGES).filter(([, accepted]) => accepted.some((grant) => held.includes(grant))).map(([page]) => byPage[page])].sort();
       expect(labels(user(...held)).sort(), held.join('+') || 'none').toEqual(expected);
     }
     expect(labels(user())).toEqual([]); // a member with no grant at all gets no menu: a safe, empty state
-    expect(labels(user('ADMIN'))).not.toContain('Moderasi');
-    expect(labels(user('ADMIN'))).not.toContain('Penerbitan riset');
+    expect(labels(user('ADMIN'))).not.toContain('Moderasi Komunitas');
+    expect(labels(user('ADMIN'))).not.toContain('Penerbitan Riset');
   });
 
   it('every domain route of the app sits behind the grant guard of its own page, and the unavailable pages say so (no business route is added)', () => {

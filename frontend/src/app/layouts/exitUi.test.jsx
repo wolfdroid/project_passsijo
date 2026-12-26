@@ -26,7 +26,7 @@ const customer = async (user) => {
   return () => screen.getByRole('button', { name: /^(Keluar|Sedang keluar)/ });
 };
 const staff = () => {
-  renderApp('/staff', { user: STAFF });
+  renderApp('/staff/panduan', { user: STAFF }); // a page of plain text, as the customer case does: the Dashboard (/staff) has its own reads (UX-1B.3) whose error panels are alerts too
   return () => screen.getByRole('button', { name: /^(Keluar|Sedang keluar)/ });
 };
 const SURFACES = [['customer account menu', customer], ['staff sidebar', async () => staff()]];

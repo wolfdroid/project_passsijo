@@ -1,11 +1,12 @@
 import { useId } from 'react';
-import { Button, ErrorState, InlineNotice, LoadingState, StaleNotice } from '../../components/index.js';
+import { Button, ErrorState, InlineNotice, LoadingState, MaskedValue, StaleNotice } from '../../components/index.js';
 import { describeStaffReadError } from '../staff/staffModel.js';
 import { StaffLink } from '../staff/StaffLink.jsx';
+import { maskUsername } from '../../utils/credentialMask.js';
 import { GRANTABLE_SCOPES } from '../../utils/staffModerationContract.js';
 import { FormField } from '../../components/index.js';
 import { AREA, Choice, FIELD, RefusalAlert } from './ModerationParts.jsx';
-import { RestrictionItem } from './RestrictionItem.jsx';
+import { RestrictionTable } from './RestrictionItem.jsx';
 import { SCOPE_EFFECTS, scopeWord, UNCERTAIN_WORDS } from './staffModerationModel.js';
 
 export const RESTRICTIONS_HEADING_ID = 'staff-moderation-restrictions-heading';
@@ -34,7 +35,8 @@ export function RestrictionsPage({ userId, read, act, draft, onDraft, problems, 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <StaffLink to="/staff/moderasi">← Kembali ke antrean moderasi</StaffLink>
-          <h1 id={RESTRICTIONS_HEADING_ID} tabIndex={-1} className="mt-1 break-words text-page font-bold text-ink focus:outline-none">{data ? `Pembatasan ${data.username} (ID ${data.userId})` : `Pembatasan pengguna ID ${userId}`}</h1>
+          <h1 id={RESTRICTIONS_HEADING_ID} tabIndex={-1} className="mt-1 break-words text-page font-bold text-ink focus:outline-none">{data ? `Pembatasan ${maskUsername(data.username)} (ID ${data.userId})` : `Pembatasan pengguna ID ${userId}`}</h1>
+          {data ? <p className="text-label text-ink-2">Nama pengguna: <MaskedValue value={data.username} kind="username" label="nama pengguna" /></p> : null}
         </div>
         {read.status === 'ready' && !gone ? <Button variant="secondary" onClick={read.retry} loading={read.refreshing} loadingLabel="Memuat ulang…">Muat ulang</Button> : null}
       </div>
@@ -49,10 +51,10 @@ export function RestrictionsPage({ userId, read, act, draft, onDraft, problems, 
             <h2 id="mod-restrictions" className="text-section font-bold text-ink">Daftar pembatasan ({data.data.length})</h2>
             <p className="text-body text-ink-2">Yang aktif sekarang: {data.activeScopes.length === 0 ? 'tidak ada' : data.activeScopes.map(scopeWord).join(', ')}.</p>
             {data.data.length === 0 ? <p className="text-body text-ink-2">Pengguna ini belum pernah dibatasi.</p> : null}
-            <ul className="flex flex-col gap-3">{data.data.map((restriction) => <RestrictionItem key={restriction.restrictionId} restriction={restriction} onRevoke={canWrite ? onRevoke : undefined} disabled={busy} />)}</ul>
+            {data.data.length > 0 ? <RestrictionTable restrictions={data.data} onRevoke={canWrite ? onRevoke : undefined} disabled={busy} /> : null}
           </section>
           <section aria-labelledby="mod-restrict-form" className="flex min-w-0 flex-col gap-4 rounded-card bg-panel p-5 shadow-card sm:p-6">
-            <h2 id="mod-restrict-form" className="text-section font-bold text-ink">Batasi {data.username}</h2>
+            <h2 id="mod-restrict-form" className="text-section font-bold text-ink">Batasi {maskUsername(data.username)}</h2>
             <p className="text-body text-ink-2">Pembatasan dimulai sekarang dan tidak terkait dengan satu postingan. Hanya nasabah yang dapat dibatasi; server yang memeriksanya.</p>
             {canWrite ? (
               <form noValidate className="flex flex-col gap-4" aria-label="Batasi pengguna" onSubmit={(event) => { event.preventDefault(); onReviewGrant(); }}>

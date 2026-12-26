@@ -36,7 +36,7 @@ const main = () => screen.getByRole('main');
 describe('Panduan staf', () => {
   it.each(['sinta_ops', 'moderator_dina', 'staf_semua_peran'])('%s reads the guide: no placeholder, the five menus with their roles, and the three rules', async (username) => {
     open('/staff/panduan', username);
-    await screen.findByRole('heading', { level: 1, name: 'Panduan staf' }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: 'Panduan Staf' }, FIRST);
     expect(within(main()).queryByText('Halaman ini sedang disiapkan.')).not.toBeInTheDocument();
     const menus = within(screen.getByRole('list', { name: 'Menu dan peran yang membukanya' })).getAllByRole('listitem');
     expect(menus.map((item) => within(item).getAllByText(/./)[0].textContent)).toEqual(['Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan']);
@@ -52,11 +52,13 @@ describe('Panduan staf', () => {
     expect(within(main()).getByRole('status')).toHaveTextContent('data simulasi');
   });
 
-  it('offers nothing to press and asks the server for nothing', async () => {
+  it('offers nothing to press, links only to menus this person may open, and asks the server for nothing', async () => {
     open('/staff/panduan', 'sinta_ops');
-    await screen.findByRole('heading', { level: 1, name: 'Panduan staf' }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: 'Panduan Staf' }, FIRST);
     expect(within(main()).queryAllByRole('button')).toHaveLength(0);
-    expect(within(main()).queryAllByRole('link')).toHaveLength(0);
+    const links = within(main()).queryAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Buka Dukungan']);
+    expect(links[0]).toHaveAttribute('href', '/staff/dukungan');
     expect(calls.filter((path) => path.startsWith('/staff'))).toEqual([]);
   });
 });
@@ -87,8 +89,8 @@ describe('Pengaturan', () => {
 
   it('is reachable from the sidebar footer, and the guide too', async () => {
     open('/staff', 'sinta_ops');
-    await screen.findByRole('heading', { level: 1, name: 'Ringkasan' }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
     expect(screen.getByRole('link', { name: 'Pengaturan' })).toHaveAttribute('href', '/staff/pengaturan');
-    expect(screen.getByRole('link', { name: 'Panduan staf' })).toHaveAttribute('href', '/staff/panduan');
+    expect(screen.getByRole('link', { name: 'Panduan Staf' })).toHaveAttribute('href', '/staff/panduan');
   });
 });

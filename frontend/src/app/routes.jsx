@@ -39,7 +39,7 @@ import { SimulationExplainerPage } from './pages/SimulationExplainerPage.jsx';
 /**
  * The route tree (FE guide §6). Layouts are parents that render their page through <Outlet />.
  *
- *   PublicLayout    /  /login  /register  /verify-device  /forgot-password   anyone
+ *   PublicLayout    /  /login  /register  /verify-device  /forgot-password[/staff]   anyone
  *   PublicLayout    /terms  /privacy                             anyone (a draft in the demo, no text in a real build: D-04)
  *   PublicLayout    /onboarding                                  signed-in customer (guard)
  *   CustomerLayout  /app/...                                     signed-in customer (guard)
@@ -59,6 +59,7 @@ export function AppRoutes() {
         <Route path="register" element={<RegisterRoute />} />
         <Route path="verify-device" element={<VerifyDeviceRoute />} />
         <Route path="forgot-password" element={<ForgotPasswordRoute />} />
+        <Route path="forgot-password/staff" element={<ForgotPasswordRoute staff />} />
         {/* linked from the registration card; the text comes from features/legal/legalContent.js (D-04) */}
         <Route path="terms" element={<LegalRoute name="terms" />} />
         <Route path="privacy" element={<LegalRoute name="privacy" />} />

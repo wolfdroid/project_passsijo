@@ -16,7 +16,7 @@ export function DeadOutboxSection({ read, page, pageSize, canReplay, writing, no
     <section aria-labelledby={OUTBOX_HEADING_ID} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={OUTBOX_HEADING_ID} tabIndex={-1} className="text-section font-bold text-ink focus:outline-none">Antrean kirim yang gagal permanen</h2>
+          <h2 id={OUTBOX_HEADING_ID} tabIndex={-1} className="text-section font-bold text-ink focus:outline-none">Tugas sistem yang gagal</h2>
           <p className="mt-1 text-body text-ink-2">Pekerjaan yang ditinggalkan pekerja setelah percobaan berulang. Isi pekerjaan tidak ditampilkan.</p>
         </div>
         {read.status === 'ready' ? <Button variant="secondary" onClick={read.retry} loading={read.refreshing} loadingLabel="Memuat ulang…">Muat ulang daftar</Button> : null}
@@ -30,7 +30,7 @@ export function DeadOutboxSection({ read, page, pageSize, canReplay, writing, no
       ) : null}
       {read.status === 'ready' && read.data.items.length > 0 ? (
         <>
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul aria-label="Tugas yang gagal permanen" className="grid gap-4 xl:grid-cols-2">
             {read.data.items.map((event) => (
               <OutboxEventCard key={event.outboxEventId} event={event} canReplay={canReplay} disabled={writing} onReplay={onReplay} />
             ))}

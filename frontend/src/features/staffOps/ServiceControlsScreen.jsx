@@ -1,3 +1,4 @@
+import { describeOpsRole } from './staffOpsModel.js';
 import { ServiceChangeDialog } from './ServiceChangeDialog.jsx';
 import { CONTROLS_HEADING_ID, ServiceControlsPage } from './ServiceControlsPage.jsx';
 import { useServiceControlChange } from './useStaffOpsWrites.js';
@@ -14,7 +15,7 @@ export function ServiceControlsScreen({ user }) {
   const change = useServiceControlChange({ onApplied: () => read.retry() });
   return (
     <>
-      <ServiceControlsPage read={read} canSwitch={(code) => canSwitchService(user, code)} writing={change.submitting} notice={change.notice} onSwitch={change.open} onDismissNotice={change.dismissNotice} />
+      <ServiceControlsPage roleText={describeOpsRole(user)} read={read} canSwitch={(code) => canSwitchService(user, code)} writing={change.submitting} notice={change.notice} onSwitch={change.open} onDismissNotice={change.dismissNotice} />
       {change.target ? (
         <ServiceChangeDialog
           serviceCode={change.target.serviceCode}

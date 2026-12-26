@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Button } from '../../components/index.js';
 
 export const AREA = 'mo-tint w-full rounded-md border border-ink-3 bg-panel px-4 py-3 text-body text-ink focus-box min-h-28 resize-y disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-ink-3';
@@ -31,5 +32,56 @@ export function Choice({ name, value, checked, disabled, onChange, title, childr
       <input type="radio" name={name} value={value} checked={checked} disabled={disabled} onChange={onChange} className="mt-1 h-5 w-5 shrink-0" />
       <span className="min-w-0"><span className="block font-bold text-ink">{title}</span><span className="block text-caption text-ink-2">{children}</span></span>
     </label>
+  );
+}
+
+/** "Peran Anda: ..." (FigCraft Riset): a quiet band under the title. It is drawn only on a page that only a Penerbit riset reaches, so it states a fact of the route; it reads nothing and sends nothing. */
+export function ResearchRoleLine({ children }) {
+  return <p data-research-role className="rounded-md border border-line bg-primary-soft px-4 py-3 text-label text-ink">{children}</p>;
+}
+
+/**
+ * The tabs of a document page (WAI-ARIA tabs, automatic activation): arrow keys, Home and End move between them, only the active one is in the tab order. Which tab is active is the caller's (the address carries it); this only draws and reports.
+ * The panel it controls has the id `${idBase}-panel-${key}` and is labelled by `${idBase}-tab-${key}`.
+ * @param {{ tabs: { key: string, label: string }[], active: string, onChange: (key: string) => void, idBase: string, label: string }} props
+ */
+export function TabBar({ tabs, active, onChange, idBase, label }) {
+  const refs = useRef({});
+  const go = (index) => {
+    const tab = tabs[(index + tabs.length) % tabs.length];
+    onChange(tab.key);
+    refs.current[tab.key]?.focus();
+  };
+  const onKeyDown = (event, index) => {
+    if (event.key === 'ArrowRight') go(index + 1);
+    else if (event.key === 'ArrowLeft') go(index - 1);
+    else if (event.key === 'Home') go(0);
+    else if (event.key === 'End') go(tabs.length - 1);
+    else return;
+    event.preventDefault();
+  };
+  return (
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 border-b border-line">
+      {tabs.map((tab, index) => {
+        const selected = tab.key === active;
+        return (
+          <button
+            key={tab.key}
+            ref={(node) => { refs.current[tab.key] = node; }}
+            type="button"
+            role="tab"
+            id={`${idBase}-tab-${tab.key}`}
+            aria-selected={selected}
+            aria-controls={`${idBase}-panel-${tab.key}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.key)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            className={`focus-ring min-h-11 min-w-11 rounded-t-md border-b-4 px-4 text-label font-bold ${selected ? 'border-ink bg-panel text-ink' : 'border-transparent text-ink-2'}`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

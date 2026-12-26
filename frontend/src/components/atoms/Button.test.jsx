@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from './Button.jsx';
 
@@ -91,9 +92,9 @@ describe('Button', () => {
 
   it('falls back to the primary variant for an unknown variant and warns', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<Button variant="danger">Hapus</Button>);
+    render(<Button variant="ghost">Hapus</Button>);
     expect(screen.getByRole('button', { name: 'Hapus' })).toBeInTheDocument();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Button: unknown variant "danger"'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Button: unknown variant "ghost"'));
   });
 
   it('keeps the spinner out of the accessible name', () => {
@@ -102,7 +103,7 @@ describe('Button', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it.each(['primary', 'secondary', 'link'])('renders the %s variant as a button', (variant) => {
+  it.each(['primary', 'secondary', 'link', 'staff', 'danger'])('renders the %s variant as a button', (variant) => {
     render(<Button variant={variant}>Aksi</Button>);
     expect(screen.getByRole('button', { name: 'Aksi' })).toBeInTheDocument();
   });
@@ -129,5 +130,93 @@ describe('Button', () => {
   it('passes accessibility attributes through (icon-only buttons need aria-label)', () => {
     render(<Button aria-label="Tutup">×</Button>);
     expect(screen.getByRole('button', { name: 'Tutup' })).toBeInTheDocument();
+  });
+
+  describe('Staff variants (UX-1B.1)', () => {
+    it('staff: deep-teal background, white label, 44px target, same type and click behaviour', async () => {
+      const onClick = vi.fn();
+      render(<Button variant="staff" onClick={onClick}>Simpan</Button>);
+      const button = screen.getByRole('button', { name: 'Simpan' });
+      expect(button).toHaveClass('bg-teal-deep', 'text-on-deep', 'min-h-11', 'rounded-pill');
+      expect(button).not.toHaveClass('bg-action');
+      await userEvent.setup().click(button);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('danger: its own colour, distinct from the staff primary and from the customer primary', () => {
+      render(<Button variant="danger">Hapus</Button>);
+      const button = screen.getByRole('button', { name: 'Hapus' });
+      expect(button).toHaveClass('bg-danger', 'text-on-deep', 'min-h-11');
+      expect(button).not.toHaveClass('bg-teal-deep');
+      expect(button).not.toHaveClass('bg-action');
+    });
+
+    it('disabled staff and danger buttons are natively disabled, ignore clicks and look disabled', async () => {
+      const onClick = vi.fn();
+      render(
+        <>
+          <Button variant="staff" disabled onClick={onClick}>Satu</Button>
+          <Button variant="danger" disabled onClick={onClick}>Dua</Button>
+        </>,
+      );
+      for (const name of ['Satu', 'Dua']) {
+        const button = screen.getByRole('button', { name });
+        expect(button).toBeDisabled();
+        expect(button).toHaveClass('disabled:bg-disabled', 'disabled:text-ink-3');
+        await userEvent.setup().click(button);
+      }
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('the Staff variants use the two-tone focus ring, the customer variants keep the plain ring (UX-1B.2)', () => {
+      render(
+        <>
+          <Button variant="staff">A</Button>
+          <Button variant="danger">B</Button>
+          <Button variant="primary">C</Button>
+          <Button variant="secondary">D</Button>
+          <Button variant="link">E</Button>
+        </>,
+      );
+      for (const name of ['A', 'B']) {
+        expect(screen.getByRole('button', { name })).toHaveClass('focus-ring-offset');
+        expect(screen.getByRole('button', { name })).not.toHaveClass('focus-ring');
+      }
+      for (const name of ['C', 'D', 'E']) {
+        expect(screen.getByRole('button', { name })).toHaveClass('focus-ring');
+        expect(screen.getByRole('button', { name })).not.toHaveClass('focus-ring-offset');
+      }
+    });
+
+    it('an unknown variant falls back to the customer primary, with its plain ring', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(<Button variant="ghost">Aksi</Button>);
+      expect(screen.getByRole('button', { name: 'Aksi' })).toHaveClass('bg-action', 'focus-ring');
+    });
+
+    it('loading looks like disabled for the Staff variants (FigCraft "Memeriksa…"), stays focusable, and ignores clicks', async () => {
+      const onClick = vi.fn();
+      render(<Button variant="staff" loading onClick={onClick}>Masuk</Button>);
+      const button = screen.getByRole('button', { name: 'Memproses…' });
+      expect(button).toHaveAttribute('aria-busy', 'true');
+      expect(button).toHaveClass('aria-busy:bg-disabled', 'aria-busy:text-ink-3');
+      expect(button).toBeEnabled();
+      await userEvent.setup().click(button);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('the focus ring utility is defined as a white gap and a ring, and the stylesheet defines the aria-busy look', () => {
+      const css = readFileSync('src/styles/index.css', 'utf8');
+      expect(css).toMatch(/@utility focus-ring-offset/);
+      expect(css).toMatch(/0 0 0 2px var\(--color-panel\),\s*0 0 0 5px var\(--color-primary\)/);
+    });
+
+    it('the customer primary variant is unchanged', () => {
+      render(<Button>Beli</Button>);
+      const button = screen.getByRole('button', { name: 'Beli' });
+      expect(button).toHaveClass('bg-action', 'text-on-bright', 'rounded-pill');
+      expect(button).not.toHaveClass('bg-teal-deep');
+      expect(button).not.toHaveClass('bg-danger');
+    });
   });
 });

@@ -72,7 +72,9 @@ describe.each(['light', 'dark'])('%s theme: text contrast is at least 4.5:1 (WCA
     ['ink-2', 'disabled'],
     ['ink-3', 'disabled'],
     ['on-deep', 'teal-deep'],
-    ['on-deep', 'nav-active'],
+    ['on-deep', 'nav-active'], // also the hovered Staff primary button
+    ['on-deep', 'danger'], // Staff destructive button (UX-1B.1)
+    ['on-deep', 'danger-hover'],
     ['panel', 'ink'], // an inverted note (a tooltip, the saved note)
     ['panel', 'gain'], // the last price on the chart
     // Beranda (Batch 9a): text on the hero surface; other pairs used on cards

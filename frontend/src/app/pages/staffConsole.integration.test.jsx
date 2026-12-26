@@ -47,17 +47,20 @@ const sidebar = () => within_nav().map((link) => link.textContent);
 const within_nav = () => [...document.querySelectorAll('nav a[href^="/staff"]')];
 
 describe('the landing page and the menu follow the grants', () => {
+  // UX-1B.3: the landing page now reads the figures of its panels, through the existing domain reads, only for the grants held.
+  const SUPPORT_READS = ['/staff/support/cases'];
+  const OPS_READS = ['/staff/ops/service-controls', '/staff/ops/status'];
   const CASES = [
-    ['sinta_ops', ['Dukungan'], []],
-    ['moderator_dina', ['Moderasi'], []],
-    ['penerbit_hadi', ['Penerbitan riset'], []],
-    ['ops_trading_aji', ['Kontrol simulasi', 'Status layanan'], ['/staff/ops/status']],
-    ['ops_ai_maya', ['Kontrol simulasi'], []],
-    ['ops_keamanan_tio', ['Kontrol simulasi', 'Status layanan'], ['/staff/ops/status']],
-    ['admin_bayu', ['Dukungan', 'Kontrol simulasi', 'Status layanan'], ['/staff/ops/status']],
-    ['staf_multi_sari', ['Moderasi', 'Dukungan'], []],
+    ['sinta_ops', ['Dukungan'], SUPPORT_READS],
+    ['moderator_dina', ['Moderasi'], ['/staff/moderation/queue']],
+    ['penerbit_hadi', ['Penerbitan Riset'], ['/staff/research/documents']],
+    ['ops_trading_aji', ['Kontrol Simulasi', 'Status Layanan'], OPS_READS],
+    ['ops_ai_maya', ['Kontrol Simulasi'], ['/staff/ops/service-controls']],
+    ['ops_keamanan_tio', ['Kontrol Simulasi', 'Status Layanan'], OPS_READS],
+    ['admin_bayu', ['Dukungan', 'Kontrol Simulasi', 'Status Layanan'], [...SUPPORT_READS, ...OPS_READS]],
+    ['staf_multi_sari', ['Moderasi', 'Dukungan'], [...SUPPORT_READS, '/staff/moderation/queue']],
     ['staf_lain', [], []],
-    ['staf_semua_peran', ['Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan'], ['/staff/ops/status']],
+    ['staf_semua_peran', ['Moderasi', 'Dukungan', 'Penerbitan Riset', 'Kontrol Simulasi', 'Status Layanan'], [...SUPPORT_READS, '/staff/moderation/queue', '/staff/research/documents', ...OPS_READS]],
   ];
 
   it.each(CASES)('%s: the menu holds %j and the landing page asks the server only for %j', async (username, domains, asks) => {
@@ -65,7 +68,7 @@ describe('the landing page and the menu follow the grants', () => {
     await screen.findByRole('heading', { level: 1 }, FIRST);
     await new Promise((resolve) => { setTimeout(resolve, 150); });
     const items = sidebar();
-    for (const domain of ['Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan']) expect(items.some((text) => text.includes(domain)), `${username} ${domain}`).toBe(domains.includes(domain));
+    for (const domain of ['Moderasi', 'Dukungan', 'Penerbitan Riset', 'Kontrol Simulasi', 'Status Layanan']) expect(items.some((text) => text.includes(domain)), `${username} ${domain}`).toBe(domains.includes(domain));
     expect([...new Set(staffCalls().map((call) => call.path))].sort()).toEqual([...asks].sort());
     expect(staffCalls().every((call) => call.method === 'GET')).toBe(true); // the landing page never writes
   });
@@ -142,16 +145,16 @@ describe('one staff member after another, across the domains', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: /^Tinjau / })).not.toBeInTheDocument(), FIRST);
     expect(document.body).not.toHaveTextContent('penulis @arif_s');
     expect(sidebar().some((text) => text.includes('Moderasi'))).toBe(false);
-    await userEvent.click(await screen.findByRole('link', { name: /Penerbitan riset/ }, FIRST));
+    await userEvent.click(await screen.findByRole('link', { name: /Penerbitan Riset/ }, FIRST));
     await screen.findAllByRole('link', { name: /Draf siap diajukan|Terbitan yang sudah ditarik|Draf dengan/ }, FIRST);
     switchTo('admin_bayu');
     await waitFor(() => expect(screen.queryByRole('link', { name: /Draf dengan file/ })).not.toBeInTheDocument(), FIRST);
     expect(document.body).not.toHaveTextContent('Draf siap diajukan');
-    expect(sidebar().some((text) => text.includes('Penerbitan riset'))).toBe(false);
+    expect(sidebar().some((text) => text.includes('Penerbitan Riset'))).toBe(false);
     await userEvent.click(await screen.findByRole('link', { name: /Dukungan/ }, FIRST));
     await screen.findAllByRole('link', { name: /^Kasus / }, FIRST);
     switchTo('staf_semua_peran');
-    await waitFor(() => expect(sidebar().some((text) => text.includes('Penerbitan riset'))).toBe(true), FIRST);
+    await waitFor(() => expect(sidebar().some((text) => text.includes('Penerbitan Riset'))).toBe(true), FIRST);
     await screen.findAllByRole('link', { name: /^Kasus / }, FIRST);
     const asked = staffCalls().filter((call) => call.path === '/staff/support/cases');
     expect(asked.length).toBeGreaterThanOrEqual(3); // each session read it for itself

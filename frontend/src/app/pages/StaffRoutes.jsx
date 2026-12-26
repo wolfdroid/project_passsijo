@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { NotFoundPage } from './NotFoundPage.jsx';
 import { StaffAccessPage } from '../../features/staff/StaffAccessPage.jsx';
 import { StaffGuidePage } from '../../features/staff/StaffGuidePage.jsx';
@@ -17,21 +17,22 @@ import { SupportCaseScreen } from '../../features/staffSupport/SupportCaseScreen
 import { SupportQueueScreen } from '../../features/staffSupport/SupportQueueScreen.jsx';
 import { StaffUnavailablePage } from '../../features/staff/StaffUnavailablePage.jsx';
 import { StaffLinkContext } from '../../features/staff/staffLinks.js';
-import { useStaffAttention } from '../../features/staff/useStaffAttention.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
+import { useStaffOverviewReads } from '../useStaffOverviewReads.js';
 import { parseRouteId } from '../../utils/identifiers.js';
-import { canUseStaffPage, readStaffGrants, staffDomainPagesFor } from '../../utils/staffPermissions.js';
+import { readStaffGrants, staffDomainPagesFor } from '../../utils/staffPermissions.js';
+import { tabKeyOf } from '../../features/staffResearch/staffResearchModel.js';
 
 const renderLink = (props) => <Link {...props} />;
 const keyOf = (generation) => `${generation}`; // a new session starts a screen with nothing of the old one
 
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
-  const attention = useStaffAttention({ enabled: canUseStaffPage(user, 'serviceStatus') });
+  const dashboard = useStaffOverviewReads(user);
   const grants = readStaffGrants(user);
   return (
     <StaffLinkContext.Provider value={renderLink}>
-      <StaffHomePage pages={staffDomainPagesFor(user)} hasKnownGrant={grants.known.length > 0} attention={attention} />
+      <StaffHomePage pages={staffDomainPagesFor(user)} hasKnownGrant={grants.known.length > 0} username={typeof user?.username === 'string' ? user.username : ''} dashboard={dashboard} />
     </StaffLinkContext.Provider>
   );
 }
@@ -48,9 +49,14 @@ export function StaffAccessRoute() {
   return <StaffAccessPage username={typeof user?.username === 'string' ? user.username : ''} grants={grants} />;
 }
 
-/** Route element of /staff/panduan (FigCraft "Staf · Panduan staf"): plain text, no read. */
+/** Route element of /staff/panduan (FigCraft "Panduan staf"): plain text, no read; a link only to the menus this person may open. */
 export function StaffGuideRoute() {
-  return <StaffGuidePage />;
+  const user = useAuthStore((state) => state.user);
+  return (
+    <StaffLinkContext.Provider value={renderLink}>
+      <StaffGuidePage openPages={staffDomainPagesFor(user)} />
+    </StaffLinkContext.Provider>
+  );
 }
 
 /** Route element of /staff/pengaturan (FigCraft "Staf · Pengaturan"): the account of the session, read only. */
@@ -62,7 +68,7 @@ export function StaffSettingsRoute() {
 /** Route element of /staff/log-audit (FigCraft s63): the server has no way to read the audit records from this console. */
 export function StaffAuditLogRoute() {
   return (
-    <StaffUnavailablePage title="Log audit" subtitle="Catatan tindakan staf yang diaudit." heading="Log audit belum bisa dibaca dari konsol">
+    <StaffUnavailablePage title="Log Audit" subtitle="Catatan tindakan staf yang diaudit." heading="Log audit belum bisa dibaca dari konsol">
       <p>Server mencatat tindakan staf yang diaudit, tetapi belum menyediakan cara membacanya dari konsol ini. Karena itu halaman ini tidak menampilkan catatan, filter, atau tombol.</p>
       <p>Untuk memeriksa catatan audit, hubungi tim kepatuhan atau keamanan sampai fitur ini tersedia.</p>
     </StaffUnavailablePage>
@@ -173,15 +179,20 @@ export function StaffResearchAuthorsRoute() {
   );
 }
 
-/** Route element of /staff/riset/:documentId (FigCraft s73 and s74): one document. A bad id is the page of an address that does not exist. The screen is keyed by the session AND the document. */
+/**
+ * Route element of /staff/riset/:documentId (FigCraft s73 and s74): one document. A bad id is the page of an address that does not exist. The screen is keyed by the session AND the document, never by the tab: changing the tab only changes
+ * `?tab=` (ringkasan, versi, akses, riwayat; anything else is the first), with REPLACE so that Back still leaves the document, and every draft stays where it is.
+ */
 export function StaffResearchDocumentRoute() {
   const user = useAuthStore((state) => state.user);
   const documentId = parseRouteId(useParams().documentId);
   const generation = useAuthStore((state) => state.generation);
+  const [params, setParams] = useSearchParams();
   if (documentId === null) return <NotFoundPage />;
+  const tab = tabKeyOf(params.get('tab'));
   return (
     <StaffLinkContext.Provider value={renderLink}>
-      <DocumentScreen key={`${keyOf(generation)}:${documentId}`} user={user} documentId={documentId} />
+      <DocumentScreen key={`${keyOf(generation)}:${documentId}`} user={user} documentId={documentId} tab={tab} onTab={(next) => setParams(next === 'ringkasan' ? {} : { tab: next }, { replace: true })} />
     </StaffLinkContext.Provider>
   );
 }

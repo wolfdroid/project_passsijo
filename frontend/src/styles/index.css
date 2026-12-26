@@ -42,6 +42,9 @@
   /* Staff sidebar (FigCraft nav/ink and nav/active-bg; design-system.md §2, added in Batch 7) */
   --color-nav-ink: #c7d7d8;
   --color-nav-active: #1a5d5e;
+  /* Staff destructive action (UX-1B.1, FigCraft staff console): white text 6.17:1 on --color-danger */
+  --color-danger: #a8400a;
+  --color-danger-hover: #8a3408;
   --color-brand-teal: #00a9ac;
   --color-orange: #f26522;
   --color-orange-strong: #c94e15;
@@ -195,6 +198,18 @@
   &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px var(--color-primary);
+  }
+}
+
+/*
+ * Two-tone ring for the dark Staff buttons (UX-1B.2): a 2px white gap against the button, then a 3px ring against the page.
+ * The plain ring touches the button, and --color-primary has only 1.91:1 against teal-deep and 1.18:1 against --color-danger.
+ * Gap: white against teal-deep 9.95:1, against danger 6.17:1. Ring: --color-primary against white 5.21:1, against the page 4.77:1.
+ */
+@utility focus-ring-offset {
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-panel), 0 0 0 5px var(--color-primary);
   }
 }
 

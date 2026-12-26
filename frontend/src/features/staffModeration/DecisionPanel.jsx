@@ -3,7 +3,7 @@ import { Button, FormField } from '../../components/index.js';
 import { decisionsFor } from '../../utils/staffModerationPermissions.js';
 import { GRANTABLE_SCOPES } from '../../utils/staffModerationContract.js';
 import { Choice, FIELD, AREA } from './ModerationParts.jsx';
-import { ACTION_WORDS, DESTRUCTIVE_ACTIONS, reasonWord, scopeWord, WHY_UNAVAILABLE } from './staffModerationModel.js';
+import { ACTION_WORDS, DESTRUCTIVE_ACTIONS, describeDecisionEffect, reasonWord, scopeWord, WHY_UNAVAILABLE } from './staffModerationModel.js';
 
 /**
  * The decision form of ONE revision. THE CHOICE IS EXPLICIT: nothing is selected at first, every decision says in words what it does, a decision that is not possible now says why (and has no active control), and the destructive ones
@@ -30,6 +30,7 @@ export function DecisionPanel({ revision, draft, onDraft, problems, disabled, on
               <div key={item.action} className="flex flex-col gap-1">
                 <Choice name={group} value={item.action} checked={draft.action === item.action} disabled={disabled || !item.available} onChange={() => onDraft({ action: item.action })} title={ACTION_WORDS[item.action].label} destructive={DESTRUCTIVE_ACTIONS.includes(item.action)}>
                   {DESTRUCTIVE_ACTIONS.includes(item.action) ? 'Merusak. ' : ''}{ACTION_WORDS[item.action].about}
+                  {item.available ? <span data-effect={item.action} className="mt-1 block font-bold text-ink">Akibat sekarang: {describeDecisionEffect(item.action, revision)}</span> : null}
                 </Choice>
                 {!item.available ? <p className="px-3 text-caption text-ink-2">Tidak tersedia: {WHY_UNAVAILABLE[item.why]}</p> : null}
               </div>

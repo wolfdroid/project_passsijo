@@ -24,10 +24,11 @@ export function UploadField({ idValue, onId, idProblem, fileProblem, uploading, 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-line p-4">
       <legend className="px-1 text-label font-bold text-ink">PDF versi</legend>
+      <p className="text-caption text-ink-2">Satu versi memakai satu PDF milik Anda. Pilih, unggah, lalu pemindaian dimulai.</p>
       <div className="flex min-w-0 flex-col gap-2">
         <label htmlFor={inputId} className="text-label font-bold text-ink">Pilih berkas PDF</label>
         <input id={inputId} type="file" accept="application/pdf,.pdf" disabled={disabled || uploading} onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="min-h-11 w-full min-w-0 text-body text-ink" aria-describedby={`${inputId}-hint`} />
-        <p id={`${inputId}-hint`} className="text-caption text-ink-2">Hanya PDF, paling banyak sekitar 10 MB (server yang memutuskan). Berkas dikirim apa adanya sebagai PDF mentah dan dipindai dulu sebelum dapat dipakai.</p>
+        <p id={`${inputId}-hint`} className="text-caption text-ink-2">Hanya PDF, paling banyak sekitar 10 MB (server yang memutuskan). Berkas dikirim apa adanya sebagai PDF mentah dan dipindai dulu sebelum dapat dipakai. Tidak ada bilah kemajuan: aplikasi tidak melaporkan kemajuan unggahan.</p>
         {file ? <p className="min-w-0 break-words text-label text-ink">Dipilih: {file.name} ({size(file.size)})</p> : null}
         {fileProblem ? <p role="alert" className="text-label text-loss">{fileProblem}</p> : null}
         <div><Button variant="secondary" onClick={press} loading={uploading} loadingLabel="Mengunggah…" disabled={disabled || uploading || file === null}>Unggah PDF</Button></div>

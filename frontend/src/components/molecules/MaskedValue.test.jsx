@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MaskedValue } from './MaskedValue.jsx';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('MaskedValue', () => {
   it('starts masked, and the full value is not in the page', () => {
@@ -30,6 +35,35 @@ describe('MaskedValue', () => {
     unmount();
     render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
     expect(screen.getByText('ra***o')).toBeInTheDocument();
+  });
+
+  it('is masked again by itself after 30 seconds', () => {
+    vi.useFakeTimers();
+    render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
+    fireEvent.click(screen.getByRole('button'));
+    act(() => vi.advanceTimersByTime(29_999));
+    expect(screen.getByText('raka_demo')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByText('raka_demo')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tampilkan Nama pengguna' })).toBeInTheDocument();
+  });
+
+  it('is masked again when the tab is left', () => {
+    render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent(document, new Event('visibilitychange')); // still visible: nothing changes
+    expect(screen.getByText('raka_demo')).toBeInTheDocument();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(screen.queryByText('raka_demo')).toBeNull();
+  });
+
+  it('starts masked for another value: one person shown does not show the next', () => {
+    const { rerender } = render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
+    fireEvent.click(screen.getByRole('button'));
+    rerender(<MaskedValue value="dimas_putra" kind="username" label="Nama pengguna" />);
+    expect(screen.queryByText('dimas_putra')).toBeNull();
+    expect(screen.getByText('di***a')).toBeInTheDocument();
   });
 
   it('has a button large enough to touch (44 px)', () => {

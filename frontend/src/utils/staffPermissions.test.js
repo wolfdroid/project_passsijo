@@ -81,10 +81,10 @@ describe('the menu and the landing cards', () => {
   const labels = (user) => visibleStaffNav(STAFF_NAV_GROUPS, user, NOW).flatMap((group) => group.items.map((item) => translate(SHELL_MESSAGES, 'id', item.labelKey)));
 
   it('shows each person only what their grants open, and drops a group that is left empty', () => {
-    expect(labels(staff('SUPPORT'))).toEqual(['Ringkasan', 'Dukungan', 'Log audit', 'Peran dan akses']);
-    expect(labels(staff('MODERATOR'))).toEqual(['Ringkasan', 'Moderasi', 'Log audit', 'Peran dan akses']);
-    expect(labels(staff('ADMIN'))).toEqual(['Ringkasan', 'Dukungan', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']);
-    expect(labels(staff(...STAFF_GRANTS))).toEqual(['Ringkasan', 'Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan', 'Log audit', 'Peran dan akses']);
+    expect(labels(staff('SUPPORT'))).toEqual(['Ringkasan Operasional', 'Dukungan Nasabah', 'Peran dan Akses', 'Log Audit']);
+    expect(labels(staff('MODERATOR'))).toEqual(['Ringkasan Operasional', 'Moderasi Komunitas', 'Peran dan Akses', 'Log Audit']);
+    expect(labels(staff('ADMIN'))).toEqual(['Ringkasan Operasional', 'Dukungan Nasabah', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit']);
+    expect(labels(staff(...STAFF_GRANTS))).toEqual(['Ringkasan Operasional', 'Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi', 'Peran dan Akses', 'Log Audit']);
     expect(visibleStaffNav([{ title: 'Kosong', items: [{ label: 'Moderasi', page: 'moderation' }] }], staff('SUPPORT'), NOW)).toEqual([]);
     expect(labels(staff())).toEqual([]);
     expect(labels(null)).toEqual([]);

@@ -40,10 +40,11 @@ export function AuthorsScreen({ user }) {
       <RefusalAlert refusal={act.refusal?.kind === 'author' ? act.refusal : null} />
       {read.status === 'loading' ? <LoadingState label="Memuat penulis…" shape="text" rows={3} /> : null}
       {read.status === 'error' ? <ErrorState title="Penulis tidak dapat dimuat" message={describeStaffReadError(read.error)} requestId={read.error?.requestId ?? null} onRetry={read.retry} retrying={read.retrying} /> : null}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       {read.status === 'ready' ? (
         <section aria-labelledby="authors-list" className="flex min-w-0 flex-col gap-3">
           <h2 id="authors-list" className="text-section font-bold text-ink">Daftar penulis ({read.data.data.length})</h2>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-3">
             {read.data.data.map((author) => (
               <li key={author.authorId} className="flex min-w-0 flex-col gap-1 rounded-md border border-line bg-panel p-4">
                 <p className="min-w-0 break-words text-label font-bold text-ink">{author.displayName} <span className="font-normal text-ink-2">(ID {author.authorId})</span></p>
@@ -79,6 +80,7 @@ export function AuthorsScreen({ user }) {
           </form>
         ) : <p className="text-body text-ink-2">Anda tidak lagi memiliki peran Penerbit riset.</p>}
       </section>
+      </div>
     </div>
   );
 }

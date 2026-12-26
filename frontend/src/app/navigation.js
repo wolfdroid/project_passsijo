@@ -25,26 +25,34 @@ export const ACCOUNT_MENU = Object.freeze([
   { labelKey: 'account.settings', to: '/app/settings', icon: 'settings' },
 ]);
 
-/** Staff sidebar groups (prototype "Staf · Ringkasan"). `page` is a key of STAFF_PAGES (utils/staffPermissions.js): the layout shows only the items the user's grants open (Batch 21b). */
+/**
+ * Staff sidebar groups. Labels, groups and order follow the final FigCraft "BIONS Konsol Staf" pages (UX-1B.1).
+ * `page` is a key of STAFF_PAGES (utils/staffPermissions.js): the layout shows only the items the user's grants open
+ * (Batch 21b). Routes and `page` keys did not change. `note` is a short caption shown under the label.
+ */
 export const STAFF_NAV_GROUPS = Object.freeze([
+  { titleKey: 'staff.group.main', items: [{ labelKey: 'staff.overview', to: '/staff', end: true, icon: 'home', page: 'dashboard' }] },
   {
     titleKey: 'staff.group.operations',
     items: [
-      { labelKey: 'staff.overview', to: '/staff', end: true, icon: 'home', page: 'dashboard' },
-      { labelKey: 'staff.moderation', to: '/staff/moderasi', icon: 'community', page: 'moderation' },
       { labelKey: 'staff.support', to: '/staff/dukungan', icon: 'support', page: 'support' },
+      { labelKey: 'staff.moderation', to: '/staff/moderasi', icon: 'community', page: 'moderation' },
       { labelKey: 'staff.research', to: '/staff/riset', icon: 'research', page: 'research' },
-      { labelKey: 'staff.simulation', to: '/staff/kontrol-simulasi', icon: 'settings', page: 'serviceControls' },
       { labelKey: 'staff.status', to: '/staff/status-layanan', icon: 'market', page: 'serviceStatus' },
+      { labelKey: 'staff.simulation', to: '/staff/kontrol-simulasi', icon: 'settings', page: 'serviceControls' },
     ],
   },
-  { titleKey: 'staff.group.compliance', items: [{ labelKey: 'staff.audit', to: '/staff/log-audit', icon: 'documents', page: 'auditLog' }] },
-  { titleKey: 'staff.group.security', items: [{ labelKey: 'staff.roles', to: '/staff/peran-akses', icon: 'info', page: 'access' }] },
+  {
+    titleKey: 'staff.group.access',
+    items: [
+      { labelKey: 'staff.roles', to: '/staff/peran-akses', icon: 'info', page: 'access' },
+      { labelKey: 'staff.audit', to: '/staff/log-audit', icon: 'documents', page: 'auditLog', noteKey: 'staff.notAvailable' },
+    ],
+  },
 ]);
 
-/** Staff items below the groups ("Keluar" is a button of the layout, not a route). */
+/** Staff items of the group "Bantuan" below the groups ("Keluar", group "Akun", is a button of the layout, not a route). */
 export const STAFF_FOOTER_NAV = Object.freeze([
   { labelKey: 'staff.guide', to: '/staff/panduan', icon: 'support', page: 'guide' },
   { labelKey: 'staff.settings', to: '/staff/pengaturan', icon: 'settings', page: 'settings' },
 ]);
-

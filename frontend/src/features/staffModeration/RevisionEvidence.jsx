@@ -1,4 +1,4 @@
-import { StatusBadge, Timestamp } from '../../components/index.js';
+import { MaskedValue, StatusBadge, Timestamp } from '../../components/index.js';
 import { ACTION_WORDS, DECIDER_WORDS, flagEvidence, reasonWord, reportStatusWord } from './staffModerationModel.js';
 
 const NOTE = (n, what) => (n > 0 ? <p role="status" className="text-caption text-warning">{n} {what} tidak dapat dibaca dan tidak ditampilkan.</p> : null);
@@ -22,7 +22,7 @@ export function RevisionEvidence({ revision }) {
                 <p className="text-label font-bold text-ink">Laporan #{report.reportId} · {reasonWord(report.reasonCode)}</p>
                 <StatusBadge tone={report.status === 'OPEN' || report.status === 'REVIEWING' ? 'menunggu' : 'netral'}>{reportStatusWord(report.status)}</StatusBadge>
               </div>
-              <p className="text-caption text-ink-2">Pelapor: {report.reporter ? `${report.reporter.username} (ID ${report.reporter.userId})` : 'tidak tersedia'} · <Timestamp value={report.createdAt} /></p>
+              <p className="text-caption text-ink-2">Pelapor: {report.reporter ? <><MaskedValue value={report.reporter.username} kind="username" label={`nama pelapor ID ${report.reporter.userId}`} /> (ID {report.reporter.userId})</> : 'tidak tersedia'} · <Timestamp value={report.createdAt} /></p>
               {report.detail ? <p dir="auto" className="min-w-0 whitespace-pre-wrap break-words text-body text-ink">{report.detail}</p> : <p className="text-caption text-ink-2">Pelapor tidak menambahkan keterangan.</p>}
             </li>
           ))}
