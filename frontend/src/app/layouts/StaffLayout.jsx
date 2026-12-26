@@ -15,7 +15,7 @@ import { UserAvatar } from './UserAvatar.jsx';
 import { useExit } from './useExit.js';
 
 const BASE = import.meta.env.BASE_URL;
-const ITEM = 'mo-tint focus-ring-light flex min-h-11 items-center gap-3 rounded-sm border-l-4 px-3 py-2 text-left text-body';
+const ITEM = 'mo-tint focus-ring-light flex min-h-11 items-center gap-3 rounded-sm border-l-4 px-2 py-2 text-left text-body';
 const GROUP_TITLE = 'px-3 pb-1 text-label uppercase tracking-wide text-nav-ink';
 
 function StaffNavLink({ item, onNavigate }) {
@@ -62,7 +62,7 @@ export function StaffLayout() {
   const help = visibleStaffNav([{ titleKey: '', items: STAFF_FOOTER_NAV }], user).flatMap((group) => group.items);
 
   return (
-    <div className="min-h-screen bg-bg lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-bg lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <a href="#konten-utama" className="focus-ring-light sr-only rounded-sm bg-panel px-4 py-2 font-bold focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50">
         {t('skip')}
       </a>
@@ -74,7 +74,7 @@ export function StaffLayout() {
             menuButtonRef.current?.focus();
           }
         }}
-        className="bg-teal-deep text-nav-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto"
+        className="bg-teal-deep text-nav-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:[scrollbar-color:var(--color-nav-ink)_transparent] lg:[scrollbar-width:thin]"
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:pt-6">
           <Link to="/staff" aria-label={t('staff.home')} className="focus-ring-light inline-flex min-h-11 items-center rounded-sm">
@@ -151,7 +151,11 @@ export function StaffLayout() {
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 md:px-6 lg:px-10">
           <p className="min-w-0 break-words text-section font-bold text-ink">{t(staffPageTitleKey(pathname))}</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* The widest sentence of both languages fits this width, so nothing beside it moves when the language changes. */}
+            <span role="note" className="inline-flex min-h-8 min-w-52 items-center justify-center rounded-pill bg-sim px-2 text-caption font-bold text-on-bright sm:min-w-60 sm:text-label">
+              {t('staff.chip')}
+            </span>
             <ChoiceGroup
               hideLegend
               legend={t('language')}
@@ -160,9 +164,6 @@ export function StaffLayout() {
               options={LANGUAGES.map((value) => ({ value, label: value.toUpperCase(), lang: value }))}
               className="w-28"
             />
-            <span role="note" className="rounded-pill bg-sim px-3 py-1 text-label font-bold text-on-bright">
-              {t('staff.chip')}
-            </span>
             <span className="hidden sm:inline-flex"><UserAvatar /></span>
           </div>
         </header>

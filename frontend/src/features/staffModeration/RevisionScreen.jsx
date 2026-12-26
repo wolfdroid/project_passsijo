@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { ConfirmDialog, Quote } from '../staff/StaffParts.jsx';
+import { MODERATION_MESSAGES } from './messages.js';
 import { REVISION_HEADING_ID, RevisionPage } from './RevisionPage.jsx';
 import { useModerationRevision } from './useStaffModerationReads.js';
 import { useModerationActions } from './useStaffModerationWrites.js';
 import { useAttachmentDownload } from './useAttachmentDownload.js';
-import { ACTION_WORDS, checkDecisionDraft, describeConsequences, DESTRUCTIVE_ACTIONS, EMPTY_DRAFT, revisionStamp, scopeWord, statusWord } from './staffModerationModel.js';
+import { checkDecisionDraft, describeConsequences, DESTRUCTIVE_ACTIONS, EMPTY_DRAFT, revisionStamp, scopeWord, statusWord } from './staffModerationModel.js';
 import { decisionsFor, canUseStaffModeration } from '../../utils/staffModerationPermissions.js';
 
 /**
@@ -15,6 +17,8 @@ import { decisionsFor, canUseStaffModeration } from '../../utils/staffModeration
  * @param {{ user: object | null, postRevisionId: number }} props
  */
 export function RevisionScreen({ user, postRevisionId }) {
+  const t = useT(MODERATION_MESSAGES);
+  const language = useLanguage();
   const allowed = canUseStaffModeration(user);
   const read = useModerationRevision({ enabled: allowed, postRevisionId });
   const act = useModerationActions({ onApplied: () => read.retry() });
@@ -28,7 +32,7 @@ export function RevisionScreen({ user, postRevisionId }) {
   const effective = available ? draft : { ...draft, action: null };
 
   const review = () => {
-    const found = checkDecisionDraft(effective);
+    const found = checkDecisionDraft(effective, language);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
     act.clearNotice();
@@ -65,29 +69,29 @@ export function RevisionScreen({ user, postRevisionId }) {
       />
       {confirm && revision ? (
         <ConfirmDialog
-          title={`Konfirmasi: ${ACTION_WORDS[asked.action].label}`}
-          description={`Keputusan ini dicatat atas nama Anda untuk revisi ${revision.revisionNo} dari postingan #${revision.postId}. Periksa sasarannya sebelum mengonfirmasi.`}
+          title={t('dialog.title', { action: t(`action.${asked.action}`) })}
+          description={t('dialog.text')}
           facts={[
-            { label: revision.post.parentPostId === null ? 'Postingan' : 'Balasan', value: `#${revision.postId}` },
-            { label: 'Revisi yang diputuskan', value: `nomor ${revision.revisionNo} dari ${revision.post.currentRevisionNo} (ID revisi ${revision.postRevisionId})` },
-            { label: 'Status postingan sekarang', value: statusWord(revision.post.status) },
-            { label: 'Penulis', value: `@${revision.author.handle} (ID ${revision.author.userId})` },
-            ...(asked.action === 'RESTRICT' ? [{ label: 'Yang dibatasi', value: scopeWord(asked.scope) }] : []),
+            { label: t(revision.post.parentPostId === null ? 'rev.post' : 'dialog.reply'), value: `#${revision.postId}` },
+            { label: t('dialog.revision'), value: t('dialog.revisionOf', { revision: revision.revisionNo, newest: revision.post.currentRevisionNo, id: revision.postRevisionId }) },
+            { label: t('dialog.status'), value: statusWord(revision.post.status, language) },
+            { label: t('author'), value: t('dialog.author', { handle: revision.author.handle, id: revision.author.userId }) },
+            ...(asked.action === 'RESTRICT' ? [{ label: t('grant.what'), value: scopeWord(asked.scope, language) }] : []),
           ]}
-          consequences={describeConsequences(asked, revision)}
-          reason={asked.reason.trim()}
-          reasonLabel="Alasan yang dikirim"
-          confirmLabel={ACTION_WORDS[asked.action].confirm}
-          destructive={DESTRUCTIVE_ACTIONS.includes(asked.action)}
+          consequences={describeConsequences(asked, revision, language)}
+          confirmLabel={t(`confirm.${asked.action}`)}
+          warning={DESTRUCTIVE_ACTIONS.includes(asked.action) ? t('warning') : null}
           allowed={allowed && still}
-          notAllowedText={allowed ? 'Keadaan revisi berubah sejak Anda membuka konfirmasi ini, atau keputusan ini tidak lagi mungkin. Tutup dialog ini, tinjau keadaan terbaru, dan konfirmasi lagi.' : 'Anda tidak lagi memiliki peran Moderator. Tutup dialog ini.'}
+          notAllowedText={t(allowed ? 'dialog.changed' : 'moderatorGone')}
           submitting={act.running === 'decide'}
           refusal={act.refusal?.kind === 'decide' ? act.refusal : null}
           onConfirm={send}
           onClose={close}
           onRefresh={() => { setConfirm(null); act.clearRefusal(); read.retry(); }}
           returnFocusId={REVISION_HEADING_ID}
-        />
+        >
+          <Quote label={t('dialog.reason')}>{asked.reason.trim()}</Quote>
+        </ConfirmDialog>
       ) : null}
     </>
   );

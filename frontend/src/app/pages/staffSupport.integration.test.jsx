@@ -72,42 +72,36 @@ const addNote = async (text) => { await openNote(); await userEvent.type(noteBox
 const submit = async (name) => userEvent.click(screen.getByRole('button', { name }));
 
 describe('the queue (FigCraft s69): the cases the server lists, in the server\'s order', () => {
-  it('the default tab is the queue: its cases carry the subject, customer, number, category, status, priority, deadline and assignee; no message text, no internal note; the server order is kept; my cases are one tab away', async () => {
+  it('the default tab is the queue: its cases carry the subject, customer, number, category, status, priority and deadline; no message text, no internal note; the server order is kept; my cases are one tab away', async () => {
     open('/staff/dukungan', 'sinta_ops');
     await heading('Dukungan Nasabah');
     const numbers = (await caseLinks()).map((link) => link.textContent.replace('→', ''));
     expect(numbers).toEqual(['Kasus SUP-20261211-3ABCDE', 'Kasus SUP-20261212-4FGHJK', 'Kasus SUP-20261213-5LMNPQ']); // the deadline order of the server, not sorted here
     expect(document.body).toHaveTextContent('Tidak bisa melihat portofolio setelah masuk');
-    expect(document.body).toHaveTextContent('Belum ada petugas');
+    expect(document.body).not.toHaveTextContent('Ditugaskan kepada'); // nobody has them yet
     expect(document.body).not.toHaveTextContent(/Halo,|kronologi lengkap|Setelah masuk, halaman Portofolio kosong/); // no message text in a list
     expect(screen.getByText('Halaman 1 dari 1, 3 kasus')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: /^Kasus saya/ }));
-    expect(await screen.findByText('Ditugaskan kepada sinta_ops.', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText('Ditugaskan kepada sinta_ops')).toBeInTheDocument();
     expect(screen.getByText('Halaman 1 dari 1, 1 kasus')).toBeInTheDocument();
     expect(gets('/staff/support/cases')).toHaveLength(2); // the queue and my cases, once each; a tab only changes what is drawn
     expect(calls.some((call) => call.path.startsWith('/support/'))).toBe(false); // the CUSTOMER Support is not used
   });
 
-  it('two counts and two tabs carry the `total` of the two answers (never the length of a page); the counts are fresh answers only', async () => {
+  it('the two tabs carry the `total` of the two answers (never the length of a page)', async () => {
     open('/staff/dukungan', 'sinta_ops');
     await caseLinks();
-    const counts = screen.getByLabelText('Jumlah kasus');
-    expect(counts).toBeInTheDocument();
-    expect(within(counts).getByText('Kasus dalam antrean').nextSibling).toHaveTextContent('3');
-    expect(within(counts).getByText('Kasus saya').nextSibling).toHaveTextContent('1');
     expect(screen.getByRole('tab', { name: 'Antrean (3)' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Kasus saya (1)' })).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('a read that fails has NO number: the metric says "Gagal dimuat", the tab has no count, and the other read keeps its own', async () => {
+  it('a read that fails has NO number: its tab has no count, and the other tab keeps its own', async () => {
     server.use(http.get(apiPath('/staff/support/cases'), ({ request }) => (new URL(request.url).searchParams.get('scope') === 'mine' ? error(500, 'INTERNAL_ERROR') : undefined)));
     open('/staff/dukungan', 'sinta_ops');
     await caseLinks();
-    const counts = screen.getByLabelText('Jumlah kasus');
-    await waitFor(() => expect(within(counts).getByText('Kasus saya').nextSibling).toHaveTextContent('Gagal dimuat'), FIRST);
-    expect(within(counts).getByText('Kasus dalam antrean').nextSibling).toHaveTextContent('3');
-    expect(screen.getByRole('tab', { name: 'Kasus saya' })).toBeInTheDocument(); // no "(0)": a failure is not a zero
-    expect(counts).not.toHaveTextContent(/\b0\b/);
+    expect(screen.getByRole('tab', { name: 'Antrean (3)' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Kasus saya' })); // no "(0)": a failure is not a zero
+    expect(await screen.findByText('Kasus tidak dapat dimuat', {}, FIRST)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('ORA-rahasia');
   });
 
@@ -424,7 +418,7 @@ describe('writing: a reply to the customer and an internal note are TWO separate
     expect(JSON.stringify(await customerSees(who, created.caseId))).not.toContain(SECRET);
   });
 
-  it.each([['a reply to the customer', 'reply', /nasabah sudah menerimanya.*pesan ganda/s], ['an internal note', 'note', /catatan ganda/]])('%s whose answer is lost: "Belum pasti", the DRAFT stays, one POST, a read-only check, and a second send is a new decision (it makes a second message)', async (_name, kind, words) => {
+  it.each([['a reply to the customer', 'reply', /petunjuk, bukan bukti pasti.*nasabah menerima pesan ganda/s], ['an internal note', 'note', /catatan ganda/]])('%s whose answer is lost: "Belum pasti", the DRAFT stays, one POST, a read-only check, and a second send is a new decision (it makes a second message)', async (_name, kind, words) => {
     const { who, created } = await taken();
     const field = () => (kind === 'reply' ? screen.getByLabelText(/Isi balasan/) : noteBox());
     const send = () => userEvent.click(screen.getByRole('button', { name: kind === 'reply' ? 'Kirim ke nasabah' : 'Simpan catatan' }));
@@ -465,7 +459,7 @@ describe('resolving: a confirmation, the note goes to the customer, one POST', (
     await userEvent.click(screen.getByRole('button', { name: 'Selesaikan kasus…' }));
     const box = await dialog();
     expect(within(box).getByRole('heading', { name: new RegExp(`^Selesaikan kasus ${created.caseNumber}\\?`) })).toHaveFocus();
-    expect(within(box).getByText(/dikirim ke nasabah sebagai pesan yang dapat mereka baca/)).toBeInTheDocument();
+    expect(within(box).getByText(/dikirim ke nasabah sebagai pesan, dan kasus ditandai selesai/)).toBeInTheDocument();
     await userEvent.type(within(box).getByLabelText(/Catatan untuk nasabah/), 'pendek');
     await userEvent.click(within(box).getByRole('button', { name: 'Selesaikan dan kirim catatan' }));
     expect(await within(box).findByText('Catatan penyelesaian minimal 10 karakter.')).toBeInTheDocument();
@@ -738,7 +732,7 @@ describe('UX-1B.4F: one column until 1280 px, and the page title is drawn once',
   it('the case page puts the notes beside the conversation only from xl (1280 px): no breakpoint below it opens two columns, so 1024 to 1279 px is one column', async () => {
     await taken();
     const grid = screen.getByRole('region', { name: 'Catatan internal' }).parentElement;
-    expect(columnsOf(grid)).toEqual(['xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]']);
+    expect(columnsOf(grid)).toEqual(['xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]']);
     expect(grid.className).not.toMatch(/(^|\s)(lg|md|sm):grid-cols/);
     expect(grid.className).not.toMatch(/(^|\s)grid-cols-\d/); // one column by default
   });

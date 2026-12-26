@@ -3,7 +3,8 @@ import { useModerationQueue } from '../features/staffModeration/useStaffModerati
 import { useOpsStatus, useServiceControls } from '../features/staffOps/useStaffOpsReads.js';
 import { useResearchDocuments } from '../features/staffResearch/useStaffResearchReads.js';
 import { useSupportQueue } from '../features/staffSupport/useStaffSupportReads.js';
-import { canUseStaffPage, readStaffGrants, staffDomainPagesFor } from '../utils/staffPermissions.js';
+import { useLanguage } from '../i18n/index.js';
+import { canUseStaffPage, readStaffGrants } from '../utils/staffPermissions.js';
 
 /**
  * The reads behind the Staff Dashboard (UX-1B.3). It composes the EXISTING domain read hooks (the same hooks, services, transport, session isolation and grant checks that the domain pages use); it adds no endpoint, no HTTP client and no
@@ -13,12 +14,13 @@ import { canUseStaffPage, readStaffGrants, staffDomainPagesFor } from '../utils/
  *   MODERATOR                     GET /staff/moderation/queue                                   Revisi Menunggu, the next revision
  *   RESEARCH_PUBLISHER            GET /staff/research/documents?status=DRAFT | APPROVED | WITHDRAWN   Dokumen Draf, Tayang, Ditarik
  *   TRADING_OPS, SECURITY_OPS, ADMIN       GET /staff/ops/status                                Perlu Perhatian, Tugas Gagal Permanen, Menunggu Diproses
- *   TRADING_OPS, AI_OPS, SECURITY_OPS, ADMIN   GET /staff/ops/service-controls                  Status Layanan, Saklar AI
+ *   TRADING_OPS, AI_OPS, SECURITY_OPS, ADMIN   GET /staff/ops/service-controls                  Status per layanan
  *
  * Every one is a GET, keyed by the authentication generation (a new session aborts it and clears its data), with no timer and no automatic retry; the manual retry of a read asks again with a GET only.
  * @param {object | null} user the profile of the session
  */
 export function useStaffOverviewReads(user) {
+  const language = useLanguage();
   const reads = {
     supportMine: useSupportQueue({ enabled: canUseStaffPage(user, 'support'), scope: 'mine', page: 1 }),
     supportQueue: useSupportQueue({ enabled: canUseStaffPage(user, 'support'), scope: 'queue', page: 1 }),
@@ -30,5 +32,5 @@ export function useStaffOverviewReads(user) {
     controls: useServiceControls({ enabled: canUseStaffPage(user, 'serviceControls') }),
   };
   const { known } = readStaffGrants(user);
-  return describeDashboard(reads, { securityOps: known.includes('SECURITY_OPS'), grants: known, pages: staffDomainPagesFor(user) });
+  return describeDashboard(reads, { securityOps: known.includes('SECURITY_OPS'), grants: known }, language);
 }

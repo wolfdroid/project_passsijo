@@ -1,9 +1,9 @@
 import { useReadResource } from '../../hooks/useReadResource.js';
 import { getStaffOpsApi } from '../../services/staffServices.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
+import { LIST_PAGE_SIZE } from '../staff/staffModel.js';
 
 const authContextNow = () => `auth:${useAuthStore.getState().generation}`;
-export const DEAD_OUTBOX_PAGE_SIZE = 20;
 
 /**
  * One Staff Ops read, made only when `enabled` (the user holds a grant that route accepts), keyed by the authentication generation: another session aborts the read and clears the data, and a late answer of an old session is dropped.
@@ -25,4 +25,4 @@ export const useServiceControls = ({ enabled }) => useOpsRead('controls', ({ sig
 /** The operations status (GET /staff/ops/status), in full. */
 export const useOpsStatus = ({ enabled }) => useOpsRead('status', ({ signal }) => getStaffOpsApi().getOpsStatus({ signal }), { enabled });
 /** One page of the dead outbox (GET /staff/ops/outbox/dead). */
-export const useDeadOutbox = ({ enabled, page }) => useOpsRead('dead', ({ signal }) => getStaffOpsApi().listDeadOutbox({ page, pageSize: DEAD_OUTBOX_PAGE_SIZE, signal }), { enabled, extraKey: `:${page}` });
+export const useDeadOutbox = ({ enabled, page }) => useOpsRead('dead', ({ signal }) => getStaffOpsApi().listDeadOutbox({ page, pageSize: LIST_PAGE_SIZE, signal }), { enabled, extraKey: `:${page}` });

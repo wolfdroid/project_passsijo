@@ -1,111 +1,68 @@
+import { wordsIn } from '../../i18n/translate.js';
 import { formatInstant } from '../../utils/dates.js';
-import { checkDuration, checkReason, GRANTABLE_SCOPES, MODERATION_ACTIONS, RESTRICTION_SCOPES } from '../../utils/staffModerationContract.js';
+import { checkDuration, checkReason, GRANTABLE_SCOPES, MODERATION_ACTIONS } from '../../utils/staffModerationContract.js';
 import { consequenceOf } from '../../utils/staffModerationPermissions.js';
+import { describeStaffRefusal } from '../staff/staffModel.js';
+import { MODERATION_MESSAGES } from './messages.js';
 
-/** The words of Staff Moderation (Batch 21e), in Indonesian: statuses, reasons, decisions with what each one does, and the refusals. A code this file does not know is shown as the code in plain text, never as a guess. */
+/** What Staff Moderation shows for a code, as data and words. A code this file does not know is shown as the code in plain text, never as a guess. */
 
-export const POST_STATUS_WORDS = Object.freeze({ PUBLISHED: 'Tampil', HELD_FOR_REVIEW: 'Ditahan untuk ditinjau', HIDDEN: 'Disembunyikan', REMOVED: 'Dihapus permanen' });
-export const POST_STATUS_TONES = Object.freeze({ PUBLISHED: 'aktif', HELD_FOR_REVIEW: 'menunggu', HIDDEN: 'netral', REMOVED: 'turun' });
-export const statusWord = (status) => POST_STATUS_WORDS[status] ?? `Status tidak dikenal (${status})`;
-export const statusTone = (status) => POST_STATUS_TONES[status] ?? 'netral';
+const STATUS_TONES = Object.freeze({ PUBLISHED: 'aktif', HELD_FOR_REVIEW: 'menunggu', HIDDEN: 'netral', REMOVED: 'turun' });
+export const statusTone = (status) => STATUS_TONES[status] ?? 'netral';
 
-const REASON_WORDS = Object.freeze({
-  MISLEADING: 'Menyesatkan',
-  SPAM: 'Spam',
-  GUARANTEED_PROFIT: 'Janji untung pasti',
-  MANIPULATION: 'Manipulasi',
-  SUSPECTED_INSIDER_INFORMATION: 'Dugaan informasi orang dalam',
-  ABUSE: 'Kasar atau melecehkan',
-  IMPERSONATION: 'Meniru orang lain',
-  OTHER: 'Lainnya',
-});
-export const reasonWord = (code) => REASON_WORDS[code] ?? `Alasan lain (${code})`;
+/** The words of a code in one group ("status", "reason", "report"), or the code itself in a sentence when it is a new one. */
+const codeWord = (group) => (code, language) => {
+  const say = wordsIn(MODERATION_MESSAGES, language);
+  return Object.hasOwn(MODERATION_MESSAGES.id, `${group}.${code}`) ? say(`${group}.${code}`) : say(`${group}.other`, { code });
+};
+export const statusWord = codeWord('status');
+export const reasonWord = codeWord('reason');
+export const reportStatusWord = codeWord('report');
+export const scopeWord = (scope, language) => (Object.hasOwn(MODERATION_MESSAGES.id, `scope.${scope}`) ? wordsIn(MODERATION_MESSAGES, language)(`scope.${scope}`) : scope);
 
-export const REPORT_STATUS_WORDS = Object.freeze({ OPEN: 'Terbuka', REVIEWING: 'Ditinjau', RESOLVED: 'Selesai ditindak', DISMISSED: 'Ditolak' });
-export const reportStatusWord = (status) => REPORT_STATUS_WORDS[status] ?? `Status laporan tidak dikenal (${status})`;
-
-export const SCOPE_WORDS = Object.freeze({ POSTING: 'Menulis postingan', COMMENTING: 'Membalas (komentar)', ACCOUNT_ACCESS: 'Akses akun' });
-export const scopeWord = (scope) => SCOPE_WORDS[scope] ?? scope;
-export const SCOPE_EFFECTS = Object.freeze({ POSTING: 'Pengguna tidak dapat menulis postingan baru atau menyunting postingannya.', COMMENTING: 'Pengguna tidak dapat membalas postingan atau menyunting balasannya.' });
-
-export const DECIDER_WORDS = Object.freeze({ HUMAN: 'Moderator', SYSTEM: 'Penyaringan otomatis' });
-
-export const ACTION_WORDS = Object.freeze({
-  KEEP: { label: 'Pertahankan (KEEP)', short: 'Dipertahankan', confirm: 'Ya, pertahankan', about: 'Isi boleh tetap ada. Laporan pada revisi ini ditolak. Bila postingan ditahan atau disembunyikan, postingan tampil kembali (hanya untuk revisi terbaru).' },
-  HIDE: { label: 'Sembunyikan (HIDE)', short: 'Disembunyikan', confirm: 'Ya, sembunyikan', about: 'Postingan keluar dari tampilan nasabah lain. Laporan terbuka pada seluruh revisi postingan ditutup.' },
-  REMOVE: { label: 'Hapus permanen (REMOVE)', short: 'Dihapus', confirm: 'Ya, hapus permanen', about: 'Postingan dihapus untuk selamanya dan tidak menerima keputusan lagi. Laporan terbuka pada seluruh revisi ditutup. Tidak dapat dibatalkan dari sini.' },
-  WARN: { label: 'Beri peringatan (WARN)', short: 'Diberi peringatan', confirm: 'Ya, beri peringatan', about: 'Postingan tetap seperti sekarang; penulis menerima peringatan. Laporan pada revisi ini ditutup.' },
-  RESTRICT: { label: 'Batasi penulis (RESTRICT)', short: 'Penulis dibatasi', confirm: 'Ya, batasi penulis', about: 'Penulis dibatasi menulis atau membalas untuk jangka waktu yang Anda pilih, atas dasar keputusan ini. Postingan tetap seperti sekarang. Laporan pada revisi ini ditutup.' },
-});
+export const ACTION_ICONS = Object.freeze({ KEEP: 'check-circle', HIDE: 'visibility-off', REMOVE: 'delete', WARN: 'warning', RESTRICT: 'block' });
 export const DESTRUCTIVE_ACTIONS = Object.freeze(['HIDE', 'REMOVE', 'RESTRICT']);
 
-export const WHY_UNAVAILABLE = Object.freeze({
-  POST_REMOVED: 'Postingan ini sudah dihapus permanen dan tidak menerima keputusan lagi.',
-  REVISION_NOT_CURRENT: 'Penulis sudah menyunting postingan ini. Mempertahankan akan menampilkan teks terbaru, jadi hanya revisi terbaru yang dapat dipertahankan.',
-  UNKNOWN_STATUS: 'Status postingan tidak dikenal, jadi tidak ada keputusan yang ditawarkan.',
-});
-
-export const flagEvidence = (evidence) => {
+export function flagEvidence(evidence, language) {
+  const say = wordsIn(MODERATION_MESSAGES, language);
   const parts = [];
-  if (evidence.field) parts.push(`bidang: ${evidence.field}`);
-  if (evidence.phrase) parts.push(`frasa daftar: "${evidence.phrase}"`);
-  if (evidence.linkHost) parts.push(`tautan: ${evidence.linkHost}`);
-  return parts.length > 0 ? parts.join(', ') : 'Tidak ada bukti yang dapat dibaca.';
-};
-
-export const durationWords = (restriction) => (restriction.endsAt === null ? 'sampai dicabut' : `sampai ${formatInstant(restriction.endsAt)}`);
-export const restrictionState = (restriction) => (restriction.revokedAt !== null ? 'Dicabut' : restriction.active ? 'Aktif' : 'Sudah berakhir');
-export const isKnownScope = (scope) => RESTRICTION_SCOPES.includes(scope);
-
-const ACCESS = {
-  MFA_REQUIRED: 'Langkah verifikasi kode belum selesai untuk sesi ini. Masuk lagi untuk melanjutkan. Tidak ada yang diubah.',
-  ROLE_REQUIRED: 'Peran Anda tidak mengizinkan tindakan ini: moderasi memerlukan peran Moderator (peran Admin saja tidak cukup, atau peran Anda baru berubah). Tidak ada yang diubah.',
-  STAFF_ONLY: 'Akun ini tidak dapat memakai alat staf. Tidak ada yang diubah.',
-};
-
-/**
- * What a REFUSED write says to a person (status and code, and only the numbers the contract names, never the server's text). `refreshHelps`: reading again explains it. `currentRevisionNo`: the revision that is current now.
- * @param {unknown} error
- * @param {'decide' | 'grant' | 'revoke'} kind
- */
-export function describeModerationRefusal(error, kind) {
-  if (error?.status === 401) return { message: 'Sesi Anda berakhir. Masuk lagi untuk melanjutkan. Tidak ada yang diubah.' };
-  if (error?.status === 403) return { message: ACCESS[error.code] ?? ACCESS.ROLE_REQUIRED };
-  if (error?.status === 400 && error.code === 'REPORT_NOT_ON_REVISION') return { message: 'Laporan yang dipilih bukan laporan pada revisi ini. Muat ulang dan pilih lagi. Tidak ada yang diubah.', refreshHelps: true };
-  if (error?.status === 400) return { message: 'Server menolak isian ini. Periksa alasan dan isiannya, lalu coba lagi. Tidak ada yang diubah.' };
-  if (error?.status === 404) {
-    const what = { decide: 'Revisi tidak ditemukan.', grant: 'Pengguna dengan ID itu tidak ditemukan.', revoke: 'Pembatasan tidak ditemukan.' }[kind];
-    return { message: `${what} Tidak ada yang diubah.`, refreshHelps: kind !== 'grant' };
-  }
-  if (error?.status === 409) {
-    if (error.code === 'REVISION_NOT_CURRENT') {
-      const current = error.details?.values?.currentRevisionNo;
-      return { message: `Penulis menyunting postingan ini${Number.isSafeInteger(current) ? `; revisi terbaru sekarang nomor ${current}` : ''}. Keputusan Anda TIDAK dikirim ke revisi lain dan tidak diubah apa pun. Muat ulang, tinjau revisi terbaru, lalu putuskan lagi dengan konfirmasi baru. Alasan Anda tetap ada.`, refreshHelps: true, stale: true };
-    }
-    if (error.code === 'POST_REMOVED') return { message: 'Postingan ini sudah dihapus (mungkin oleh moderator lain) dan tidak menerima keputusan lagi. Tidak ada yang diubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true, stale: true };
-    if (error.code === 'NOT_A_CUSTOMER') return { message: 'ID itu bukan milik nasabah; pembatasan komunitas hanya untuk nasabah. Tidak ada yang diubah.' };
-    if (error.code === 'ALREADY_REVOKED') return { message: 'Pembatasan ini sudah dicabut (mungkin oleh moderator lain). Tidak ada yang Anda ubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true, stale: true };
-    if (error.code === 'RESTRICTION_NOT_ACTIVE') return { message: 'Pembatasan ini sudah berakhir dengan sendirinya, jadi tidak ada yang perlu dicabut. Tidak ada yang diubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true, stale: true };
-    return { message: 'Keadaan sudah berubah sehingga permintaan ini ditolak. Tidak ada yang diubah. Muat ulang untuk melihat keadaan terbaru.', refreshHelps: true, stale: true };
-  }
-  return { message: 'Server menolak permintaan ini. Tidak ada yang diubah.' };
+  if (evidence.field) parts.push(say('ev.field', { value: evidence.field }));
+  if (evidence.phrase) parts.push(say('ev.phrase', { value: evidence.phrase }));
+  if (evidence.linkHost) parts.push(say('ev.link', { value: evidence.linkHost }));
+  return parts.length > 0 ? parts.join(', ') : say('ev.noEvidence');
 }
 
-/** The words of an outcome that could not be established (never worded as done, never as failed). */
-export const UNCERTAIN_WORDS = Object.freeze({
-  decide: 'Hasil keputusan belum pasti: jawaban server tidak diterima atau tidak dapat dibaca, jadi tidak bisa dipastikan apakah keputusan ini sudah tercatat dan apakah penulis sudah diberi tahu. Aplikasi tidak mengirim ulang dan alasan Anda tetap ada. Muat ulang revisi (hanya baca). Status atau keputusan yang tampak sama di sana adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya (moderator lain bisa saja memutuskan hal yang sama). Mengirim lagi adalah keputusan baru yang memerlukan konfirmasi baru dan dapat tercatat dua kali.',
-  grant: 'Hasil pembatasan belum pasti: jawaban server tidak diterima atau tidak dapat dibaca, jadi tidak bisa dipastikan apakah pembatasan sudah berlaku. Aplikasi tidak mengirim ulang dan isian Anda tetap ada. Muat ulang daftar (hanya baca). Pembatasan yang sama di daftar adalah petunjuk, bukan bukti pasti. Membuat lagi dapat menghasilkan dua pembatasan.',
-  revoke: 'Hasil pencabutan belum pasti: jawaban server tidak diterima atau tidak dapat dibaca, jadi tidak bisa dipastikan apakah pembatasan sudah dicabut. Aplikasi tidak mengirim ulang dan alasan Anda tetap ada. Muat ulang daftar (hanya baca). Pembatasan yang tampak dicabut adalah petunjuk, bukan bukti bahwa permintaan ini penyebabnya.',
-});
+export function durationWords(restriction, language) {
+  const say = wordsIn(MODERATION_MESSAGES, language);
+  return restriction.endsAt === null ? say('period.open') : say('period.until', { at: formatInstant(restriction.endsAt, { language }) });
+}
+/** 'revoked' | 'active' | 'ended', the end of a `state.…` key. */
+export const restrictionState = (restriction) => (restriction.revokedAt !== null ? 'revoked' : restriction.active ? 'active' : 'ended');
 
-/** What a failed attachment download says. */
-export function describeDownloadError(error) {
-  if (error?.status === 401) return { text: 'Sesi Anda berakhir. Masuk lagi untuk mengunduh.' };
-  if (error?.status === 403) return { text: 'Peran Anda tidak mengizinkan mengunduh lampiran ini.' };
-  if (error?.status === 404) return { text: 'Lampiran tidak ditemukan atau berkasnya sudah tidak ada.', reload: true };
-  if (error?.status === 409) return { text: 'Berkas ini belum atau tidak dapat diunduh (belum lolos pemindaian).', reload: true };
-  if (error?.code === 'INVALID_RESPONSE') return { text: 'Berkas yang diterima tidak sesuai (jenis atau sidik jarinya) dan tidak disimpan.' };
-  return { text: 'Lampiran tidak dapat diunduh. Coba lagi sebentar lagi.' };
+const CONFLICTS = Object.freeze({ POST_REMOVED: 'removed', NOT_A_CUSTOMER: 'notCustomer', ALREADY_REVOKED: 'alreadyRevoked', RESTRICTION_NOT_ACTIVE: 'ended' });
+
+/**
+ * What a REFUSED write says to a person (status and code, and only the numbers the contract names, never the server's text). `refreshHelps`: reading again explains it.
+ * @param {unknown} error
+ * @param {'decide' | 'grant' | 'revoke'} kind
+ * @param {'id' | 'en'} [language]
+ */
+export function describeModerationRefusal(error, kind, language) {
+  const say = wordsIn(MODERATION_MESSAGES, language);
+  if (error?.status === 400 && error.code === 'REPORT_NOT_ON_REVISION') return { message: say('refused.report'), refreshHelps: true };
+  if (error?.status === 404) return { message: say(`refused.${kind}`), refreshHelps: kind !== 'grant' };
+  if (error?.status === 409 && error.code === 'REVISION_NOT_CURRENT') {
+    const current = error.details?.values?.currentRevisionNo;
+    return { message: Number.isSafeInteger(current) ? say('refused.editedNow', { current }) : say('refused.edited'), refreshHelps: true };
+  }
+  if (error?.status === 409) return { message: say(`refused.${CONFLICTS[error.code] ?? 'changed'}`), refreshHelps: error.code !== 'NOT_A_CUSTOMER' };
+  return describeStaffRefusal(error, language);
+}
+
+/** What a failed attachment download says; `reload`: the list of files changed. */
+export function describeDownloadError(error, language) {
+  const key = [401, 403, 404, 409].includes(error?.status) ? error.status : error?.code === 'INVALID_RESPONSE' ? 'invalid' : 'other';
+  return { text: wordsIn(MODERATION_MESSAGES, language)(`fileError.${key}`), reload: key === 404 || key === 409 };
 }
 
 /** How many invisible direction or zero-width characters a text holds (U+200B to U+200F, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+2069, U+FEFF). */
@@ -121,41 +78,45 @@ export function countInvisibleCharacters(text) {
 /** The draft of a decision as the screen holds it (in memory only). */
 export const EMPTY_DRAFT = Object.freeze({ action: null, reportId: '', scope: null, days: '', reason: '' });
 
-/** What is wrong with a decision draft, field by field (the same checks the write makes before it sends anything). @returns {Record<string, string>} empty when it is fine */
-export function checkDecisionDraft(draft) {
+/** What is wrong with the scope, the length and the reason of a restriction, field by field. */
+export function checkRestrictionDraft(draft, language) {
   const found = {};
-  if (!MODERATION_ACTIONS.includes(draft.action)) found.action = 'Pilih satu keputusan.';
-  const reason = checkReason(draft.reason);
+  if (!GRANTABLE_SCOPES.includes(draft.scope)) found.scope = wordsIn(MODERATION_MESSAGES, language)('choose.scope');
+  const reason = checkReason(draft.reason, language);
   if (!reason.ok) found.reason = reason.problem;
-  if (draft.action === 'RESTRICT') {
-    if (!GRANTABLE_SCOPES.includes(draft.scope)) found.scope = 'Pilih apa yang dibatasi.';
-    const days = checkDuration(draft.days);
-    if (!days.ok) found.durationDays = days.problem;
-  }
+  const days = checkDuration(draft.days, language);
+  if (!days.ok) found.durationDays = days.problem;
+  return found;
+}
+
+/** What is wrong with a decision draft, field by field (the same checks the write makes before it sends anything). @returns {Record<string, string>} empty when it is fine */
+export function checkDecisionDraft(draft, language) {
+  if (draft.action === 'RESTRICT') return checkRestrictionDraft(draft, language);
+  const found = {};
+  if (!MODERATION_ACTIONS.includes(draft.action)) found.action = wordsIn(MODERATION_MESSAGES, language)('choose.action');
+  const reason = checkReason(draft.reason, language);
+  if (!reason.ok) found.reason = reason.problem;
   return found;
 }
 
 /**
- * What a decision does to the post of THIS revision NOW, in one sentence for the list of choices (from its present status: the same plan that the confirmation shows). KEEP is never worded as "no action": on a held or hidden post (and only on
- * its latest revision, which the list already enforces) it brings the post back to "Tampil".
+ * What a decision does to the post of THIS revision NOW (from its present status: the same plan that the confirmation shows). KEEP is never worded as "no action": on a held or hidden post (and only on its latest revision, which the list
+ * already enforces) it brings the post back to "Tampil".
  */
-export function describeDecisionEffect(action, revision) {
+export function describeDecisionEffect(action, revision, language) {
   const plan = consequenceOf(action, revision);
-  const post = plan.postAfter === null ? 'Status postingan tidak berubah.' : `Status postingan: ${statusWord(revision.post.status)} → ${statusWord(plan.postAfter)}.`;
-  const reports = plan.closes === 'post' ? 'Laporan terbuka pada semua revisi ditutup' : 'Laporan terbuka pada revisi ini ditutup';
-  return `${post} ${reports} sebagai "${reportStatusWord(plan.reports)}".`;
+  if (plan.postAfter === null) return wordsIn(MODERATION_MESSAGES, language)('effect.same');
+  return wordsIn(MODERATION_MESSAGES, language)('effect.change', { from: statusWord(revision.post.status, language), to: statusWord(plan.postAfter, language) });
 }
 
 /** The lines of a confirmation: what the decision does to the post, to the reports and to the author, in words. */
-export function describeConsequences(draft, revision) {
+export function describeConsequences(draft, revision, language) {
+  const say = wordsIn(MODERATION_MESSAGES, language);
   const plan = consequenceOf(draft.action, revision);
-  const lines = [ACTION_WORDS[draft.action].about];
-  lines.push(plan.postAfter === null ? 'Status postingan tidak berubah.' : `Status postingan: ${statusWord(revision.post.status)} → ${statusWord(plan.postAfter)}.`);
-  lines.push(plan.closes === 'post' ? `Laporan terbuka pada SEMUA revisi postingan ini ditutup sebagai "${reportStatusWord(plan.reports)}".` : `Laporan terbuka pada revisi ini saja ditutup sebagai "${reportStatusWord(plan.reports)}".`);
-  lines.push(plan.authorTold ? 'Penulis menerima notifikasi, dan alasan Anda dapat dibaca penulis bersama postingannya.' : 'Penulis tidak diberi tahu karena tidak ada yang berubah baginya.');
+  const lines = [describeDecisionEffect(draft.action, revision, language), say(plan.closes === 'post' ? 'effect.allReports' : 'effect.theseReports', { status: reportStatusWord(plan.reports, language) }), say(plan.authorTold ? 'effect.told' : 'effect.notTold')];
   if (plan.restricts) {
-    const days = checkDuration(draft.days);
-    lines.push(`Penulis dibatasi: ${scopeWord(draft.scope)} ${days.value === null ? 'sampai dicabut' : `selama ${days.value} hari`}. ${SCOPE_EFFECTS[draft.scope] ?? ''}`.trim());
+    const days = checkDuration(draft.days).value;
+    lines.push(say('effect.restrict', { scope: scopeWord(draft.scope, language), period: days === null ? say('period.open') : say('period.days', { days }) }));
   }
   return lines;
 }

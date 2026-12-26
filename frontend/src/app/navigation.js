@@ -31,28 +31,28 @@ export const ACCOUNT_MENU = Object.freeze([
  * (Batch 21b). Routes and `page` keys did not change. `note` is a short caption shown under the label.
  */
 export const STAFF_NAV_GROUPS = Object.freeze([
-  { titleKey: 'staff.group.main', items: [{ labelKey: 'staff.overview', to: '/staff', end: true, icon: 'home', page: 'dashboard' }] },
+  { titleKey: 'staff.group.main', items: [{ labelKey: 'staff.overview', to: '/staff', end: true, icon: 'dashboard', page: 'dashboard' }] },
   {
     titleKey: 'staff.group.operations',
     items: [
-      { labelKey: 'staff.support', to: '/staff/dukungan', icon: 'support', page: 'support' },
-      { labelKey: 'staff.moderation', to: '/staff/moderasi', icon: 'community', page: 'moderation' },
-      { labelKey: 'staff.research', to: '/staff/riset', icon: 'research', page: 'research' },
-      { labelKey: 'staff.status', to: '/staff/status-layanan', icon: 'market', page: 'serviceStatus' },
-      { labelKey: 'staff.simulation', to: '/staff/kontrol-simulasi', icon: 'settings', page: 'serviceControls' },
+      { labelKey: 'staff.support', to: '/staff/dukungan', icon: 'support-agent', page: 'support' },
+      { labelKey: 'staff.moderation', to: '/staff/moderasi', icon: 'gavel', page: 'moderation' },
+      { labelKey: 'staff.research', to: '/staff/riset', icon: 'menu-book', page: 'research' },
+      { labelKey: 'staff.status', to: '/staff/status-layanan', icon: 'monitor-heart', page: 'serviceStatus' },
+      { labelKey: 'staff.simulation', to: '/staff/kontrol-simulasi', icon: 'toggle-on', page: 'serviceControls' },
     ],
   },
   {
     titleKey: 'staff.group.access',
     items: [
-      { labelKey: 'staff.roles', to: '/staff/peran-akses', icon: 'info', page: 'access' },
-      { labelKey: 'staff.audit', to: '/staff/log-audit', icon: 'documents', page: 'auditLog', noteKey: 'staff.notAvailable' },
+      { labelKey: 'staff.roles', to: '/staff/peran-akses', icon: 'admin-panel-settings', page: 'access' },
+      { labelKey: 'staff.audit', to: '/staff/log-audit', icon: 'receipt-long', page: 'auditLog', noteKey: 'staff.notAvailable' },
     ],
   },
 ]);
 
 /** Staff items of the group "Bantuan" below the groups ("Keluar", group "Akun", is a button of the layout, not a route). */
 export const STAFF_FOOTER_NAV = Object.freeze([
-  { labelKey: 'staff.guide', to: '/staff/panduan', icon: 'support', page: 'guide' },
+  { labelKey: 'staff.guide', to: '/staff/panduan', icon: 'help', page: 'guide' },
   { labelKey: 'staff.settings', to: '/staff/pengaturan', icon: 'settings', page: 'settings' },
 ]);

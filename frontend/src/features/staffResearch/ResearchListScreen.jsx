@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ResearchListPage } from './ResearchListPage.jsx';
-import { LIST_PAGE_SIZE, useResearchDocuments } from './useStaffResearchReads.js';
+import { useResearchDocuments } from './useStaffResearchReads.js';
 import { canUseStaffResearch } from '../../utils/staffResearchPermissions.js';
 
 /**
@@ -11,5 +11,5 @@ export function ResearchListScreen({ user }) {
   const [status, setStatus] = useState(null);
   const [page, setPage] = useState(1);
   const read = useResearchDocuments({ enabled: canUseStaffResearch(user), status, page });
-  return <ResearchListPage read={read} status={status} page={page} pageSize={LIST_PAGE_SIZE} onStatus={(next) => { setStatus(next); setPage(1); }} onPage={setPage} />;
+  return <ResearchListPage read={read} status={status} page={page} onStatus={(next) => { setStatus(next); setPage(1); }} onPage={setPage} />;
 }

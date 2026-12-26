@@ -24,7 +24,6 @@ describe('MaskedValue', () => {
     expect(screen.getByText('raka_demo')).toBeInTheDocument();
     const hide = screen.getByRole('button', { name: 'Sembunyikan Nama pengguna' });
     expect(hide).toHaveAttribute('aria-pressed', 'true');
-    expect(hide).toHaveTextContent('Sembunyikan');
     await userEvent.click(hide);
     expect(screen.getByText('ra***o')).toBeInTheDocument();
   });
@@ -68,6 +67,6 @@ describe('MaskedValue', () => {
 
   it('has a button large enough to touch (44 px)', () => {
     render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
-    expect(screen.getByRole('button').className).toMatch(/\bmin-h-11\b/);
+    expect(screen.getByRole('button').className).toMatch(/\bsize-11\b/);
   });
 });

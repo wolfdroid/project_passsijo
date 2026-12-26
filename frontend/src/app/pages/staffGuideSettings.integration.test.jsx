@@ -39,17 +39,17 @@ describe('Panduan staf', () => {
     await screen.findByRole('heading', { level: 1, name: 'Panduan Staf' }, FIRST);
     expect(within(main()).queryByText('Halaman ini sedang disiapkan.')).not.toBeInTheDocument();
     const menus = within(screen.getByRole('list', { name: 'Menu dan peran yang membukanya' })).getAllByRole('listitem');
-    expect(menus.map((item) => within(item).getAllByText(/./)[0].textContent)).toEqual(['Moderasi', 'Dukungan', 'Penerbitan riset', 'Kontrol simulasi', 'Status layanan']);
-    const [moderation, support, research, controls, status] = menus.map((item) => item.textContent);
+    expect(menus.map((item) => item.querySelector('p').textContent)).toEqual(['Dukungan', 'Moderasi', 'Penerbitan riset', 'Status layanan', 'Kontrol simulasi']);
+    const [support, moderation, research, status, controls] = menus.map((item) => item.textContent);
     expect(moderation).toContain('Moderator');
     expect(support).toContain('Dukungan, Admin');
     expect(research).toContain('Penerbit riset');
     expect(controls).toContain('Operasi trading, Operasi AI, Keamanan, Admin');
     expect(status).toContain('Operasi trading, Keamanan, Admin');
     expect(status).not.toContain('Operasi AI');
-    const rules = within(screen.getByRole('list', { name: 'Aturan penting' })).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    const rules = within(screen.getByRole('list', { name: 'Aturan penting' })).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
     expect(rules).toEqual(['Admin bukan akses penuh', 'Riset diperiksa dua orang', 'Jika akses ditolak']);
-    expect(within(main()).getByRole('status')).toHaveTextContent('data simulasi');
+    expect(main()).toHaveTextContent('Data simulasi dan uang virtual.');
   });
 
   it('offers nothing to press, links only to menus this person may open, and asks the server for nothing', async () => {

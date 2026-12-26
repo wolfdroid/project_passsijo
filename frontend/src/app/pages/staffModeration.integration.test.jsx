@@ -142,7 +142,7 @@ describe('the queue (FigCraft s65): the revisions the server lists, in the serve
   });
 
   it('says so when the queue is empty, and in its own words when the server fails, refuses or answers nonsense (never the server\'s text)', async () => {
-    server.use(http.get(apiPath('/staff/moderation/queue'), () => HttpResponse.json({ data: [], page: 1, pageSize: 20, total: 0 })));
+    server.use(http.get(apiPath('/staff/moderation/queue'), () => HttpResponse.json({ data: [], page: 1, pageSize: 6, total: 0 })));
     const first = open('/staff/moderasi');
     expect(await screen.findByText('Antrean kosong', {}, FIRST)).toBeInTheDocument();
     first.unmount();
@@ -305,7 +305,7 @@ describe('a decision (FigCraft s66): explicit, confirmed, once', { timeout: 2000
     await choose('Beri peringatan');
     await review();
     const box = await dialog();
-    expect(within(box).getByRole('heading', { name: 'Konfirmasi: Beri peringatan (WARN)' })).toBeInTheDocument();
+    expect(within(box).getByRole('heading', { name: 'Konfirmasi: Beri peringatan' })).toBeInTheDocument();
     for (const text of [/#202/, /nomor 1 dari 1 \(ID revisi 202001\)/, /Tampil/, /@arif_s \(ID 102\)/, /Status postingan tidak berubah/, /pada revisi ini saja ditutup sebagai "Selesai ditindak"/, /Penulis menerima notifikasi/, new RegExp(REASON)]) expect(box).toHaveTextContent(text);
     expect(within(box).queryByText(/Tindakan merusak/)).not.toBeInTheDocument();
     expect(posts()).toHaveLength(0); // the dialog sent nothing
@@ -685,7 +685,7 @@ describe('the restrictions of a user (FigCraft s67 and s68)', () => {
   });
 });
 
-describe('UX-1B.6: one title, the queue count, the layout, and what each decision does NOW', () => {
+describe('UX-1B.6: one title, the queue, the layout, and what each decision does NOW', () => {
   const classes = (element) => element.className.split(/\s+/).filter((name) => /grid-cols/.test(name));
 
   it('the queue has ONE h1 ("Moderasi Komunitas", the words of the Staff header), not drawn twice, and the order sentence matches the server order', async () => {
@@ -694,17 +694,16 @@ describe('UX-1B.6: one title, the queue count, the layout, and what each decisio
     expect(screen.getAllByRole('heading', { level: 1 })).toEqual([title]);
     expect(title.className).toContain('sr-only');
     expect(title).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByText('Postingan dan balasan yang menunggu keputusan Anda. Yang ditahan tampil lebih dulu, lalu yang paling lama menunggu.')).toBeInTheDocument();
+    expect(screen.getByText('Menunggu keputusan Anda. Yang ditahan tampil lebih dulu.')).toBeInTheDocument();
   });
 
-  it('the count is the `total` of the fresh answer, never the length of a page; a failed read has no number', async () => {
+  it('a failed refresh keeps the list and says it may be old, never as if it were fresh', async () => {
     open('/staff/moderasi');
     await screen.findAllByRole('link', { name: /^Tinjau / }, FIRST);
-    const count = screen.getByLabelText('Jumlah antrean');
-    expect(within(count).getByText('Revisi menunggu keputusan').nextSibling).toHaveTextContent('3');
     server.use(http.get(apiPath('/staff/moderation/queue'), () => HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'ORA-rahasia', details: [], requestId: 'r' } }, { status: 500 })));
     await userEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
-    await waitFor(() => expect(within(screen.getByLabelText('Jumlah antrean')).getByText('Revisi menunggu keputusan').nextSibling).toHaveTextContent('Belum pasti'), FIRST); // the older 3 is not shown as if it were fresh
+    expect(await screen.findByText('Pembaruan terakhir gagal. Data di bawah mungkin sudah berubah.', {}, FIRST)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Tinjau / })).toHaveLength(3);
     expect(document.body).not.toHaveTextContent('ORA-rahasia');
   });
 
@@ -715,26 +714,26 @@ describe('UX-1B.6: one title, the queue count, the layout, and what each decisio
     view.unmount();
     open('/staff/moderasi/revisi/212002');
     const form = await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
-    const grid = form.closest('section').parentElement.parentElement;
-    expect(classes(grid)).toEqual(['xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]']);
+    const grid = form.closest('section').parentElement;
+    expect(classes(grid)).toEqual(['xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]']);
     expect(grid.className).not.toMatch(/(^|\s)(lg|md|sm):grid-cols/);
   });
 
-  it('KEEP is never worded as "no action": on a HELD post (latest revision) it says the post goes from "Ditahan untuk ditinjau" to "Tampil" and the report is dismissed', async () => {
+  it('KEEP is never worded as "no action": on a HELD post (latest revision) it says the post goes from "Ditahan untuk ditinjau" to "Tampil"', async () => {
     open('/staff/moderasi/revisi/212002');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
     const keep = document.querySelector('[data-effect="KEEP"]');
-    expect(keep).toHaveTextContent('Akibat sekarang: Status postingan: Ditahan untuk ditinjau → Tampil. Laporan terbuka pada revisi ini ditutup sebagai "Ditolak".');
-    expect(document.querySelector('[data-effect="HIDE"]')).toHaveTextContent('Status postingan: Ditahan untuk ditinjau → Disembunyikan. Laporan terbuka pada semua revisi ditutup sebagai "Selesai ditindak".');
+    expect(keep).toHaveTextContent('Status postingan: Ditahan untuk ditinjau → Tampil.');
+    expect(document.querySelector('[data-effect="HIDE"]')).toHaveTextContent('Status postingan: Ditahan untuk ditinjau → Disembunyikan.');
     expect(document.querySelector('[data-effect="WARN"]')).toHaveTextContent('Status postingan tidak berubah.');
     expect(document.querySelector('[data-effect="RESTRICT"]')).toHaveTextContent('Status postingan tidak berubah.');
     expect(document.body).not.toHaveTextContent(/tanpa tindakan/i);
   });
 
-  it('KEEP on a PUBLISHED post does not change its status (only the report is dismissed); KEEP of a held post on an OLD revision is not offered and says why', async () => {
+  it('KEEP on a PUBLISHED post does not change its status; KEEP of a held post on an OLD revision is not offered and says why', async () => {
     const view = open('/staff/moderasi/revisi/203001');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
-    expect(document.querySelector('[data-effect="KEEP"]')).toHaveTextContent('Status postingan tidak berubah. Laporan terbuka pada revisi ini ditutup sebagai "Ditolak".');
+    expect(document.querySelector('[data-effect="KEEP"]')).toHaveTextContent('Status postingan tidak berubah.');
     view.unmount();
     open('/staff/moderasi/revisi/212001');
     await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);

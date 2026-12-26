@@ -1,9 +1,9 @@
 import { useReadResource } from '../../hooks/useReadResource.js';
 import { getStaffResearchApi } from '../../services/staffServices.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
+import { LIST_PAGE_SIZE } from '../staff/staffModel.js';
 
 const authContextNow = () => `auth:${useAuthStore.getState().generation}`;
-export const LIST_PAGE_SIZE = 20;
 
 /**
  * One Staff Research read, made only when `enabled` (the user holds RESEARCH_PUBLISHER), keyed by the authentication generation: another session aborts the read and clears the data (a draft, a workflow history, a grant), and a late answer of an

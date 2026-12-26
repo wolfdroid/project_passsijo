@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../../i18n/index.js';
 import { getStaffOpsWriteApi } from '../../services/staffServices.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { buildServiceChange, checkReason, jakartaLocalToOffset } from '../../utils/staffOpsContract.js';
-import { classifyWriteFailure, describeRefusal } from './staffOpsModel.js';
+import { classifyStaffWriteFailure } from '../../utils/staffWriteOutcome.js';
+import { describeNotSent } from '../staff/staffModel.js';
+import { describeRefusal } from './staffOpsModel.js';
 
 /**
  * The state of ONE Staff Ops write, shared by the two hooks below. A write starts only when the person asks for it (`submit`), is sent ONCE (a second call while one is running is ignored: `busy` is a ref, so a double click or a
@@ -11,6 +14,7 @@ import { classifyWriteFailure, describeRefusal } from './staffOpsModel.js';
  * done), uncertain (it can not be said) and "not sent" (the call did not leave).
  */
 function useGuardedWrite() {
+  const language = useLanguage(); // a failure is worded in the language of the moment it happens
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState(null); // { message, fields, refreshHelps }
   const [notice, setNotice] = useState(null); // { kind: 'success' | 'uncertain', ... }
@@ -38,20 +42,20 @@ function useGuardedWrite() {
       onDone?.('success');
     } catch (error) {
       if (!mine()) return;
-      const outcome = classifyWriteFailure(error);
+      const outcome = classifyStaffWriteFailure(error);
       if (outcome === 'uncertain') {
         setNotice(onUncertain());
         onDone?.('uncertain');
       } else if (outcome === 'not-sent') {
-        setRefusal({ message: 'Permintaan tidak terkirim karena sesi berubah atau isian tidak valid. Tidak ada yang diubah.', fields: {} });
-      } else setRefusal(describeRefusal(error, { kind }));
+        setRefusal({ ...describeNotSent(language), fields: {} });
+      } else setRefusal(describeRefusal(error, { kind }, language));
     } finally {
       busy.current = false;
       if (alive.current) setSubmitting(false);
     }
-  }, []);
+  }, [language]);
 
-  return { submitting, refusal, setRefusal, notice, setNotice, run };
+  return { language, submitting, refusal, setRefusal, notice, setNotice, run };
 }
 
 /**
@@ -63,7 +67,7 @@ export function useServiceControlChange({ onApplied }) {
   const [target, setTarget] = useState(null); // { serviceCode, action }
   const [problems, setProblems] = useState({});
   const guarded = useGuardedWrite();
-  const { submitting, refusal, setRefusal, notice, setNotice, run } = guarded;
+  const { language, submitting, refusal, setRefusal, notice, setNotice, run } = guarded;
 
   const open = useCallback((serviceCode, action) => {
     if (submitting) return;
@@ -82,7 +86,7 @@ export function useServiceControlChange({ onApplied }) {
   const submit = useCallback(({ reason, expiresLocal }) => {
     if (target === null) return;
     const local = typeof expiresLocal === 'string' ? expiresLocal.trim() : '';
-    const built = buildServiceChange({ action: target.action, reason, expiresAt: local === '' ? null : (jakartaLocalToOffset(local) ?? 'invalid') }, Date.now());
+    const built = buildServiceChange({ action: target.action, reason, expiresAt: local === '' ? null : (jakartaLocalToOffset(local) ?? 'invalid') }, Date.now(), language);
     if (!built.ok) {
       setProblems(built.problems);
       return;
@@ -98,7 +102,7 @@ export function useServiceControlChange({ onApplied }) {
         if (outcome === 'success') onApplied?.(); // only a CONFIRMED write reads again by itself; after an uncertain one the person asks
       },
     });
-  }, [target, run, onApplied]);
+  }, [target, run, onApplied, language]);
 
   return { target, open, close, submit, submitting, problems: { ...(refusal?.fields ?? {}), ...problems }, refusal, notice, dismissNotice: () => setNotice(null) };
 }
@@ -110,7 +114,7 @@ export function useServiceControlChange({ onApplied }) {
 export function useOutboxReplay({ onApplied }) {
   const [target, setTarget] = useState(null); // the event as it was shown
   const [problems, setProblems] = useState({});
-  const { submitting, refusal, setRefusal, notice, setNotice, run } = useGuardedWrite();
+  const { language, submitting, refusal, setRefusal, notice, setNotice, run } = useGuardedWrite();
 
   const open = useCallback((event) => {
     if (submitting) return;
@@ -128,7 +132,7 @@ export function useOutboxReplay({ onApplied }) {
 
   const submit = useCallback(({ reason }) => {
     if (target === null) return;
-    const checked = checkReason(reason);
+    const checked = checkReason(reason, language);
     if (!checked.ok) {
       setProblems({ reason: checked.problem });
       return;
@@ -144,7 +148,7 @@ export function useOutboxReplay({ onApplied }) {
         if (outcome === 'success') onApplied?.(); // only a CONFIRMED write reads again by itself; after an uncertain one the person asks
       },
     });
-  }, [target, run, onApplied]);
+  }, [target, run, onApplied, language]);
 
   const refusedRefresh = refusal?.refreshHelps === true;
   return { target, open, close, submit, submitting, problems: { ...(refusal?.fields ?? {}), ...problems }, refusal, refusedRefresh, notice, dismissNotice: () => setNotice(null) };

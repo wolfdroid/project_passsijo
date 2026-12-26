@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SupportQueuePage } from './SupportQueuePage.jsx';
-import { QUEUE_PAGE_SIZE, useSupportQueue } from './useStaffSupportReads.js';
+import { useSupportQueue } from './useStaffSupportReads.js';
 import { canReadAnyCase, canUseStaffSupport } from '../../utils/staffSupportPermissions.js';
 
 /**
@@ -19,7 +19,6 @@ export function SupportQueueScreen({ user, onOpenCase }) {
       reads={{ queue, mine }}
       tab={tab}
       pages={pages}
-      pageSize={QUEUE_PAGE_SIZE}
       onTab={setTab}
       onPage={(page) => setPages((current) => ({ ...current, [tab]: page }))}
       onOpenById={canReadAnyCase(user) ? onOpenCase : undefined}

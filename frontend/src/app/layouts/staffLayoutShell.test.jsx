@@ -156,7 +156,7 @@ describe('Staff layout (UX-1B.1)', () => {
 
   it('keeps the sidebar from 1024px (lg) and the Menu button below it; long labels may wrap', () => {
     const source = readFileSync('src/app/layouts/StaffLayout.jsx', 'utf8');
-    expect(source).toContain('lg:grid-cols-[240px_minmax(0,1fr)]');
+    expect(source).toContain('lg:grid-cols-[272px_minmax(0,1fr)]');
     renderApp('/staff', { user: STAFF_ALL });
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveClass('lg:hidden');
     expect(screen.getByRole('main')).toHaveClass('min-w-0');

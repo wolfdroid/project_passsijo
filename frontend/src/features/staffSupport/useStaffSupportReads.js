@@ -1,9 +1,9 @@
 import { useReadResource } from '../../hooks/useReadResource.js';
 import { getStaffSupportApi } from '../../services/staffServices.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
+import { LIST_PAGE_SIZE } from '../staff/staffModel.js';
 
 const authContextNow = () => `auth:${useAuthStore.getState().generation}`;
-export const QUEUE_PAGE_SIZE = 20;
 
 /**
  * One Staff Support read, made only when `enabled` (the user holds SUPPORT or ADMIN), keyed by the authentication generation: another session aborts the read and clears the data (a case with its internal notes included), and a late answer of
@@ -21,6 +21,6 @@ function useSupportRead(name, load, { enabled, extraKey = '' }) {
 }
 
 /** The queue or my cases, one page (GET /staff/support/cases). */
-export const useSupportQueue = ({ enabled, scope, page }) => useSupportRead('queue', ({ signal }) => getStaffSupportApi().listCases({ scope, page, pageSize: QUEUE_PAGE_SIZE, signal }), { enabled, extraKey: `:${scope}:${page}` });
+export const useSupportQueue = ({ enabled, scope, page }) => useSupportRead('queue', ({ signal }) => getStaffSupportApi().listCases({ scope, page, pageSize: LIST_PAGE_SIZE, signal }), { enabled, extraKey: `:${scope}:${page}` });
 /** One case with its messages, internal notes included (GET /staff/support/cases/{id}). */
 export const useSupportCase = ({ enabled, caseId }) => useSupportRead('case', ({ signal }) => getStaffSupportApi().getCase({ caseId, signal }), { enabled, extraKey: `:${caseId}` });

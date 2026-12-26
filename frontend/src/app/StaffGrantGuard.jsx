@@ -1,4 +1,6 @@
 import { Link, Outlet } from 'react-router';
+import { STAFF_MESSAGES } from '../features/staff/messages.js';
+import { useT } from '../i18n/index.js';
 import { useAuthStore } from '../stores/useAuthStore.js';
 import { canUseStaffPage } from '../utils/staffPermissions.js';
 
@@ -10,13 +12,14 @@ import { canUseStaffPage } from '../utils/staffPermissions.js';
  * @param {{ page: string }} props a key of STAFF_PAGES
  */
 export function RequireStaffGrant({ page }) {
+  const t = useT(STAFF_MESSAGES);
   const user = useAuthStore((state) => state.user);
   if (!canUseStaffPage(user, page)) {
     return (
       <div role="alert" className="flex max-w-xl flex-col items-start gap-3 rounded-card bg-panel p-6 shadow-card md:p-8">
-        <h1 className="text-section text-ink">Anda tidak memiliki akses ke halaman ini</h1>
-        <p className="text-body text-ink-2">Peran staf Anda tidak membuka halaman ini. Menu hanya menampilkan halaman yang dapat Anda buka.</p>
-        <Link to="/staff" className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm font-bold text-ink underline">Kembali ke Ringkasan</Link>
+        <h1 className="text-section text-ink">{t('noAccess.title')}</h1>
+        <p className="text-body text-ink-2">{t('noAccess.text')}</p>
+        <Link to="/staff" className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm font-bold text-ink underline">{t('noAccess.back')}</Link>
       </div>
     );
   }

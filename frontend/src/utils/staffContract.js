@@ -4,17 +4,6 @@
  */
 export const ATTENTION_CODES = Object.freeze(['OUTBOX_DEAD', 'OUTBOX_BACKLOG', 'OUTBOX_EXPIRED_CLAIMS', 'SETTLEMENT_OVERDUE', 'UNKNOWN_ORDERS', 'DATA_VIOLATIONS', 'POOL_FULL']);
 
-/** What each code means for a person (the page of the status has the details). */
-export const ATTENTION_WORDS = Object.freeze({
-  OUTBOX_DEAD: 'ada pesan antrean kirim yang gagal permanen',
-  OUTBOX_BACKLOG: 'antrean kirim tertunda',
-  OUTBOX_EXPIRED_CLAIMS: 'ada pesan antrean kirim yang waktu prosesnya habis',
-  SETTLEMENT_OVERDUE: 'ada penyelesaian yang terlambat',
-  UNKNOWN_ORDERS: 'ada order yang hasilnya belum pasti',
-  DATA_VIOLATIONS: 'pemeriksaan data menemukan pelanggaran',
-  POOL_FULL: 'koneksi database penuh',
-});
-
 function fail(message) {
   throw new TypeError(`Invalid staff data: ${message}`);
 }

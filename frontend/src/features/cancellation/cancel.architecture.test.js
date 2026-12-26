@@ -67,7 +67,7 @@ describe('Batch 15b, wired: the cancellation files are exactly these, and the ap
 
   it('no route, layout or store exposes a cancellation: the app files that name it are the order page, the gated preview host and the transport', () => {
     expect(strip(read('src/app/routes.jsx'))).not.toMatch(/cancel|batal/i);
-    const naming = app.filter((p) => !p.startsWith(`${FEATURE}/`) && !p.startsWith('src/mocks/') && p !== 'src/i18n/legacyText.js' && !SERVICES.includes(p) && p !== 'src/utils/cancelOrderContract.js' && /features\/cancellation|orderCancel|cancelController|cancelOrderContract|CancelPreview/.test(strip(read(p))));
+    const naming = app.filter((p) => !p.startsWith(`${FEATURE}/`) && !p.startsWith('src/mocks/') && !SERVICES.includes(p) && p !== 'src/utils/cancelOrderContract.js' && /features\/cancellation|orderCancel|cancelController|cancelOrderContract|CancelPreview/.test(strip(read(p))));
     expect(naming.sort()).toEqual(['src/app/pages/OrderDetailRoute.jsx', 'src/app/pages/StockDetailRoute.jsx', 'src/config.js', 'src/services/orderTransport.js']); // config.js: the switch VITE_ENABLE_ORDER_CANCEL (features.orderCancel) only
     expect(strip(read('src/app/pages/StockDetailRoute.jsx'))).not.toMatch(/cancelController|orderCancel|createCancel|cancelOrder\(/);
     expect(strip(read('src/app/pages/OrderDetailRoute.jsx'))).not.toMatch(/cancelController|orderCancelApi|createCancel|cancelOrder\(/); // the route uses the hook, never the controller or a service

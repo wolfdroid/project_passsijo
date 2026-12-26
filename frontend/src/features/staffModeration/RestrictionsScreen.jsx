@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { ConfirmDialog, Quote } from '../staff/StaffParts.jsx';
+import { MODERATION_MESSAGES } from './messages.js';
 import { RESTRICTIONS_HEADING_ID, RestrictionsPage } from './RestrictionsPage.jsx';
 import { RevokeDialog } from './RevokeDialog.jsx';
 import { useUserRestrictions } from './useStaffModerationReads.js';
 import { useModerationActions } from './useStaffModerationWrites.js';
-import { SCOPE_EFFECTS, scopeWord } from './staffModerationModel.js';
+import { checkRestrictionDraft, scopeWord } from './staffModerationModel.js';
 import { maskUsername } from '../../utils/credentialMask.js';
-import { checkDuration, checkReason, GRANTABLE_SCOPES } from '../../utils/staffModerationContract.js';
+import { checkDuration } from '../../utils/staffModerationContract.js';
 import { canUseStaffModeration } from '../../utils/staffModerationPermissions.js';
 
 const EMPTY = Object.freeze({ scope: null, days: '', reason: '' });
@@ -19,6 +21,8 @@ const stamp = (data) => JSON.stringify(data.data.map((item) => [item.restriction
  * @param {{ user: object | null, userId: number }} props
  */
 export function RestrictionsScreen({ user, userId }) {
+  const t = useT(MODERATION_MESSAGES);
+  const language = useLanguage();
   const allowed = canUseStaffModeration(user);
   const read = useUserRestrictions({ enabled: allowed, userId });
   const act = useModerationActions({ onApplied: () => read.retry() });
@@ -31,12 +35,7 @@ export function RestrictionsScreen({ user, userId }) {
   const data = read.data && !gone ? read.data : null;
 
   const reviewGrant = () => {
-    const found = {};
-    if (!GRANTABLE_SCOPES.includes(draft.scope)) found.scope = 'Pilih apa yang dibatasi.';
-    const reason = checkReason(draft.reason);
-    if (!reason.ok) found.reason = reason.problem;
-    const days = checkDuration(draft.days);
-    if (!days.ok) found.durationDays = days.problem;
+    const found = checkRestrictionDraft(draft, language);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
     act.clearNotice();
@@ -88,23 +87,23 @@ export function RestrictionsScreen({ user, userId }) {
       />
       {confirmGrant && data ? (
         <ConfirmDialog
-          title={`Konfirmasi: batasi ${maskUsername(data.username)}`}
-          description="Pembatasan dimulai sekarang dan dicatat atas nama Anda. Periksa sasarannya sebelum mengonfirmasi."
-          facts={[{ label: 'Pengguna', value: `${maskUsername(data.username)} · ID ${data.userId}` }, { label: 'Yang dibatasi', value: scopeWord(asked.scope) }, { label: 'Lama', value: days === null ? 'Sampai dicabut' : `${days} hari` }]}
-          consequences={[SCOPE_EFFECTS[asked.scope], days === null ? 'Pembatasan berlaku sampai Anda atau moderator lain mencabutnya.' : `Pembatasan berakhir sendiri setelah ${days} hari.`, 'Pengguna menerima pembatasan ini; alasan Anda dapat dibaca pengguna.']}
-          reason={asked.reason.trim()}
-          reasonLabel="Alasan yang dikirim"
-          confirmLabel="Ya, batasi pengguna"
-          destructive
+          title={t('grant.title', { name: maskUsername(data.username) })}
+          description={t('dialog.text')}
+          facts={[{ label: t('grant.user'), value: `${maskUsername(data.username)} · ID ${data.userId}` }, { label: t('grant.what'), value: scopeWord(asked.scope, language) }, { label: t('grant.length'), value: days === null ? t('grant.open') : t('grant.days', { days }) }]}
+          consequences={[t(`scopeEffect.${asked.scope}`), days === null ? t('grant.endsOpen') : t('grant.endsDays', { days }), t('grant.told')]}
+          confirmLabel={t('grant.confirm')}
+          warning={t('warning')}
           allowed={allowed && grantStill}
-          notAllowedText={allowed ? 'Daftar pembatasan berubah sejak Anda membuka konfirmasi ini. Tutup dialog ini, tinjau keadaan terbaru, dan konfirmasi lagi.' : 'Anda tidak lagi memiliki peran Moderator. Tutup dialog ini.'}
+          notAllowedText={t(allowed ? 'grant.changed' : 'moderatorGone')}
           submitting={act.running === 'grant'}
           refusal={act.refusal?.kind === 'grant' ? act.refusal : null}
           onConfirm={sendGrant}
           onClose={closeGrant}
           onRefresh={() => { setConfirmGrant(null); act.clearRefusal(); read.retry(); }}
           returnFocusId={RESTRICTIONS_HEADING_ID}
-        />
+        >
+          <Quote label={t('dialog.reason')}>{asked.reason.trim()}</Quote>
+        </ConfirmDialog>
       ) : null}
       {revoking && data ? (
         <RevokeDialog

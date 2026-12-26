@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Button, FormField } from '../../components/index.js';
+import { Button, FormField, Icon } from '../../components/index.js';
+import { useLanguage, useT } from '../../i18n/index.js';
 import { MESSAGE_MAX } from '../../utils/staffSupportContract.js';
-import { CUSTOMER_REPLY_TEXT } from './staffSupportModel.js';
-
-const AREA = 'mo-tint w-full rounded-md border border-ink-3 bg-panel px-4 py-3 text-body text-ink focus-box min-h-28 resize-y disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-ink-3';
+import { STAFF_MESSAGES } from '../staff/messages.js';
+import { formatCount } from '../staff/staffModel.js';
+import { AREA } from '../staff/StaffParts.jsx';
+import { SUPPORT_MESSAGES } from './messages.js';
 
 /**
  * The reply to the CUSTOMER (FigCraft "Balasan untuk pelanggan"): ONLY customer-visible messages come from this form, and it can not send an internal note (the visibility is fixed here). The text under the title says who reads it, and the button names
@@ -13,6 +15,9 @@ const AREA = 'mo-tint w-full rounded-md border border-ink-3 bg-panel px-4 py-3 t
  * @param {{ submitting: boolean, busy: boolean, problems: { body?: string, scope?: string | null }, onSubmit: (input: { body: string, visibility: string }) => Promise<string> }} props `busy`: another write is on the wire (this one is then off too)
  */
 export function ReplyComposer({ submitting, busy, problems, onSubmit }) {
+  const t = useT(SUPPORT_MESSAGES);
+  const shared = useT(STAFF_MESSAGES);
+  const language = useLanguage();
   const [body, setBody] = useState('');
   const mine = problems.scope === 'CUSTOMER' ? problems : {};
   const submit = async (event) => {
@@ -21,13 +26,13 @@ export function ReplyComposer({ submitting, busy, problems, onSubmit }) {
     if (outcome === 'success') setBody('');
   };
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3" aria-label="Balasan untuk nasabah">
-      <h3 className="text-sub font-bold text-ink">Balasan untuk nasabah</h3>
-      <p data-visibility-notice="customer" className="rounded-md border border-ink-3 px-3 py-2 text-label text-ink">{CUSTOMER_REPLY_TEXT}</p>
-      <FormField label="Isi balasan" required error={mine.body} hint={`Maksimal ${MESSAGE_MAX.toLocaleString('id-ID')} karakter. Teks ditampilkan apa adanya, tanpa HTML. Draf tetap ada di layar ini jika pengiriman gagal.`}>
-        {({ invalid, ...control }) => <textarea {...control} value={body} onChange={(event) => setBody(event.target.value)} rows={5} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3" aria-label={t('reply')}>
+      <h3 className="text-body font-bold text-ink">{t('reply')}</h3>
+      <p data-visibility-notice="customer" className="flex items-start gap-2 text-label text-ink-2"><Icon name="info" size={20} />{t('replyText')}</p>
+      <FormField label={t('replyLabel')} required error={mine.body} hint={t('limit', { max: formatCount(MESSAGE_MAX, language) })}>
+        {({ invalid, ...control }) => <textarea {...control} value={body} onChange={(event) => setBody(event.target.value)} rows={4} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
       </FormField>
-      <div><Button type="submit" loading={submitting} loadingLabel="Mengirim…" disabled={busy && !submitting}>Kirim ke nasabah</Button></div>
+      <Button type="submit" loading={submitting} loadingLabel={shared('sending')} disabled={busy && !submitting} className="sm:min-w-52 sm:self-start">{t('send')}</Button>
     </form>
   );
 }

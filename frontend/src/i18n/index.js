@@ -7,7 +7,7 @@ import { NUMBER_LOCALES, translate } from './translate.js';
  *
  * Every folder that shows text keeps it in a `messages.js` next to its files: one list per language, made with
  * defineMessages, with the same keys in both. A page asks for a sentence by key with useT and never writes the words itself
- * (src/i18n/rawText.test.js fails when it does, except in the pages that were written before this, listed in legacyText.js).
+ * (src/i18n/rawText.test.js fails when it does).
  * Models and contracts, which have no React, use src/i18n/translate.js and get the language as an argument.
  * A value is a sentence with `{name}` gaps, or a function of the values for a sentence that changes with them (an English plural).
  */

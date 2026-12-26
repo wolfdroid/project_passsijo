@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadBlob } from '../../services/download.js';
 import { getStaffModerationApi } from '../../services/staffServices.js';
+import { translate, useLanguage } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
+import { MODERATION_MESSAGES } from './messages.js';
 import { describeDownloadError } from './staffModerationModel.js';
 
 const generationNow = () => useAuthStore.getState().generation;
@@ -13,6 +15,7 @@ const generationNow = () => useAuthStore.getState().generation;
  * @param {{ postRevisionId: number, reload: () => unknown }} options `reload` reads the revision again (a file that is gone or not available changes the list)
  */
 export function useAttachmentDownload({ postRevisionId, reload }) {
+  const language = useLanguage(); // a result is worded in the language of the moment it arrives
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
   const running = useRef(false);
@@ -39,17 +42,17 @@ export function useAttachmentDownload({ postRevisionId, reload }) {
       const file = await getStaffModerationApi().downloadAttachment({ postRevisionId, attachmentId, signal: abort.signal });
       if (!current()) return; // not saved: it may be the previous session's file
       const saved = downloadBlob(file.blob, { filename: file.filename });
-      if (current()) setNotice({ tone: 'success', text: `Lampiran disimpan sebagai ${saved.filename}. Buka dengan hati-hati: berkas ini dari pengguna.` });
+      if (current()) setNotice({ tone: 'success', text: translate(MODERATION_MESSAGES, language, 'file.saved', { name: saved.filename }) });
     } catch (error) {
       if (!current() || error?.code === 'REQUEST_ABORTED') return;
-      const words = describeDownloadError(error);
+      const words = describeDownloadError(error, language);
       setNotice({ tone: 'error', text: words.text });
       if (words.reload) reload();
     } finally {
       running.current = false;
       if (mounted.current && generationNow() === generation) setBusy(null);
     }
-  }, [postRevisionId, reload]);
+  }, [postRevisionId, reload, language]);
 
   return { busy, notice, download, clearNotice: () => setNotice(null) };
 }

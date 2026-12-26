@@ -1,6 +1,6 @@
 # Language (Indonesian | English)
 
-The screens are in Indonesian by default. A customer picks English in the account menu ("Tampilan" → "Bahasa"), or with the ID | EN switch on the sign-in pages (`src/app/layouts/PublicLayout.jsx`). The choice is stored in the preference store (`language`), and `<html lang>` follows it (`src/app/usePreferenceEffects.js`).
+The screens are in Indonesian by default. A person picks English in the account menu ("Tampilan" → "Bahasa"), or with the ID | EN switch on the sign-in pages (`src/app/layouts/PublicLayout.jsx`). The choice is stored in the preference store (`language`), and `<html lang>` follows it (`src/app/usePreferenceEffects.js`).
 
 ## A new page
 
@@ -33,18 +33,11 @@ A sentence has `{name}` gaps, or it is a function of the values when its words c
 - `messages.test.js`: every `messages.js` has the same keys and the same `{gaps}` in both languages, and no empty sentence.
 - An unknown key throws, so a test that draws the page finds it.
 
-## Moving an older page over
+## Moved over
 
-The pages written before this were listed in `legacyText.js`. Since 2026-12-18 every customer page is moved over. On 2026-12-21 PR #28 brought in the staff console, written in Indonesian only; its screens went on the list (the one exception to "a new screen is never added"), and the customer pages of that PR were moved over when it was merged. With the redesign of PR #42 the menu, the header and the page titles of the staff console are in both languages (app/layouts/messages.js); what its pages say is still on the list. The list only gets shorter from here.
+Every page is moved over: the customer pages since 2026-12-18, the staff console since 2026-12-26. The list of exceptions (`legacyText.js`) is gone, so a screen that writes its own words fails the test. Tests can stay in Indonesian, because Indonesian is the default.
 
-To move one over:
-1. Move its words to a `messages.js` and write the English.
-2. Replace the words with `t(key)`.
-3. Take the file off the list. The test says when a listed file no longer writes words itself.
-
-Its tests can stay in Indonesian, because Indonesian is the default.
-
-Moved over, from first to last:
+From first to last:
 - The customer frame (`src/app/layouts`: header, main navigation, account menu, footer).
 - The mode switch, the simulation strip, Timestamp and the "(wajib)" of FormField (`src/components/messages.js`). Dates follow the language: `10 Dec 2026, 14:06 WIB` in English.
 - The community (`src/features/community/messages.js`): the feed, writing a post or a reply, the post popup, the edit popup and the page of a post, with what `communityModel.js` says.
@@ -52,6 +45,7 @@ Moved over, from first to last:
 - What the post contract says before a post is sent (`src/utils/postContractMessages.js`).
 - The shared states (loading, error, stale, crash, quote), the app frame and its pages (`src/app/layouts/messages.js`, placeholder pages included: their titles are `placeholder.*` there), and the sign-in and device-check pages (`src/features/auth/messages.js`, with `src/services/authErrorMessages.js` and `src/utils/sessionNoticeMessages.js`).
 - Market, Home, Portfolio, Orders, the order ticket, cancelling an order, a new run and the rest of the profile, each with a `messages.js` in its folder. The profile form checks are in `src/utils/profileInputMessages.js`. The demo notice drawn outside React follows the language too (`src/mocks/demoBannerMessages.js`).
+- The staff console: `src/features/staff/messages.js` has the words every staff page shares (reading, refusing, paging, the overview, roles, guide, settings); support, moderation, research and operations each have a `messages.js` in their folder. What their contracts say before something is sent is in `src/utils/staffContractMessages.js`, the names of the roles in `src/utils/staffPermissionsMessages.js`.
 - `englishScreens.test.jsx` draws every state of the ticket result, the cancel and new-run panels and the profile in English, and finds no Indonesian word.
 
 ## Numbers on the trading screens

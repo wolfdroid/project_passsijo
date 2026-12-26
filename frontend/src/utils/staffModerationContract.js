@@ -1,3 +1,5 @@
+import { wordsIn } from '../i18n/translate.js';
+import { STAFF_CONTRACT_MESSAGES } from './staffContractMessages.js';
 import { isValidId } from './identifiers.js';
 
 /**
@@ -251,23 +253,26 @@ export function normalizeDecision(body) {
 const utf8Bytes = (value) => new TextEncoder().encode(value).length;
 
 /** The reason of a decision, a restriction or a revoke, as the backend reads it: trimmed, 10..400 characters AND at most 400 bytes (an emoji is 4). Nothing else is changed: the text is sent as it is. */
-export function checkReason(raw) {
-  if (typeof raw !== 'string') return { ok: false, value: '', problem: 'Alasan wajib diisi.' };
+export function checkReason(raw, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
+  const label = say('label.reason');
+  if (typeof raw !== 'string') return { ok: false, value: '', problem: say('required', { label }) };
   const value = raw.trim();
   const length = [...value].length;
-  if (length < REASON_MIN) return { ok: false, value, problem: `Alasan minimal ${REASON_MIN} karakter.` };
-  if (length > REASON_MAX) return { ok: false, value, problem: `Alasan paling banyak ${REASON_MAX} karakter.` };
-  if (utf8Bytes(value) > REASON_MAX) return { ok: false, value, problem: `Alasan terlalu panjang: paling banyak ${REASON_MAX} byte (emoji dan huruf beraksen memakai lebih dari satu byte).` };
+  if (length < REASON_MIN) return { ok: false, value, problem: say('min', { label, min: REASON_MIN }) };
+  if (length > REASON_MAX) return { ok: false, value, problem: say('max', { label, max: REASON_MAX }) };
+  if (utf8Bytes(value) > REASON_MAX) return { ok: false, value, problem: say('bytes', { label, max: REASON_MAX }) };
   return { ok: true, value, problem: null };
 }
 
 /** The length of a restriction in days: empty = until it is revoked (null), otherwise a whole number from 1 to 365. @returns {{ ok: boolean, value: number | null, problem: string | null }} */
-export function checkDuration(raw) {
+export function checkDuration(raw, language = 'id') {
+  const problem = wordsIn(STAFF_CONTRACT_MESSAGES, language)('duration', { min: DURATION_MIN, max: DURATION_MAX });
   if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) return { ok: true, value: null, problem: null };
   const text = typeof raw === 'number' ? String(raw) : String(raw).trim();
-  if (!/^[1-9]\d{0,3}$/.test(text)) return { ok: false, value: null, problem: `Isi bilangan bulat ${DURATION_MIN} sampai ${DURATION_MAX} hari, atau kosongkan sampai dicabut.` };
+  if (!/^[1-9]\d{0,3}$/.test(text)) return { ok: false, value: null, problem };
   const days = Number(text);
-  if (days < DURATION_MIN || days > DURATION_MAX) return { ok: false, value: null, problem: `Isi bilangan bulat ${DURATION_MIN} sampai ${DURATION_MAX} hari, atau kosongkan sampai dicabut.` };
+  if (days < DURATION_MIN || days > DURATION_MAX) return { ok: false, value: null, problem };
   return { ok: true, value: days, problem: null };
 }
 

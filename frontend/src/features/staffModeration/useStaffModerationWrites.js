@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getStaffModerationWriteApi } from '../../services/staffServices.js';
+import { useLanguage } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { classifyStaffWriteFailure } from '../../utils/staffWriteOutcome.js';
-import { checkDuration, checkReason, GRANTABLE_SCOPES, MODERATION_ACTIONS } from '../../utils/staffModerationContract.js';
-import { describeModerationRefusal } from './staffModerationModel.js';
+import { checkDuration, checkReason } from '../../utils/staffModerationContract.js';
+import { describeNotSent } from '../staff/staffModel.js';
+import { checkDecisionDraft, checkRestrictionDraft, describeModerationRefusal } from './staffModerationModel.js';
+
+/** A checked restriction as the contract takes it: no length means until it is revoked. */
+const restrictionOf = (scope, durationDays) => {
+  const days = checkDuration(durationDays).value;
+  return { scope, ...(days === null ? {} : { durationDays: days }) };
+};
 
 /**
  * The three Staff Moderation writes, one at a time. A write starts only when the person confirms it, is sent ONCE (a second call while one is running is ignored: `busy` is a ref, so a double click or a second Enter can not start two), is
@@ -14,6 +22,7 @@ import { describeModerationRefusal } from './staffModerationModel.js';
  * @param {{ onApplied?: () => void }} options
  */
 export function useModerationActions({ onApplied } = {}) {
+  const language = useLanguage(); // a failure is worded in the language of the moment it happens
   const [running, setRunning] = useState(null); // 'decide' | 'grant' | 'revoke'
   const [refusal, setRefusal] = useState(null); // { kind, message, refreshHelps, stale }
   const [problems, setProblems] = useState({});
@@ -49,61 +58,47 @@ export function useModerationActions({ onApplied } = {}) {
         setNotice({ kind: 'uncertain', action: kind, detail });
         return 'uncertain';
       }
-      setRefusal(outcome === 'not-sent' ? { kind, message: 'Permintaan tidak terkirim karena sesi berubah atau isian tidak valid. Tidak ada yang diubah.' } : { kind, ...describeModerationRefusal(error, kind) });
+      setRefusal(outcome === 'not-sent' ? { kind, ...describeNotSent(language) } : { kind, ...describeModerationRefusal(error, kind, language) });
       return 'refused';
     } finally {
       busy.current = false;
       if (alive.current) setRunning(null);
     }
-  }, [onApplied]);
+  }, [onApplied, language]);
 
   /** @param {{ postRevisionId: number, action: string, reason: string, reportId?: number, scope?: string, durationDays?: string | number | null }} input */
   const decide = useCallback(async ({ postRevisionId, action, reason, reportId, scope, durationDays }) => {
     if (busy.current) return 'ignored';
-    const found = {};
-    if (!MODERATION_ACTIONS.includes(action)) found.action = 'Pilih satu keputusan.';
-    const checked = checkReason(reason);
-    if (!checked.ok) found.reason = checked.problem;
-    let restriction;
-    if (action === 'RESTRICT') {
-      const days = checkDuration(durationDays);
-      if (!GRANTABLE_SCOPES.includes(scope)) found.scope = 'Pilih apa yang dibatasi.';
-      if (!days.ok) found.durationDays = days.problem;
-      if (found.scope === undefined && days.ok) restriction = { scope, ...(days.value === null ? {} : { durationDays: days.value }) };
-    }
+    const found = checkDecisionDraft({ action, reason, scope, days: durationDays }, language);
     if (Object.keys(found).length > 0) {
       setProblems(found);
       return 'invalid';
     }
-    return run('decide', (generation) => getStaffModerationWriteApi().decide({ postRevisionId, action, reason: checked.value, ...(reportId === undefined ? {} : { reportId }), ...(restriction === undefined ? {} : { restriction }), generation }), { action });
-  }, [run]);
+    const restriction = action === 'RESTRICT' ? restrictionOf(scope, durationDays) : undefined;
+    return run('decide', (generation) => getStaffModerationWriteApi().decide({ postRevisionId, action, reason: checkReason(reason).value, ...(reportId === undefined ? {} : { reportId }), ...(restriction === undefined ? {} : { restriction }), generation }), { action });
+  }, [run, language]);
 
   /** @param {{ userId: number, scope: string, reason: string, durationDays?: string | number | null }} input */
   const grant = useCallback(async ({ userId, scope, reason, durationDays }) => {
     if (busy.current) return 'ignored';
-    const found = {};
-    if (!GRANTABLE_SCOPES.includes(scope)) found.scope = 'Pilih apa yang dibatasi.';
-    const checked = checkReason(reason);
-    if (!checked.ok) found.reason = checked.problem;
-    const days = checkDuration(durationDays);
-    if (!days.ok) found.durationDays = days.problem;
+    const found = checkRestrictionDraft({ reason, scope, days: durationDays }, language);
     if (Object.keys(found).length > 0) {
       setProblems(found);
       return 'invalid';
     }
-    return run('grant', (generation) => getStaffModerationWriteApi().grantRestriction({ userId, scope, reason: checked.value, ...(days.value === null ? {} : { durationDays: days.value }), generation }), { scope });
-  }, [run]);
+    return run('grant', (generation) => getStaffModerationWriteApi().grantRestriction({ userId, reason: checkReason(reason).value, ...restrictionOf(scope, durationDays), generation }), { scope });
+  }, [run, language]);
 
   /** @param {{ restrictionId: number, reason: string }} input */
   const revoke = useCallback(async ({ restrictionId, reason }) => {
     if (busy.current) return 'ignored';
-    const checked = checkReason(reason);
+    const checked = checkReason(reason, language);
     if (!checked.ok) {
       setProblems({ reason: checked.problem });
       return 'invalid';
     }
     return run('revoke', (generation) => getStaffModerationWriteApi().revokeRestriction({ restrictionId, reason: checked.value, generation }), { restrictionId });
-  }, [run]);
+  }, [run, language]);
 
   return { running, refusal, problems, notice, decide, grant, revoke, clearNotice: () => setNotice(null), clearRefusal: () => { setRefusal(null); setProblems({}); } };
 }

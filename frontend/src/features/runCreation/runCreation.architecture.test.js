@@ -70,7 +70,7 @@ describe('Batch 15c, wired: the run-creation files are exactly these, and the ap
 
   it('no route, layout or store exposes a run creation: the app files that name it are the Portfolio page, the gated preview host and the transport', () => {
     expect(strip(read('src/app/routes.jsx'))).not.toMatch(/mulai run|run baru|newRun|\/runs/i);
-    const naming = app.filter((p) => !p.startsWith(`${FEATURE}/`) && !p.startsWith('src/mocks/') && p !== 'src/i18n/legacyText.js' && !SERVICES.includes(p) && p !== CONTRACT && /features\/runCreation|runCreation(Recovery)?Api|newRunController|newRunContract|NewRunPreview/.test(strip(read(p))));
+    const naming = app.filter((p) => !p.startsWith(`${FEATURE}/`) && !p.startsWith('src/mocks/') && !SERVICES.includes(p) && p !== CONTRACT && /features\/runCreation|runCreation(Recovery)?Api|newRunController|newRunContract|NewRunPreview/.test(strip(read(p))));
     expect(naming.sort()).toEqual(['src/app/pages/PortfolioRoute.jsx', 'src/app/pages/StockDetailRoute.jsx', 'src/services/orderTransport.js']);
     for (const file of ['src/app/pages/StockDetailRoute.jsx', 'src/app/pages/PortfolioRoute.jsx']) expect(strip(read(file)), file).not.toMatch(/newRunController|runCreation(Recovery)?Api|createRun\(|applyRunSyncPlan|planActiveRunSync/);
     expect(strip(read('src/stores/useWorkspaceStore.js'))).not.toMatch(/runSync|newRun|createRun/);

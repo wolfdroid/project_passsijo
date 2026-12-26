@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ModerationQueuePage } from './ModerationQueuePage.jsx';
-import { QUEUE_PAGE_SIZE, useModerationQueue } from './useStaffModerationReads.js';
+import { useModerationQueue } from './useStaffModerationReads.js';
 import { canUseStaffModeration } from '../../utils/staffModerationPermissions.js';
 
 /**
@@ -10,5 +10,5 @@ import { canUseStaffModeration } from '../../utils/staffModerationPermissions.js
 export function ModerationQueueScreen({ user, onOpenUser }) {
   const [page, setPage] = useState(1);
   const read = useModerationQueue({ enabled: canUseStaffModeration(user), page });
-  return <ModerationQueuePage read={read} page={page} pageSize={QUEUE_PAGE_SIZE} onPage={setPage} onOpenUser={onOpenUser} />;
+  return <ModerationQueuePage read={read} page={page} onPage={setPage} onOpenUser={onOpenUser} />;
 }

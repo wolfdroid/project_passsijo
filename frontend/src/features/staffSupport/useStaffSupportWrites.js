@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { translate, useLanguage } from '../../i18n/index.js';
 import { getStaffSupportWriteApi } from '../../services/staffServices.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { classifyStaffWriteFailure } from '../../utils/staffWriteOutcome.js';
 import { checkMessageText, checkResolutionNote, VISIBILITIES } from '../../utils/staffSupportContract.js';
+import { describeNotSent } from '../staff/staffModel.js';
+import { SUPPORT_MESSAGES } from './messages.js';
 import { describeSupportRefusal } from './staffSupportModel.js';
 
 /**
@@ -14,6 +17,7 @@ import { describeSupportRefusal } from './staffSupportModel.js';
  * @param {{ caseId: number, onApplied: () => void }} options
  */
 export function useCaseActions({ caseId, onApplied }) {
+  const language = useLanguage(); // a failure is worded in the language of the moment it happens
   const [running, setRunning] = useState(null); // 'assign' | 'message' | 'resolve'
   const [runningVisibility, setRunningVisibility] = useState(null); // which message form is on the wire (the reply and the note are two forms)
   const [refusal, setRefusal] = useState(null); // { action, message, refreshHelps }
@@ -51,7 +55,7 @@ export function useCaseActions({ caseId, onApplied }) {
         setNotice({ kind: 'uncertain', action, visibility });
         return 'uncertain';
       }
-      setRefusal(outcome === 'not-sent' ? { action, message: 'Permintaan tidak terkirim karena sesi berubah atau isian tidak valid. Tidak ada yang diubah.' } : { action, ...describeSupportRefusal(error) });
+      setRefusal(outcome === 'not-sent' ? { action, ...describeNotSent(language) } : { action, ...describeSupportRefusal(error, language) });
       return 'refused';
     } finally {
       busy.current = false;
@@ -60,32 +64,32 @@ export function useCaseActions({ caseId, onApplied }) {
         setRunningVisibility(null);
       }
     }
-  }, [onApplied]);
+  }, [onApplied, language]);
 
   const assign = useCallback(() => run('assign', (generation) => getStaffSupportWriteApi().assignCase({ caseId, generation })), [run, caseId]);
 
   const postMessage = useCallback(async ({ body, visibility }) => {
     if (busy.current) return 'ignored';
     const found = { scope: VISIBILITIES.includes(visibility) ? visibility : null }; // `scope`: the form the problems belong to (the reply and the note are two forms)
-    if (!VISIBILITIES.includes(visibility)) found.visibility = 'Pilih tujuan pesan: balas nasabah atau catatan internal.';
-    const checked = checkMessageText(body);
+    if (!VISIBILITIES.includes(visibility)) found.visibility = translate(SUPPORT_MESSAGES, language, 'visibility');
+    const checked = checkMessageText(body, language);
     if (!checked.ok) found.body = checked.problem;
     if (found.visibility || found.body) {
       setProblems(found);
       return 'invalid';
     }
     return run('message', (generation) => getStaffSupportWriteApi().postMessage({ caseId, body: checked.value, visibility, generation }), { visibility });
-  }, [run, caseId]);
+  }, [run, caseId, language]);
 
   const resolve = useCallback(async ({ note }) => {
     if (busy.current) return 'ignored';
-    const checked = checkResolutionNote(note);
+    const checked = checkResolutionNote(note, language);
     if (!checked.ok) {
       setProblems({ note: checked.problem });
       return 'invalid';
     }
     return run('resolve', (generation) => getStaffSupportWriteApi().resolveCase({ caseId, note: checked.value, generation }));
-  }, [run, caseId]);
+  }, [run, caseId, language]);
 
   return { running, runningVisibility, refusal, problems, notice, assign, postMessage, resolve, clearNotice: () => setNotice(null), clearRefusal: () => { setRefusal(null); setProblems({}); } };
 }
