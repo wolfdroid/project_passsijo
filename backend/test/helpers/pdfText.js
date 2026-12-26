@@ -12,7 +12,8 @@ import { inflateSync } from 'node:zlib';
 export function pageTexts(pdf) {
   const raw = pdf.toString('latin1');
   const pages = [];
-  for (const match of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+  // PDFKit always writes a bare "\n" here; a "\r" before it is the last byte of the data.
+  for (const match of raw.matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
     let content;
     try {
       content = inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1');

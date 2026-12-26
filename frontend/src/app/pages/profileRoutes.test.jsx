@@ -187,8 +187,8 @@ describe('/app/community/profiles/:handle, a public profile', () => {
 
   it('shows the badge in words, the parts of a post apart from its text, the sponsor, and a research link that is gone', async () => {
     open('/app/community/profiles/dimas_analis');
-    await person('Dimas W.');
-    expect(screen.getByText('Analis disetujui')).toBeInTheDocument();
+    const name = await person('Dimas W.');
+    expect(within(name.parentElement).getByText('Analis disetujui')).toBeInTheDocument(); // his posts show the same badge
     const post = await screen.findByRole('article', { name: 'Tiga angka yang saya baca lebih dulu' });
     expect(within(post).getAllByRole('term').map((term) => term.textContent)).toEqual(['Tesis', 'Bukti', 'Risiko', 'Jangka waktu', 'Kepentingan penulis']);
     expect(within(post).getByText('Diedit')).toBeInTheDocument();
