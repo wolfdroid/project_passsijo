@@ -197,7 +197,7 @@ export function createServices({
     research,
     community,
     support,
-    education: createEducationService({ db, serviceControls, config, lessons: loadLessons({ logger }), logger, fetchImpl }),
+    education: createEducationService({ db, serviceControls, researchRepository: repos.research, config, lessons: loadLessons({ logger }), logger, fetchImpl }),
     auth: createAuthService({
       db,
       repository: repos.auth,

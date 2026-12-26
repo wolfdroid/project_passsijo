@@ -82,7 +82,7 @@ function VersionsTab({ document, user, canWrite, act, tools, authorsRead, versio
       </div>
       {canWrite && version.form !== null ? (
         <div className={GOLDEN}>
-          <VersionForm mode={version.form.mode} draft={version.form.draft} onDraft={version.onDraft} problems={act.problems} authorsRead={authorsRead} upload={version.upload} disabled={busy} submitting={act.running === 'version'} onSubmit={version.onSubmit} onCancel={version.onClose} />
+          <VersionForm mode={version.form.mode} withLessons={document.documentType === 'EDUCATION'} draft={version.form.draft} onDraft={version.onDraft} problems={act.problems} authorsRead={authorsRead} upload={version.upload} disabled={busy} submitting={act.running === 'version'} onSubmit={version.onSubmit} onCancel={version.onClose} />
           <section aria-labelledby="research-version-notes" className={`${CARD} flex flex-col gap-3`}>
             <CardHead icon="info" id="research-version-notes" title={t('form.notes')} level="h3" />
             <ul className="flex list-disc flex-col gap-2 pl-5 text-label text-ink-2">{[1, 2, 3].map((line) => <li key={line}>{t(`form.note${line}`)}</li>)}</ul>

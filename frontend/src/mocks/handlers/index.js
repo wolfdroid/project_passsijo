@@ -45,7 +45,7 @@ import { watchlistHandlers } from './watchlists.js';
  *   GET /risk-questionnaire, GET and POST /risk-assessments, GET and POST /applications, GET /applications/{id}   (Batch 18d: per user, in memory; handlers/onboarding.js)
  *   GET and POST /accounts/{id}/transfers   (virtual top-ups and withdrawals, in memory; handlers/transfers.js)
  *   GET /support/cases, GET /support/cases/{id}   (Batch 19b: the customer's own cases, per user, fail-closed, read only; handlers/support.js)
- *   POST /ai/education/questions   (the learning assistant: a few fixed answers, no AI; handlers/education.js)
+ *   POST /ai/education/questions   (the learning assistant: a few fixed answers, no AI; handlers/education.js, which also answers GET /staff/ai/knowledge)
  *   ownership gate (handlers/ownership.js, Batch 18c): a customer who registered owns none of the demo data; they trade on their own account (handlers/tradingScope.js)
  */
 export const handlers = [

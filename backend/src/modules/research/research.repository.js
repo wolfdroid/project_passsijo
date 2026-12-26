@@ -398,6 +398,56 @@ export const researchRepository = {
     return map;
   },
 
+  // ───────────── lessons for the AI assistant ─────────────
+
+  async replaceLessons(connection, { versionId, lessons, createdAt }) {
+    await connection.execute('DELETE FROM bns_document_chunk WHERE document_version_id = :versionId', { versionId });
+    for (const [index, lesson] of lessons.entries()) {
+      await connection.execute(
+        `INSERT INTO bns_document_chunk (document_version_id, chunk_no, page_or_section, text_content, created_at)
+         VALUES (:versionId, :chunkNo, :title, :body, ${tsParam('createdAt')})`,
+        { versionId, chunkNo: index + 1, title: lesson.title, body: lesson.body, createdAt },
+      );
+    }
+  },
+
+  /** Lessons of versions: Map versionId -> [{ title, body }]. */
+  async lessonsOf(connection, versionIds) {
+    const map = new Map(versionIds.map((id) => [id, []]));
+    if (versionIds.length === 0) return map;
+    const list = inList('v', versionIds);
+    const result = await connection.execute(
+      `SELECT document_version_id, page_or_section, text_content FROM bns_document_chunk
+        WHERE document_version_id IN (${list.sql}) ORDER BY document_version_id, chunk_no`,
+      list.binds,
+    );
+    for (const row of result.rows) map.get(toId(row.DOCUMENT_VERSION_ID))?.push({ title: row.PAGE_OR_SECTION, body: row.TEXT_CONTENT });
+    return map;
+  },
+
+  /** The lessons customers may see now, in the shape of the education module's own lessons. */
+  async listPublishedLessons(connection) {
+    const result = await connection.execute(
+      `SELECT d.document_id, d.title, d.publisher, d.canonical_url, v.version_no, ${tsText('v.published_at')} AS published_at, c.page_or_section, c.text_content
+         FROM bns_research_document d
+         JOIN bns_document_version v ON v.document_id = d.document_id AND v.workflow_status = 'PUBLISHED'
+         JOIN bns_document_chunk c ON c.document_version_id = v.document_version_id
+        WHERE d.status = 'APPROVED' AND d.document_type = 'EDUCATION' AND d.access_class = 'PUBLIC'
+        ORDER BY d.document_id, c.chunk_no`,
+    );
+    return result.rows.map((row) => ({
+      sourceCode: `RESEARCH_${toId(row.DOCUMENT_ID)}`,
+      documentId: toId(row.DOCUMENT_ID),
+      documentTitle: row.TITLE,
+      publisher: row.PUBLISHER,
+      canonicalUrl: row.CANONICAL_URL,
+      versionNo: toCount(row.VERSION_NO),
+      publishedAt: row.PUBLISHED_AT,
+      sectionTitle: row.PAGE_OR_SECTION,
+      body: row.TEXT_CONTENT,
+    }));
+  },
+
   // ───────────── trading ideas ─────────────
 
   async replaceIdeas(connection, { versionId, ideas, createdAt }) {

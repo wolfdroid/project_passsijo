@@ -6,8 +6,8 @@ import { createStaffSummaryApi } from './staffSummaryApi.js';
 const ok = () => vi.fn().mockResolvedValue({ data: {} });
 
 describe('createStaffReadTransport', () => {
-  it('has fifteen reads (Batch 21f: the six of Staff Research too; Batch 21c: the status, the service controls, the dead outbox; Batch 21d: the support queue and one case; Batch 21e: the moderation queue, one revision, the restrictions of a user and an attachment), all GET, and offers get and nothing else', () => {
-    expect(STAFF_READ_OPERATIONS.map((operation) => operation.name)).toEqual(['opsStatus', 'serviceControls', 'deadOutbox', 'supportCases', 'supportCase', 'moderationQueue', 'moderationRevision', 'moderationRestrictions', 'moderationAttachment', 'researchDocuments', 'researchDocument', 'researchGrants', 'researchAuthors', 'researchReview', 'researchUploadStatus']);
+  it('has sixteen reads (what the assistant knows; Batch 21f: the six of Staff Research too; Batch 21c: the status, the service controls, the dead outbox; Batch 21d: the support queue and one case; Batch 21e: the moderation queue, one revision, the restrictions of a user and an attachment), all GET, and offers get and nothing else', () => {
+    expect(STAFF_READ_OPERATIONS.map((operation) => operation.name)).toEqual(['opsStatus', 'serviceControls', 'deadOutbox', 'supportCases', 'supportCase', 'moderationQueue', 'moderationRevision', 'moderationRestrictions', 'moderationAttachment', 'researchDocuments', 'researchDocument', 'researchGrants', 'researchAuthors', 'researchReview', 'researchUploadStatus', 'assistantKnowledge']);
     const transport = createStaffReadTransport({ get: ok() });
     expect(Object.keys(transport)).toEqual(['get']);
     expect(Object.isFrozen(transport)).toBe(true);

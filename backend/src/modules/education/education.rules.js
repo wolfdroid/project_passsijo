@@ -1,4 +1,32 @@
 /**
+ * Whose word counts as a source for the assistant: the regulators, the central bank, the ministry of
+ * finance, and the exchange with its clearing and custody companies. Their subdomains count too.
+ */
+export const TRUSTED_HOSTS = Object.freeze(['ojk.go.id', 'idx.co.id', 'ksei.co.id', 'idclear.co.id', 'bi.go.id', 'kemenkeu.go.id', 'lps.go.id']);
+
+export function isTrustedSource(url) {
+  if (!url || !URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'https:' && TRUSTED_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+}
+
+// shortcut: every question carries all usable lessons, at most this many characters (about 17,000 tokens); add a search step when the approved lessons no longer fit.
+export const MAX_KNOWLEDGE_CHARS = 60_000;
+export const lessonSize = (lesson) => lesson.sectionTitle.length + lesson.body.length;
+
+/** Every lesson with the reason it is held back, or null when the assistant may use it. */
+export function gateLessons(lessons) {
+  let usedChars = 0;
+  return lessons.map((lesson) => {
+    // BIONS itself is the source of its simulator's rules. Everything else needs an official one.
+    const trusted = lesson.sourceCode === 'SIMULATOR_RULES' || isTrustedSource(lesson.canonicalUrl);
+    const fits = usedChars + lessonSize(lesson) <= MAX_KNOWLEDGE_CHARS;
+    if (trusted && fits) usedChars += lessonSize(lesson);
+    return { lesson, withheld: !trusted ? 'NO_TRUSTED_SOURCE' : !fits ? 'LIMIT_REACHED' : null };
+  });
+}
+
+/**
  * What is refused before Gemini is asked. Only the clear cases: Gemini judges the rest and can
  * answer OUT_OF_SCOPE too, so a word that also appears in honest questions does not belong here.
  */

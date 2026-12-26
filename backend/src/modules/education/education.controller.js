@@ -3,5 +3,8 @@ export function createEducationController({ educationService }) {
     async ask(req, res) {
       res.json(await educationService.ask({ ...req.valid.body, requestId: req.id }));
     },
+    async knowledge(_req, res) {
+      res.json(await educationService.knowledge());
+    },
   };
 }

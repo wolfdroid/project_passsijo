@@ -11,7 +11,7 @@
 - Device keys, sign-in codes and refresh tokens are stored only as hashes.
 - Risk answers are stored as option codes only. Public profiles never show accounts, holdings or the user id.
 - E-mail goes only to verified addresses.
-- The education chatbot sends the user's question, the last three answers of that chat and the lessons to Google's Gemini API, with no user id or account data. BIONS does not store or log the chat, and each request asks Google not to log it (`store: false`). On Google's free tier the content is still used to improve Google's products; on the paid tier it is not. Real customers therefore need the paid tier.
+- The education chatbot sends the user's question, the last three answers of that chat and the lessons to Google's Gemini API, with no user id or account data; a second request sends the reply back to be checked. BIONS does not store or log the chat, and each request asks Google not to log it (`store: false`). On Google's free tier the content is still used to improve Google's products; on the paid tier it is not. Real customers therefore need the paid tier.
 
 ## To decide
 

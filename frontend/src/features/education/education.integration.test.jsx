@@ -66,7 +66,7 @@ describe('asking', () => {
     expect(bodies).toEqual([{ question: 'Apa itu 1 lot?', language: 'id', history: [] }]);
     expect(card).toHaveTextContent('Satu lot berisi 100 lembar saham.');
     expect(within(card).getByRole('heading', { name: 'Sumber jawaban' })).toBeInTheDocument();
-    expect(card).toHaveTextContent('Aturan Simulator BIONS, versi 2.0');
+    expect(card).toHaveTextContent('Aturan Simulator BIONS, versi 2');
     expect(card).toHaveTextContent('Ini bukan saran investasi');
     expect(input()).toHaveValue('');
     expect(input()).toHaveFocus();
@@ -75,13 +75,13 @@ describe('asking', () => {
   it('keeps the earlier answers, also after the chat is closed and on another page', async () => {
     const user = await askFor('Apa itu 1 lot?');
     await answered('Apa itu 1 lot?');
-    await user.type(input(), 'Apa itu diversifikasi?{Enter}');
-    await answered('Apa itu diversifikasi?');
+    await user.type(input(), 'Berapa biaya transaksinya?{Enter}');
+    await answered('Berapa biaya transaksinya?');
     await user.click(bubble());
     expect(screen.queryByRole('log')).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Pasar' }));
     await user.click(bubble());
-    expect(screen.getAllByRole('article').map((turn) => turn.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['Apa itu 1 lot?', 'Apa itu diversifikasi?']));
+    expect(screen.getAllByRole('article').map((turn) => turn.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['Apa itu 1 lot?', 'Berapa biaya transaksinya?']));
   });
 
   it('sends the last three answers with a follow-up question, cut to what the server accepts, and leaves out questions without an answer', async () => {
@@ -114,7 +114,9 @@ describe('asking', () => {
     expect(bodies.map((sent) => sent.language)).toEqual(['id', 'id', 'id', 'id', 'en', 'en', 'en', 'en']);
   });
 
-  it.each([['Apa itu obligasi?', 'Aku belum menemukan jawabannya'], ['Rekomendasi saham dong', 'Aku tidak bisa memprediksi harga']])('"%s" shows only the notice of the server', async (question, notice) => {
+  it.each([
+    ['Hai', 'Hai! Senang bisa bantu.'], ['Apa itu obligasi?', 'soal itu belum ada di materiku'], ['Rekomendasi saham dong', 'Aku tidak bisa memprediksi harga'],
+  ])('"%s" gets a reply without sources', async (question, notice) => {
     await askFor(question);
     const card = await answered(question);
     expect(card).toHaveTextContent(notice);
@@ -122,8 +124,8 @@ describe('asking', () => {
   });
 
   it('a question that is too short is refused here, next to the field, and nothing is sent', async () => {
-    await askFor('ab');
-    expect(screen.getByText('Tulis pertanyaan minimal 3 karakter.')).toBeInTheDocument();
+    await askFor('a');
+    expect(screen.getByText('Tulis minimal 2 karakter.')).toBeInTheDocument();
     expect(input()).toHaveFocus();
     expect(bodies).toEqual([]);
   });
@@ -132,7 +134,7 @@ describe('asking', () => {
     let release;
     server.use(http.post(PATH, async () => { await new Promise((resolve) => { release = resolve; }); return HttpResponse.json(body()); }));
     const user = await askFor('Apa itu 1 lot?');
-    await user.click(screen.getByRole('button', { name: 'Apa itu diversifikasi?' }));
+    await user.click(screen.getByRole('button', { name: 'Berapa biaya transaksinya?' }));
     await user.click(screen.getByRole('button', { name: 'Tanya' }));
     await waitFor(() => expect(release).toBeTypeOf('function'));
     expect(screen.getAllByRole('article')).toHaveLength(1);

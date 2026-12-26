@@ -34,6 +34,6 @@ export function toResponse({ status, language, answer = null, lessons = [] }) {
     status,
     answer,
     citations: lessons.map(toCitation),
-    notice: NOTICES[status][language],
+    notice: NOTICES[answer && status !== 'ANSWERED' ? 'CHAT' : status][language],
   };
 }

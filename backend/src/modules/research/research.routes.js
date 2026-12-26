@@ -15,7 +15,7 @@
  *   POST  /api/v1/staff/research/documents                         body: title, publisher, accessClass, ...
  *   GET   /api/v1/staff/research/documents/:documentId             with every version, author, idea and event
  *   PATCH /api/v1/staff/research/documents/:documentId             change details or stocks
- *   POST  /api/v1/staff/research/documents/:documentId/versions    body: fileId, authors, tradingIdeas?, ...
+ *   POST  /api/v1/staff/research/documents/:documentId/versions    body: fileId, authors, tradingIdeas?, lessons?, ...
  *   PATCH /api/v1/staff/research/documents/:documentId/versions/:versionNo           (DRAFT or CHANGES_REQUESTED)
  *   POST  /api/v1/staff/research/documents/:documentId/versions/:versionNo/workflow  body: { action, reason?, scheduledPublishAt? }
  *   GET   /api/v1/staff/research/documents/:documentId/versions/:versionNo/download  review copy of the PDF
@@ -39,6 +39,8 @@ import {
   DOCUMENT_TYPES,
   MAX_AUTHORS,
   MAX_IDEAS,
+  MAX_LESSON_CHARS,
+  MAX_LESSONS,
   MAX_SYMBOLS,
   WORKFLOW_ACTIONS,
 } from './research.rules.js';
@@ -94,19 +96,27 @@ const idea = z
     riskStatement: plainText({ max: 1000, maxBytes: 4000, required: true }),
   })
   .strict();
+/** One short text the AI assistant may answer from once the version is published. */
+const lesson = z
+  .object({ title: plainText({ max: 200, maxBytes: 500, required: true }), body: plainText({ max: MAX_LESSON_CHARS, required: true }) })
+  .strict();
 const versionFields = {
   fileId: safeId,
   reportingPeriod: plainText({ max: 48, maxBytes: 48 }),
   authors: z.array(author).min(1).max(MAX_AUTHORS),
   tradingIdeas: z.array(idea).max(MAX_IDEAS),
+  lessons: z.array(lesson).max(MAX_LESSONS),
 };
-const createVersionBody = z.object({ ...versionFields, tradingIdeas: versionFields.tradingIdeas.default([]) }).strict();
+const createVersionBody = z
+  .object({ ...versionFields, tradingIdeas: versionFields.tradingIdeas.default([]), lessons: versionFields.lessons.default([]) })
+  .strict();
 const updateVersionBody = z
   .object({
     fileId: safeId.optional(),
     reportingPeriod: versionFields.reportingPeriod.optional(),
     authors: versionFields.authors.optional(),
     tradingIdeas: versionFields.tradingIdeas.optional(),
+    lessons: versionFields.lessons.optional(),
   })
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Send at least one field to change.');

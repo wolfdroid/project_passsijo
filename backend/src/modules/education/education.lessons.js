@@ -1,6 +1,6 @@
 /**
- * The knowledge source: the Markdown files in backend/education-content/, read once at startup,
- * split into one lesson per "##" section and kept in memory. Every question gets all of them.
+ * BIONS's own lessons: the Markdown files in backend/education-content/, read once at startup, split
+ * into one lesson per "##" section and kept in memory. Staff add more as research (research.routes.js).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

@@ -87,7 +87,7 @@ export function getStaffModerationWriteApi() {
   return staffModerationWriteApi;
 }
 
-/** The six Staff Research reads (the list, a document, its grants, the authors, the scan state of an upload, the review PDF). */
+/** The seven Staff Research reads (the list, a document, its grants, the authors, the scan state of an upload, the review PDF, what the assistant knows). */
 export function getStaffResearchApi() {
   if (staffResearchApi === null) staffResearchApi = createStaffResearchApi(getStaffReadTransport());
   return staffResearchApi;

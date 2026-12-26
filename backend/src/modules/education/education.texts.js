@@ -1,5 +1,12 @@
-/** Fixed notices, per status and language. */
+/**
+ * Fixed notices, per status and language. NOT_FOUND and OUT_OF_SCOPE stand alone, for when there is no
+ * checked reply to show; under a reply that is not an answer the CHAT notice is used.
+ */
 export const NOTICES = Object.freeze({
+  CHAT: Object.freeze({
+    id: 'Aku asisten AI. Aku hanya menjawab dari materi edukasi yang sudah disetujui BIONS dan tidak memberi saran investasi.',
+    en: 'I am an AI assistant. I only answer from education material approved by BIONS, and I do not give investment advice.',
+  }),
   ANSWERED: Object.freeze({
     id: 'Jawaban ini diambil dari materi edukasi BIONS. Ini bukan saran investasi dan tidak memakai data akunmu.',
     en: 'This answer comes from BIONS education material. It is not investment advice and does not use your account data.',

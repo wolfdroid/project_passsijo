@@ -6,7 +6,7 @@ export const MAX_HISTORY_ANSWER_CHARS = 2000;
 
 /** The body of POST /ai/education/questions. Unknown fields are refused. */
 export const questionBody = (maxChars) => {
-  const question = z.string().trim().min(3).max(maxChars);
+  const question = z.string().trim().min(2).max(maxChars); // "hi" and "ok" are chat too
   return z
     .object({
       question,

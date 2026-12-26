@@ -3,7 +3,7 @@ import { getStaffResearchWriteApi } from '../../services/staffServices.js';
 import { translate, useLanguage } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { classifyStaffWriteFailure } from '../../utils/staffWriteOutcome.js';
-import { checkAuthorInput, checkDocumentInput, checkGrantInput, checkPdfFile, checkPdfSignature, checkPlain, checkReportingPeriod, checkSchedule, checkVersionAuthors, checkWorkflowReason, WORKFLOW_ACTIONS } from '../../utils/staffResearchContract.js';
+import { checkAuthorInput, checkDocumentInput, checkGrantInput, checkLessons, checkPdfFile, checkPdfSignature, checkPlain, checkReportingPeriod, checkSchedule, checkVersionAuthors, checkWorkflowReason, WORKFLOW_ACTIONS } from '../../utils/staffResearchContract.js';
 import { describeNotSent } from '../staff/staffModel.js';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { describeResearchRefusal } from './staffResearchModel.js';
@@ -100,11 +100,13 @@ export function useResearchActions({ onApplied } = {}) {
     if (!authors.ok) found.authors = authors.problems;
     const period = checkReportingPeriod(draft.reportingPeriod, language);
     if (!period.ok) found.reportingPeriod = period.problem;
+    const lessons = checkLessons(draft.lessons, language);
+    if (!lessons.ok) found.lessons = lessons.problems;
     if (Object.keys(found).length > 0) return invalid(found);
-    return run('version', (generation) => api().createVersion({ documentId, body: { fileId, authors: authors.value, ...(period.value === null ? {} : { reportingPeriod: period.value }) }, generation }));
+    return run('version', (generation) => api().createVersion({ documentId, body: { fileId, authors: authors.value, ...(period.value === null ? {} : { reportingPeriod: period.value }), ...(lessons.value.length === 0 ? {} : { lessons: lessons.value }) }, generation }));
   }, [run, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Sends only what differs from the version that is shown: the file, the period, the authors. */
+  /** Sends only what differs from the version that is shown: the file, the period, the authors, the lessons. */
   const updateVersion = useCallback(async ({ documentId, versionNo, draft, version, knownAuthors }) => {
     if (busy.current) return { outcome: 'ignored' };
     const found = {};
@@ -118,6 +120,9 @@ export function useResearchActions({ onApplied } = {}) {
     const authors = checkVersionAuthors(draft.authors, knownAuthors, language);
     if (!authors.ok) found.authors = authors.problems;
     else if (JSON.stringify(authors.value) !== JSON.stringify(version.authors.map((author) => ({ authorId: author.authorId, role: author.role, conflictDisclosure: author.conflictDisclosure })))) body.authors = authors.value;
+    const lessons = checkLessons(draft.lessons, language);
+    if (!lessons.ok) found.lessons = lessons.problems;
+    else if (JSON.stringify(lessons.value) !== JSON.stringify(version.lessons)) body.lessons = lessons.value;
     if (Object.keys(found).length === 0 && Object.keys(body).length === 0) found.form = translate(RESEARCH_MESSAGES, language, 'invalid.same');
     if (Object.keys(found).length > 0) return invalid(found);
     return run('version', (generation) => api().updateVersion({ documentId, versionNo, body, generation }));

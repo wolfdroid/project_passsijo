@@ -25,7 +25,7 @@ const MOD = 'MODERATOR';
 const RES = 'RESEARCH_PUBLISHER';
 const ALL_GRANTS = [SUP, MOD, RES, T, AI, S, A];
 
-/** The 31 Staff operations (OpenAPI Staff tags, backend route files) and the grants that open each one. */
+/** The 32 Staff operations (OpenAPI Staff tags, backend route files) and the grants that open each one. */
 const OPERATIONS = [
   ['GET', '/staff/ops/status', [T, S, A]], ['GET', '/staff/ops/service-controls', [T, AI, S, A]], ['PUT', '/staff/ops/service-controls/AI', [T, AI, S, A]], ['GET', '/staff/ops/outbox/dead', [T, S, A]], ['POST', '/staff/ops/outbox/1/replay', [T, A]],
   ['GET', '/staff/support/cases', [SUP, A]], ['GET', '/staff/support/cases/901', [SUP, A]], ['POST', '/staff/support/cases/901/assign', [SUP, A]], ['POST', '/staff/support/cases/901/messages', [SUP, A]], ['POST', '/staff/support/cases/901/resolve', [SUP, A]],
@@ -33,7 +33,7 @@ const OPERATIONS = [
   ['GET', '/staff/moderation/users/102/restrictions', [MOD]], ['POST', '/staff/moderation/users/102/restrictions', [MOD]], ['POST', '/staff/moderation/restrictions/1/revoke', [MOD]],
   ['POST', '/staff/research/uploads', [RES]], ['GET', '/staff/research/documents', [RES]], ['POST', '/staff/research/documents', [RES]], ['GET', '/staff/research/documents/101', [RES]], ['PATCH', '/staff/research/documents/101', [RES]],
   ['POST', '/staff/research/documents/101/versions', [RES]], ['PATCH', '/staff/research/documents/101/versions/1', [RES]], ['POST', '/staff/research/documents/101/versions/1/workflow', [RES]], ['GET', '/staff/research/documents/101/versions/1/download', [RES]],
-  ['GET', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants/1/revoke', [RES]], ['GET', '/staff/research/authors', [RES]], ['POST', '/staff/research/authors', [RES]],
+  ['GET', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants/1/revoke', [RES]], ['GET', '/staff/research/authors', [RES]], ['POST', '/staff/research/authors', [RES]], ['GET', '/staff/ai/knowledge', [RES]],
 ];
 
 /** The Staff fixtures and the grants each one holds (independent of the mock's own table). */
@@ -72,15 +72,16 @@ describe('the matrix is the BACKEND\'s: its own route files say which grants ope
     expect(source('moderation/moderation.routes.js')).not.toMatch(/requireStaffRole\([^)]*ADMIN/);
     expect(source('research/research.routes.js')).toMatch(/requireStaffRole\(\{ authService, config \}, 'RESEARCH_PUBLISHER'\)/);
     expect(source('research/research.routes.js')).not.toMatch(/requireStaffRole\([^)]*ADMIN/);
+    expect(source('education/education.routes.js')).toMatch(/requireStaffRole\(\{ authService, config \}, 'RESEARCH_PUBLISHER'\)/);
     expect(source('ops/serviceControls.routes.js').match(/requireStaffRole\(\{ authService, config \}, \.\.\.SWITCH_ROLES\)/g)).toHaveLength(2);
     expect(source('ops/serviceControls.service.js')).toMatch(/SWITCH_ROLES = \[\.\.\.new Set\(SERVICE_CODES\.flatMap\(switchRoles\)\)\]/);
   });
 
-  it.skipIf(!has)('the backend has exactly the 31 Staff routes of the table above (method and path, parameters ignored), no more and no fewer', () => {
-    const files = ['ops/opsStatus.routes.js', 'ops/outboxOps.routes.js', 'ops/serviceControls.routes.js', 'support/support.routes.js', 'moderation/moderation.routes.js', 'research/research.routes.js'];
+  it.skipIf(!has)('the backend has exactly the 32 Staff routes of the table above (method and path, parameters ignored), no more and no fewer', () => {
+    const files = ['ops/opsStatus.routes.js', 'ops/outboxOps.routes.js', 'ops/serviceControls.routes.js', 'support/support.routes.js', 'moderation/moderation.routes.js', 'research/research.routes.js', 'education/education.routes.js'];
     const shape = (path) => path.split('/').map((part) => (part.startsWith(':') || /^\d+$/.test(part) || part === 'AI' ? '{}' : part)).join('/');
     const backend = files.flatMap((file) => [...source(file).matchAll(/router\.(get|post|put|patch|delete)\(\s*'(\/staff\/[^']+)'/g)].map((match) => `${match[1].toUpperCase()} ${shape(match[2])}`)).sort();
-    expect(backend).toHaveLength(31);
+    expect(backend).toHaveLength(32);
     expect(OPERATIONS.map(([method, path]) => `${method} ${shape(path)}`).sort()).toEqual(backend);
   });
 });
@@ -101,7 +102,7 @@ describe('every Staff operation, every identity: the gate and the grants', () =>
 
   it('ADMIN is not a superuser: it passes Ops and Support only, and is ROLE_REQUIRED on every Moderation and Research operation', async () => {
     const { token } = signIn('admin_bayu');
-    for (const [method, path] of OPERATIONS.filter(([, path]) => /moderation|research/.test(path))) expect(await call(method, path, token), `${method} ${path}`).toMatchObject({ status: 403, code: 'ROLE_REQUIRED' });
+    for (const [method, path] of OPERATIONS.filter(([, path]) => /moderation|research|knowledge/.test(path))) expect(await call(method, path, token), `${method} ${path}`).toMatchObject({ status: 403, code: 'ROLE_REQUIRED' });
     for (const [method, path] of OPERATIONS.filter(([, path]) => /\/ops\/|support/.test(path) && !path.includes('/replay') || path.includes('/replay'))) expect(passedTheGate(await call(method, path, token)), `${method} ${path}`).toBe(true);
   });
 

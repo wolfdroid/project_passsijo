@@ -759,6 +759,45 @@ describe('the authors', () => {
   });
 });
 
+describe('what the AI assistant knows', () => {
+  it('the page shows the limits, what is held back and why; it is one read', async () => {
+    open('/staff/riset/pengetahuan');
+    await heading('Pengetahuan asisten');
+    const held = await screen.findByRole('region', { name: 'Ditahan' }, FIRST);
+    expect(held).toHaveTextContent('Apa itu diversifikasi');
+    expect(held).toHaveTextContent('Tidak ada alamat sumber resmi, jadi asisten tidak memakainya.');
+    expect(screen.getByRole('region', { name: 'Dipakai asisten' })).toHaveTextContent('Biaya transaksi');
+    expect(screen.getByRole('region', { name: 'Batas pengetahuan' })).toHaveTextContent(/60\.000.*tidak memberi prediksi harga.*ojk\.go\.id/);
+    expect(gets('/staff/ai/knowledge')).toHaveLength(1);
+  });
+
+  it('a draft of an EDUCATION document takes lessons, checked before they are sent; another type has no such field; the version shows them to the second person', async () => {
+    useNodeFiles();
+    const { documentId } = (await api.post('/staff/research/documents', { title: 'Mengenal obligasi', publisher: 'BIONS Riset', accessClass: 'PUBLIC', licenseReference: 'SIM', documentType: 'EDUCATION', canonicalUrl: 'https://www.ojk.go.id/obligasi' }, tokenFor('penerbit_hadi'))).data;
+    const { fileId } = (await api.post('/staff/research/uploads', new Blob([PDF], { type: 'application/pdf' }), tokenFor('penerbit_hadi'))).data;
+    await api.post(`/staff/research/documents/${documentId}/versions`, { fileId, authors: [{ authorId: 2, role: 'LEAD', conflictDisclosure: 'Tidak ada.' }] }, tokenFor('penerbit_hadi'));
+    calls = [];
+    const view = open(`/staff/riset/${documentId}?tab=versi`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ubah versi 1' }, FIRST));
+    await press('Tambah pelajaran');
+    await userEvent.type(screen.getByLabelText('Judul pelajaran 1'), 'Apa itu obligasi');
+    await screen.findByLabelText('Penulis 1', {}, FIRST);
+    await press('Simpan perubahan versi');
+    expect(await screen.findByText('Isi pelajaran wajib diisi.')).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText('Isi pelajaran 1'), 'Obligasi adalah surat utang.');
+    await press('Simpan perubahan versi');
+    await screen.findByText(/Versi tersimpan/, {}, FIRST);
+    expect(writes()).toHaveLength(1);
+    expect(screen.getByText('Pelajaran asisten AI (1)').closest('details')).toHaveTextContent('Apa itu obligasiObligasi adalah surat utang.');
+    view.unmount();
+
+    open('/staff/riset/107?tab=versi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ubah versi 1' }, FIRST));
+    expect(screen.queryByRole('button', { name: 'Tambah pelajaran' })).not.toBeInTheDocument();
+  });
+});
+
 describe('session isolation', () => {
   it('another publisher: nothing of the first one is on the screen, the drafts included', async () => {
     open('/staff/riset/107');

@@ -62,6 +62,40 @@ async function inReview(documentOverrides = {}) {
 }
 const customerList = async (who) => (await outcome(client.get('/research', { ...as(who.token), query: { pageSize: 100 } }))).data.data.map((item) => item.documentId);
 
+describe('lessons for the AI assistant', () => {
+  const LESSONS = [{ title: 'Apa itu obligasi', body: 'Obligasi adalah surat utang.' }];
+  const ask = async (question) => (await outcome(client.post('/ai/education/questions', { question }, as(signIn('raka_demo').token)))).data;
+  const knowledge = async () => (await outcome(client.get('/staff/ai/knowledge', as(hadi().token)))).data;
+
+  it('need an EDUCATION document with an official source, reviewed by a second person; the assistant uses them only while they are published', async () => {
+    const a = hadi();
+    const company = (await create(a.token, DOC)).data.documentId;
+    expect(await version(a.token, company, { fileId: await cleanFile(a.token), authors: AUTHORS, lessons: LESSONS })).toMatchObject({ status: 400, code: 'LESSONS_NOT_ALLOWED' });
+
+    const id = (await create(a.token, { ...DOC, documentType: 'EDUCATION', accessClass: 'PUBLIC', canonicalUrl: 'https://ojk.go.id.example.com/a' })).data.documentId;
+    const fileId = await cleanFile(a.token);
+    for (const lessons of [[{ title: 'x' }], [{ title: 'x', body: 'y'.repeat(801) }], 'x']) expect((await version(a.token, id, { fileId, authors: AUTHORS, lessons })).status).toBe(400);
+    expect((await version(a.token, id, { fileId, authors: AUTHORS, lessons: LESSONS })).data.versions[0].lessons).toEqual(LESSONS);
+    expect(await step(a.token, id, 1, { action: 'submit' })).toMatchObject({ status: 409, code: 'SOURCE_NOT_TRUSTED' });
+    await patch(a.token, id, { canonicalUrl: 'https://www.ojk.go.id/obligasi' });
+    expect((await step(a.token, id, 1, { action: 'submit' })).status).toBe(200);
+    expect(await patch(a.token, id, { canonicalUrl: 'https://www.ojk.go.id/lain' })).toMatchObject({ status: 409, code: 'SOURCE_LOCKED' });
+
+    await step(rina().token, id, 1, { action: 'approve' });
+    expect(await ask('Apa itu obligasi?')).toMatchObject({ status: 'NOT_FOUND', citations: [] });
+    const before = await knowledge();
+    await step(a.token, id, 1, { action: 'publish' });
+    expect(await ask('Apa itu obligasi?')).toMatchObject({ status: 'ANSWERED', answer: LESSONS[0].body, citations: [{ sourceUrl: 'https://www.ojk.go.id/obligasi' }] });
+    const after = await knowledge();
+    expect(after.lessons.at(-1)).toMatchObject({ sectionTitle: 'Apa itu obligasi', documentId: id, withheld: null });
+    expect(after.usedChars).toBeGreaterThan(before.usedChars);
+
+    await step(rina().token, id, 1, { action: 'withdraw', reason: REASON });
+    expect((await ask('Apa itu obligasi?')).status).toBe('NOT_FOUND');
+    expect(await knowledge()).toEqual(before);
+  });
+});
+
 describe('the gate comes first, on every operation', () => {
   const all = (token) => [
     () => list(token),
