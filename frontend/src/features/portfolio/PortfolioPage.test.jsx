@@ -75,7 +75,7 @@ describe('what is not given is not made up: null is not zero', () => {
   it('a missing figure says "Belum tersedia" and a real 0.00 is shown as Rp0,00', () => {
     show({ equity: equityWith({ cash: { settled: null, buyingPower: null, withdrawable: '0.00' }, stocks: { marketValue: null, payableUnsettled: '0.00', receivableUnsettled: null } }) });
     const total = card('Total ekuitas');
-    expect(within(total).getAllByText('Belum tersedia').length).toBeGreaterThanOrEqual(5); // 4 missing amounts + the return
+    expect(within(total).getAllByText('Belum tersedia')).toHaveLength(4); // one for each missing amount
     expect(within(total).getByText('Bisa ditarik').nextSibling).toHaveTextContent('Rp0,00');
     expect(within(total).getByText('Utang beli belum settle').nextSibling).toHaveTextContent('Rp0,00');
     expect(within(total).getByText('Kas settle').nextSibling).toHaveTextContent('Belum tersedia');
@@ -90,9 +90,10 @@ describe('what is not given is not made up: null is not zero', () => {
     expect(card('Posisi saham')).not.toHaveTextContent('T+2');
   });
 
-  it('the percentage return is "Belum tersedia" unless one is given (nothing is computed)', () => {
+  it('there is no percentage return: this app does not read it yet (PRT-08), and none is computed', () => {
     show();
-    expect(within(card('Total ekuitas')).getByText('Imbal hasil (%)').nextSibling).toHaveTextContent('Belum tersedia');
+    expect(card('Total ekuitas')).toHaveTextContent('Sudah terealisasi');
+    expect(card('Total ekuitas')).not.toHaveTextContent('%');
   });
 
   it('a very long amount and a long instrument name stay inside their cards (the card may not widen)', () => {
@@ -111,7 +112,7 @@ describe('the holdings are a real table that scrolls inside its card', () => {
     expect(within(table).getByRole('rowheader')).toHaveTextContent('BNSA');
     const region = within(card('Posisi saham')).getByRole('region', { name: 'Tabel posisi saham, dapat digeser ke samping' });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(region).toHaveClass('overflow-x-auto');
+    expect(region).toHaveClass('md:overflow-x-auto'); // on a phone the rows are stacked and nothing scrolls
   });
 
   it('quantities are lots when whole lots, else shares; an unknown lot size is shares; prices carry no "Rp"', () => {
@@ -319,7 +320,7 @@ describe('a position of zero shares and reads that disagree (12c)', () => {
   const zero = { ...SAMPLE_HOLDING, id: 2, instrumentId: 2, symbol: 'BMDK', name: 'PT Bank Mandala Kencana Tbk (SIM)', ownedShares: 0, sellableShares: 0, zero: true, averagePrice: null, lastPrice: null, priceAsOf: null, marketValue: null, unrealizedProfitLoss: null };
 
   it('a zero position is shown as given: "0 lembar", its own note, valuation "Belum tersedia" (never Rp0), and a disabled "Jual"; it does not look like a positive holding', () => {
-    show({ holdings: holdingsOf([SAMPLE_HOLDING, zero], { hasZero: true }) });
+    show({ holdings: holdingsOf([SAMPLE_HOLDING, zero]) });
     const rows = within(card('Posisi saham')).getAllByRole('row').slice(1);
     expect(rows[1]).toHaveTextContent('BMDK');
     expect(rows[1]).toHaveTextContent('Jumlah dimiliki 0');
@@ -328,12 +329,6 @@ describe('a position of zero shares and reads that disagree (12c)', () => {
     expect(rows[1].textContent).not.toMatch(/Rp|\+|naik|turun/);
     expect(within(rows[1]).getByRole('button', { name: 'Jual BMDK' })).toBeDisabled();
     expect(rows[0]).not.toHaveTextContent('Jumlah dimiliki 0');
-    expect(card('Posisi saham')).toHaveTextContent('Posisi dengan jumlah 0 ditampilkan apa adanya.');
-  });
-
-  it('no zero position, no sentence about it', () => {
-    show();
-    expect(card('Posisi saham')).not.toHaveTextContent('jumlah 0');
   });
 
   it('reads that disagree: the card says so once and offers ONE reload that asks the data layer to read again; a card without a reload offers none', async () => {

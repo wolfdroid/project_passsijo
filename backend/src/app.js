@@ -96,6 +96,8 @@ export function createApp({ config, logger, db, readiness, services }) {
   // 6. Business API under /api/v1
   const authenticate = createAuthenticate({ tokens: services.tokens, authService: services.auth });
   const api = express.Router();
+  // Balances and orders must not stay in the cache of a shared browser (the file routes say their own).
+  api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   api.use(createAuthRouter({ controller: createAuthController({ authService: services.auth, config }), authenticate, config }));
   api.use(createDevicesRouter({ devicesService: services.devices, authenticate }));
   api.use(createDeepLinksRouter({ deepLinksService: services.deepLinks, authenticate }));

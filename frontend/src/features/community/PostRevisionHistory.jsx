@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState, StaleNotice } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, Icon, LoadingState, StaleNotice } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { describeReadError } from '../profile/profileModel.js';
 import { formatInstant } from '../../utils/dates.js';
@@ -57,23 +57,28 @@ export function PostRevisionHistory({ postId, revisionNo }) {
       <div className="mt-3">
         <Button variant="secondary" aria-expanded={open} aria-controls={`riwayat-${postId}-isi`} onClick={() => setOpen((value) => !value)}>
           {t(open ? 'revisions.hide' : 'revisions.show')}
+          <span className="mo-chevron"><Icon name="chevron-down" size={16} /></span>
         </Button>
       </div>
       <div id={`riwayat-${postId}-isi`} className="mt-4" aria-live="polite">
-        {open && history.status === 'loading' ? <LoadingState embedded label={t('revisions.loading')} shape="text" rows={4} /> : null}
-        {open && history.status === 'error' ? <ErrorState title={t('revisions.error')} message={describeReadError(history.error, language)} requestId={history.error?.requestId ?? null} onRetry={history.retry} retrying={history.retrying} /> : null}
-        {open && history.status === 'gone' ? <EmptyState title={t('revisions.gone')} description={t('revisions.goneText')} /> : null}
-        {open && history.status === 'ready' ? (
-          <>
-            {history.stale ? <StaleNotice onRefresh={history.retry} refreshing={history.retrying} /> : null}
-            {history.data.revisions.length === 0 ? (
-              <EmptyState title={t('revisions.none')} />
-            ) : (
-              <ol className="flex flex-col" aria-label={t('revisions.list')}>
-                {history.data.revisions.map((revision) => <Revision key={revision.revisionNo} revision={revision} />)}
-              </ol>
-            )}
-          </>
+        {open ? (
+          <div className="mo-enter">
+            {history.status === 'loading' ? <LoadingState embedded label={t('revisions.loading')} shape="text" rows={4} /> : null}
+            {history.status === 'error' ? <ErrorState title={t('revisions.error')} message={describeReadError(history.error, language)} requestId={history.error?.requestId ?? null} onRetry={history.retry} retrying={history.retrying} /> : null}
+            {history.status === 'gone' ? <EmptyState title={t('revisions.gone')} description={t('revisions.goneText')} /> : null}
+            {history.status === 'ready' ? (
+              <>
+                {history.stale ? <StaleNotice onRefresh={history.retry} refreshing={history.retrying} /> : null}
+                {history.data.revisions.length === 0 ? (
+                  <EmptyState title={t('revisions.none')} />
+                ) : (
+                  <ol className="flex flex-col" aria-label={t('revisions.list')}>
+                    {history.data.revisions.map((revision) => <Revision key={revision.revisionNo} revision={revision} />)}
+                  </ol>
+                )}
+              </>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </section>

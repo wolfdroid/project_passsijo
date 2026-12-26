@@ -1,7 +1,7 @@
-import { Button } from '../../components/index.js';
+import { Button, Disclosure } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
-import { CARD, CardHead, FactRows, More, SwitchState } from '../staff/StaffParts.jsx';
+import { CARD, CardHead, FactRows, SwitchState } from '../staff/StaffParts.jsx';
 import { OPS_MESSAGES } from './messages.js';
 import { describeLastChange, SERVICE_ICONS, serviceWord, switchWord } from './staffOpsModel.js';
 
@@ -21,10 +21,10 @@ export function ServiceControlCard({ control, canSwitch, disabled, onSwitch }) {
       <CardHead icon={SERVICE_ICONS[serviceCode]} tone={enabled ? 'calm' : 'attention'} title={serviceWord(serviceCode, language)} level="h3"><SwitchState enabled={enabled} /></CardHead>
       <p className="text-label text-ink">{t(`about.${serviceCode}`)}</p>
       <p className="text-caption text-ink-2">{describeLastChange(lastChange, language)}</p>
-      <More label={shared('details')}>
+      <Disclosure label={shared('details')}>
         {lastChange ? <p className="min-w-0 break-words text-label text-ink-2">{t('change.reason', { reason: lastChange.reason })}</p> : null}
         <FactRows rows={[{ label: t('effect'), value: t(`effect.${serviceCode}`) }, { label: t('code'), value: <span className="break-all">{serviceCode}</span> }]} />
-      </More>
+      </Disclosure>
       <div className="mt-auto flex min-h-11 items-center">
         {canSwitch ? <Button variant="secondary" fullWidth disabled={disabled} onClick={() => onSwitch(serviceCode, action)}>{switchWord(serviceCode, action, language)}</Button> : <p className="text-label text-ink-2">{t('readOnly')}</p>}
       </div>

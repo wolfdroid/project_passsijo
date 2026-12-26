@@ -117,11 +117,13 @@ describe('the order list follows the FigCraft frame (prototype "Daftar order")',
     expect(region.className).toMatch(/\brelative\b/);
   });
 
-  it('keyboard: Tab reaches the status filter, then the scroll region, then each "Lihat detail" in order, and never a disabled control', async () => {
+  it('keyboard: Tab reaches the current view, the status filter, then the scroll region, then each "Lihat detail" in order, and never a disabled control', async () => {
     show();
     const user = userEvent.setup();
     await user.tab();
-    expect(within(list()).getByRole('combobox', { name: 'Status' })).toHaveFocus(); // the filter comes first, before the table
+    expect(within(list()).getByRole('button', { name: 'Semua' })).toHaveFocus();
+    await user.tab();
+    expect(within(list()).getByRole('combobox', { name: 'Status' })).toHaveFocus(); // the filters come first, before the table
     await user.tab();
     expect(within(list()).getByRole('region', { name: /Tabel daftar order/ })).toHaveFocus();
     for (const link of within(table()).getAllByRole('link')) {

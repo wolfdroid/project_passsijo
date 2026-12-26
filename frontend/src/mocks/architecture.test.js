@@ -55,7 +55,9 @@ describe('the mock layer stays separate from the app', () => {
       const text = readFileSync(path, 'utf8');
       expect(text, rel(path)).not.toMatch(/(?:password|secret|api[_-]?key)\s*[:=]\s*['"][^'"]+['"]/i);
       expect(text, rel(path)).not.toMatch(/Bearer\s+[A-Za-z0-9._-]{10,}/);
-      expect(text, rel(path)).not.toMatch(/https?:\/\/(?!localhost|example\.)/);
+      // The assistant's sources link to the public OJK and IDX pages that its lessons summarise; nothing is ever sent there.
+      const addresses = rel(path) === 'src/mocks/handlers/education.js' ? text.replace(/https:\/\/(sikapiuangmu\.ojk\.go|(www|idxislamic)\.idx\.co)\.id\//g, '') : text;
+      expect(addresses, rel(path)).not.toMatch(/https?:\/\/(?!localhost|example\.)/);
     }
   });
 

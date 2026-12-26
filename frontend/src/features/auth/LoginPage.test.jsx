@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppError, ERROR_CODES } from '../../services/appError.js';
 import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.js';
 import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
-import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../../test/routerHelpers.jsx';
 import { LoginPage } from './LoginPage.jsx';
 
 afterEach(() => resetAuthStoreForTests());
@@ -62,7 +62,8 @@ describe('the /login route', () => {
 
   it('a protected route without a session ends on the login screen and shows nothing private', () => {
     renderApp('/app/portfolio', { status: 'anonymous' });
-    expect(currentLocation()).toBe(`/login?next=${encodeURIComponent('/app/portfolio')}`);
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app/portfolio');
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Navigasi utama' })).not.toBeInTheDocument();
   });

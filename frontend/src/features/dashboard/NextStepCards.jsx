@@ -23,8 +23,8 @@ function Arrow() {
 const STEP_LINK_CLASS = 'focus-ring inline-flex min-h-11 items-center gap-2 -mx-1 rounded-sm px-1 text-label font-bold text-ink after:absolute after:inset-0';
 
 /**
- * Three "next step" cards (FigCraft Beranda): an illustration on a tinted surface, a title, one sentence and a link. The pictures are
- * decorative (alt ""): the title and the sentence carry the meaning. The link covers its whole card, so the card that lifts under the pointer is also the card that opens; the list item (the target) stays still.
+ * Three "next step" cards (FigCraft Beranda): an illustration on a tinted surface, a title and a link. The pictures are
+ * decorative (alt ""): the title and the link carry the meaning. The link covers its whole card, so the card that lifts under the pointer is also the card that opens; the list item (the target) stays still.
  */
 export function NextStepCards() {
   const t = useT(DASHBOARD_MESSAGES);
@@ -39,8 +39,7 @@ export function NextStepCards() {
                 <img src={`${BASE}assets/illustrations/${step.image}`} alt="" width={820} height={399} className="size-full object-cover" />
               </div>
               <h3 className="mt-4 text-section text-ink">{t(`steps.${step.id}.title`)}</h3>
-              <p className="mt-3 text-sub text-ink-2">{t(`steps.${step.id}.text`)}</p>
-              <p className="mt-3">
+              <p className="mt-1">
                 <DashboardLink to={step.to} className={STEP_LINK_CLASS}>
                   <span className="mo-link-text">{t(`steps.${step.id}.action`)}</span>
                   <Arrow />

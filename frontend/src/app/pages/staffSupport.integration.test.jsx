@@ -733,7 +733,7 @@ describe('UX-1B.4F: one column until 1280 px, and the page title is drawn once',
   it('the case page puts the notes beside the conversation only from xl (1280 px): no breakpoint below it opens two columns, so 1024 to 1279 px is one column', async () => {
     await taken();
     const grid = screen.getByRole('region', { name: 'Catatan internal' }).parentElement;
-    expect(columnsOf(grid)).toEqual(['xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]']);
+    expect(columnsOf(grid)).toEqual(['xl:grid-cols-golden']);
     expect(grid.className).not.toMatch(/(^|\s)(lg|md|sm):grid-cols/);
     expect(grid.className).not.toMatch(/(^|\s)grid-cols-\d/); // one column by default
   });

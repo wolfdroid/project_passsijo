@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { Button, FormField, MoneyText, TextInput } from '../../components/index.js';
+import { Button, MoneyText, StatusBadge } from '../../components/index.js';
 import { SideSelector } from './SideSelector.jsx';
-import { StepperField } from './StepperField.jsx';
+import { TicketField } from './TicketField.jsx';
 import { TicketRow } from './TicketRow.jsx';
 import { useT } from '../../i18n/index.js';
 import { TICKET_MESSAGES } from './messages.js';
@@ -20,7 +20,7 @@ function NotAvailable() {
 /** The side's own figure: money (buying power), a text (sellable shares), or why it is not known, with a retry of that one read when it failed. */
 function FundsFigure({ funds }) {
   const t = useT(TICKET_MESSAGES);
-  if (funds.status === 'ready') return funds.kind === 'money' ? <MoneyText value={funds.value} className="font-bold" /> : <span>{funds.value}</span>;
+  if (funds.status === 'ready') return funds.kind === 'money' ? <MoneyText value={funds.value} /> : <span>{funds.value}</span>;
   if (funds.status === 'loading') return <span className="font-normal text-ink-2">{t('loading')}</span>;
   return (
     <span className="flex flex-col items-end gap-2 font-normal text-ink-2">
@@ -44,7 +44,7 @@ function MaxPick({ max }) {
 
 /**
  * The order ticket of Detail saham (FigCraft "Order DEMO-A": Beli | Jual, "Jenis order", "Harga limit per lembar", "Jumlah (lot)", the estimate, and the review button). It only draws: every rule, figure and step comes
- * from its `ticket` (useOrderTicket.js). The − and + buttons beside the fields stay disabled (TKT-16).
+ * from its `ticket` (useOrderTicket.js).
  *
  * What it shows comes from its props, and what the caller does not give is "Belum tersedia" (never zero, never a made-up amount):
  * - "Jenis order" is the contract's only order: a LIMIT order for the DAY (the order request admits nothing else).
@@ -52,7 +52,7 @@ function MaxPick({ max }) {
  * - `figures` is illustrative data for visual tests ONLY (nothing in the application gives it since Batch 13b removed the preview): the shown price, lots, estimate, fee note, buying power, sellable
  *   quantity, the price-rule hint, and the two footnotes. Every one is a string shown as given.
  *
- * With `ticket` the two fields accept text; a field shows its own error or the server's refusal of its value; the value and the fees are the server's, after a review of exactly these values ("Dihitung saat ditinjau" before it);
+ * With `ticket` the two fields accept text; a field shows its own error or the server's refusal of its value; the value and the fees are the server's, after a review of exactly these values ("Saat ditinjau" before it);
  * under the lots field, "Maks. dana" (BUY) or "Maks. dimiliki" (SELL) writes the most whole lots that figure covers, with a sentence that says how many (`ticket.max`; BUY leaves the fees to the review);
  * the third line is the side's own figure (buying power for BUY, sellable shares for SELL; "Belum tersedia" when it is not known, never zero). The button at the end opens the review, or, while an earlier order of this account
  * and run is not closed, the state of THAT order: no second order can be started before it.
@@ -71,36 +71,38 @@ export function OrderTicket({ symbol, lotSize = null, figures = null, ticket = n
   const onSideChange = ticket ? ticket.onSideChange : setSide;
   const reasonId = useId();
   const pendingId = useId();
+  const sendId = useId();
   const buy = side === 'BUY';
   const word = t(buy ? 'word.BUY' : 'word.SELL');
+  const explained = !ticket || ticket.review.gated || ticket.requirements.length > 0 || ticket.notes.length > 0; // the box above the fields: only when there is something to say
+  const promised = Boolean(ticket) && !ticket.review.gated && !ticket.pending;
   const lotHint = lotSize === null ? t('ticket.lotUnknown') : `${t('ticket.lot', { size: lotSize })}${figures?.lotExample ? ` ${figures.lotExample}` : ''}`;
 
   return (
     <section aria-labelledby="order-panel-title" className="min-w-0 rounded-card bg-panel p-5 sm:p-8">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex min-h-8 items-center justify-between gap-3">
         <h2 id="order-panel-title" tabIndex={-1} className="text-section text-ink outline-none">{t('ticket.title', { symbol })}</h2>
-        <span className="text-label text-ink-2">{t('ticket.virtual')}</span>
+        <StatusBadge tone="simulasi">{t('ticket.virtual')}</StatusBadge>
       </div>
       <SideSelector value={side} onChange={onSideChange} />
       {ticket?.notice ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{ticket.notice}</p> : null}
-      <div id={reasonId} className="mt-4 rounded-md bg-bg px-4 py-3 text-label text-ink-2">
-        <p>{t(ticket ? (ticket.review.gated ? 'ticket.gated' : 'ticket.active') : 'ticket.reason')}</p>
-        {ticket && ticket.requirements.length > 0 ? (
-          <>
-            <p className="mt-2 font-bold text-ink">{t('ticket.missing')}</p>
-            <ul className="mt-1 list-disc pl-5">
-              {ticket.requirements.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </>
-        ) : null}
-        {ticket ? ticket.notes.map((note) => <p key={note} className="mt-2">{note}</p>) : null}
-      </div>
+      {explained ? (
+        <div id={reasonId} className="mt-4 flex flex-col gap-2 rounded-md bg-bg px-4 py-3 text-label text-ink-2">
+          {!ticket || ticket.review.gated ? <p>{t(ticket ? 'ticket.gated' : 'ticket.reason')}</p> : null}
+          {ticket && ticket.requirements.length > 0 ? (
+            <div>
+              <p className="font-bold text-ink">{t('ticket.missing')}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {ticket.requirements.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          ) : null}
+          {ticket ? ticket.notes.map((note) => <p key={note}>{note}</p>) : null}
+        </div>
+      ) : null}
 
-      <div className="mt-6 flex flex-col gap-6">
-        <FormField label={t('ticket.type')} hint={t('ticket.typeHint')}>
-          {(control) => <TextInput {...control} value={t('orderType')} readOnly />}
-        </FormField>
-        <StepperField
+      <div className="mt-6 flex flex-col gap-5">
+        <TicketField
           label={t('ticket.price')}
           hint={ticket ? ticket.price.hint : figures?.priceRule ?? t('ticket.priceRuleUnknown')}
           error={ticket?.price.error ?? undefined}
@@ -108,12 +110,10 @@ export function OrderTicket({ symbol, lotSize = null, figures = null, ticket = n
           onChange={ticket?.price.onChange}
           disabled={ticket ? ticket.price.disabled : true}
           placeholder={t('ticket.empty')}
-          decrementLabel={t('ticket.priceDown')}
-          incrementLabel={t('ticket.priceUp')}
-          reasonId={reasonId}
+          reasonId={explained ? reasonId : undefined}
         />
         <div className="flex flex-col gap-3">
-          <StepperField
+          <TicketField
             label={t('ticket.lots')}
             hint={ticket ? ticket.lots.reading ?? lotHint : lotHint}
             error={ticket?.lots.error ?? undefined}
@@ -121,25 +121,23 @@ export function OrderTicket({ symbol, lotSize = null, figures = null, ticket = n
             onChange={ticket?.lots.onChange}
             disabled={ticket ? ticket.lots.disabled : true}
             placeholder={t('ticket.empty')}
-            decrementLabel={t('ticket.lotsDown')}
-            incrementLabel={t('ticket.lotsUp')}
-            reasonId={reasonId}
+            reasonId={explained ? reasonId : undefined}
             inputMode="numeric"
           />
           {ticket?.max ? <MaxPick max={ticket.max} /> : null}
         </div>
       </div>
 
-      <hr className="my-6 border-line" />
-      <dl className="flex flex-col gap-3 text-body">
+      <dl className="m-0 mt-5 flex flex-col gap-3 border-t border-line pt-5 text-body">
+        <TicketRow label={t('ticket.type')}>{t('orderType')}</TicketRow>
         <TicketRow label={t('ticket.value')}>{ticket && !ticket.figures ? <OnReview /> : <MoneyText value={(ticket ? ticket.figures.value : figures?.estimate) ?? null} className="font-bold" />}</TicketRow>
-        <TicketRow label={t('ticket.fees')}>{ticket ? (ticket.figures ? <MoneyText value={ticket.figures.fees} className="font-bold" /> : <OnReview />) : figures?.feeNote ?? <NotAvailable />}</TicketRow>
+        <TicketRow label={t('ticket.fees')}>{ticket ? (ticket.figures ? <MoneyText value={ticket.figures.fees} /> : <OnReview />) : figures?.feeNote ?? <NotAvailable />}</TicketRow>
         {ticket ? (
           <TicketRow label={t(buy ? 'buyingPower' : 'sellable')}>
             <FundsFigure funds={ticket.funds} />
           </TicketRow>
         ) : buy ? (
-          <TicketRow label={t('buyingPower')}><MoneyText value={figures?.buyingPower ?? null} className="font-bold" /></TicketRow>
+          <TicketRow label={t('buyingPower')}><MoneyText value={figures?.buyingPower ?? null} /></TicketRow>
         ) : (
           <TicketRow label={t('sellable')}>{figures?.sellable ?? <NotAvailable />}</TicketRow>
         )}
@@ -155,12 +153,13 @@ export function OrderTicket({ symbol, lotSize = null, figures = null, ticket = n
       <Button
         fullWidth
         disabled={ticket ? !ticket.pending && !ticket.review.available : true}
-        aria-describedby={ticket?.pending ? pendingId : reasonId}
+        aria-describedby={ticket?.pending ? pendingId : [explained && reasonId, promised && sendId].filter(Boolean).join(' ')}
         onClick={ticket?.pending ? ticket.pending.onOpen : ticket?.review.onOpen}
         className="mt-6"
       >
         {ticket?.pending ? t('ticket.seeStatus') : t('ticket.review', { word })}
       </Button>
+      {promised ? <p id={sendId} className="mt-3 text-center text-caption text-ink-3">{t('ticket.active')}</p> : null}
       {figures?.footnote?.[side] ? <p className="mt-4 text-label text-ink-2">{figures.footnote[side]}</p> : null}
     </section>
   );

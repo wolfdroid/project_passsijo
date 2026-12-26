@@ -39,7 +39,7 @@ export function PortfolioPage({ view, runAction = null }) {
       allocation={<AllocationCard section={view.allocation} />}
       holdings={<HoldingsCard section={view.holdings} />}
       run={<RunCard section={view.run} runAction={runAction} />}
-      ledger={<LedgerCard section={view.ledger} />}
+      ledger={view.ledger.status === 'unavailable' ? null : <LedgerCard section={view.ledger} />}
     />
   );
 }

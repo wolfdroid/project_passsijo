@@ -1,6 +1,7 @@
+import { IconButton } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { formatCount, pagesOf } from '../staff/staffModel.js';
-import { EmptyList, IconButton, LIST, Pager, ReadState } from '../staff/StaffParts.jsx';
+import { EmptyList, LIST, Pager, ReadState } from '../staff/StaffParts.jsx';
 import { OPS_MESSAGES } from './messages.js';
 import { OutboxEventCard } from './OutboxEventCard.jsx';
 import { ReplayNotice } from './WriteNotice.jsx';
@@ -22,7 +23,7 @@ export function DeadOutboxSection({ read, page, canReplay, writing, notice, onPa
           <h2 id={OUTBOX_HEADING_ID} tabIndex={-1} className="text-section font-bold text-ink focus:outline-none">{t('dead.title')}</h2>
           <p className="text-label text-ink-2">{t('dead.lead')}</p>
         </div>
-        {ready ? <IconButton icon="refresh" label={t('dead.reload')} busy={read.refreshing} onClick={read.retry} /> : null}
+        {ready ? <IconButton variant="outline" icon="refresh" label={t('dead.reload')} busy={read.refreshing} onClick={read.retry} /> : null}
       </div>
       <ReplayNotice notice={notice} onRefresh={read.retry} refreshing={read.refreshing} onDismiss={onDismissNotice} />
       <ReadState read={read} loadingLabel={t('dead.loading')} title={t('dead.error')} rows={3} />

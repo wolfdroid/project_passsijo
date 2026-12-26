@@ -21,7 +21,7 @@ export function ResearchDownload({ document, version, busy, notice, onDownload, 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-bg px-4 py-3">
           <div className="min-w-0">
             <p className="text-body text-ink [overflow-wrap:anywhere]">{t('file.pdf', { no: version.versionNo })}</p>
-            <p className="text-caption text-ink-2">{t('file.checked')}{version.fileSize ? `, ${version.fileSize}` : ''}</p>
+            {version.fileSize ? <p className="text-caption text-ink-2">{version.fileSize}</p> : null}
           </div>
           <Button variant="secondary" disabled={busy !== null && !running} loading={running} loadingLabel={t('file.downloading')} onClick={() => onDownload({ documentId: document.id, versionNo: version.versionNo, sha256: version.sha256, title: document.title })}>{t('file.download')}</Button>
         </div>

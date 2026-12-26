@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button, TextInput } from '../../components/index.js';
+import { Button, Disclosure, TextInput } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { parseUserIdInput } from '../../utils/staffModerationContract.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
 import { formatCount, pagesOf } from '../staff/staffModel.js';
-import { EmptyList, LIST, More, PAGE, Pager, PageTop, ReadState } from '../staff/StaffParts.jsx';
+import { EmptyList, LIST, PAGE, Pager, PageTop, ReadState } from '../staff/StaffParts.jsx';
 import { MODERATION_MESSAGES } from './messages.js';
 import { QueueRow } from './QueueRow.jsx';
 
@@ -17,7 +17,7 @@ function OpenUser({ onOpenUser }) {
   const [idText, setIdText] = useState('');
   const userId = parseUserIdInput(idText);
   return (
-    <More label={t('byUser')}>
+    <Disclosure label={t('byUser')}>
       <form className="flex max-w-md flex-col gap-2" onSubmit={(event) => { event.preventDefault(); if (userId !== null) onOpenUser(userId); }}>
         <div className="flex flex-col gap-2 sm:flex-row">
           <TextInput id="staff-moderation-user-id" aria-label={t('byUser')} inputMode="numeric" autoComplete="off" value={idText} onChange={(event) => setIdText(event.target.value)} aria-describedby="staff-moderation-user-id-hint" />
@@ -25,7 +25,7 @@ function OpenUser({ onOpenUser }) {
         </div>
         <p id="staff-moderation-user-id-hint" className="text-caption text-ink-2">{t('byUserHint')}</p>
       </form>
-    </More>
+    </Disclosure>
   );
 }
 

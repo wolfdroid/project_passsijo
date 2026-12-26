@@ -147,6 +147,22 @@ describe('Staff layout (UX-1B.1)', () => {
     expect(button).toHaveFocus();
   });
 
+  it('the open menu lies over the page: another page, or focus that leaves the sidebar, closes it', async () => {
+    const user = userEvent.setup();
+    renderApp('/staff/dukungan', { user: STAFF_ALL });
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(document.getElementById(button.getAttribute('aria-controls'))).toHaveClass('absolute', 'lg:static');
+    await user.click(button);
+    await user.click(screen.getByRole('link', { name: 'BIONS, ke Ringkasan staf' })); // a link that is not of the menu
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.click(button);
+    screen.getByRole('button', { name: 'Keluar' }).focus();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.tab();
+    expect(screen.getByRole('complementary')).not.toContainElement(document.activeElement);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('the button in the header hides the sidebar from 1024px and shows it again; below that width nothing changes', async () => {
     const user = userEvent.setup();
     renderApp('/staff', { user: STAFF_ALL });
@@ -154,7 +170,9 @@ describe('Staff layout (UX-1B.1)', () => {
     expect(sidebar).not.toHaveClass('lg:invisible');
     const hide = screen.getByRole('button', { name: 'Sembunyikan navigasi' });
     expect(hide).toHaveAttribute('aria-controls', sidebar.id);
-    expect(hide).toHaveClass('hidden', 'lg:inline-flex');
+    expect(hide).toHaveClass('max-lg:hidden');
+    expect(hide).toHaveAttribute('data-tip', 'Sembunyikan navigasi'); // the tooltip says what the button does now
+    expect(hide).not.toHaveAttribute('title');
     await user.click(hide);
     expect(sidebar).toHaveClass('lg:invisible');
     expect(sidebar.parentElement).toHaveClass('lg:grid-cols-[0px_minmax(0,1fr)]');

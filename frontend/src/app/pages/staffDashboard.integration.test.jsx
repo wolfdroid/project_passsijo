@@ -38,7 +38,7 @@ afterEach(() => {
 const open = (path, user) => renderApp(path, { user });
 const home = async (username) => {
   const view = open('/staff', STAFF_USERS[username]);
-  await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
+  await screen.findByRole('heading', { level: 1, name: 'Ringkasan Operasional' }, FIRST);
   return view;
 };
 const WORK = 'Ringkasan pekerjaan';
@@ -97,7 +97,7 @@ describe('the panels follow the grants and nothing else', () => {
 });
 
 describe('the words: no placeholder, and no second copy of the same navigation', () => {
-  it('no text says "sedang disiapkan", names a development status or is marked unavailable; the page opens with the date and the greeting', async () => {
+  it('no text says "sedang disiapkan", names a development status or is marked unavailable; the page opens with the date', async () => {
     await home('staf_semua_peran');
     expect(screen.getByRole('main')).not.toHaveTextContent(/sedang disiapkan|akan datang|belum tersedia|segera hadir/i);
     expect(screen.queryByText('Akses fitur operasional sesuai peran dan kewenangan Anda.')).not.toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('the layout', () => {
   it('the content keeps one comfortable width, the panels sit in two golden columns on a wide screen, and long words wrap instead of widening the page', async () => {
     await home('staf_semua_peran');
     expect(screen.getByRole('heading', { level: 1 }).parentElement.parentElement.className).toContain('max-w-6xl');
-    expect(workRegion().className).toContain('xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]');
+    expect(workRegion().className).toContain('xl:grid-cols-golden');
     expect(screen.getByRole('region', { name: 'Peran aktif' })).toBeInTheDocument();
     for (const region of screen.getAllByRole('region')) {
       expect(region.className, region.getAttribute('aria-labelledby')).toContain('min-w-0');
@@ -209,7 +209,7 @@ describe('what the dashboard asks the server, and sessions', () => {
   ];
   it.each(REQUESTS)('%s: the Dashboard asks exactly the existing reads of its grants (GET only), and nothing else', async (username, expected) => {
     const view = open('/staff', STAFF_USERS[username]);
-    await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: 'Ringkasan Operasional' }, FIRST);
     await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/staff')).length).toBe(expected.length), FIRST);
     await new Promise((resolve) => { setTimeout(resolve, 100); });
     const staff = calls.filter((call) => call.path.startsWith('/staff'));

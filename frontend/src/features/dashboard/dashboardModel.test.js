@@ -13,25 +13,25 @@ describe('hero', () => {
 describe('equity', () => {
   it('shares of cash and shares add up to 100%, also when payables are not settled yet (the whole is cash plus shares)', () => {
     const withPayables = { ...performance, settledCash: '4992500.00', unsettledBuyPayables: '248372.00', marketValue: '5750000.00', totalEquity: '10494128.00', netProfitLoss: '494128.00' };
-    const equity = buildEquity({ performance: withPayables, cash: null, run: account.activeRun });
+    const equity = buildEquity({ performance: withPayables, cash: null });
     expect(equity.consistent).toBe(true);
     expect(equity.cashShare).toBe('46,5%');
     expect(equity.stockShare).toBe('53,5%');
   });
 
   it('an unvalued holding gives no total, no share and no profit: null, never zero', () => {
-    const equity = buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null, valuationComplete: false }, cash: null, run: account.activeRun });
+    const equity = buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null, valuationComplete: false }, cash: null });
     expect(equity).toMatchObject({ totalEquity: null, netProfitLoss: null, stocks: null, cashShare: null, stockShare: null, valuationComplete: false });
   });
 
   it('buying power comes from the cash read only; without it, it is null', () => {
-    expect(buildEquity({ performance, cash: { buyingPower: '3427155.50' }, run: account.activeRun }).buyingPower).toBe('3427155.50');
-    expect(buildEquity({ performance, cash: null, run: account.activeRun }).buyingPower).toBeNull();
+    expect(buildEquity({ performance, cash: { buyingPower: '3427155.50' } }).buyingPower).toBe('3427155.50');
+    expect(buildEquity({ performance, cash: null }).buyingPower).toBeNull();
   });
 
   it('takes the profit and the money put in as the contract gives them (no return percent)', () => {
-    const equity = buildEquity({ performance, cash: null, run: account.activeRun });
-    expect(equity).toMatchObject({ netProfitLoss: '492500.00', netContributions: '10000000.00', realizedProfitLoss: '0.00', runStartedAt: '2026-12-01T02:00:00Z' });
+    const equity = buildEquity({ performance, cash: null });
+    expect(equity).toMatchObject({ netProfitLoss: '492500.00', netContributions: '10000000.00', realizedProfitLoss: '0.00' });
     expect(equity).not.toHaveProperty('returnPercent');
   });
 });
@@ -141,18 +141,18 @@ describe('hardening (Batch 9c): the split of cash and shares', () => {
   });
 
   it('numbers that contradict the contract identities are marked and give no split, and the figures are not corrected', () => {
-    const wrongTotal = buildEquity({ performance: { ...performance, totalEquity: '1.00' }, cash: null, run: account.activeRun });
+    const wrongTotal = buildEquity({ performance: { ...performance, totalEquity: '1.00' }, cash: null });
     expect(wrongTotal).toMatchObject({ consistent: false, cashShare: null, stockShare: null, totalEquity: '1.00' });
-    const wrongProfit = buildEquity({ performance: { ...performance, netProfitLoss: '1.00' }, cash: null, run: account.activeRun });
+    const wrongProfit = buildEquity({ performance: { ...performance, netProfitLoss: '1.00' }, cash: null });
     expect(wrongProfit).toMatchObject({ consistent: false, netProfitLoss: '1.00' });
   });
 
   it('values that cannot be checked (null) are not called inconsistent', () => {
-    expect(buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null }, cash: null, run: account.activeRun }).consistent).toBe(true);
+    expect(buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null }, cash: null }).consistent).toBe(true);
   });
 
   it('negative equity and a loss are kept as given', () => {
-    const loss = buildEquity({ performance: { ...performance, settledCash: '1000.00', marketValue: '0.00', totalEquity: '1000.00', netProfitLoss: '-9999000.00' }, cash: null, run: account.activeRun });
+    const loss = buildEquity({ performance: { ...performance, settledCash: '1000.00', marketValue: '0.00', totalEquity: '1000.00', netProfitLoss: '-9999000.00' }, cash: null });
     expect(loss).toMatchObject({ consistent: true, netProfitLoss: '-9999000.00', cashShare: '100,0%', stockShare: '0,0%' });
   });
 });

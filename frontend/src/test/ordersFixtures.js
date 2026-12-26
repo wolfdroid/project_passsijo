@@ -24,11 +24,10 @@ export const ORDER_DETAIL_PREVIEW = Object.freeze({
       id: 1042, side: 'BUY', symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'PARTIALLY_FILLED', quantity: 500, lotSize: 100, limitPrice: '5500.00', filledQuantity: 200, version: 4,
       orderType: 'LIMIT', timeInForce: 'DAY', submittedAt: '2026-12-10T07:06:00Z', expiresAt: '2026-12-10T08:50:00Z',
     }),
-    summary: Object.freeze({ averageFillPrice: '5500.00', feesPaid: '1650.00' }),
     funds: Object.freeze({ held: '2754125.00', used: '1101650.00', remaining: '1652475.00', usedLabel: 'Terpakai untuk 2 lot terisi', remainingLabel: 'Masih ditahan untuk 3 lot' }),
     fills: Object.freeze([
-      Object.freeze({ id: 1, executedAt: '2026-12-10T07:08:00Z', quantity: 100, price: '5500.00', value: '550000.00', fee: '825.00' }),
-      Object.freeze({ id: 2, executedAt: '2026-12-10T07:11:00Z', quantity: 100, price: '5500.00', value: '550000.00', fee: '825.00' }),
+      Object.freeze({ id: 1, executedAt: '2026-12-10T07:08:00Z', quantity: 100, price: '5500.00' }),
+      Object.freeze({ id: 2, executedAt: '2026-12-10T07:11:00Z', quantity: 100, price: '5500.00' }),
     ]),
     events: Object.freeze([
       Object.freeze({ id: 5, occurredAt: '2026-12-10T07:11:00Z', text: 'Terisi 1 lot di 5.500,00' }),

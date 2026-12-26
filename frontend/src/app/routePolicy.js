@@ -9,6 +9,7 @@ import { isProfileHandle } from '../utils/profileContract.js';
  * Browser routes follow FE guide §6. They are browser paths, not API paths.
  */
 
+/** The page to return to travels in the router's navigation state, not in the address. Old links may still carry this parameter: it is dropped, never followed. */
 export const REDIRECT_PARAM = 'next';
 export const DEFAULT_REDIRECT = '/app';
 
@@ -40,8 +41,15 @@ export const REDIRECT_ALLOWLIST = Object.freeze([
   '/app/simulasi-dan-akun-asli',
   '/staff',
   '/staff/moderasi',
+  '/staff/moderasi/revisi/:postRevisionId',
+  '/staff/moderasi/pengguna/:userId',
   '/staff/dukungan',
+  '/staff/dukungan/:caseId',
   '/staff/riset',
+  '/staff/riset/baru',
+  '/staff/riset/penulis',
+  '/staff/riset/pengetahuan',
+  '/staff/riset/:documentId',
   '/staff/kontrol-simulasi',
   '/staff/status-layanan',
   '/staff/log-audit',
@@ -117,19 +125,12 @@ export function safeRedirectTarget(raw, fallback = DEFAULT_REDIRECT) {
   return `${pathname}${safeSearch(url.searchParams)}`;
 }
 
-/** The value of `?next=` in a query string, made safe. */
-export function readRedirectParam(search, fallback = DEFAULT_REDIRECT) {
-  return safeRedirectTarget(new URLSearchParams(search ?? '').get(REDIRECT_PARAM), fallback);
-}
-
 /**
- * Where to send an anonymous visitor of a private page: /login, remembering the page only when it is allowlisted.
+ * The page an anonymous visitor of a private page returns to after signing in; null when it is not allowlisted.
  * @param {{ pathname: string, search?: string }} location
+ * @returns {string | null}
  */
-export function loginPathFor(location) {
-  const target = safeRedirectTarget(`${location.pathname}${location.search ?? ''}`, null);
-  return target ? `/login?${REDIRECT_PARAM}=${encodeURIComponent(target)}` : '/login';
-}
+export const returnPathOf = (location) => safeRedirectTarget(`${location.pathname}${location.search ?? ''}`, null);
 
 /**
  * Who may open an area (FE guide §9.5). The server still decides; this only shapes the interface.
@@ -164,26 +165,20 @@ export function canAccess(area, user, requiredStaffRoles = [], now = Date.now())
 export const staffRolesLoaded = (user) => Array.isArray(user?.staffRoles);
 
 /**
- * Where a user who already has a session goes from a sign-in page (/login, /verify-device): the allowlisted `?next=` when it
+ * Where a user who already has a session goes from a sign-in page (/login, /verify-device): the allowlisted `next` when it
  * belongs to the user's own area, else that area's home. `null` when the user has no area (SYSTEM, suspended, staff without an
  * active role): such a user is never redirected, so there is no loop.
  * @param {{ role?: string, status?: string | null, staffRoles?: Array<{ code: string, expiresAt: string | null }> | null } | null | undefined} user
- * @param {string} [search] the query string of the sign-in page
+ * @param {unknown} [next] the page to return to, as the navigation state of the sign-in page gives it (untrusted)
  * @param {number} [now] milliseconds (replace in tests)
  * @returns {string | null}
  */
-export function signedInDestination(user, search, now = Date.now()) {
+export function signedInDestination(user, next, now = Date.now()) {
   let prefix;
   if (canAccess('customer', user, [], now)) prefix = '/app';
   else if (canAccess('staff', user, [], now)) prefix = '/staff';
   else return null;
-  const next = readRedirectParam(search, prefix);
-  const ownArea = next === prefix || next.startsWith(`${prefix}/`) || next.startsWith(`${prefix}?`);
-  return ownArea ? next : prefix;
-}
-
-/** The code screen's address, keeping a valid `?next=` of the sign-in page so the redirect after the code can use it. */
-export function verifyDevicePathFor(search) {
-  const next = readRedirectParam(search, null);
-  return next ? `/verify-device?${REDIRECT_PARAM}=${encodeURIComponent(next)}` : '/verify-device';
+  const target = safeRedirectTarget(next, prefix);
+  const ownArea = target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(`${prefix}?`);
+  return ownArea ? target : prefix;
 }

@@ -61,7 +61,7 @@ function Sent({ post }) {
     box.current.focus();
   }, []);
   return (
-    <div ref={box} tabIndex={-1} role="status" className={cx('mb-5 outline-none flex flex-wrap items-center gap-x-3 rounded-md px-4 py-1 text-label', held ? 'bg-warning-soft text-warning' : 'bg-gain-soft text-gain')}>
+    <div ref={box} tabIndex={-1} role="status" className={cx('mb-5 outline-none flex flex-wrap items-center gap-x-3 rounded-md px-4 py-1 text-label', held ? 'bg-warning-soft text-warning' : 'mo-enter bg-gain-soft text-gain')}>
       <p className="py-2">{describeSent(post, 'post', language)}</p>
       {opener ? (
         <button type="button" aria-haspopup="dialog" onClick={() => opener.open(post)} className={TEXT_LINK}>{t('seePost')}</button>
@@ -120,7 +120,7 @@ export function CommunityPage({ filters, onFilter, onPageChange, me, topics, fee
           className="pointer-events-none absolute bottom-0 right-0 hidden h-full w-auto max-w-[56%] object-contain object-right-bottom md:block"
         />
       </section>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,480fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-golden">
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-label={t('writePost')} className="min-w-0 rounded-card bg-panel p-4 shadow-card sm:px-6">
             {sent ? <Sent key={sent.postId} post={sent} /> : null}

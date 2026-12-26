@@ -1,8 +1,8 @@
-import { Button, StatusBadge } from '../../components/index.js';
+import { Button, buttonClass, StatusBadge } from '../../components/index.js';
 import { ProfileAvatar } from './ProfileAvatar.jsx';
 import { ProfileCover } from './ProfileCover.jsx';
 import { ProfileIdentity, ProfileStats } from './ProfileIdentity.jsx';
-import { OUTLINE_LINK, ProfileLink, TEXT_LINK } from './ProfileLink.jsx';
+import { ProfileLink, TEXT_LINK } from './ProfileLink.jsx';
 import { EDIT_PROFILE_PATH, MY_PROFILE_PATH } from './profileLinks.js';
 import { useT } from '../../i18n/index.js';
 import { PROFILE_MESSAGES } from './profileMessages.js';
@@ -55,7 +55,7 @@ export function ProfileHeader({ profile, actions, editing = false, onEdit = null
   if (profile.isMe) {
     if (editing) action = null;
     else if (onEdit) action = <Button variant="secondary" onClick={onEdit}>{t('edit')}</Button>;
-    else action = <ProfileLink to={EDIT_PROFILE_PATH} className={OUTLINE_LINK}><span className="mo-face">{t('edit')}</span></ProfileLink>;
+    else action = <ProfileLink to={EDIT_PROFILE_PATH} className={buttonClass('secondary')}><span className="mo-face">{t('edit')}</span></ProfileLink>;
   }
   return (
     <section aria-labelledby="profil-title" className="mt-2 overflow-hidden rounded-[36px] bg-panel shadow-card">

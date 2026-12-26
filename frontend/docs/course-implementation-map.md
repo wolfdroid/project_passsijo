@@ -68,7 +68,7 @@ Pengecekan ini berdasarkan kode, bukan penilaian mutu. Bukti terhadap backend ny
 | Fetch di `useEffect`, service terpisah dari komponen | ADA | `hooks/useReadResource.js` + `services/*Api.js` |
 | Race condition + `AbortController` | ADA | `hooks/requestContext.js`; tes jawaban lambat akun A tak muncul di B |
 | Retry | ADA | Tombol "Coba lagi" (mis. Daftar Order) |
-| Search/filter | ADA | `molecules/SearchBar.jsx`; filter status order via URL. Pencarian server: CONTRACT PENDING |
+| Search/filter | ADA | Filter status order via URL. `molecules/SearchBar.jsx` belum dipakai layar mana pun sampai pencarian saham disambungkan (MKT-08) |
 | TanStack Query | TIDAK ADA | Diganti hook sendiri (`useReadResource`, `usePolling`); tanpa dependensi baru |
 | Tailwind v4 + Vite plugin | ADA | `tailwindcss 4.3.5`, `@tailwindcss/vite`, token di `src/styles` |
 | Responsive mobile-first | ADA | Diperiksa manual 1440/1280/768/390/320; **375 px dan teks 150% belum diuji** (QA 16b ditunda) |
@@ -84,7 +84,7 @@ Pengecekan ini berdasarkan kode, bukan penilaian mutu. Bukti terhadap backend ny
 | `useSearchParams` / URL state | ADA | `MarketRoute`, `OrdersRoute`, `StockDetailRoute` |
 | `useNavigate` | ADA | 3 file |
 | Fallback 404 | ADA | `path="*"` → `NotFoundPage` (2 tempat) |
-| Routing aman (beyond kelas) | ADA | Hanya `src/app` yang mengimpor router; `?next=` hanya allowlist (`routePolicy.js`) |
+| Routing aman (beyond kelas) | ADA | Hanya `src/app` yang mengimpor router; halaman tujuan ada di navigation state, bukan di alamat, dan hanya allowlist (`routePolicy.js`) |
 | Rute yang masih placeholder | SEBAGIAN | register, onboarding, watchlists, funding, documents, research, notifications, support, settings, dan rute staf selain layout |
 
 ## Sesi 8 — State global (Zustand + Immer) dan SSR
@@ -103,7 +103,7 @@ Pengecekan ini berdasarkan kode, bukan penilaian mutu. Bukti terhadap backend ny
 | Materi | Status | Di proyek |
 |---|---|---|
 | Auth store + siklus login | ADA | `useAuthStore`, `services/authApi.js`, `signInFlow.js`, verifikasi perangkat baru, `/me` |
-| ProtectedRoute + redirect kembali | ADA | `app/guards.jsx`, `routePolicy.js` (`?next=` allowlist); tes `guards`/`guardMatrix`/`authFlow` |
+| ProtectedRoute + redirect kembali | ADA | `app/guards.jsx`, `routePolicy.js` (navigation state, allowlist); tes `guards`/`guardMatrix`/`authFlow` |
 | `authFetch` Bearer + 401 | ADA (lebih lengkap) | `authTransport.js`, `refreshCoordinator.js`: refresh tunggal, replay GET sekali, lock lintas tab, marker sign-out |
 | Penyimpanan token | ADA (versi produksi) | Token hanya di memori; refresh lewat cookie HttpOnly (tanpa `localStorage`; ada tes) |
 | Role-aware UI | ADA | Guard pelanggan vs staf (`staffRoles`); pembeda Maker/Approver tidak relevan |

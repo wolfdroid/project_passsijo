@@ -5,7 +5,6 @@ import { submitCredentials } from '../../features/auth/authActions.js';
 import { readRegistrationHandoff } from '../../features/auth/registrationHandoff.js';
 import { useLanguage } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
-import { verifyDevicePathFor } from '../routePolicy.js';
 import { SignedInRedirect } from './SignedInRedirect.jsx';
 import { useExitNotice } from './useExitNotice.js';
 
@@ -33,8 +32,8 @@ export function LoginRoute() {
 
   const onSubmit = useCallback(async ({ username, password, signal }) => {
     const outcome = await submitCredentials({ username, password, signal });
-    if (!signal.aborted && outcome.kind === 'verificationRequired') navigate(verifyDevicePathFor(search), { replace: true });
-  }, [navigate, search]);
+    if (!signal.aborted && outcome.kind === 'verificationRequired') navigate('/verify-device', { replace: true, state: { next: state?.next } });
+  }, [navigate, state]);
 
   return (
     <SignedInRedirect>

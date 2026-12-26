@@ -2,7 +2,7 @@ import { Reveal } from '../../components/index.js';
 import { AllocationDonut } from './AllocationDonut.jsx';
 import { CardState } from './CardState.jsx';
 import { AllocationLegendItem } from './AllocationLegendItem.jsx';
-import { PILL_LINK_CLASS, PortfolioLink, SECONDARY_PILL_LINK_CLASS } from './PortfolioLink.jsx';
+import { PortfolioLink } from './PortfolioLink.jsx';
 import { PortfolioCard } from './PortfolioCard.jsx';
 import { canDrawSlices, formatShare, SWATCHES } from './portfolioFormat.js';
 import { useT } from '../../i18n/index.js';
@@ -14,7 +14,7 @@ import { PORTFOLIO_MESSAGES } from './messages.js';
  * card does not work them out. Shares that cannot form one whole are not drawn ("Grafik komposisi belum tersedia."), and the legend still says what it was given. "Tambah dana virtual" is a link to
  * the funding route (as on the Beranda); "Tarik dana" opens the same page on a withdrawal.
  *
- * The contract has no allocation read and gives no percentages, and this card does not work them out (the cash and the stock value are in "Total ekuitas"): from the data layer it is `unavailable` and says so (PORT-05).
+ * The data layer works them out from the performance read, like the Beranda (portfolioModel.js, buildAllocation); with no split to show the card says so.
  *
  * @param {{ section: { status: string, data: null | { slices: { id: string, label: string, share: number | null, amount: string | null }[] } } }} props
  */
@@ -42,8 +42,8 @@ export function AllocationCard({ section }) {
         )}
       </Reveal>
       <div className="mt-auto flex flex-wrap gap-3 pt-8">
-        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding" className={PILL_LINK_CLASS}><span className="mo-face">{t('addFunds')}</span></PortfolioLink></div>
-        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding?direction=WITHDRAW" className={SECONDARY_PILL_LINK_CLASS}><span className="mo-face">{t('withdraw')}</span></PortfolioLink></div>
+        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding" variant="primary" className="w-full">{t('addFunds')}</PortfolioLink></div>
+        <div className="flex-auto whitespace-nowrap"><PortfolioLink to="/app/funding?direction=WITHDRAW" variant="secondary" className="w-full">{t('withdraw')}</PortfolioLink></div>
       </div>
     </PortfolioCard>
   );

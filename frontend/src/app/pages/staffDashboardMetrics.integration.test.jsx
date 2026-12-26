@@ -209,11 +209,6 @@ describe('the grants decide which reads happen', () => {
     expect(screen.queryByRole('group', { name: 'Ringkasan pekerjaan' })).not.toBeInTheDocument();
     expect(staffRequests()).toEqual([]);
   });
-
-  it('the greeting names the signed-in user', async () => {
-    open(STAFF_USERS.sinta_ops);
-    expect(await screen.findByText(/^Selamat (pagi|siang|sore|malam), si\*\*\*s$/, {}, FIRST)).toBeInTheDocument();
-  });
 });
 
 describe('loading, empty, error and partial error', () => {
@@ -353,20 +348,20 @@ const PANELS = {
   ops_keamanan_tio: ['Operasional Layanan', 'Status per layanan', 'Peran aktif'],
   admin_bayu: ['Dukungan Nasabah', 'Operasional Layanan', 'Status per layanan', 'Peran aktif'],
 };
-describe('UX-2J: the panels of each role, the date, the greeting and the roles', () => {
+describe('UX-2J: the panels of each role, the date and the roles', () => {
   it.each(Object.entries(PANELS))('%s has exactly the panels of its role (and not the ones of other roles)', async (username, expected) => {
     open(STAFF_USERS[username]);
     await region('Peran aktif');
     await waitFor(() => expect(screen.getAllByRole('region').map((item) => item.getAttribute('aria-label') ?? document.getElementById(item.getAttribute('aria-labelledby'))?.textContent).filter((name) => !['Navigasi staf'].includes(name)).sort()).toEqual([...expected].sort()), FIRST);
   });
 
-  it('the page opens with the date of the clock of the device and the greeting as THE h1; the layout header names the page, so there is no second "Ringkasan" title', async () => {
+  it('the page opens with the date of the clock of the device; its one h1 is for a screen reader, because the layout header shows the name of the page', async () => {
     open(STAFF_USERS.sinta_ops);
     const heading = await screen.findByRole('heading', { level: 1 }, FIRST);
-    expect(heading).toHaveTextContent(/^Selamat (pagi|siang|sore|malam), si\*\*\*s$/);
+    expect(heading).toHaveTextContent('Ringkasan Operasional');
+    expect(heading).toHaveClass('sr-only');
     const today = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
     expect(screen.getByText(today)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: 'Ringkasan' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 

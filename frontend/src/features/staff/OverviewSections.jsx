@@ -1,9 +1,9 @@
-import { ErrorState, Icon, LoadingState } from '../../components/index.js';
+import { Disclosure, ErrorState, Icon, LoadingState } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { STAFF_PAGES } from '../../utils/staffPermissions.js';
 import { STAFF_MESSAGES } from './messages.js';
 import { describeStaffReadError, PAGE_ICONS } from './staffModel.js';
-import { CARD, CardHead, FactRows, MetaLine, More, Stat, StatBone, SwitchState } from './StaffParts.jsx';
+import { CARD, CardHead, FactRows, MetaLine, Stat, StatBone, SwitchState } from './StaffParts.jsx';
 import { StaffLink } from './StaffLink.jsx';
 
 /**
@@ -41,7 +41,7 @@ function NextBlock({ next, headingId }) {
   const language = useLanguage();
   return (
     <div role="group" aria-labelledby={headingId} aria-busy={next.status === 'loading' ? 'true' : undefined} className="flex min-w-0 flex-col gap-1 border-t border-line pt-3">
-      <h3 id={headingId} className="text-caption font-bold text-ink-2">{t('next.title')}</h3>
+      <h3 id={headingId} className="text-caption text-ink-2">{t('next.title')}</h3>
       {next.status === 'loading' ? <StatBone /> : null}
       {next.status === 'error' ? <p className="text-body text-ink-2">{describeStaffReadError(next.error, language)}</p> : null}
       {next.status === 'ready' && next.empty ? <p className="text-body text-ink-2">{next.emptyText}</p> : null}
@@ -80,10 +80,10 @@ export function DashboardSection({ section }) {
       ) : null}
       {section.health && !failed ? (
         <div className="border-t border-line pt-1">
-          <More label={t('health.title')}>
+          <Disclosure label={t('health.title')}>
             <FactRows rows={section.health.rows} />
             <p className="text-caption text-ink-2">{section.health.note}</p>
-          </More>
+          </Disclosure>
         </div>
       ) : null}
     </section>
@@ -117,12 +117,12 @@ export function ServicesPanel({ services }) {
       {services.status === 'error' ? <ReadError title={t('services.error')} error={services.error} onRetry={services.retry} retrying={services.retrying} /> : null}
       {services.status === 'ready' ? (
         <>
-          <p className="text-label font-bold text-ink-2">{services.summary}</p>
+          <p className="text-label text-ink-2">{services.summary}</p>
           <ul className="mo-rows m-0 flex list-none flex-col divide-y divide-line p-0">
             {services.rows.map((row) => (
               <li key={row.code} className="flex min-w-0 items-center justify-between gap-3 py-2">
                 <span className="flex min-w-0 flex-col">
-                  <span className="break-words text-body font-bold text-ink">{row.label}</span>
+                  <span className="break-words text-body text-ink">{row.label}</span>
                   <span className="break-words text-caption text-ink-2">{row.change}</span>
                 </span>
                 <SwitchState enabled={row.enabled} />

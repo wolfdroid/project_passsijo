@@ -214,7 +214,8 @@ describe('the filters are in the address', () => {
     expect(within(views).getByRole('button', { name: 'Semua' })).not.toHaveAttribute('aria-current');
     await user.click(within(views).getByRole('button', { name: 'Semua' }));
     expect(currentLocation()).toBe('/app/orders');
-    expect(within(within(list()).getByRole('group', { name: 'Tampilan daftar' })).getByText('Semua')).toHaveAttribute('aria-current', 'true');
+    expect(within(within(list()).getByRole('group', { name: 'Tampilan daftar' })).getByRole('button', { name: 'Semua' })).toHaveAttribute('aria-current', 'true');
+    expect(within(views).getByRole('button', { name: 'Semua' })).toHaveFocus(); // the same button: a keyboard user keeps the place
   });
 
   it('the browser\'s Back and Forward move between the filters: each address is its own list', async () => {

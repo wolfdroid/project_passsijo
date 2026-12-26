@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { Icon, Spinner } from '../../components/index.js';
+import { Icon, IconButton, Spinner } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { IMAGE_TYPES } from '../../utils/postContract.js';
 import { BlobImage } from '../profile/BlobImage.jsx';
@@ -7,7 +7,6 @@ import { COMMUNITY_MESSAGES } from './messages.js';
 
 /** A small control of the picture (change, upload again, undo): a pill whose face answers a press. */
 const SMALL = 'mo-control mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill border border-ink-3 bg-panel px-4 text-label font-bold text-ink hover:bg-bg disabled:cursor-not-allowed disabled:border-line disabled:text-ink-3';
-const ICON_BUTTON = 'mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-ink-2 hover:bg-bg hover:text-ink';
 
 /**
  * The one picture of a post in its form: add one, see it while it is uploaded, change or take it away. The file picker itself is hidden; the visible button opens it and carries the name `attachments`,
@@ -42,10 +41,7 @@ export function PictureField({ picture, error, saving }) {
         </div>
         {choice.status === 'failed' ? <button type="button" onClick={picture.retry} disabled={saving} className={SMALL}><span className="mo-face">{t('pic.retry')}</span></button> : null}
         <button type="button" name="attachments" onClick={open} disabled={saving || uploading} aria-describedby={statusId} className={SMALL}><span className="mo-face">{t('pic.change')}</span></button>
-        <button type="button" data-tip={t('pic.removeTip')} onClick={picture.remove} disabled={saving} className={ICON_BUTTON}>
-          <span className="mo-face"><span className="mo-icon"><Icon name="close" size={20} /></span></span>
-          <span className="sr-only">{t('pic.remove')}</span>
-        </button>
+        <IconButton icon="close" size={20} label={t('pic.remove')} onClick={picture.remove} disabled={saving} />
       </div>
     );
   } else if (choice.kind === 'removed') {

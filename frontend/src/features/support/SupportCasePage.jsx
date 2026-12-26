@@ -61,7 +61,7 @@ export function SupportCasePage({ view, reply }) {
           {view.stale ? <p role="status" className="rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('case.stale')}</p> : null}
           <SupportCard labelledBy="kasus-title">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-ink-2">
-              <span>{t('case.number')}<span className="break-all font-bold text-ink">{data.number}</span></span>
+              <span>{t('case.number')}<span className="break-all text-ink">{data.number}</span></span>
               <CaseStatusBadge label={data.statusLabel} tone={data.statusTone} />
             </p>
             <h1 id="kasus-title" ref={headingRef} tabIndex={-1} className="mt-3 min-w-0 text-section font-bold text-ink [overflow-wrap:anywhere]">{data.subject}</h1>

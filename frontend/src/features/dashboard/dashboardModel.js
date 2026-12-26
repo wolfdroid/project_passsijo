@@ -67,11 +67,10 @@ export function buildSplit(settledCash, marketValue) {
 }
 
 /**
- * Equity card. `performance` is required; `cash`, `account` and `run` may be missing (their parts then stay null).
- * `run` is the run the figures belong to. When the numbers contradict the contract's own identities (`consistent` false) the split is not
+ * Equity card. `performance` is required; `cash` may be missing (its part then stays null). When the numbers contradict the contract's own identities (`consistent` false) the split is not
  * shown and the card says so: the values the service gave are still shown as given, never corrected.
  */
-export function buildEquity({ performance, cash, run }) {
+export function buildEquity({ performance, cash }) {
   const consistent = isConsistent(performance);
   const split = consistent ? buildSplit(performance.settledCash, performance.marketValue) : { cashShare: null, stockShare: null };
   return {
@@ -88,8 +87,6 @@ export function buildEquity({ performance, cash, run }) {
     valuationStale: performance.valuationStale,
     consistent,
     asOf: performance.asOf,
-    runStartedAt: run?.startedAt ?? null,
-    runArchived: run?.status === 'ARCHIVED',
   };
 }
 
@@ -123,6 +120,8 @@ export function buildOrders({ orders, instruments }) {
     side: order.side,
     ticker: order.symbol,
     quantity: order.quantity,
+    filledQuantity: order.filledQuantity,
+    lotSize: lotSizes.get(order.instrumentId) ?? null,
     lots: lotsOf(order.quantity, lotSizes.get(order.instrumentId) ?? null),
     limitPrice: order.limitPrice,
     status: order.status,

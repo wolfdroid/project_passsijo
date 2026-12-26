@@ -2,15 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_REDIRECT,
   REDIRECT_ALLOWLIST,
-  REDIRECT_PARAM,
   canAccess,
   isAllowedPath,
-  loginPathFor,
-  readRedirectParam,
+  returnPathOf,
   safeRedirectTarget,
   signedInDestination,
   staffRolesLoaded,
-  verifyDevicePathFor,
 } from './routePolicy.js';
 
 describe('safeRedirectTarget: what is accepted', () => {
@@ -114,31 +111,16 @@ describe('the allowlist', () => {
   });
 });
 
-describe('login redirect', () => {
-  it('remembers an allowlisted page in ?next= (encoded)', () => {
-    expect(loginPathFor({ pathname: '/app/orders/5', search: '?status=WORKING' })).toBe(`/login?${REDIRECT_PARAM}=${encodeURIComponent('/app/orders/5?status=WORKING')}`);
+describe('the page to return to', () => {
+  it('is the page itself when it is allowlisted, else nothing', () => {
+    expect(returnPathOf({ pathname: '/app/orders/5', search: '?status=WORKING' })).toBe('/app/orders/5?status=WORKING');
+    expect(returnPathOf({ pathname: '/staff/riset/12' })).toBe('/staff/riset/12');
+    expect(returnPathOf({ pathname: '/app/secret' })).toBeNull();
+    expect(returnPathOf({ pathname: '/app/orders/abc' })).toBeNull();
   });
 
-  it('remembers nothing for a page that is not allowlisted', () => {
-    expect(loginPathFor({ pathname: '/app/secret' })).toBe('/login');
-    expect(loginPathFor({ pathname: '/app/orders/abc' })).toBe('/login');
-  });
-
-  it('never carries sensitive parameters into the sign-in address', () => {
-    expect(decodeURIComponent(loginPathFor({ pathname: '/app/orders', search: '?token=abc&status=OPEN' }))).not.toMatch(/token/);
-  });
-
-  it('does not copy a nested next parameter into the remembered page', () => {
-    const location = { pathname: '/app/orders', search: '?NEXT=https%3A%2F%2Fevil.example&status=OPEN' };
-    expect(loginPathFor(location)).toBe('/login?next=' + encodeURIComponent('/app/orders?status=OPEN'));
-  });
-
-  it('reads ?next= back safely', () => {
-    expect(readRedirectParam('?next=%2Fapp%2Fmarket')).toBe('/app/market');
-    expect(readRedirectParam('?next=https%3A%2F%2Fevil.example')).toBe(DEFAULT_REDIRECT);
-    expect(readRedirectParam('?next=%2F%2Fevil.example')).toBe(DEFAULT_REDIRECT);
-    expect(readRedirectParam('')).toBe(DEFAULT_REDIRECT);
-    expect(readRedirectParam(undefined)).toBe(DEFAULT_REDIRECT);
+  it('never carries sensitive parameters or an old next parameter along', () => {
+    expect(returnPathOf({ pathname: '/app/orders', search: '?token=abc&NEXT=https%3A%2F%2Fevil.example&status=OPEN' })).toBe('/app/orders?status=OPEN');
   });
 });
 
@@ -226,21 +208,22 @@ describe('signedInDestination (Batch 8e-3)', () => {
   const customer = { role: 'CUSTOMER', status: 'ACTIVE', staffRoles: [] };
   const staff = { role: 'STAFF', status: 'ACTIVE', staffRoles: [{ code: 'SUPPORT', expiresAt: null }] };
   it.each([
-    [customer, '', '/app'],
-    [customer, '?next=%2Fapp%2Forders', '/app/orders'],
-    [customer, '?next=%2Fapp%2Forders%3Fq%3D1', '/app/orders?q=1'],
-    [customer, '?next=%2Fstaff', '/app'],
-    [customer, '?next=%2F%2Fevil.example', '/app'],
-    [customer, '?next=https%3A%2F%2Fevil.example', '/app'],
-    [customer, '?next=%2Flogin', '/app'],
-    [customer, '?next=%2Fverify-device', '/app'],
-    [customer, '?next=%2Fapp%2Forders%3Ftoken%3Dx', '/app/orders'],
-    [staff, '', '/staff'],
-    [staff, '?next=%2Fstaff%2Fmoderasi', '/staff/moderasi'],
-    [staff, '?next=%2Fapp%2Forders', '/staff'],
-    [staff, '?next=%2Fapp', '/staff'],
-  ])('%j at "%s" goes to %s', (user, search, expected) => {
-    expect(signedInDestination(user, search)).toBe(expected);
+    [customer, undefined, '/app'],
+    [customer, 42, '/app'],
+    [customer, '/app/orders', '/app/orders'],
+    [customer, '/app/orders?q=1', '/app/orders?q=1'],
+    [customer, '/staff', '/app'],
+    [customer, '//evil.example', '/app'],
+    [customer, 'https://evil.example', '/app'],
+    [customer, '/login', '/app'],
+    [customer, '/verify-device', '/app'],
+    [customer, '/app/orders?token=x', '/app/orders'],
+    [staff, null, '/staff'],
+    [staff, '/staff/moderasi', '/staff/moderasi'],
+    [staff, '/app/orders', '/staff'],
+    [staff, '/app', '/staff'],
+  ])('%j returning to %j goes to %s', (user, next, expected) => {
+    expect(signedInDestination(user, next)).toBe(expected);
   });
 
   it.each([
@@ -251,25 +234,12 @@ describe('signedInDestination (Batch 8e-3)', () => {
     ['staff with an ended role', { ...staff, staffRoles: [{ code: 'SUPPORT', expiresAt: '2020-01-01T00:00:00Z' }] }],
     ['nobody', null],
   ])('%s has no area: null (never a redirect, so no loop)', (_name, user) => {
-    expect(signedInDestination(user, '?next=%2Fapp')).toBeNull();
+    expect(signedInDestination(user, '/app')).toBeNull();
   });
 
   it('uses the clock given (an ended role is not active)', () => {
     const until = { ...staff, staffRoles: [{ code: 'SUPPORT', expiresAt: '2026-12-16T00:00:00Z' }] };
-    expect(signedInDestination(until, '', Date.parse('2026-12-15T00:00:00Z'))).toBe('/staff');
-    expect(signedInDestination(until, '', Date.parse('2026-12-16T00:00:00Z'))).toBeNull();
-  });
-});
-
-describe('verifyDevicePathFor (Batch 8e-3)', () => {
-  it.each([
-    ['', '/verify-device'],
-    ['?next=%2Fapp%2Forders', '/verify-device?next=%2Fapp%2Forders'],
-    ['?next=%2F%2Fevil.example', '/verify-device'],
-    ['?next=https%3A%2F%2Fevil.example', '/verify-device'],
-    ['?next=%2Funknown', '/verify-device'],
-    ['?next=%2Fapp%2Forders%3Fcode%3D123456', '/verify-device?next=%2Fapp%2Forders'],
-  ])('"%s" -> %s', (search, expected) => {
-    expect(verifyDevicePathFor(search)).toBe(expected);
+    expect(signedInDestination(until, null, Date.parse('2026-12-15T00:00:00Z'))).toBe('/staff');
+    expect(signedInDestination(until, null, Date.parse('2026-12-16T00:00:00Z'))).toBeNull();
   });
 });

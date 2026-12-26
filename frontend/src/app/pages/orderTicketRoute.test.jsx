@@ -99,7 +99,7 @@ describe('what the ticket shows with the data of the instrument (no illustrative
     expect(within(panel).queryByDisplayValue('5.500')).not.toBeInTheDocument();
     expect(panel.textContent).not.toMatch(/Rp2\.750|Kelipatan 25|Dihitung setelah order dikirim|Dana ditahan/);
     expect(within(panel).getByRole('textbox', { name: /^Harga limit per lembar/ })).toHaveValue('');
-    expect(within(panel).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Dihitung saat ditinjau');
+    expect(within(panel).getByText('Perkiraan nilai order').nextSibling).toHaveTextContent('Saat ditinjau');
     await waitFor(() => expect(panel).toHaveTextContent('1 lot = 100 lembar.')); // from the instrument, once it has loaded
   });
 });
@@ -117,7 +117,6 @@ describe('the ticket alone sends nothing (reviewing and sending: features/ticket
     await user.type(within(panel).getByRole('textbox', { name: /^Jumlah \(lot\)/ }), '5');
     await user.click(within(panel).getByRole('radio', { name: 'Jual' }));
     await user.click(within(panel).getByRole('button', { name: 'Tinjau order jual' }));
-    await user.click(within(panel).getByRole('button', { name: 'Tambah harga limit' }));
     expect(requests.slice(before).filter((r) => r.method !== 'GET')).toEqual([]);
     expect(requests.filter((r) => r.method !== 'GET' && !/^\/auth\//.test(r.path))).toEqual([]);
     expect(requests.some((r) => /\/orders/.test(r.path) && r.method === 'POST')).toBe(false);

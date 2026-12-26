@@ -37,32 +37,35 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     expect(within(summary).getByText('5.500,00')).toBeInTheDocument();
     expect(within(summary).getByText('+150,00')).toBeInTheDocument();
     expect(within(summary).getByText('(+2,80%)')).toBeInTheDocument();
-    expect(summary.textContent).toMatch(/dari penutupan sebelumnya, harga sintetis 10 Des 2026, 14.05 WIB/);
-    expect(within(summary).getByText('Sesi simulasi buka')).toBeInTheDocument();
+    expect(summary.textContent).toMatch(/harga sintetis 10 Des 2026, 14.05 WIB/);
+    expect(within(summary).getByText('Sesi buka')).toBeInTheDocument();
   });
 
   it('without a valid reference there is no change and no claim of one ("Perubahan belum tersedia")', () => {
     show({ reference: none });
     const summary = card('Kutipan BNSA');
     expect(within(summary).getByText('Perubahan belum tersedia')).toBeInTheDocument();
-    expect(summary.textContent).not.toMatch(/dari penutupan|\+150|2,80/);
+    expect(summary.textContent).not.toMatch(/\+150|2,80/);
     expect(summary.textContent).toMatch(/harga sintetis 10 Des 2026/);
   });
 
-  it('says how old the price was when the server read it, with the limit; never "real-time"; nothing when the age is not given', () => {
+  it('says how old a STALE price was when the server read it, with the limit; nothing for a fresh one or when the age is not given; never "real-time"', () => {
     const { unmount } = show();
-    expect(screen.getByText('Umur harga saat dibaca server: 1 menit, batas 5 menit.')).toBeInTheDocument();
+    expect(screen.queryByText(/Umur harga/)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/real-?time|langsung|live/i);
     unmount();
-    show({ quote: { ...quote, data: { ...quote.data, ageSeconds: null } } });
+    const stale = { ...quote.data, isStale: true, ageSeconds: 900 };
+    show({ quote: { ...quote, data: { ...stale, ageSeconds: null } } });
     expect(screen.queryByText(/Umur harga/)).not.toBeInTheDocument();
-    show({ quote: { ...quote, data: { ...quote.data, maxQuoteAgeSeconds: null } } });
-    expect(screen.getByText('Umur harga saat dibaca server: 1 menit.')).toBeInTheDocument();
+    show({ quote: { ...quote, data: stale } });
+    expect(screen.getByText('Umur harga 15 menit, batas 5 menit.')).toBeInTheDocument();
+    show({ quote: { ...quote, data: { ...stale, maxQuoteAgeSeconds: null } } });
+    expect(screen.getByText('Umur harga 15 menit.')).toBeInTheDocument();
   });
 
   it('a closed market is not called stale: the status says closed and there is no stale note', () => {
     show({ quote: { ...quote, data: { ...quote.data, tradingStatus: 'CLOSED', isStale: false } } });
-    expect(within(card('Kutipan BNSA')).getByText('Sesi simulasi tutup')).toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).getByText('Sesi tutup')).toBeInTheDocument();
     expect(within(card('Kutipan BNSA')).queryByRole('note')).not.toBeInTheDocument();
   });
 
@@ -70,11 +73,11 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     show({ watched });
     const button = within(card('Kutipan BNSA')).getByRole('button', { name });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', 'Mengelola pantauan belum tersedia');
+    expect(button).toHaveAccessibleDescription('Mengelola pantauan belum tersedia');
   });
 
   it.each([
-    ['TRADING', 'Sesi simulasi buka'], ['CLOSED', 'Sesi simulasi tutup'], ['HALTED', 'Dihentikan sementara'], ['SUSPENDED', 'Ditangguhkan'],
+    ['TRADING', 'Sesi buka'], ['CLOSED', 'Sesi tutup'], ['HALTED', 'Dihentikan sementara'], ['SUSPENDED', 'Ditangguhkan'],
   ])('the trading status %s is said as "%s"', (tradingStatus, words) => {
     show({ quote: { ...quote, data: { ...quote.data, tradingStatus } } });
     expect(within(card('Kutipan BNSA')).getByText(words)).toBeInTheDocument();
@@ -83,7 +86,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
   it('a suspended or delisted instrument says so whatever the quote says', () => {
     show({ instrument: { ...instrument, data: { ...instrument.data, status: 'SUSPENDED' } } });
     expect(within(card('Kutipan BNSA')).getByText('Dihentikan sementara')).toBeInTheDocument();
-    expect(within(card('Kutipan BNSA')).queryByText('Sesi simulasi buka')).not.toBeInTheDocument();
+    expect(within(card('Kutipan BNSA')).queryByText('Sesi buka')).not.toBeInTheDocument();
   });
 
   it('a stale quote says the data may have changed', () => {
@@ -120,7 +123,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     const panel = card('Order BNSA');
     expect(within(panel).getByRole('radio', { name: 'Beli' })).toBeChecked();
     expect(within(panel).getByRole('radio', { name: 'Jual' })).not.toBeChecked();
-    expect(within(panel).getByRole('textbox', { name: 'Jenis order' })).toHaveAttribute('readonly');
+    expect(within(panel).getByText('Jenis order').nextSibling).toHaveTextContent('Limit, berlaku hari ini');
     for (const name of [/^Harga limit per lembar/, /^Jumlah \(lot\)/]) {
       expect(within(panel).getByRole('textbox', { name })).toBeDisabled();
       expect(within(panel).getByRole('textbox', { name })).toHaveValue('');
@@ -137,14 +140,14 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     const group = screen.getByRole('group', { name: 'Rentang grafik' });
     expect(within(group).getByRole('button', { name: '1 bln' })).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelectorAll('svg[preserveAspectRatio] g')).toHaveLength(24);
-    expect(screen.getByText('Lilin terbuka = naik, lilin penuh = turun', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Arti tanda grafik' })).toHaveTextContent(/Naik.*Turun/);
   });
 
   it('today\'s figures come from the latest session and say it is still running; volume is a bare number (the unit is not in the contract)', () => {
     show();
     const info = card('Harga hari ini dan aturan perdagangan');
     for (const text of ['5.350,00', '5.525,00', '5.300,00']) expect(within(info).getAllByText(text).length).toBeGreaterThan(0);
-    expect(within(info).getByText('Sesi masih berjalan')).toBeInTheDocument();
+    expect(within(info).getByText('Berjalan')).toBeInTheDocument();
     expect(within(info).getByText('1.248.000')).toBeInTheDocument();
     expect(info.textContent).not.toMatch(/12\.480|lot\b|lembar \(|Limit, harian|pukul 08/);
   });
@@ -155,8 +158,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     expect(within(info).getByText('100 lembar')).toBeInTheDocument();
     expect(within(info).getByText('T+2')).toBeInTheDocument();
     expect(within(info).getAllByText('Belum tersedia').length).toBe(7); // 5 figures + tick and range
-    expect(within(info).getByText('Limit, berlaku hari ini')).toBeInTheDocument();
-    expect(within(info).queryByText('Sesi masih berjalan')).not.toBeInTheDocument();
+    expect(within(info).queryByText('Berjalan')).not.toBeInTheDocument();
   });
 
   it('a lot size or settlement the instrument does not give is "Belum tersedia", not a guess', () => {
@@ -180,7 +182,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     expect(within(mine).getByText('10 lot (1.000 lembar)')).toBeInTheDocument();
     expect(within(mine).getByText('5.007,50')).toBeInTheDocument();
     expect(within(mine).getByText('+492.500,00')).toBeInTheDocument();
-    expect(within(mine).getByText('Bisa dijual sekarang').nextSibling).toHaveTextContent('7 lot (700 lembar)');
+    expect(within(mine).getByText('Bisa dijual').nextSibling).toHaveTextContent('7 lot (700 lembar)');
     expect(within(mine).queryByRole('button', { name: 'Jual' })).not.toBeInTheDocument();
   });
 
@@ -215,8 +217,8 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
   it('research and discussion are links to the areas that exist, with the illustration decorative', () => {
     const { container } = show();
     const learn = card('Pelajari dan diskusi');
-    expect(within(learn).getByRole('link', { name: 'Baca riset terbaru' })).toHaveAttribute('href', '/app/research');
-    expect(within(learn).getByRole('link', { name: 'Lihat diskusi komunitas' })).toHaveAttribute('href', '/app/community');
+    expect(within(learn).getByRole('link', { name: 'Riset terbaru' })).toHaveAttribute('href', '/app/research');
+    expect(within(learn).getByRole('link', { name: 'Diskusi komunitas' })).toHaveAttribute('href', '/app/community');
     for (const image of container.querySelectorAll('img')) expect(image.getAttribute('alt')).toBe('');
   });
 

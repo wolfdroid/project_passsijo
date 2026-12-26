@@ -51,17 +51,11 @@ describe('the order detail follows the FigCraft frame (prototype "Detail order 1
     const bar = within(summary).getByRole('progressbar', { name: 'Terisi 2 dari 5 lot' });
     expect(bar).toHaveAttribute('aria-valuenow', '200');
     expect(bar).toHaveAttribute('aria-valuemax', '500');
-    expect(bar.firstElementChild).toHaveStyle({ width: '40%' });
-    for (const [label, value] of [['Jenis order', 'Limit, hari ini'], ['Harga limit', '5.500,00'], ['Jumlah', '5 lot (500 lembar)'], ['Harga rata-rata terisi', '5.500,00'], ['Biaya terpakai', 'Rp1.650,00'], ['Versi order', '4']]) {
+    expect([...bar.children].map((lot) => lot.childElementCount)).toEqual([1, 1, 0, 0, 0]); // two of five lots
+    for (const [label, value] of [['Jenis order', 'Limit, hari ini'], ['Harga limit', '5.500,00'], ['Jumlah', '5 lot (500 lembar)']]) {
       expect(within(summary).getByText(label).nextSibling).toHaveTextContent(value);
     }
-  });
-
-  it('the average price and the fees are "Belum tersedia" when they are not given (nothing is calculated from the fills)', () => {
-    show({ summary: null });
-    const summary = card('Ringkasan order');
-    expect(within(summary).getByText('Harga rata-rata terisi').nextSibling).toHaveTextContent('Belum tersedia');
-    expect(within(summary).getByText('Biaya terpakai').nextSibling).toHaveTextContent('Belum tersedia');
+    expect(within(summary).getAllByRole('term')).toHaveLength(3); // no row for what the contract does not give (average price, fees)
   });
 
   it('the funds: held, used (with the real minus sign) and still held; the sentence says it returns on cancel or expiry and does not state a settlement hour', () => {
@@ -81,25 +75,24 @@ describe('the order detail follows the FigCraft frame (prototype "Detail order 1
     expect(funds.textContent).not.toMatch(/Rp/);
   });
 
-  it('the fills are a real table (caption, headers, one row per fill) with the quantity in lots, the price, the value and the fee', () => {
+  it('the fills are a real table (caption, headers, one row per fill) with the quantity in lots and the price', () => {
     show();
     const fills = card('Isian (fill)');
-    const table = within(fills).getByRole('table', { name: /Isian order: waktu, jumlah, harga, nilai, dan biaya/ });
-    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Waktu', 'Jumlah', 'Harga', 'Nilai', 'Biaya']);
+    const table = within(fills).getByRole('table', { name: 'Isian order: waktu, jumlah, dan harga tiap isian' });
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Waktu', 'Jumlah', 'Harga']);
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect(rows[1]).toHaveTextContent('10 Des 2026, 14.08 WIB');
-    for (const text of ['1 lot', '5.500,00', '550.000,00', '825,00']) expect(rows[1]).toHaveTextContent(text);
+    for (const text of ['1 lot', '5.500,00']) expect(rows[1]).toHaveTextContent(text);
     expect(rows[2]).toHaveTextContent('10 Des 2026, 14.11 WIB');
     expect(within(fills).getByRole('region', { name: /Tabel isian order, dapat digeser/ })).toHaveAttribute('tabindex', '0');
   });
 
-  it('a fill without a value or a fee says "Belum tersedia" (the contract\'s fill has neither); a quantity that is not whole lots is in shares', () => {
-    show({ fills: [{ id: 9, executedAt: '2026-12-10T07:08:00Z', quantity: 150, price: '5500.00', value: null, fee: null }] });
+  it('a quantity that is not whole lots is in shares; no value or fee is calculated for a fill (this app does not read them yet, ORD-04)', () => {
+    show({ fills: [{ id: 9, executedAt: '2026-12-10T07:08:00Z', quantity: 150, price: '5500.00' }] });
     const row = within(card('Isian (fill)')).getAllByRole('row')[1];
     expect(row).toHaveTextContent('150 lembar');
-    expect(within(row).getAllByText('Belum tersedia')).toHaveLength(2);
-    expect(row.textContent).not.toMatch(/550\.000|825,00/); // neither the prototype's value nor its fee, and none is calculated
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['150 lembar', '5.500,00']);
   });
 
   it('no fills is different from fills not available: one says there are none, the other says they are not available', () => {
@@ -211,7 +204,7 @@ describe('what is not given is not made up', () => {
   });
 
   it('a long instrument code and a large amount do not break the cards', () => {
-    show({ ...withOrder({ symbol: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789', limitPrice: '123456789012.00' }), summary: { averageFillPrice: '123456789012.00', feesPaid: '99999999999.00' } });
+    show({ ...withOrder({ symbol: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789', limitPrice: '123456789012.00' }) });
     expect(screen.getByRole('heading', { level: 2 , name: /Beli ABCDEFGHIJKLMNOPQRSTUVWXYZ/ })).toBeInTheDocument();
     expect(screen.getAllByText('123.456.789.012,00').length).toBeGreaterThan(0);
   });

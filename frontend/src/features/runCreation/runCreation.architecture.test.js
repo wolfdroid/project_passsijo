@@ -32,10 +32,10 @@ const WORDS = [`${FEATURE}/messages.js`]; // the ID/EN word list (src/i18n/READM
 const RUN_FILES = [...SERVICES, CONTRACT, ...LOGIC, ...PRESENTATION, ...PREVIEW];
 
 describe('Batch 15c, wired: the run-creation files are exactly these, and the application reaches them in one place', () => {
-  it('the feature folder holds the logic, the two organisms and the preview, and nothing else; the shared additions are the DetailRow molecule (15c), the InlineNotice molecule (17b) and the motion molecules Reveal and Skeleton', () => {
-    // Reveal and Skeleton belong to the motion work (6bf5f09), not to the run creation.
+  it('the feature folder holds the logic, the two organisms and the preview, and nothing else; the shared additions are the DetailRow molecule (15c), the InlineNotice molecule (17b) and the motion molecules Reveal, Skeleton and Disclosure', () => {
+    // Reveal, Skeleton (6bf5f09) and Disclosure belong to the motion work, not to the run creation.
     expect(app.filter((p) => p.startsWith(`${FEATURE}/`)).sort()).toEqual([...LOGIC, ...PRESENTATION, ...PREVIEW, ...WORDS, ...HOST].sort());
-    expect(app.filter((p) => p.startsWith('src/components/molecules/')).map((p) => p.split('/').pop()).sort()).toEqual(['ChoiceGroup.jsx', 'DetailRow.jsx', 'FormField.jsx', 'InlineNotice.jsx', 'MaskedValue.jsx', 'ModeSwitch.jsx', 'QuoteSummary.jsx', 'Reveal.jsx', 'SearchBar.jsx', 'Skeleton.jsx', 'index.js']);
+    expect(app.filter((p) => p.startsWith('src/components/molecules/')).map((p) => p.split('/').pop()).sort()).toEqual(['ChoiceGroup.jsx', 'DetailRow.jsx', 'Disclosure.jsx', 'FormField.jsx', 'InlineNotice.jsx', 'MaskedValue.jsx', 'ModeSwitch.jsx', 'QuoteSummary.jsx', 'Reveal.jsx', 'SearchBar.jsx', 'Skeleton.jsx', 'index.js']);
   });
 
   it('the services are reached through orderTransport.js only; the controller, the context, the model and the synchronization through the one hook (and the controller) only', () => {

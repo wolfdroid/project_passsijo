@@ -43,7 +43,9 @@ describe('DocumentsPage (presentation: draws what it is given)', () => {
     render(<DocumentsPage {...p} />);
     expect(screen.getByText('Laporan bulanan', { selector: '[aria-current="true"]' })).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Konfirmasi transaksi' }));
-    expect(p.onTypeChange).toHaveBeenCalledWith('TRADE_CONFIRMATION');
+    expect(p.onTypeChange).toHaveBeenCalledExactlyOnceWith('TRADE_CONFIRMATION');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Laporan bulanan' }));
+    expect(p.onTypeChange).toHaveBeenCalledTimes(1); // the chosen tab asks for nothing again
   });
 
   it('loading, error (one retry, reference code, no raw text), empty (filtered offers all) and the result of the last download in words', async () => {

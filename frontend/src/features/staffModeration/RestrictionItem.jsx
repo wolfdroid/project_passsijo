@@ -48,7 +48,7 @@ export function RestrictionTable({ restrictions, onRevoke, disabled = false }) {
       <table className="w-full min-w-[820px] border-collapse text-left">
         <caption className="sr-only">{t('res.caption')}</caption>
         <thead>
-          <tr className="border-b border-line">{COLUMNS.map((column) => <th key={column} scope="col" className="px-3 py-2 text-left text-label font-bold text-ink-2">{t(`res.${column}`)}</th>)}</tr>
+          <tr className="border-b border-line">{COLUMNS.map((column) => <th key={column} scope="col" className="px-3 py-2 text-left text-label font-normal text-ink-2">{t(`res.${column}`)}</th>)}</tr>
         </thead>
         <tbody>{restrictions.map((restriction) => <RestrictionRow key={restriction.restrictionId} restriction={restriction} onRevoke={onRevoke} disabled={disabled} />)}</tbody>
       </table>

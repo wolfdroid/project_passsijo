@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button, FormField, Icon, InlineNotice, PendingDots, TextInput } from '../../components/index.js';
+import { Button, Disclosure, FormField, Icon, IconButton, InlineNotice, PendingDots, TextInput } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { EDUCATION_MESSAGES } from './messages.js';
 import { useAskQuestion } from './useAskQuestion.js';
@@ -16,15 +16,18 @@ function Source({ source }) {
   const t = useT(EDUCATION_MESSAGES);
   return (
     <li>
-      <details>
-        <summary className="focus-ring min-h-11 cursor-pointer rounded-sm py-2 text-body text-ink">
-          <span className="font-bold">{source.sectionTitle}</span>
-          <span className="block text-label text-ink-2">{source.versionNo === null ? source.documentTitle : t('version', { title: source.documentTitle, version: source.versionNo })}</span>
-        </summary>
-        <p className="whitespace-pre-line break-words pb-2 text-label text-ink-2">{source.excerpt}{source.truncated ? '…' : null}</p>
-        {source.publisher ? <p className="pb-2 text-caption text-ink-2">{t('publisher', { name: source.publisher })}</p> : null}
-        {source.sourceUrl ? <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer" className="mo-ulink focus-ring inline-flex min-h-11 items-center rounded-sm text-label font-bold text-ink underline">{t('openSource')}</a> : null}
-      </details>
+      <Disclosure
+        label={(
+          <span className="min-w-0 py-2">
+            <span className="block break-words text-body text-ink">{source.sectionTitle}</span>
+            <span className="block break-words font-normal">{source.versionNo === null ? source.documentTitle : t('version', { title: source.documentTitle, version: source.versionNo })}</span>
+          </span>
+        )}
+      >
+        <p className="whitespace-pre-line break-words text-label text-ink-2">{source.excerpt}{source.truncated ? '…' : null}</p>
+        {source.publisher ? <p className="text-caption text-ink-2">{t('publisher', { name: source.publisher })}</p> : null}
+        {source.sourceUrl ? <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer" className="mo-ulink focus-ring inline-flex min-h-11 items-center self-start rounded-sm text-label font-bold text-ink underline">{t('openSource')}</a> : null}
+      </Disclosure>
     </li>
   );
 }
@@ -56,12 +59,12 @@ function Turn({ turn: { question, answer, error } }) {
 }
 
 /**
- * The learning assistant: a round button in the corner of every customer page, and the chat it opens above it. It is not a dialog: the page beside it stays usable, so only the button and Escape close it.
+ * The learning assistant: a round button in the corner of every customer page, and the chat it opens above it. Below 1280px the closed button would cover the page, so the menu of the layout opens the chat there. It is not a dialog: the page beside it stays usable, so only the button and Escape close it.
  * The layout draws it, so the chat stays when the customer closes it or goes to another page. The server keeps no conversation: a question is sent with the last answers of this chat.
  *
- * @param {{ open: boolean, onOpenChange: (open: boolean) => void }} props
+ * @param {{ open: boolean, onOpenChange: (open: boolean) => void, menuButton: React.RefObject<HTMLElement | null> }} props
  */
-export function AssistantChat({ open, onOpenChange }) {
+export function AssistantChat({ open, onOpenChange, menuButton }) {
   const t = useT(EDUCATION_MESSAGES);
   const { turns, busy, ask } = useAskQuestion();
   const [text, setText] = useState('');
@@ -70,10 +73,17 @@ export function AssistantChat({ open, onOpenChange }) {
   const button = useRef(null);
   const input = useRef(null);
   const log = useRef(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     if (open) input.current.focus();
-  }, [open]);
+    else if (wasOpen.current) {
+      // only one of the two is on screen, and a hidden button does not take the focus
+      menuButton.current.focus();
+      button.current.focus();
+    }
+    wasOpen.current = open;
+  }, [open, menuButton]);
   useEffect(() => {
     if (open && turns.length > 0) log.current.scrollTop = log.current.lastElementChild.offsetTop - 16; // the newest question on top, so a long answer is read from its start
   }, [open, turns]);
@@ -91,9 +101,7 @@ export function AssistantChat({ open, onOpenChange }) {
     <div
       className="fixed bottom-4 right-3 z-20"
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return;
-        onOpenChange(false);
-        button.current.focus();
+        if (event.key === 'Escape' && open) onOpenChange(false);
       }}
     >
       <button
@@ -104,7 +112,7 @@ export function AssistantChat({ open, onOpenChange }) {
         aria-label={t('title')}
         data-tip={t('title')}
         onClick={() => onOpenChange(!open)}
-        className={`mo-control mo-tint focus-ring inline-flex size-14 items-center justify-center rounded-pill bg-action text-on-bright shadow-card hover:bg-action-hover ${open ? '' : 'mo-tip mo-tip-end'}`}
+        className={`mo-control mo-tint focus-ring size-14 items-center justify-center rounded-pill bg-action text-on-bright shadow-card hover:bg-action-hover ${open ? 'inline-flex' : 'mo-tip mo-tip-end hidden xl:inline-flex'}`}
       >
         <span className="mo-face"><Icon name={open ? 'close' : 'smart-toy'} size={28} /></span>
       </button>
@@ -133,7 +141,7 @@ export function AssistantChat({ open, onOpenChange }) {
                   maxLength={300}
                   autoComplete="off"
                   placeholder={t('question')}
-                  endAdornment={<button type="submit" aria-label={t('ask')} aria-disabled={busy ? 'true' : undefined} className="mo-tint focus-ring -mr-3 flex size-11 items-center justify-center rounded-pill text-primary-ink hover:bg-bg"><Icon name="send" size={20} /></button>}
+                  endAdornment={<IconButton type="submit" icon="send" size={20} variant="accent" label={t('ask')} aria-disabled={busy ? 'true' : undefined} className="-mr-3" />}
                 />
               )}
             </FormField>

@@ -3,7 +3,7 @@ source_code: SIMULATOR_RULES
 title: "Aturan Simulator BIONS"
 publisher: "Tim BIONS (simulasi)"
 license_reference: "Internal: aturan simulator BIONS, versi 2.0 (diambil dari BIONS Developer Guide dan README backend)"
-version: "2.2"
+version: "2.3"
 canonical_url: null
 ---
 
@@ -126,6 +126,10 @@ Run baru hanya bisa dimulai setelah tidak ada lagi pesanan yang masih terbuka, t
 Profil risiko adalah hasil dari 5 pertanyaan tentang tujuan, jangka waktu, dan pengalamanmu. Hasilnya Konservatif, Moderat, atau Agresif, dan berlaku 12 bulan. Profil risiko yang masih berlaku diperlukan untuk membuka akun simulasi.
 
 Profil ini hanya untuk latihan. Hasilnya tidak membatasi saham yang bisa kamu beli dan bukan penilaian kesesuaian investasi yang resmi.
+
+## Prediksi dan rekomendasi
+
+Prediksi harga adalah perkiraan harga di masa depan, dan tidak ada yang bisa memastikannya. Rekomendasi beli atau jual adalah saran untuk melakukan tindakan tertentu. BIONS tidak memberikan prediksi maupun rekomendasi saham, dan tidak menilai penyebab pergerakan harga satu saham pada hari tertentu. Sebelum membuat keputusan investasi nyata, pertimbangkan tujuan dan kemampuanmu menanggung risiko, lalu pelajari sumber resmi.
 
 ## Aturan komunitas
 

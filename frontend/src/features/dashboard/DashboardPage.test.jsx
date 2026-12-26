@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildEquity, buildOrders } from './dashboardModel.js';
-import { account, empty, failed, instruments, loading, performance, ready, sections } from '../../test/dashboardSections.js';
+import { empty, failed, instruments, loading, performance, ready, sections } from '../../test/dashboardSections.js';
 import { DashboardPage } from './DashboardPage.jsx';
 
 afterEach(() => vi.restoreAllMocks());
@@ -15,7 +15,7 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
     show();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Beranda' })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Total ekuitas', 'Indeks komposit simulasi', 'Posisi saham', 'Order terbaru', 'Langkah berikutnya', 'Riset terbaru', 'Diskusi komunitas']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Total ekuitas', 'Indeks komposit simulasi', 'Order terbaru', 'Posisi saham', 'Langkah berikutnya', 'Riset terbaru', 'Diskusi komunitas']);
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Komposisi', 'Pelajari dulu', 'Latih order', 'Evaluasi hasilnya']);
   });
 
@@ -33,24 +33,23 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
     expect(screen.queryByRole('group', { name: 'Akun yang ditampilkan' })).not.toBeInTheDocument();
   });
 
-  it('the equity card shows the money, the profit with its words, the split and the run figures', () => {
+  it('the equity card shows the money, the profit with its words, the split and the money put in', () => {
     show();
     const equity = card('Total ekuitas');
     expect(within(equity).getByText('Rp10.492.500,00')).toBeInTheDocument();
     expect(within(equity).getByText('+Rp492.500,00')).toBeInTheDocument();
     expect(within(equity).getByText('laba bersih sejak run dimulai')).toBeInTheDocument();
-    expect(within(equity).getByText('Imbal hasil dalam persen belum tersedia.')).toBeInTheDocument();
     expect(within(equity).getByRole('img', { name: 'Komposisi: kas 47,6%, saham 52,4%' })).toBeInTheDocument();
     expect(within(equity).getByText('Rp5.500.000,00')).toBeInTheDocument();
     expect(within(equity).getAllByText('Rp4.992.500,00')).toHaveLength(2); // cash and buying power
     expect(within(equity).getByText('Modal bersih run')).toBeInTheDocument();
     expect(within(equity).getByText('Rp10.000.000,00')).toBeInTheDocument();
     expect(within(equity).getByText('Laba/rugi terealisasi')).toBeInTheDocument();
-    expect(within(equity).getByText('1 Des 2026')).toBeInTheDocument();
+    expect(within(equity).queryByText(/1 Des 2026/)).not.toBeInTheDocument(); // the start of the run is in the account box above, once
   });
 
   it('an unvalued holding: no total, no profit and no split are shown as numbers; they are said to be unavailable', () => {
-    const incomplete = buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null, valuationComplete: false }, cash: null, run: account.activeRun });
+    const incomplete = buildEquity({ performance: { ...performance, marketValue: null, totalEquity: null, netProfitLoss: null, valuationComplete: false }, cash: null });
     show({ equity: ready(incomplete) });
     const equity = card('Total ekuitas');
     expect(within(equity).getAllByText('Belum tersedia').length).toBeGreaterThanOrEqual(2); // total and profit (and buying power)
@@ -61,40 +60,33 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
   });
 
   it('stale prices are said so, with their time', () => {
-    const stale = buildEquity({ performance: { ...performance, valuationStale: true }, cash: null, run: account.activeRun });
+    const stale = buildEquity({ performance: { ...performance, valuationStale: true }, cash: null });
     show({ equity: ready(stale) });
     expect(within(card('Total ekuitas')).getByText(/Sebagian harga saham sudah lama/)).toBeInTheDocument();
   });
 
-  it('the index card shows the last close, its change, the as-of notice, and what is not available', () => {
+  it('the index card shows the last close, its change and the as-of notice', () => {
     show();
     const index = card('Indeks komposit simulasi');
     expect(within(index).getByText('1.248,37')).toBeInTheDocument();
     expect(within(index).getByText(/\+19,85 \(\+1,62%\)/)).toBeInTheDocument();
     expect(within(index).getByText('Penutupan 2 Mar 2026')).toBeInTheDocument();
     expect(within(index).getByText('Data indeks terakhir per 2 Mar 2026. Angka ini bisa berbeda dengan kondisi simulasi hari ini.')).toBeInTheDocument();
-    for (const label of ['Naik', 'Turun', 'Tetap', 'Volume', 'Nilai transaksi', 'Frekuensi']) expect(within(index).getByText(label)).toBeInTheDocument();
-    expect(within(index).getAllByText('Belum tersedia')).toHaveLength(6); // none of the six is invented
-    expect(within(index).queryByText('12')).not.toBeInTheDocument();
   });
 
-  it('the index history is not available: the chart area says so and draws nothing (no invented series)', () => {
-    const { container } = show();
-    const index = card('Indeks komposit simulasi');
-    expect(within(index).getByText('Riwayat harian indeks belum tersedia')).toBeInTheDocument();
-    expect(within(index).getByText(/Layanan belum menyediakan data penutupan harian indeks/)).toBeInTheDocument();
-    expect(index.querySelector('path, polyline, line')).toBeNull();
-    expect(container.querySelector('[role="img"][aria-label^="Grafik"]')).toBeNull();
-  });
-
-  it('all four ranges are disabled and none claims to be selected', () => {
+  it('the index history is not read yet: no empty chart area and no invented series', () => {
     show();
-    const buttons = within(screen.getByRole('group', { name: 'Rentang grafik' })).getAllByRole('button');
-    expect(buttons.map((button) => button.textContent)).toEqual(['1 bln', '3 bln', '6 bln', '1 thn']);
-    for (const button of buttons) {
-      expect(button).toBeDisabled();
-      expect(button).not.toHaveAttribute('aria-pressed');
-    }
+    const index = card('Indeks komposit simulasi');
+    expect(within(index).queryByText(/belum tersedia/i)).not.toBeInTheDocument();
+    expect(index.querySelector('path, polyline, line')).toBeNull();
+    expect(within(index).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('the index card has no control that can not be used and no row that never has a value', () => {
+    show();
+    const index = card('Indeks komposit simulasi');
+    expect(within(index).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(index).queryByText('Belum tersedia')).not.toBeInTheDocument();
   });
 
   it('without a previous close the change is said to be unavailable, not computed', () => {
@@ -130,6 +122,7 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
     expect(within(items[0]).getByText('5 lot, limit 5.500,00')).toBeInTheDocument();
     expect(within(items[0]).getByText('10 Des 2026, 14.06 WIB')).toBeInTheDocument();
     expect(within(items[0]).getByText('Terisi sebagian')).toBeInTheDocument();
+    expect(within(items[0]).getByRole('progressbar', { name: 'Terisi 2 dari 5 lot' })).toBeInTheDocument();
     expect(within(items[1]).getByText('Ditolak')).toBeInTheDocument();
     expect(within(items[2]).getByText('Kedaluwarsa')).toBeInTheDocument();
     expect(within(items[2]).getByText('Belum tersedia')).toBeInTheDocument(); // no time on the order
@@ -258,7 +251,7 @@ describe('navigation and deferred interactions (hotspots of the prototype)', () 
 describe('hardening (Batch 9c): states inside a card', () => {
   it('a state inside a card has no panel of its own and no extra h2: the heading outline stays one level per card', () => {
     show({ positions: failed(), orders: empty(), research: loading(), equity: loading() });
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Total ekuitas', 'Indeks komposit simulasi', 'Posisi saham', 'Order terbaru', 'Langkah berikutnya', 'Riset terbaru', 'Diskusi komunitas']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Total ekuitas', 'Indeks komposit simulasi', 'Order terbaru', 'Posisi saham', 'Langkah berikutnya', 'Riset terbaru', 'Diskusi komunitas']);
     const positions = card('Posisi saham');
     expect(within(positions).getByRole('heading', { level: 3, name: 'Data tidak dapat dimuat' })).toBeInTheDocument();
     expect(within(positions).getByRole('alert').className).not.toMatch(/shadow-card|rounded-card/); // not a card inside a card
@@ -317,15 +310,14 @@ describe('the positions table keeps each header and cell on one line', () => {
 });
 
 describe('hardening (Batch 9c): touch targets', () => {
-  it('every link and button of the cards is at least 44px high by class (min-h-11), except the disabled ranges which are still 44px', () => {
+  it('every link and button of the cards is at least 44px high by class (min-h-11)', () => {
     const { container } = show();
-    const controls = [...container.querySelectorAll('a, button')].filter((element) => !element.closest('[role="group"][aria-label="Rentang grafik"]'));
+    const controls = [...container.querySelectorAll('a, button')];
     expect(controls.length).toBeGreaterThan(8);
     for (const control of controls) {
       const wholeRow = control.className.includes('flex gap-3'); // a post row: its own text is taller than 44px
       expect(wholeRow || /min-h-11|py-/.test(control.className), control.textContent).toBe(true);
     }
-    for (const range of within(screen.getByRole('group', { name: 'Rentang grafik' })).getAllByRole('button')) expect(range.className).toMatch(/min-h-11/);
   });
 });
 
@@ -337,28 +329,6 @@ describe('hardening (Batch 9c): a retry on the wire', () => {
     expect(button).toHaveAttribute('aria-busy', 'true');
     await userEvent.setup().click(button);
     expect(section.retry).not.toHaveBeenCalled();
-  });
-});
-
-describe('hardening (Batch 9c): the index chart area and its ranges', () => {
-  it('no range looks selected, none is enabled, and the group points to the sentence that says why', () => {
-    show();
-    const group = screen.getByRole('group', { name: 'Rentang grafik' });
-    const note = document.getElementById(group.getAttribute('aria-describedby'));
-    expect(note).toHaveTextContent('Riwayat harian indeks belum tersedia');
-    for (const button of within(group).getAllByRole('button')) {
-      expect(button).toBeDisabled();
-      expect(button.className).not.toMatch(/bg-panel|font-bold|shadow-card/); // the old "1 bln" pill looked active
-    }
-  });
-
-  it('the unavailable area is a status with an icon, a title and a sentence, and keeps the height of the chart', () => {
-    show();
-    const note = document.getElementById('indeks-riwayat-note');
-    expect(note).toHaveAttribute('role', 'status');
-    expect(note.className).toMatch(/h-\[200px\]/);
-    expect(note.className).toMatch(/sm:h-\[254px\]/);
-    expect(note.querySelector('[aria-hidden="true"], img, span')).not.toBeNull();
   });
 });
 
@@ -384,18 +354,11 @@ describe('hardening (Batch 9c): stale prices, tables and contradictions', () => 
   });
 
   it('numbers that contradict the contract\'s own identities: the split is withheld and the card says so; the figures stay as given', () => {
-    const wrong = buildEquity({ performance: { ...performance, totalEquity: '9999999.00' }, cash: null, run: account.activeRun });
+    const wrong = buildEquity({ performance: { ...performance, totalEquity: '9999999.00' }, cash: null });
     show({ equity: ready(wrong) });
     const equity = card('Total ekuitas');
     expect(within(equity).getByText(/tidak sesuai dengan rumus yang ditetapkan layanan/)).toBeInTheDocument();
     expect(within(equity).queryByRole('img', { name: /Komposisi/ })).not.toBeInTheDocument();
     expect(within(equity).getByText('Rp9.999.999,00')).toBeInTheDocument();
-  });
-
-  it('an archived run is labelled as started, not as active', () => {
-    const archived = buildEquity({ performance, cash: null, run: { ...account.activeRun, status: 'ARCHIVED' } });
-    show({ equity: ready(archived) });
-    expect(within(card('Total ekuitas')).getByText('Run dimulai')).toBeInTheDocument();
-    expect(within(card('Total ekuitas')).queryByText('Run aktif sejak')).not.toBeInTheDocument();
   });
 });

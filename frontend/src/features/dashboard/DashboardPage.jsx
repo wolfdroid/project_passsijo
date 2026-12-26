@@ -12,7 +12,8 @@ import { ResearchCard } from './ResearchCard.jsx';
  * nothing, and decides nothing about who may see it (the route guard and CustomerLayout do). The page frame, header, simulation
  * strip, "Pantauan" strip and disclaimer belong to CustomerLayout.
  *
- * Rows of the FigCraft frame: hero; equity (480) + index (776); positions (776) + orders (480); three next steps; research (480) + community (776).
+ * Rows: hero; equity (480) + index over orders (776); positions across; three next steps; research (480) + community (776).
+ * 776 to 480 is the golden ratio. From 1024 to 1279px the two halves are equal: the narrow side of a golden pair (about 300px of content) can not hold an amount or an order row there.
  *
  * @param {object} props
  * @param {Record<string, { status: string, data: any, stale: boolean, error: unknown, retry: () => void }>} props.sections one state per card, from useDashboardData()
@@ -22,16 +23,16 @@ export function DashboardPage({ sections, onAskAssistant }) {
   return (
     <div className="flex flex-col gap-6">
       <DashboardHero account={sections.hero.data} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-golden-end">
         <EquityCard section={sections.equity} />
-        <IndexCard section={sections.index} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <IndexCard section={sections.index} />
+          <RecentOrdersCard section={sections.orders} />
+        </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
-        <PositionsCard section={sections.positions} />
-        <RecentOrdersCard section={sections.orders} />
-      </div>
+      <PositionsCard section={sections.positions} />
       <NextStepCards />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-golden-end">
         <ResearchCard section={sections.research} onAskAssistant={onAskAssistant} />
         <CommunityCard section={sections.community} />
       </div>

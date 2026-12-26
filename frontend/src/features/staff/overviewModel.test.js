@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { describeAttentionLine, describeDashboard, formatDateLine, greetingFor } from './overviewModel.js';
+import { describeAttentionLine, describeDashboard, formatDateLine } from './overviewModel.js';
 
 /** The Dashboard model (UX-1B.3): every figure is a field of an existing read, `total` is the number of ALL rows (never the length of the page), nothing is a figure before its read is ready. */
 const off = { status: 'off', data: null, error: null, retry: undefined, retrying: false };
@@ -177,15 +177,9 @@ describe('English, when the language is given', () => {
   });
 });
 
-describe('the date and the greeting follow the clock of the device', () => {
+describe('the date follows the clock of the device', () => {
   it('the date is written in Indonesian on the Jakarta calendar (22 Desember 2026 is a Selasa); 23:30 UTC is already the next day in Jakarta', () => {
     expect(formatDateLine(new Date('2026-12-22T03:00:00Z'))).toBe('Selasa, 22 Desember 2026');
     expect(formatDateLine(new Date('2026-12-22T23:30:00Z'))).toBe('Rabu, 23 Desember 2026');
-  });
-});
-
-describe('the greeting follows the Jakarta clock', () => {
-  it.each([['2026-12-22T00:30:00Z', 'Selamat pagi'], ['2026-12-22T05:00:00Z', 'Selamat siang'], ['2026-12-22T09:00:00Z', 'Selamat sore'], ['2026-12-22T13:00:00Z', 'Selamat malam']])('%s is "%s"', (instant, words) => {
-    expect(greetingFor(new Date(instant))).toBe(words);
   });
 });

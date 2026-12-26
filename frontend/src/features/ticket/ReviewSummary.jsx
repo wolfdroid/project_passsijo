@@ -28,15 +28,15 @@ export function ReviewSummary({ review }) {
       <TicketRow label={t('row.stock')}><span className="inline-flex items-center gap-2"><StockLogo symbol={instrument.symbol} size="sm" />{instrument.symbol}</span></TicketRow>
       <TicketRow label={t('row.side')}>{review.sideLabel}</TicketRow>
       <TicketRow label={t('ticket.type')}>{review.orderTypeLabel}</TicketRow>
-      <TicketRow label={t('row.limit')}><MoneyText value={price} className="font-bold" /></TicketRow>
+      <TicketRow label={t('row.limit')}><MoneyText value={price} /></TicketRow>
       <TicketRow label={t('row.quantity')}>{t('row.lotsShares', { lots, shares: sharesText })}</TicketRow>
       {review.lastPrice !== null ? <TicketRow label={t('row.last')}><MoneyText value={review.lastPrice} className="font-normal" /></TicketRow> : null}
       <hr className="border-line" />
-      <TicketRow label={t('ticket.value')}>{estimates.value === null ? UNAVAILABLE : <MoneyText value={estimates.value} className="font-bold" />}</TicketRow>
-      <TicketRow label={t('ticket.fees')}>{estimates.fees === null ? UNAVAILABLE : <MoneyText value={estimates.fees} className="font-bold" />}</TicketRow>
+      <TicketRow label={t('ticket.value')}>{estimates.value === null ? UNAVAILABLE : <MoneyText value={estimates.value} />}</TicketRow>
+      <TicketRow label={t('ticket.fees')}>{estimates.fees === null ? UNAVAILABLE : <MoneyText value={estimates.fees} />}</TicketRow>
       <TicketRow label={review.totalLabel}>{estimates.total === null ? UNAVAILABLE : <MoneyText value={estimates.total} className="font-bold" />}</TicketRow>
       <TicketRow label={review.fundsLabel}>
-        {funds === null ? UNAVAILABLE : funds.kind === 'money' ? <MoneyText value={funds.value} className="font-bold" /> : funds.value}
+        {funds === null ? UNAVAILABLE : funds.kind === 'money' ? <MoneyText value={funds.value} /> : funds.value}
       </TicketRow>
       {review.session ? <TicketRow label={t(review.session.queued ? 'row.queued' : 'row.validFor')}>{formatBusinessDate(review.session.date, { language })}</TicketRow> : null}
     </dl>

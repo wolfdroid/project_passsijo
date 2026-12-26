@@ -1,10 +1,11 @@
+import { buttonClass } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { HOME_MESSAGES } from './messages.js';
 
 const BASE = import.meta.env.BASE_URL;
 
-const PRIMARY = 'mo-control mo-tint focus-ring inline-flex min-h-12 items-center justify-center rounded-pill bg-action px-6 text-body font-bold text-on-bright hover:bg-action-hover';
-const SECONDARY = 'mo-control mo-tint focus-ring inline-flex min-h-12 items-center justify-center rounded-pill border border-ink-3 bg-panel px-6 text-body font-bold text-ink hover:bg-bg';
+const PRIMARY = buttonClass('primary', 'min-h-12 px-6');
+const SECONDARY = buttonClass('secondary', 'min-h-12 px-6');
 
 const FEATURES = [
   { id: 'latih', surface: 'bg-surface-peach', image: 'beranda-latih-order.webp' },
@@ -23,15 +24,15 @@ function Actions({ signedIn, Link, className }) {
   if (signedIn) {
     return (
       <div className={className}>
-        <Link to="/app" className={PRIMARY}>{t('openApp')}</Link>
+        <Link to="/app" className={PRIMARY}><span className="mo-face">{t('openApp')}</span></Link>
         <p className="text-label text-ink-2">{t('signedIn')}</p>
       </div>
     );
   }
   return (
     <div className={className}>
-      <Link to="/register" className={PRIMARY}>{t('start')}</Link>
-      <Link to="/login" className={SECONDARY}>{t('signIn')}</Link>
+      <Link to="/register" className={PRIMARY}><span className="mo-face">{t('start')}</span></Link>
+      <Link to="/login" className={SECONDARY}><span className="mo-face">{t('signIn')}</span></Link>
     </div>
   );
 }
@@ -47,7 +48,8 @@ export function HomePage({ signedIn = false, Link = PlainLink }) {
   return (
     <div className="flex flex-col gap-16 pb-8">
       <section aria-labelledby="home-title" className="relative isolate overflow-hidden rounded-[36px] bg-surface-lime">
-        <div className="grid items-center gap-8 px-6 py-10 sm:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-14">
+        {/* the picture has the larger part only from xl: below it the longest word of the title does not fit the smaller one */}
+        <div className="grid items-center gap-8 px-6 py-10 sm:px-12 lg:grid-cols-golden xl:grid-cols-golden-end lg:py-14">
           <div className="flex flex-col items-start gap-5">
             <span className="inline-flex min-h-6 items-center rounded-badge bg-sim px-2 py-1 text-caption font-bold text-on-bright">{t('eyebrow')}</span>
             <h1 id="home-title" className="max-w-xl text-display-sm font-bold text-ink sm:text-display">{t('title')}</h1>
@@ -92,14 +94,6 @@ export function HomePage({ signedIn = false, Link = PlainLink }) {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section aria-labelledby="home-cta" className="flex flex-col items-start gap-4 rounded-card bg-panel px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10">
-        <div>
-          <h2 id="home-cta" className="text-section text-ink">{t('cta.title')}</h2>
-          <p className="mt-1 max-w-2xl text-body text-ink-2">{t('cta.text')}</p>
-        </div>
-        <Actions signedIn={signedIn} Link={Link} className="flex shrink-0 flex-wrap items-center gap-3" />
       </section>
     </div>
   );

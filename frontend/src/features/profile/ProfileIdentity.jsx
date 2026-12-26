@@ -40,9 +40,9 @@ export function ProfileStats({ stats, size = 'page', onOpen = null }) {
         return (
           <div key={key} className={size === 'page' ? 'relative flex flex-col-reverse' : 'flex min-w-0 flex-col-reverse items-center justify-center rounded-lg bg-bg px-2 py-3 text-center'}>
             <dt className="text-label text-ink-2">{word}</dt>
-            <dd className={cx('font-bold text-ink', size === 'page' ? 'text-section' : 'text-sub')}>
+            <dd className={cx('text-ink', size === 'page' ? 'text-section' : 'text-sub')}>
               {onOpen && key !== 'posts' ? (
-                <button type="button" aria-label={`${count} ${word}`} onClick={() => onOpen(key)} className="focus-ring cursor-pointer rounded-sm after:absolute after:-inset-x-2 after:inset-y-0 hover:underline">{count}</button>
+                <button type="button" aria-label={`${count} ${word}`} onClick={() => onOpen(key)} className="mo-link focus-ring cursor-pointer rounded-sm after:absolute after:-inset-x-2 after:inset-y-0"><span className="mo-link-text">{count}</span></button>
               ) : count}
             </dd>
           </div>

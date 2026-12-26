@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button, Icon, RequiredMark } from '../../components/index.js';
+import { Button, buttonClass, Icon, RequiredMark } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { describeAuthError } from '../../services/authErrors.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
@@ -24,7 +24,6 @@ function Notice({ tone, children }) {
 }
 
 const CARD = 'mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-4 shadow-card min-[420px]:p-6 sm:p-10';
-const LOGIN_LINK = 'mo-control mo-tint focus-ring inline-flex min-h-11 items-center justify-center rounded-pill bg-action px-5 text-body font-bold text-on-bright hover:bg-action-hover';
 
 /** The code screen can not continue (no challenge, ended, expired): the way out is the password step. Nothing is assumed signed in. */
 function Unavailable({ message, LoginLink }) {
@@ -33,7 +32,7 @@ function Unavailable({ message, LoginLink }) {
     <section aria-labelledby="judul-verifikasi" className={CARD}>
       <h1 id="judul-verifikasi" className="text-section font-bold text-ink">{t('verify.cannot')}</h1>
       <p role="status" className="mt-2 text-body text-ink-2">{message}</p>
-      <LoginLink to="/login" className={`${LOGIN_LINK} mt-6 w-full`}><span className="mo-face">{t('verify.backToLogin')}</span></LoginLink>
+      <LoginLink to="/login" className={buttonClass('primary', 'mt-6 w-full')}><span className="mo-face">{t('verify.backToLogin')}</span></LoginLink>
     </section>
   );
 }

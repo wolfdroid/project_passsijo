@@ -56,10 +56,10 @@ describe('Detail saham reads what the contract offers, through the authenticated
     const quote = await summary('BNSA');
     expect(await within(quote).findByText('5.500,00')).toBeInTheDocument();
     expect(within(quote).getByText('PT Bank Nusa Sentosa Tbk (SIM)')).toBeInTheDocument();
-    expect(within(quote).getByText('Sesi simulasi buka')).toBeInTheDocument();
+    expect(within(quote).getByText('Sesi buka')).toBeInTheDocument();
     expect(await within(quote).findByText('+150,00')).toBeInTheDocument(); // the quote has no change field: it is the quote against the previous close of the SAME day's bar
     expect(within(quote).getByText('(+2,80%)')).toBeInTheDocument();
-    expect(quote.textContent).toMatch(/dari penutupan sebelumnya/);
+    expect(quote.textContent).toMatch(/harga sintetis/);
     const position = card('Posisi Anda');
     expect(await within(position).findByText('10 lot (1.000 lembar)')).toBeInTheDocument();
     expect(within(position).getByText('7 lot (700 lembar)')).toBeInTheDocument(); // sellableQuantity of the contract
@@ -95,13 +95,13 @@ describe('Detail saham reads what the contract offers, through the authenticated
     expect(within(panel).queryByText('Riwayat harga harian belum tersedia.')).not.toBeInTheDocument();
   });
 
-  it('the order ticket takes text but sends nothing: every button disabled, the order type read-only, no form, no submit, no order request', async () => {
+  it('the order ticket takes text but sends nothing: every button disabled, the order type only said, no form, no submit, no order request', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     await summary('BNSA');
     const panel = card('Order BNSA');
     await waitFor(() => expect(within(panel).getByRole('textbox', { name: /^Jumlah \(lot\)/ })).toBeEnabled());
     for (const button of within(panel).getAllByRole('button')) expect(button).toBeDisabled();
-    expect(within(panel).getByRole('textbox', { name: 'Jenis order' })).toHaveAttribute('readonly');
+    expect(within(panel).getByText('Jenis order').nextSibling).toHaveTextContent('Limit, berlaku hari ini');
     expect(screen.getByRole('main').querySelectorAll('form, [type="submit"]')).toHaveLength(0);
     expect(dataRequests().some((request) => /orders/.test(request.path) || request.method !== 'GET')).toBe(false);
   });
@@ -250,7 +250,7 @@ describe('failures are partial and safe', () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const position = await screen.findByRole('region', { name: 'Posisi Anda' });
     expect(await within(position).findByText('10 lot (1.000 lembar)')).toBeInTheDocument();
-    const row = within(position).getByText('Laba/rugi belum terealisasi').parentElement;
+    const row = within(position).getByText('Laba/rugi').parentElement;
     expect(row).toHaveTextContent('Belum tersedia');
   });
 

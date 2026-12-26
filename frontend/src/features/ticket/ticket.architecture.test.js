@@ -22,7 +22,7 @@ const all = walk(src).filter((p) => /\.jsx?$/.test(p)).map(rel);
 const app = all.filter((p) => !/\.test\./.test(p) && !p.startsWith('src/test/'));
 const folder = app.filter((p) => p.startsWith('src/features/ticket/'));
 
-const MOLECULES = ['SideSelector.jsx', 'StepperField.jsx', 'TicketRow.jsx', 'ReviewSummary.jsx'];
+const MOLECULES = ['SideSelector.jsx', 'TicketField.jsx', 'TicketRow.jsx', 'ReviewSummary.jsx'];
 const FRAME = 'src/components/organisms/ModalFrame.jsx'; // the one place with dialog behaviour (focus, keyboard, inert background); shared with the profile pages
 const ORGANISMS = ['OrderTicket.jsx', 'OrderReviewDialog.jsx', 'OrderDialogs.jsx'];
 const RESULT = ['SubmissionResultPanel.jsx']; // Batch 14c: the result panel (organism). It MAY say received/uncertain: it is not the ticket or the review, shown by OrderDialogs.jsx and by the development preview (submission.architecture.test.js)
@@ -58,9 +58,9 @@ describe('Batch 13b: the files of the ticket', () => {
 
 describe('Atomic Design: dependencies point one way (page → organism → molecules → shared atoms)', () => {
   it('molecules import no organism (only another molecule); the ticket organism imports its molecules; the dialogs import the frame and what they show; the models import no React and nothing of the data layer; only the hook imports the models and the data layer, and only the route imports the hook and the preview', () => {
-    for (const file of ['SideSelector.jsx', 'StepperField.jsx', 'TicketRow.jsx']) expect(localImports(`src/features/ticket/${file}`), file).toEqual([]);
+    for (const file of ['SideSelector.jsx', 'TicketField.jsx', 'TicketRow.jsx']) expect(localImports(`src/features/ticket/${file}`), file).toEqual([]);
     expect(localImports('src/features/ticket/ReviewSummary.jsx')).toEqual(['TicketRow.jsx']);
-    expect(localImports('src/features/ticket/OrderTicket.jsx').sort()).toEqual(['SideSelector.jsx', 'StepperField.jsx', 'TicketRow.jsx']);
+    expect(localImports('src/features/ticket/OrderTicket.jsx').sort()).toEqual(['SideSelector.jsx', 'TicketField.jsx', 'TicketRow.jsx']);
     expect(localImports(FRAME)).toEqual([]);
     expect(localImports('src/features/ticket/OrderReviewDialog.jsx').sort()).toEqual(['ReviewSummary.jsx']);
     expect(localImports('src/features/ticket/OrderDialogs.jsx').sort()).toEqual(['OrderReviewDialog.jsx', 'SubmissionResultPanel.jsx']);
@@ -116,10 +116,10 @@ describe('the shared atoms are reused, not copied; the layers hold no data acces
       expect(text, file).not.toMatch(/(?:function|const)\s+(MoneyText|Button|TextInput|FormField|StatusBadge|Spinner|Icon)\b/);
       expect(text, file).not.toMatch(/['"`]Rp|formatIDR|Intl\.NumberFormat|toLocaleString|toFixed\(/);
     }
-    expect(importsOf('src/features/ticket/StepperField.jsx')).toContain('../../components/index.js');
+    expect(importsOf('src/features/ticket/TicketField.jsx')).toContain('../../components/index.js');
     expect(importsOf('src/features/ticket/OrderTicket.jsx')).toContain('../../components/index.js');
-    expect(read('src/features/ticket/StepperField.jsx')).toMatch(/<FormField/);
-    expect(read('src/features/ticket/StepperField.jsx')).toMatch(/<TextInput/);
+    expect(read('src/features/ticket/TicketField.jsx')).toMatch(/<FormField/);
+    expect(read('src/features/ticket/TicketField.jsx')).toMatch(/<TextInput/);
     expect(read('src/features/ticket/OrderTicket.jsx')).toMatch(/<MoneyText/);
   });
 
@@ -180,7 +180,7 @@ describe('the shared atoms are reused, not copied; the layers hold no data acces
 });
 
 describe('an order is sent from one button only, and the ticket itself never says it succeeded', () => {
-  it('no form, no submit, no verb in the presentation; the handlers are the ones given; the steppers are disabled in the source', () => {
+  it('no form, no submit, no verb in the presentation; the handlers are the ones given; a field is disabled in the source until the ticket opens it', () => {
     const writeWords = /<form|type="submit"|onSubmit|\bPOST\b|\bPUT\b|\bPATCH\b|\bDELETE\b|window\.open|createOrder|submitOrder|placeOrder|reviewOrder|confirmOrder/;
     const handlers = (file) => [...strip(read(`src/features/ticket/${file}`)).matchAll(/onClick=\{([^}]*)\}/g)].map((m) => m[1]);
     for (const file of PRESENTATION) expect(strip(read(`src/features/ticket/${file}`)), file).not.toMatch(writeWords);
@@ -188,11 +188,9 @@ describe('an order is sent from one button only, and the ticket itself never say
     expect(handlers('OrderReviewDialog.jsx')).toEqual(['onClose', 'onClose', 'onRetry', 'onSend']);
     expect(read('src/features/ticket/OrderReviewDialog.jsx')).toMatch(/<Button disabled=\{!review\.confirmable\}[^>]*onClick=\{onSend\}/); // sending needs the server's estimate
     expect(handlers('OrderTicket.jsx').sort()).toEqual(['funds.retry', 'max.onPick', 'ticket.expiredNote.onDismiss', 'ticket?.pending ? ticket.pending.onOpen : ticket?.review.onOpen']); // Batch 17b-PM: "Mengerti" on the note of an expired order record
-    const stepper = strip(read('src/features/ticket/StepperField.jsx'));
-    expect(stepper.match(/<Button[^>]*\bdisabled\b/g)).toHaveLength(2);
-    expect(stepper).toMatch(/<TextInput[\s\S]*?disabled=\{disabled\}/); // the input is disabled unless the ticket opens it (disabled defaults to true)
-    expect(stepper).toMatch(/disabled = true/);
-    expect(strip(read('src/features/ticket/OrderTicket.jsx'))).toMatch(/<TextInput[^>]*readOnly/);
+    const field = strip(read('src/features/ticket/TicketField.jsx'));
+    expect(field).toMatch(/<TextInput[\s\S]*?disabled=\{disabled\}/); // the input is disabled unless the ticket opens it (disabled defaults to true)
+    expect(field).toMatch(/disabled = true/);
   });
 
   it('no word of a result: the ticket never says an order was received, sent or succeeded', () => {

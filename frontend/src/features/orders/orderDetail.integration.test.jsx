@@ -100,7 +100,7 @@ describe('what the order holds, its fills and its history (schema OrderDetail)',
 });
 
 describe('the order detail reads what the contract offers, through the authenticated read transport', () => {
-  it('shows the order the mock API answered: identity, status, terms, in lots (from the instrument\'s lot size), and the parts the contract does not give as "belum tersedia"', async () => {
+  it('shows the order the mock API answered: identity, status, terms, in lots (from the instrument\'s lot size), and what it holds, its fills and its history', async () => {
     renderApp('/app/orders/7', { user: CUSTOMER });
     expect(await heading('Order / 0007')).toBeInTheDocument();
     const header = card('Beli BMDK');
@@ -111,12 +111,9 @@ describe('the order detail reads what the contract offers, through the authentic
     expect(within(summary).getByText('Harga limit').nextSibling).toHaveTextContent('1.250,00');
     expect(within(summary).getByText('Jumlah').nextSibling).toHaveTextContent('5 lot (500 lembar)');
     expect(within(summary).getByText('Jenis order').nextSibling).toHaveTextContent('Limit, hari ini');
-    expect(within(summary).getByText('Versi order').nextSibling).toHaveTextContent('4');
-    expect(within(summary).getByText('Harga rata-rata terisi').nextSibling).toHaveTextContent('Belum tersedia');
-    expect(within(summary).getByText('Biaya terpakai').nextSibling).toHaveTextContent('Belum tersedia');
-    expect(card('Dana untuk order ini')).toHaveTextContent('Rincian dana untuk order ini belum tersedia.');
-    expect(card('Isian (fill)')).toHaveTextContent('Isian order ini belum tersedia.');
-    expect(card('Riwayat kejadian')).toHaveTextContent('Riwayat kejadian order ini belum tersedia.');
+    expect(card('Dana untuk order ini')).toHaveTextContent('Rp375.562,50');
+    expect(card('Isian (fill)')).toHaveTextContent('2 lot1.240,00');
+    expect(within(card('Riwayat kejadian')).getAllByRole('listitem')).toHaveLength(3);
     expect(document.body.textContent).not.toMatch(/Rp2\.754\.125|550\.000,00|825,00|Aktif di pasar|1042/); // none of the 11a presentation figures
   });
 

@@ -11,7 +11,7 @@ import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.
 import { CUSTOMER, STAFF, SYSTEM_USER, sessionOf } from '../../test/authFixtures.js';
 import { createFakeLockManager, installLocks } from '../../test/fakeLocks.js';
 import { setupMockServer } from '../../test/mockServer.js';
-import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../../test/routerHelpers.jsx';
 
 setupMockServer();
 
@@ -99,31 +99,41 @@ describe('login answered 200 (trusted device)', () => {
   });
 
   it.each([
-    ['/login?next=%2Fapp%2Forders', '/app/orders'],
-    ['/login?next=%2Fapp%2Fmarket%2F12', '/app/market/12'],
+    ['/app/orders', '/app/orders'],
+    ['/app/market/12', '/app/market/12'],
+    [undefined, '/app'],
+    ['/staff', '/app'], // another area
+    ['//evil.example', '/app'],
+    ['https://evil.example/app', '/app'],
+    ['/unknown', '/app'],
     ['/login', '/app'],
-    ['/login?next=%2Fstaff', '/app'], // another area
-    ['/login?next=%2F%2Fevil.example', '/app'],
-    ['/login?next=https%3A%2F%2Fevil.example%2Fapp', '/app'],
-    ['/login?next=%2Funknown', '/app'],
-    ['/login?next=%2Flogin', '/app'],
-    ['/login?next=%2Fapp%2Forders%3Ftoken%3Dabc', '/app/orders'], // the sensitive parameter is dropped
-  ])('%s ends at %s', async (start, end) => {
+    [{ pathname: '/app/orders' }, '/app'], // not text
+    ['/app/orders?token=abc', '/app/orders'], // the sensitive parameter is dropped
+  ])('the page to return to %j ends at %s', async (next, end) => {
     const user = userEvent.setup();
-    renderApp(start, { status: 'anonymous' });
+    renderApp({ pathname: '/login', state: { next } }, { status: 'anonymous' });
     await signInAs(user, 'raka_demo');
     await waitFor(() => expect(currentLocation()).toBe(end));
     expect(store().status).toBe('authenticated');
+  });
+
+  it.each(['/login?next=%2Fapp%2Forders', '/login?next=https%3A%2F%2Fevil.example'])('an old link %s ends on the plain address and is not followed', async (start) => {
+    const user = userEvent.setup();
+    renderApp(start, { status: 'anonymous' });
+    expect(currentLocation()).toBe('/login');
+    await signInAs(user, 'raka_demo');
+    await waitFor(() => expect(currentLocation()).toBe('/app'));
   });
 });
 
 describe('login answered 202 and the code', () => {
   it('keeps the challenge in memory only, goes to the code screen and opens no private page', async () => {
     const user = userEvent.setup();
-    renderApp('/login?next=%2Fapp%2Forders', { status: 'anonymous' });
+    renderApp({ pathname: '/login', state: { next: '/app/orders' } }, { status: 'anonymous' });
     await signInAs(user, 'pengguna_baru');
     expect(await screen.findByRole('heading', { level: 1, name: 'Masukkan kode dari email' })).toBeInTheDocument();
-    expect(currentLocation()).toBe('/verify-device?next=%2Fapp%2Forders');
+    expect(currentLocation()).toBe('/verify-device');
+    expect(rememberedPage()).toBe('/app/orders');
     expect(store()).toMatchObject({ status: 'verificationRequired', user: null, accessToken: null });
     expect(store().challenge).toMatchObject({ purpose: 'NEW_DEVICE_SIGN_IN', attemptsLeft: 5 });
     expect(screen.getByText(/Kami mengirim kode 6 digit ke p\*+@example\.test\./)).toBeInTheDocument();
@@ -134,7 +144,7 @@ describe('login answered 202 and the code', () => {
 
   it('the right code installs a verified session, forgets the challenge and goes to the page asked for', async () => {
     const user = userEvent.setup();
-    renderApp('/login?next=%2Fapp%2Forders', { status: 'anonymous' });
+    renderApp({ pathname: '/login', state: { next: '/app/orders' } }, { status: 'anonymous' });
     await signInAs(user, 'pengguna_baru');
     await screen.findByRole('heading', { level: 1, name: 'Masukkan kode dari email' });
     requests.length = 0;
@@ -386,12 +396,13 @@ describe('who sees the sign-in pages', () => {
     ['/verify-device', CUSTOMER, '/app'],
     ['/login', STAFF, '/staff'],
     ['/verify-device', STAFF, '/staff'],
-    ['/login?next=%2Fapp%2Forders', CUSTOMER, '/app/orders'],
-    ['/login?next=%2Fstaff%2Fmoderasi', STAFF, '/staff/moderasi'],
-    ['/login?next=%2Fstaff%2Fmoderasi', CUSTOMER, '/app'],
-    ['/login?next=%2Fapp%2Forders', STAFF, '/staff'],
-    ['/login?next=%2F%2Fevil.example', CUSTOMER, '/app'],
-  ])('an authenticated user at %s goes to the area they may open', async (path, who, end) => {
+    [{ pathname: '/login', state: { next: '/app/orders' } }, CUSTOMER, '/app/orders'],
+    [{ pathname: '/login', state: { next: '/staff/moderasi' } }, STAFF, '/staff/moderasi'],
+    [{ pathname: '/login', state: { next: '/staff/moderasi' } }, CUSTOMER, '/app'],
+    [{ pathname: '/login', state: { next: '/app/orders' } }, STAFF, '/staff'],
+    [{ pathname: '/login', state: { next: '//evil.example' } }, CUSTOMER, '/app'],
+    ['/login?next=%2Fapp%2Forders', CUSTOMER, '/app'], // an old link: not followed
+  ])('an authenticated user at %j goes to the area they may open', async (path, who, end) => {
     renderApp(path, { user: who });
     await waitFor(() => expect(currentLocation()).toBe(end));
     expect(screen.queryByLabelText(/Nama pengguna/)).not.toBeInTheDocument();

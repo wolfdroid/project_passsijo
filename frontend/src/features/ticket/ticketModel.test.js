@@ -66,8 +66,8 @@ describe('limit price: Money, exact, above zero; its shape only (TKT-01)', () =>
     expect(parseLimitPrice('10000000000000').state).toBe('invalid');
   });
   it('Batch 13d: formatted input is never silently reinterpreted: "5.500" is 5500 (and the reading says so), "5.5" is refused instead of becoming 5,5', () => {
-    expect(evaluateTicket({ ...base, priceText: '5.500' }).priceHint).toBe('Dibaca sebagai Rp5.500,00 per lembar. Kelipatan harga Rp25,00.');
-    expect(evaluateTicket({ ...base, priceText: '5.5' }).priceHint).toBe('Tulis harga dalam rupiah.');
+    expect(evaluateTicket({ ...base, priceText: '5.500' }).priceHint).toBe('= Rp5.500,00 per lembar. Kelipatan Rp25,00.');
+    expect(evaluateTicket({ ...base, priceText: '5.5' }).priceHint).toBe('Dalam rupiah.');
     expect(evaluateTicket({ ...base, priceText: '5.5' }).fieldErrors.price).toMatch(/koma untuk desimal/i);
   });
   it('an empty price is "empty"', () => expect(parseLimitPrice('')).toEqual({ state: 'empty' }));
@@ -80,15 +80,15 @@ describe('limit price: Money, exact, above zero; its shape only (TKT-01)', () =>
   });
   it('without the step rules the ticket says nothing of a step and lets the server decide', () => {
     const result = evaluateTicket({ ...base, priceText: '5.501', instrument: { status: 'ACTIVE', lotSize: 100, priceSteps: null } });
-    expect(result).toMatchObject({ fieldErrors: { price: null }, priceHint: 'Dibaca sebagai Rp5.501,00 per lembar.', reviewEligible: true });
+    expect(result).toMatchObject({ fieldErrors: { price: null }, priceHint: '= Rp5.501,00 per lembar.', reviewEligible: true });
   });
   it('today\'s limits are a hint, not a verdict, and only while the session runs (an order after the close has another day\'s limits)', () => {
     const today = { lowerLimit: '5075.00', upperLimit: '5625.00' };
     const far = evaluateTicket({ ...base, priceText: '9.000', today });
-    expect(far.priceHint).toMatch(/Rentang hari ini Rp5\.075,00 sampai Rp5\.625,00\./);
+    expect(far.priceHint).toMatch(/Hari ini Rp5\.075,00 sampai Rp5\.625,00\./);
     expect(far.fieldErrors.price).toBeNull();
-    expect(evaluateTicket({ ...base, quote: { tradingStatus: 'CLOSED' }, today }).priceHint).not.toMatch(/Rentang/);
-    expect(evaluateTicket({ ...base, today: { lowerLimit: null, upperLimit: null } }).priceHint).not.toMatch(/Rentang/);
+    expect(evaluateTicket({ ...base, quote: { tradingStatus: 'CLOSED' }, today }).priceHint).not.toMatch(/Hari ini/);
+    expect(evaluateTicket({ ...base, today: { lowerLimit: null, upperLimit: null } }).priceHint).not.toMatch(/Hari ini/);
   });
 });
 

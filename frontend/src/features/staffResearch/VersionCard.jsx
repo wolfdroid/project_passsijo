@@ -1,8 +1,8 @@
-import { Button, StatusBadge } from '../../components/index.js';
+import { Button, Disclosure, StatusBadge } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { formatInstant } from '../../utils/dates.js';
 import { canEditVersion, workflowStepsFor } from '../../utils/staffResearchPermissions.js';
-import { CARD, CardHead, FactRows, MetaLine, More, Quote } from '../staff/StaffParts.jsx';
+import { CARD, CardHead, FactRows, MetaLine, Quote } from '../staff/StaffParts.jsx';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { stageGuideOf, VERSION_STATUS_TONES, versionStatusWord } from './staffResearchModel.js';
 import { VersionEvents } from './VersionEvents.jsx';
@@ -42,25 +42,25 @@ export function VersionCard({ version, user, now, onStep, onEdit, onDownload, on
         </div>
       ) : null}
       <div className="border-t border-line pt-1">
-        <More label={t('ver.authors', { count: version.authors.length })}>
+        <Disclosure label={t('ver.authors', { count: version.authors.length })}>
           <ul className="flex flex-col gap-2">
             {version.authors.map((author) => <li key={author.authorId} className="min-w-0 break-words text-label text-ink">{author.displayName} · {t(`authorRole.${author.role}`)}<span className="block text-caption text-ink-2">{t('ver.disclosure', { text: author.conflictDisclosure })}</span></li>)}
           </ul>
-        </More>
+        </Disclosure>
         {version.lessons.length > 0 ? (
-          <More label={t('ver.lessons', { count: version.lessons.length })}>
+          <Disclosure label={t('ver.lessons', { count: version.lessons.length })}>
             {version.lessons.map((lesson, index) => <Quote key={index} label={lesson.title}>{lesson.body}</Quote>)}
-          </More>
+          </Disclosure>
         ) : null}
         {version.tradingIdeas.length > 0 ? (
-          <More label={t('ver.ideas', { count: version.tradingIdeas.length })}>
+          <Disclosure label={t('ver.ideas', { count: version.tradingIdeas.length })}>
             <FactRows rows={version.tradingIdeas.map((idea) => ({ label: idea.symbol, value: `${t(idea.direction === 'BUY' ? 'ver.buy' : 'ver.sell')} · ${idea.investmentHorizon}` }))} />
-          </More>
+          </Disclosure>
         ) : null}
-        <More label={t('ver.history', { count: version.events.length })}>
+        <Disclosure label={t('ver.history', { count: version.events.length })}>
           <VersionEvents events={version.events} />
           {version.sha256 ? <p className="min-w-0 break-all text-caption text-ink-2">{t('pdf.hash')}: {version.sha256}</p> : null}
-        </More>
+        </Disclosure>
       </div>
     </li>
   );

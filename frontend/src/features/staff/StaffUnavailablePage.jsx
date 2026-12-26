@@ -10,7 +10,7 @@ export function StaffUnavailablePage() {
       <PageTop title={t('audit.title')} lead={t('audit.lead')} />
       <section aria-labelledby="belum-tersedia" className={`${CARD} flex max-w-2xl flex-col gap-3`}>
         <CardHead icon="receipt-long" tone="quiet" id="belum-tersedia" title={t('audit.heading')} />
-        <p className="text-label font-bold text-ink-2">{t('unavailable')}</p>
+        <p className="text-label text-ink-2">{t('unavailable')}</p>
         <p className="text-body text-ink-2">{t('audit.text')}</p>
       </section>
     </div>

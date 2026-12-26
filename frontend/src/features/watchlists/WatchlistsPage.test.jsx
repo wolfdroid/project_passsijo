@@ -17,7 +17,7 @@ describe('WatchlistsPage (presentation: draws what it is given)', () => {
     expect(within(region).getByText('2 saham')).toBeInTheDocument();
     const rows = within(region).getAllByRole('row').slice(1);
     expect(within(rows[0]).getByText('100,00')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Perubahan belum tersedia')).toBeInTheDocument();
+    expect(within(region).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Saham', 'Harga terakhir', 'Aksi']);
     expect(within(rows[1]).getByText('Belum tersedia', { selector: '.sr-only' })).toBeInTheDocument();
     expect(within(rows[1]).getByText('Data lama')).toBeInTheDocument();
     expect(region.textContent).not.toMatch(/[+%▲▼]/);
@@ -48,11 +48,10 @@ describe('WatchlistsPage (presentation: draws what it is given)', () => {
     expect(v.onCreateDefault).toHaveBeenCalledTimes(1);
   });
 
-  it('a list with no stock says so; several lists are several cards with a sentence about the strip', () => {
+  it('a list with no stock says so; several lists are several cards', () => {
     render(<WatchlistsPage view={view({ lists: { status: 'ready', cards: [card({ items: [] }), card({ watchlistId: 2, name: 'Bank' })], error: null, stale: false, retry: vi.fn() } })} />);
     expect(screen.getByText('Daftar ini belum berisi saham.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Bank' })).toBeInTheDocument();
-    expect(screen.getByText(/Anda punya 2 daftar/)).toBeInTheDocument();
   });
 
   it('loading and error states; the error has a retry and no raw text', async () => {

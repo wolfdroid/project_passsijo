@@ -67,6 +67,27 @@ describe('lessons for the AI assistant', () => {
   const ask = async (question) => (await outcome(client.post('/ai/education/questions', { question }, as(signIn('raka_demo').token)))).data;
   const knowledge = async () => (await outcome(client.get('/staff/ai/knowledge', as(hadi().token)))).data;
 
+  it.each([
+    ['Apa itu saham?', 'Apa itu saham'],
+    ['apa itu saham syariah', 'Apa itu saham syariah'],
+    ['Dividen itu apa?', 'Keuntungan membeli saham'],
+    ['apa itu pbv', 'Arti PER, PBV, ROE, ROA, DER, dan NPM'],
+    ['Berapa lembar per lot?', 'Satu lot itu berapa lembar'],
+    ['What is an IPO?', 'Apa itu IPO'],
+    ['What is diversification?', 'Apa itu diversifikasi'],
+    ['Apa itu short selling?', 'Apa itu short selling'],
+    ['Ciri investasi bodong?', 'Ciri investasi ilegal'],
+    ['What are Sharia shares?', 'Apa itu saham syariah'],
+  ])('"%s" is answered from "%s", and a general lesson links to an official page', async (question, sectionTitle) => {
+    const { status, citations } = await ask(question);
+    expect([status, citations[0].sectionTitle]).toEqual(['ANSWERED', sectionTitle]);
+    if (citations[0].sourceCode !== 'SIMULATOR_RULES') expect(citations[0].sourceUrl).toMatch(/^https:\/\/([a-z]+\.)*(ojk\.go|idx\.co)\.id\//);
+  });
+
+  it.each(['Apa itu saham preferen?', 'Apa itu reksa dana syariah?', 'Berapa harga per lembar?'])('"%s" is not answered from a lesson about something else', async (question) => {
+    expect(await ask(question)).toMatchObject({ status: 'NOT_FOUND', citations: [] });
+  });
+
   it('need an EDUCATION document with an official source, reviewed by a second person; the assistant uses them only while they are published', async () => {
     const a = hadi();
     const company = (await create(a.token, DOC)).data.documentId;

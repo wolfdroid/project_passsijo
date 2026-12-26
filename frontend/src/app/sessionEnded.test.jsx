@@ -8,9 +8,8 @@ import { endSignOutContext, handleSessionFailure } from '../services/authRefresh
 import { getAuthApi } from '../services/authServices.js';
 import { resetAuthStoreForTests, useAuthStore } from '../stores/useAuthStore.js';
 import { CUSTOMER, STAFF, sessionOf } from '../test/authFixtures.js';
-import { currentLocation, renderApp } from '../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../test/routerHelpers.jsx';
 import { RequireSession } from './guards.jsx';
-import { readRedirectParam } from './routePolicy.js';
 
 const title = 'Sesi Anda berakhir';
 const description = 'Untuk keamanan, masuk lagi untuk melanjutkan. Order yang sudah dikirim tetap berjalan dan tidak ikut dibatalkan.';
@@ -64,7 +63,8 @@ describe('session-ended dialog', () => {
     await user.tab();
     expect(button).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(currentLocation()).toBe('/login?next=%2Fapp%2Fportfolio');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app/portfolio');
     expect(store().sessionNotice).toBeNull();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
@@ -107,7 +107,8 @@ describe('notice and return navigation', () => {
     end();
     expect(Boolean(screen.queryByText('Setelah masuk, Anda kembali ke halaman ini.'))).toBe(target !== null);
     await userEvent.setup().click(within(dialog()).getByRole('button', { name: action }));
-    expect(currentLocation()).toBe(target === null ? '/login' : '/login?next=' + encodeURIComponent(target));
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe(target);
     expect(screen.getByRole('heading', { name: 'Masuk' })).toBeInTheDocument();
   });
 
@@ -115,11 +116,8 @@ describe('notice and return navigation', () => {
     renderApp('/app/orders/5?next=https%3A%2F%2Fevil.invalid&token=private#discard', { user: CUSTOMER });
     end();
     await userEvent.setup().click(within(dialog()).getByRole('button', { name: action }));
-    const url = new URL(currentLocation(), 'https://app.test');
-    expect(url.origin).toBe('https://app.test');
-    expect(url.pathname).toBe('/login');
-    expect(readRedirectParam(url.search)).toBe('/app/orders/5');
-    expect(decodeURIComponent(url.search)).not.toMatch(/token=|private|#discard|evil\.invalid/);
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app/orders/5');
   });
 
   it('consumes the notice and replaces the route once even when two requests end the same session', async () => {
@@ -140,7 +138,7 @@ describe('notice and return navigation', () => {
     expect(store().sessionNotice.reason).toBe('REFRESH_TOKEN_INVALID');
     const noticeGeneration = store().generation;
     await userEvent.setup().dblClick(within(dialog()).getByRole('button', { name: action }));
-    expect(actionSpy).toHaveBeenCalledExactlyOnceWith('/login?next=%2Fapp', expect.objectContaining({ replace: true }));
+    expect(actionSpy).toHaveBeenCalledExactlyOnceWith('/login', expect.objectContaining({ replace: true, state: { next: '/app' } }));
     expect(store().consumeSessionNotice(noticeGeneration)).toBeNull();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
@@ -166,7 +164,8 @@ describe('notice and return navigation', () => {
     }));
     expect(store().consumeSessionNotice(store().generation)).toBeNull();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(currentLocation()).toBe('/login?next=%2Fapp');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app');
   });
 
   it('leaves a public route in place when an authenticated session ends there', () => {
@@ -226,7 +225,8 @@ describe('session failure and explicit sign-out stay separate', () => {
     act(() => endSignOutContext(reason, store().generation));
     expect(store().sessionNotice).toMatchObject({ kind, reason });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(currentLocation()).toBe('/login?next=%2Fapp');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBeNull(); // somebody who chose to leave: nothing is remembered
   });
 
   it('shows no expiration dialog when sign-out is cancelled before dispatch', async () => {

@@ -89,7 +89,7 @@ describe('Pengaturan', () => {
 
   it('is reachable from the sidebar footer, and the guide too', async () => {
     open('/staff', 'sinta_ops');
-    await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
+    await screen.findByRole('heading', { level: 1, name: 'Ringkasan Operasional' }, FIRST);
     expect(screen.getByRole('link', { name: 'Pengaturan' })).toHaveAttribute('href', '/staff/pengaturan');
     expect(screen.getByRole('link', { name: 'Panduan Staf' })).toHaveAttribute('href', '/staff/panduan');
   });

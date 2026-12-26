@@ -92,8 +92,8 @@ export function QuoteSummary({
           </div>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {change ? (
-              <span className={cx('flex flex-wrap items-baseline gap-x-2 text-label font-bold', directionToneClass(change.amount))}>
-                <MoneyText value={change.amount} symbol={false} signed tone="auto" size="label" className="font-bold" />
+              <span className={cx('flex flex-wrap items-baseline gap-x-2 text-label', directionToneClass(change.amount))}>
+                <MoneyText value={change.amount} symbol={false} signed tone="auto" size="label" />
                 {change.percent ? <span>({change.percent})</span> : null}
               </span>
             ) : (

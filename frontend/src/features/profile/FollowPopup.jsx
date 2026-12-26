@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, Icon, LoadingState, ModalFrame } from '../../components/index.js';
+import { Button, EmptyState, ErrorState, IconButton, LoadingState, ModalFrame, Reveal } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { POST_MESSAGES } from './postMessages.js';
 import { ProfileAvatar } from './ProfileAvatar.jsx';
@@ -19,10 +19,10 @@ function Person({ person, pending, message, onFollow }) {
   return (
     <li>
       <div className="flex items-center gap-3">
-        <ProfileLink to={profilePath(person.handle)} className="focus-ring flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md hover:underline">
+        <ProfileLink to={profilePath(person.handle)} className="mo-link focus-ring flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md">
           <ProfileAvatar name={person.displayName} size="post" />
           <span className="min-w-0">
-            <span className="block truncate text-body font-bold text-ink">{person.displayName}</span>
+            <span className="mo-link-text max-w-full align-top"><span className="block truncate text-body font-bold text-ink">{person.displayName}</span></span>
             <span className="block truncate text-label text-ink-2">@{person.handle}{badge ? ` · ${badge}` : null}</span>
           </span>
         </ProfileLink>
@@ -59,22 +59,19 @@ export function FollowPopup({ follows, actions }) {
     <ModalFrame labelledBy={TITLE_ID} returnFocusId="profil-title" onClose={follows.close}>
       <div className="flex items-center justify-between gap-3">
         <h2 id={TITLE_ID} ref={heading} tabIndex={-1} className="min-w-0 text-section text-ink outline-none">{t(`stats.${view.list}`)}</h2>
-        <button type="button" onClick={follows.close} data-tip={tPost('close')} className="mo-control mo-tint mo-tip mo-tip-end focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-bg text-ink hover:bg-line">
-          <span className="mo-face"><span className="mo-icon"><Icon name="close" size={22} /></span></span>
-          <span className="sr-only">{tPost('close')}</span>
-        </button>
+        <IconButton icon="close" size={22} variant="soft" label={tPost('close')} onClick={follows.close} />
       </div>
-      {/* One height for every state, so the popup does not jump; the side padding keeps the focus rings whole. */}
-      <div className="-mx-2 h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain px-2">
+      {/* One height for every state, so the popup does not jump; the side padding keeps the focus rings and the tint behind a row (mo-rows, 12 px) whole. */}
+      <Reveal status={section.status} className="-mx-3 h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain px-3">
         {section.status === 'loading' ? <LoadingState embedded label={t('people.loading')} shape="text" rows={5} /> : null}
         {section.status === 'error' ? <ErrorState embedded title={t('people.error')} message={describeReadError(section.error, language)} requestId={section.error?.requestId ?? null} onRetry={section.retry} retrying={section.retrying} /> : null}
         {people?.length === 0 ? <EmptyState embedded title={t(`people.none.${view.list}`)} /> : null}
         {people?.length > 0 ? (
-          <ul className="flex flex-col gap-1 py-1">
+          <ul className="mo-rows flex flex-col gap-1 py-1">
             {people.map((person) => <Person key={person.handle} person={person} pending={actions.pending[`follow:${person.handle}`] === true} message={actions.messages[`follow:${person.handle}`]} onFollow={follows.follow} />)}
           </ul>
         ) : null}
-      </div>
+      </Reveal>
       {pageCount > 1 || page > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" role="group" aria-label={t('people.pages')}>
           <Button variant="secondary" disabled={page <= 1} onClick={() => go(page - 1)}>{tPost('previous')}</Button>

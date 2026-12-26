@@ -40,7 +40,7 @@ export function LedgerCard({ section }) {
                     {entry.detail ? `. ${entry.detail}` : ''}
                   </p>
                 </div>
-                <MoneyText value={entry.amount} signed className="shrink-0 font-bold" />
+                <MoneyText value={entry.amount} signed className="shrink-0" />
               </li>
             ))}
           </ul>

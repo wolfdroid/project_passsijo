@@ -164,6 +164,7 @@ export function normalizeOrders(body) {
       symbol: text(order.symbol, 'symbol', { max: 40 }),
       side: order.side,
       quantity: whole(order.quantity, 'quantity'),
+      filledQuantity: order.filledQuantity === undefined || order.filledQuantity === null ? null : whole(order.filledQuantity, 'filledQuantity'),
       limitPrice: money(order.limitPrice, 'limitPrice'),
       status: text(order.status, 'status', { max: 30 }),
       placedAt: instant(order.submittedAt, 'submittedAt', { nullable: true }) ?? instant(order.queuedAt, 'queuedAt', { nullable: true }),

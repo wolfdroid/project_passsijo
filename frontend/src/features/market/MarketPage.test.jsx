@@ -52,16 +52,12 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
     expect(screen.queryByText(/Penutupan/)).not.toBeInTheDocument();
   });
 
-  it('the list card: title, the time of the prices, the two views, and a filter box that is disabled with its reason', () => {
+  it('the list card: the title and what the prices are; nothing is drawn that can not be used (no search box, no second view)', () => {
     show();
     const list = card('Daftar saham');
     expect(list.textContent).toMatch(/Harga sintetis terakhir tiap saham/);
-    const group = within(list).getByRole('group', { name: 'Tampilan daftar' });
-    expect(within(group).getByText('Semua saham')).toHaveAttribute('aria-current', 'true');
-    expect(within(group).getByRole('button', { name: 'Pantauan saya' })).toBeDisabled();
-    const search = within(list).getByRole('searchbox', { name: 'Cari saham' });
-    expect(search).toBeDisabled();
-    expect(within(list).getByText('Pencarian saham belum tersedia.')).toBeInTheDocument();
+    expect(within(list).queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: /Pantauan/ })).not.toBeInTheDocument();
   });
 
   it('the table is a real table with a caption, the seven columns, and one row per instrument', () => {
@@ -173,7 +169,10 @@ describe('Pasar follows the FigCraft frame (prototype "Pasar")', () => {
 describe('Pasar says what each read is doing (Batch 10b)', () => {
   it('a row without a price, change, high, low, volume or watch status shows a dash with "Belum tersedia", never a zero', () => {
     const rows = [{ id: 1, symbol: 'AAA-1', name: 'Saham A', last: '5500.00', previous: null, high: null, low: null, volumeLots: null, watched: null }];
-    show({ list: listOf(rows) });
+    const { unmount } = show({ list: listOf(rows) });
+    expect(within(card('Daftar saham')).getAllByRole('columnheader')).toHaveLength(3); // no column when no row of the page has its figure
+    unmount();
+    show({ list: listOf([...rows, MARKET_PREVIEW.rows[0]]) });
     const row = within(card('Daftar saham')).getByRole('row', { name: /AAA-1/ });
     expect(within(row).getByText('5.500,00')).toBeInTheDocument();
     expect(within(row).getAllByText('Belum tersedia').length).toBeGreaterThanOrEqual(4);

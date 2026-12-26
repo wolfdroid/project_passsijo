@@ -300,8 +300,9 @@ describe('the detail /app/research/:id (FigCraft s26, metadata first)', () => {
     const title = screen.getByRole('heading', { level: 1, name: 'BNSA: kas naik, margin masih tipis' });
     expect(title).toHaveFocus();
     const facts = main().querySelector('dl');
-    expect(facts).toHaveTextContent('Perusahaan');
-    expect(facts).toHaveTextContent('Tim Riset BIONS');
+    expect(main()).toHaveTextContent('Perusahaan');
+    expect(main()).toHaveTextContent('Tim Riset BIONS');
+    expect(facts).not.toHaveTextContent(/Perusahaan|Tim Riset BIONS/); // they stand above the title, and are not repeated below it
     expect(facts).toHaveTextContent('Khusus pelanggan yang punya akses');
     expect(facts).toHaveTextContent('Kuartal III 2026');
     expect(facts).toHaveTextContent('LISENSI-SINTETIS-103');

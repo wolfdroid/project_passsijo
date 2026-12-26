@@ -1,10 +1,9 @@
-import { MoneyText, StaleNotice } from '../../components/index.js';
-import { formatDateOnly } from './dashboardModel.js';
-import { DashboardLink, PILL_LINK_CLASS } from './DashboardLink.jsx';
+import { buttonClass, MoneyText, StaleNotice } from '../../components/index.js';
+import { DashboardLink } from './DashboardLink.jsx';
 import { Missing } from './Missing.jsx';
 import { Panel } from './Panel.jsx';
 import { SectionView } from './SectionView.jsx';
-import { useLanguage, useT } from '../../i18n/index.js';
+import { useT } from '../../i18n/index.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 
 
@@ -18,7 +17,7 @@ function CompositionRow({ swatch, label, share, amount }) {
       <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${swatch}`} />
       <span className="min-w-0 flex-1 text-ink">{label}</span>
       <span className="w-14 text-right text-ink-2">{share ?? <Missing />}</span>
-      <span className="w-40 text-right font-bold text-ink">{amount === null ? <Missing /> : <MoneyText value={amount} size="body" className="font-bold" />}</span>
+      <span className="w-40 text-right text-ink">{amount === null ? <Missing /> : <MoneyText value={amount} size="body" />}</span>
     </li>
   );
 }
@@ -29,7 +28,6 @@ function Content({ equity }) {
   const hasSplit = equity.cashShare !== null && equity.stockShare !== null;
   const cashWidth = hasSplit ? percentNumber(equity.cashShare) : 0;
   const t = useT(DASHBOARD_MESSAGES);
-  const language = useLanguage();
   return (
     <>
       {equity.consistent ? null : (
@@ -40,14 +38,14 @@ function Content({ equity }) {
       {equity.valuationStale ? (
         <StaleNotice className="mt-3" asOf={equity.asOf} message={t('equity.stale')} />
       ) : null}
-      {/* From 360px the Display/Amount step of MoneyText fits; below it (320px) "Rp10.494.128,00" is wider than the card, so it steps down once more. */}
-      <p className="mt-1"><MoneyText value={equity.totalEquity} size="display" className="max-[359px]:text-[22px] max-[359px]:leading-8" /></p>
+      {/* From 360px the Display/Amount step of MoneyText fits; below it (320px) "Rp10.494.128,00" is wider than the card, so it steps down once more. The same from 1280 to 1365px, where the card is the
+          narrow column of the page and "Rp100.000.000,00" would leave it. */}
+      <p className="mt-1"><MoneyText value={equity.totalEquity} size="display" className="max-[359px]:text-[22px] max-[359px]:leading-8 xl:max-[1365px]:text-display-sm" /></p>
       {equity.valuationComplete ? null : <p className="mt-1 text-label text-ink-3">{t('equity.incomplete')}</p>}
       <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-body">
-        <MoneyText value={equity.netProfitLoss} tone="auto" signed className="font-bold" />
+        <MoneyText value={equity.netProfitLoss} tone="auto" signed />
         <span className="text-ink-2">{t('equity.netSince')}</span>
       </p>
-      <p className="mt-1 text-label text-ink-3">{t('equity.noReturn')}</p>
 
       <h3 className="mt-6 text-body text-ink">{t('equity.composition')}</h3>
       {hasSplit ? (
@@ -69,7 +67,7 @@ function Content({ equity }) {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
           <p className="text-body text-ink-2">{t('equity.buyingPower')}</p>
-          <p className="mt-1 text-sub font-bold">{equity.buyingPower === null ? <Missing /> : <MoneyText value={equity.buyingPower} size="body" className="text-sub font-bold" />}</p>
+          <p className="mt-1 text-sub">{equity.buyingPower === null ? <Missing /> : <MoneyText value={equity.buyingPower} size="body" className="text-sub" />}</p>
         </div>
         <DashboardLink to="/app/funding">{t('equity.addFunds')}</DashboardLink>
       </div>
@@ -78,15 +76,11 @@ function Content({ equity }) {
       <dl className="flex flex-col gap-1 text-body">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-ink-2">{t('equity.netContributions')}</dt>
-          <dd className="font-bold text-ink"><MoneyText value={equity.netContributions} className="font-bold" /></dd>
+          <dd className="text-ink"><MoneyText value={equity.netContributions} /></dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-ink-2">{t('equity.realized')}</dt>
-          <dd className="font-bold text-ink"><MoneyText value={equity.realizedProfitLoss} tone={equity.realizedProfitLoss === '0.00' ? 'default' : 'auto'} signed={equity.realizedProfitLoss !== '0.00'} className="font-bold" /></dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-ink-2">{t(equity.runArchived ? 'equity.runStarted' : 'equity.runActiveSince')}</dt>
-          <dd className="font-bold text-ink">{equity.runStartedAt ? formatDateOnly(equity.runStartedAt, language) : <Missing />}</dd>
+          <dd className="text-ink"><MoneyText value={equity.realizedProfitLoss} tone={equity.realizedProfitLoss === '0.00' ? 'default' : 'auto'} signed={equity.realizedProfitLoss !== '0.00'} /></dd>
         </div>
       </dl>
     </>
@@ -105,11 +99,11 @@ export function EquityCard({ section }) {
   return (
     <Panel labelledBy="ekuitas-title" className="flex flex-col" busy={section.status === 'loading'}>
       <h2 id="ekuitas-title" className="text-body text-ink-2">{t('equity.title')}</h2>
-      <SectionView section={section} loadingLabel={t('equity.loading')} emptyTitle={t('equity.empty')} placeholderClass="min-h-[520px]" skeleton={{ shape: 'figure', rows: 8 }}>
+      <SectionView section={section} loadingLabel={t('equity.loading')} emptyTitle={t('equity.empty')} placeholderClass="min-h-[420px] sm:min-h-[360px]" skeleton={{ shape: 'figure', rows: 6 }}>
         {(equity) => <Content equity={equity} />}
       </SectionView>
       <div className="mt-8 pt-0 lg:mt-auto lg:pt-8">
-        <DashboardLink to="/app/market" className={PILL_LINK_CLASS}><span className="mo-face">{t('equity.explore')}</span></DashboardLink>
+        <DashboardLink to="/app/market" className={buttonClass('primary', 'w-full')}><span className="mo-face">{t('equity.explore')}</span></DashboardLink>
       </div>
     </Panel>
   );

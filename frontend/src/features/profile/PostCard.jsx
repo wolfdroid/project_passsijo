@@ -54,8 +54,8 @@ function Meta({ post }) {
 /** The name of the writer, as a link to their profile: 44 px high for a finger, without pushing the lines around it apart (negative margin). */
 function AuthorName({ post, className }) {
   return (
-    <ProfileLink to={profilePath(post.authorHandle)} className={cx('focus-ring inline-flex min-w-0 items-center rounded-sm font-bold text-ink hover:underline', className)}>
-      <span className="min-w-0 break-words">{post.authorName}</span>
+    <ProfileLink to={profilePath(post.authorHandle)} className={cx('mo-link focus-ring inline-flex min-w-0 items-center rounded-sm font-bold text-ink', className)}>
+      <span className="mo-link-text min-w-0 break-words">{post.authorName}</span>
     </ProfileLink>
   );
 }
@@ -115,7 +115,7 @@ function Reaction({ type, post, pending, onReact, compact = false }) {
   );
 }
 
-const SMALL_ACTION = 'mo-tint focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-caption font-bold text-ink-2 hover:text-ink';
+const SMALL_ACTION = 'mo-control mo-tint focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-caption font-bold text-ink-2 hover:text-ink';
 
 /**
  * A reply, as a comment under its post: the writer's picture; the name and the time on one line; the text; then a line of small actions (the reactions as icons, Edit or Laporkan) that ends with the count of reactions.
@@ -149,8 +149,8 @@ function ReplyCard({ post, pending, message, onReact, onReport, onEdit }) {
               {REACTIONS.map((type) => <Reaction key={type} compact type={type} post={post} pending={pending} onReact={react} />)}
             </div>
           ) : null}
-          {canEdit(post) && onEdit ? <button type="button" onClick={() => onEdit(post)} className={SMALL_ACTION}><span>{t('edit')}</span>{' '}<span className="sr-only">{t('number.reply', { id: post.postId })}</span></button> : null}
-          {post.isMine ? null : <button type="button" onClick={() => onReport(post)} className={SMALL_ACTION}><span>{t('report')}</span>{' '}<span className="sr-only">{t('number.reply', { id: post.postId })}</span></button>}
+          {canEdit(post) && onEdit ? <button type="button" onClick={() => onEdit(post)} className={SMALL_ACTION}><span className="mo-face"><span>{t('edit')}</span>{' '}<span className="sr-only">{t('number.reply', { id: post.postId })}</span></span></button> : null}
+          {post.isMine ? null : <button type="button" onClick={() => onReport(post)} className={SMALL_ACTION}><span className="mo-face"><span>{t('report')}</span>{' '}<span className="sr-only">{t('number.reply', { id: post.postId })}</span></span></button>}
           <span className="ml-2"><ReactionCount post={post} small /></span>
         </div>
         {message ? <p role="alert" className="text-label text-loss">{message}</p> : null}
@@ -251,8 +251,8 @@ export function PostCard({ post, variant = 'profile', pending, message, onReact,
         <ReactionCount post={post} />
         {inList ? (
           toReplies({
-            className: 'mo-link focus-ring ml-auto inline-flex min-h-11 shrink-0 items-center rounded-sm text-label text-ink-2 hover:text-ink hover:underline',
-            children: replies,
+            className: 'mo-link mo-tint focus-ring ml-auto inline-flex min-h-11 shrink-0 items-center rounded-sm text-label text-ink-2 hover:text-ink',
+            children: <span className="mo-link-text">{replies}</span>,
           })
         ) : (
           <span className="ml-auto shrink-0 text-label text-ink-2">{replies}</span>

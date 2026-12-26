@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button, ErrorState, InlineNotice, LoadingState, StatusBadge, Timestamp } from '../../components/index.js';
+import { Button, ErrorState, InlineNotice, LoadingState, Reveal, StatusBadge, Timestamp } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { ResearchAuthors } from './ResearchAuthors.jsx';
@@ -51,7 +51,7 @@ export function ResearchDetailPage({ view, download }) {
   const data = view.data;
   const selected = data?.selected ?? null;
   return (
-    <div className="flex flex-col gap-6">
+    <Reveal status={status} className="flex flex-col gap-6">
       <div>{back}</div>
       {status === 'loading' || status === 'error' ? <h1 className="sr-only">{t('detail.title')}</h1> : null}
       {status === 'loading' ? <LoadingState label={t('loading')} shape="text" rows={5} className="min-h-[240px]" /> : null}
@@ -60,7 +60,7 @@ export function ResearchDetailPage({ view, download }) {
         <>
           {view.stale ? <p role="status" className="rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('detail.stale')}</p> : null}
           {view.versionMissing ? <InlineNotice tone="info">{t('detail.versionMissing')}</InlineNotice> : null}
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+          <div className="grid items-start gap-6 lg:grid-cols-golden">
             <div className="flex min-w-0 flex-col gap-6">
               <ResearchPanel labelledBy="riset-title">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-ink-2">
@@ -75,8 +75,6 @@ export function ResearchDetailPage({ view, download }) {
                 )}
                 {view.versionState === 'error' ? <div className="mt-3"><Button variant="secondary" onClick={view.retry}>{t('retry')}</Button></div> : null}
                 <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <Fact label={t('fact.type')}>{data.typeLabel}</Fact>
-                  <Fact label={t('fact.publisher')}>{data.publisher}</Fact>
                   <Fact label={t('fact.access')}>{data.accessLabel}</Fact>
                   {selected?.reportingPeriod ? <Fact label={t('fact.period')}>{selected.reportingPeriod}</Fact> : null}
                   {data.licenseReference ? <Fact label={t('fact.license')}>{data.licenseReference}</Fact> : null}
@@ -99,6 +97,6 @@ export function ResearchDetailPage({ view, download }) {
           <div className="flex justify-start"><Button variant="secondary" onClick={view.retry} loading={view.retrying} loadingLabel={t('reloading')}>{t('detail.reload')}</Button></div>
         </>
       ) : null}
-    </div>
+    </Reveal>
   );
 }

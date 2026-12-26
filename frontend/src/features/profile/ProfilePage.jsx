@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyState, ErrorState, LoadingState, StaleNotice } from '../../components/index.js';
+import { EmptyState, ErrorState, LoadingState, Reveal, StaleNotice } from '../../components/index.js';
 import { FollowPopup } from './FollowPopup.jsx';
 import { BlockDialog, ReportDialog } from './ProfileDialogs.jsx';
 import { ProfileForm } from './ProfileForm.jsx';
@@ -60,7 +60,7 @@ export function ProfilePage({ profile, posts, follows, actions, editing = false,
     }
     return result;
   };
-  if (profile.status !== 'ready') return <WithoutProfile profile={profile} making={own && profile.status === 'none'} saving={saving} onSave={save} />;
+  if (profile.status !== 'ready') return <Reveal status={profile.status}><WithoutProfile profile={profile} making={own && profile.status === 'none'} saving={saving} onSave={save} /></Reveal>; // the same region as the profile below, so a slow profile comes in once
 
   const person = profile.data;
   const open = (next) => {
@@ -74,7 +74,7 @@ export function ProfilePage({ profile, posts, follows, actions, editing = false,
   const formOpen = own && editing;
 
   return (
-    <div className="flex flex-col gap-6">
+    <Reveal status={profile.status} className="flex flex-col gap-6">
       {profile.stale ? <StaleNotice onRefresh={profile.retry} refreshing={profile.retrying} /> : null}
       <ProfileHeader
         profile={person}
@@ -90,6 +90,6 @@ export function ProfilePage({ profile, posts, follows, actions, editing = false,
       {follows.view ? <FollowPopup follows={follows} actions={actions} /> : null}
       {dialog?.kind === 'block' ? <BlockDialog name={person.displayName} pending={actions.pending.block === true} message={actions.messages.block} onConfirm={block} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'report' ? <ReportDialog post={dialog.post} pending={actions.pending.report === true} message={actions.messages.report} onReport={actions.report} onClose={() => setDialog(null)} /> : null}
-    </div>
+    </Reveal>
   );
 }

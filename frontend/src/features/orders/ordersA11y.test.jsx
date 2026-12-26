@@ -61,22 +61,19 @@ describe('the views that are not available explain themselves', () => {
 });
 
 describe('the list is reached and read by keyboard in the order it is drawn', () => {
-  it('Tab: the Status filter, the scroll region, each "Lihat detail", then the paging buttons; the disabled views are skipped', async () => {
+  it('Tab: the current view, the Status filter, the scroll region, each "Lihat detail", then the paging buttons; the disabled views are skipped', async () => {
     const user = userEvent.setup();
     showList();
+    const filter = within(listCard()).getByLabelText('Status');
     const stops = [];
-    let first = null;
     for (let i = 0; i < 40; i += 1) {
       await user.tab();
       const active = document.activeElement;
       if (active === document.body) break;
-      first ??= active;
-      stops.push(active.getAttribute('aria-label') ?? active.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
+      stops.push(active === filter ? 'Status' : active.getAttribute('aria-label') ?? active.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
       if (stops.at(-1) === 'Berikutnya') break;
     }
-    expect(first).toBe(within(listCard()).getByLabelText('Status')); // the filter comes first
-    expect(stops).toContain('Tabel daftar order, dapat digeser ke samping');
-    expect(stops.indexOf('Tabel daftar order, dapat digeser ke samping')).toBeGreaterThan(0);
+    expect(stops.slice(0, 3)).toEqual(['Semua', 'Status', 'Tabel daftar order, dapat digeser ke samping']); // the filters come first
     expect(stops.findIndex((s) => s.startsWith('Lihat detail'))).toBeGreaterThan(stops.indexOf('Tabel daftar order, dapat digeser ke samping'));
     expect(stops.indexOf('Sebelumnya')).toBeGreaterThan(stops.findLastIndex((s) => s.startsWith('Lihat detail')));
     expect(stops.at(-1)).toBe('Berikutnya');
@@ -118,13 +115,13 @@ describe('the detail is structured for a reader', () => {
   });
 
   it('data that is not available is said in words in the cards (never an empty list, a zero, or a made-up "none")', () => {
-    render(<OrderDetailPage {...detail} summary={null} funds={null} fills={null} events={null} />);
+    render(<OrderDetailPage {...detail} order={{ ...detail.order, orderType: null }} funds={null} fills={null} events={null} />);
     expect(screen.getByRole('region', { name: 'Isian (fill)' })).toHaveTextContent('Isian order ini belum tersedia.');
     expect(screen.getByRole('region', { name: 'Riwayat kejadian' })).toHaveTextContent('Riwayat kejadian order ini belum tersedia.');
     expect(screen.getByRole('region', { name: 'Dana untuk order ini' })).toHaveTextContent('Rincian dana untuk order ini belum tersedia.');
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Ringkasan order' })).toHaveTextContent('Belum tersedia'); // average price and fees: shown as unavailable, never 0
+    expect(screen.getByRole('region', { name: 'Ringkasan order' })).toHaveTextContent('Belum tersedia'); // an order type that was not given
   });
 
   it('the disabled cancel button is described by a sentence that says why; it is not a link and sends nothing', async () => {

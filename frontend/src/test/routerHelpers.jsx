@@ -19,7 +19,7 @@ export function sessionFor(user) {
 }
 
 /**
- * Render the real route tree at `path`, inside a MemoryRouter (the app itself uses BrowserRouter).
+ * Render the real route tree at `path` (an address, or a location with its navigation state), inside a MemoryRouter (the app itself uses BrowserRouter).
  * `user` null/omitted: the auth store stays in its initial state ("checking"). With a user, the session is set the
  * way the auth batch will set it. Tests only: nothing in the application does this.
  */
@@ -38,6 +38,9 @@ export function renderApp(path, { user = null, status, accessToken } = {}) {
 }
 
 export const currentLocation = () => screen.getByTestId('location').textContent;
+
+/** The page the sign-in screen will return to, or null. */
+export const rememberedPage = () => screen.getByTestId('location').getAttribute('data-next');
 
 /** The Authorization header the app must send for the CURRENT session of the store (the token `renderApp` set, issued by the auth mock when it knows the user). */
 export const currentBearer = () => `Bearer ${useAuthStore.getState().accessToken}`;

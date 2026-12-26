@@ -5,7 +5,7 @@ import { getMarketApi, getPortfolioApi } from '../../services/readTransport.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { buildHero, describeSectionError } from '../dashboard/dashboardModel.js';
 import { useWorkspaceAccount } from '../market/useWorkspaceAccount.js';
-import { buildEquity, buildHoldings, buildRun } from './portfolioModel.js';
+import { buildAllocation, buildEquity, buildHoldings, buildRun } from './portfolioModel.js';
 import { useLanguage } from '../../i18n/index.js';
 
 const authContextNow = () => `auth:${useAuthStore.getState().generation}`;
@@ -31,7 +31,7 @@ function sectionOf(read, build, language) {
  * Every private read is keyed by the REQUEST CONTEXT (session, workspace, account, run): when any of them changes the read is aborted and its data cleared, an answer that arrives for another context
  * is dropped, and the service refuses an answer that says it is about another account or run. So the cards can never be made of answers from different contexts, and nothing of a previous account, run
  * or session is shown, not even for a render. No account or no run means NO private request. A read that fails does not take the others down: each card has its own state and its own retry, and a total that
- * needs a missing read is "Belum tersedia" (never a sum of what is left). "Komposisi aset" and "Mutasi kas" have no endpoint in the contract and are `unavailable`. No timer, no polling, no cache, no
+ * needs a missing read is "Belum tersedia" (never a sum of what is left). "Komposisi aset" comes from the performance read; "Mutasi kas" is not read by this app yet (docs/backend-dependencies.md, PRT-06) and is `unavailable`. No timer, no polling, no cache, no
  * store of business data, no write.
  */
 export function usePortfolio() {
@@ -72,6 +72,6 @@ export function usePortfolio() {
     const holdings = sectionOf(positions, (answer) => buildHoldings({ positions: answer.positions, performance: perf, lotSizes, language }), language);
     if (holdings.status === 'ready') holdings.reload = () => Promise.all([positions.refresh(), performance.refresh()]);
     const run = { status: 'ready', data: buildRun({ run: workspace.run, runs: runs.hasLoaded ? runs.data.runs : null, performance: perf, language }) };
-    return { status: 'ready', account, equity, allocation: UNAVAILABLE, holdings, run, ledger: UNAVAILABLE };
+    return { status: 'ready', account, equity, allocation: sectionOf(performance, (data) => buildAllocation(data, language), language), holdings, run, ledger: UNAVAILABLE };
   }, [workspace.account, workspace.run, workspace.accountsStatus, workspace.accountId, workspace.retryAccounts, ready, performance, cash, positions, runs, lots, language]);
 }

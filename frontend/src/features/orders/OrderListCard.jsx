@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, EmptyState, ErrorState, LoadingState, MoneyText, Reveal, StatusBadge, StockLogo } from '../../components/index.js';
+import { Button, CellLabel, EmptyState, ErrorState, LoadingState, LotBar, MoneyText, Reveal, StatusBadge, StockLogo } from '../../components/index.js';
 import { cx } from '../../utils/cx.js';
 import { formatInstant } from '../../utils/dates.js';
 import { formatFilledOf, formatOrderNumber, formatQuantity } from './orderFormat.js';
@@ -40,7 +40,8 @@ const EMPTY = ['none', 'filtered', 'noAccount', 'noRun'];
  * "Daftar order" card (FigCraft "Daftar order"): the views, the status filter, the table of ONE page of orders, and the footer. It draws the state of the read it is given (loading, failed,
  * empty in its several ways, or the page) and fetches nothing. "Semua" clears the filter; "Terbuka" and "Selesai" (groups of statuses) are not in the contract (its filter takes ONE status), so
  * they stay drawn and disabled with their reason, and the status select is the filter that exists. Paging is the server's: the buttons ask the caller for the previous or next page. A row opens
- * its detail through the "Lihat detail" link. The reason of a finished order and the quantities in lots come from data the caller may not have: a missing one is "Belum tersedia" or shares.
+ * its detail through the "Lihat detail" link. On a phone each row is a small card of two columns instead of a table to scroll sideways; the roles are written out because a browser may drop them
+ * from a table that is laid out as a grid. The reason of a finished order and the quantities in lots come from data the caller may not have: a missing one is "Belum tersedia" or shares.
  *
  * @param {object} props
  * @param {{ status: 'loading' | 'error' | 'empty' | 'ready', polling?: boolean, reason?: 'none' | 'filtered' | 'range' | 'noAccount' | 'noRun', error?: any, retry?: () => void, retrying?: boolean, stale?: boolean,
@@ -67,11 +68,8 @@ export function OrderListCard({ section, page, status = null, onPageChange, onSt
       <h2 id="daftar-order-title" ref={titleRef} tabIndex={-1} className="sr-only">{t('list.title')}</h2>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="group" aria-label={t('list.view')} className="inline-flex max-w-full rounded-pill bg-disabled">
-          {status === null ? (
-            <span aria-current="true" className="mo-fade inline-flex min-h-11 items-center rounded-pill bg-panel px-3 text-label font-bold text-ink shadow-card sm:px-4">{t('list.all')}</span>
-          ) : (
-            <button type="button" onClick={() => onStatusChange(null)} className="mo-tint focus-ring min-h-11 rounded-pill px-3 text-label text-ink hover:bg-panel/60 sm:px-4">{t('list.all')}</button>
-          )}
+          {/* one button, chosen or not: a pressed view keeps the focus */}
+          <button type="button" aria-current={status === null ? 'true' : undefined} onClick={status === null ? undefined : () => onStatusChange(null)} className={cx('mo-tint focus-ring min-h-11 rounded-pill px-3 text-label text-ink sm:px-4', status === null ? 'bg-panel font-bold shadow-card' : 'hover:bg-panel/60')}>{t('list.all')}</button>
           {['open', 'done'].map((name) => (
             <button key={name} type="button" disabled aria-describedby="kelompok-catatan" title={t('list.groupSoon')} className="focus-ring min-h-11 cursor-not-allowed rounded-pill px-3 text-label text-ink-3 sm:px-4">
               {t(`list.${name}`)}
@@ -99,31 +97,31 @@ export function OrderListCard({ section, page, status = null, onPageChange, onSt
         {section.status === 'ready' ? (
           <>
             {section.stale ? <p role="status" className="mt-4 rounded-md bg-warning-soft px-4 py-3 text-label text-warning">{t('list.stale')}</p> : null}
-            <div role="region" aria-label={t('list.table')} tabIndex={0} className="focus-ring relative mt-6 overflow-x-auto rounded-sm">
-              <table className="w-full min-w-[880px] border-collapse text-body">
+            <div role="region" aria-label={t('list.table')} tabIndex={0} className="focus-ring relative mt-6 rounded-sm md:overflow-x-auto">
+              <table role="table" className="w-full border-collapse text-body max-md:block md:min-w-[880px]">
                 <caption className="sr-only">{t('list.caption')}</caption>
-                <thead>
-                  <tr className="bg-bg text-label text-ink-2">
-                    <th scope="col" className="rounded-l-md px-4 py-3 text-left font-normal">{t('col.time')}</th>
-                    <th scope="col" className="px-4 py-3 text-left font-normal">{t('col.order')}</th>
-                    <th scope="col" className="px-4 py-3 text-left font-normal">{t('col.stock')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.quantity')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.limit')}</th>
-                    <th scope="col" className="px-4 py-3 text-right font-normal">{t('col.filled')}</th>
-                    <th scope="col" className="px-4 py-3 text-left font-normal">{t('col.status')}</th>
-                    <th scope="col" className="rounded-r-md px-4 py-3 text-right font-normal">{t('col.action')}</th>
+                <thead role="rowgroup" className="max-md:sr-only">
+                  <tr role="row" className="bg-bg text-label text-ink-2">
+                    <th role="columnheader" scope="col" className="rounded-l-md px-4 py-3 text-left font-normal">{t('col.time')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-left font-normal">{t('col.order')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-left font-normal">{t('col.stock')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-right font-normal">{t('col.quantity')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-right font-normal">{t('col.limit')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-right font-normal">{t('col.filled')}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-3 text-left font-normal">{t('col.status')}</th>
+                    <th role="columnheader" scope="col" className="rounded-r-md px-4 py-3 text-right font-normal">{t('col.action')}</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup" className="max-md:block">
                   {data.rows.map((row) => {
                     const side = Object.hasOwn(SIDE_COLORS, row.side) ? { word: t(`side.${row.side}`), color: SIDE_COLORS[row.side] } : { word: String(row.side), color: 'text-ink' };
                     const state = describeOrderStatus(row.status, language);
                     const number = formatOrderNumber(row.id);
                     return (
-                      <tr key={row.id} className="mo-tint border-b border-line align-middle last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
-                        <td className="rounded-l-md px-4 py-4 text-ink"><When value={row.placedAt} /></td>
-                        <th scope="row" className="px-4 py-4 text-left font-normal text-ink-2">{number}</th>
-                        <td className="px-4 py-4">
+                      <tr role="row" key={row.id} className="mo-tint max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:items-center max-md:gap-x-4 max-md:pb-1 max-md:pt-4 border-b border-line align-middle last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
+                        <td role="cell" className="text-ink max-md:order-3 max-md:row-span-2 md:rounded-l-md md:px-4 md:py-4"><When value={row.placedAt} /></td>
+                        <th role="rowheader" scope="row" className="px-4 py-4 text-left font-normal text-ink-2 max-md:sr-only">{number}</th>
+                        <td role="cell" className="max-md:order-1 max-md:pb-3 md:px-4 md:py-4">
                           <span className="flex items-center gap-3">
                             <StockLogo symbol={row.symbol} />
                             <span>
@@ -132,11 +130,14 @@ export function OrderListCard({ section, page, status = null, onPageChange, onSt
                             </span>
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-right font-bold text-ink">{formatQuantity(row.quantity, row.lotSize, language) ?? t('notAvailable')}</td>
-                        <td className="whitespace-nowrap px-4 py-4 text-right text-ink"><MoneyText value={row.limitPrice} symbol={false} /></td>
-                        <td className="whitespace-nowrap px-4 py-4 text-right text-ink-2">{formatFilledOf(row.filledQuantity, row.quantity, row.lotSize, language) ?? t('notAvailable')}</td>
-                        <td className="px-4 py-4"><StatusBadge tone={state.tone} changeValue={row.status} className="whitespace-nowrap text-label">{state.label}</StatusBadge></td>
-                        <td className="rounded-r-md px-4 py-3 text-right">
+                        <td role="cell" className="whitespace-nowrap text-right text-ink max-md:order-4 md:px-4 md:py-4">{formatQuantity(row.quantity, row.lotSize, language) ?? t('notAvailable')}</td>
+                        <td role="cell" className="text-right text-ink max-md:order-5 md:whitespace-nowrap md:px-4 md:py-4"><CellLabel>{t('limitShort')}</CellLabel><MoneyText value={row.limitPrice} symbol={false} /></td>
+                        <td role="cell" className="whitespace-nowrap text-ink-2 max-md:order-6 md:px-4 md:py-4 md:text-right">
+                          {formatFilledOf(row.filledQuantity, row.quantity, row.lotSize, language) ?? t('notAvailable')}
+                          {row.filledQuantity === null ? null : <LotBar filled={row.filledQuantity} total={row.quantity} lotSize={row.lotSize} className="mt-1.5 w-24 md:ml-auto" />}
+                        </td>
+                        <td role="cell" className="text-right max-md:order-2 max-md:pb-3 md:px-4 md:py-4 md:text-left"><StatusBadge tone={state.tone} changeValue={row.status} className="text-label md:whitespace-nowrap">{state.label}</StatusBadge></td>
+                        <td role="cell" className="text-right max-md:order-7 md:rounded-r-md md:px-4 md:py-3">
                           <OrderLink to={`/app/orders/${row.id}`} className="mo-ulink focus-ring inline-flex min-h-11 items-center whitespace-nowrap -mx-1 rounded-sm px-1 text-label font-bold text-ink underline">
                             {t('list.detail')}{' '}<span className="sr-only">{t('list.orderNo', { number })}</span>
                           </OrderLink>

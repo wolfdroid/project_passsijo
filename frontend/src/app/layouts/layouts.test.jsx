@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetAuthStoreForTests } from '../../stores/useAuthStore.js';
@@ -39,6 +39,7 @@ describe('PublicLayout', () => {
     const access = screen.getByRole('navigation', { name: 'Akses akun' });
     expect(within(access).getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/login');
     expect(within(access).getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/register');
+    expect(within(access).getAllByRole('link').filter((link) => link.classList.contains('bg-action')).map((link) => link.textContent)).toEqual(['Daftar']); // one primary action
   });
 
   it('on the registration page the action is "Masuk"', () => {
@@ -128,6 +129,35 @@ describe('CustomerLayout', () => {
     await userEvent.click(button);
     await userEvent.click(screen.getByRole('link', { name: 'Order' }));
     expect(currentLocation()).toBe('/app/orders');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('the open menu lies over the page: Escape closes it and gives the focus back; another page, or a press or focus outside the header, closes it too', async () => {
+    renderApp('/app/simulasi-dan-akun-asli', { user: CUSTOMER });
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(document.getElementById(button.getAttribute('aria-controls'))).toHaveClass('absolute', 'xl:static');
+    await userEvent.click(button);
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'Beranda' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    button.blur(); // Safari gives a clicked button no focus
+    await userEvent.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    screen.getByRole('link', { name: 'Komunitas' }).focus();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.tab(); // the first link after the header
+    expect(screen.getByRole('banner')).not.toContainElement(document.activeElement);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    fireEvent.pointerDown(screen.getByRole('main')); // a tap, also in a browser that moves no focus for it (Safari)
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole('link', { name: 'BIONS, ke Beranda' })); // a link that is not of the menu
+    expect(currentLocation()).toBe('/app');
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 

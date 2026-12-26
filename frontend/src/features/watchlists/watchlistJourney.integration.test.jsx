@@ -91,7 +91,6 @@ describe('the journey: Pasar -> Detail saham -> add -> Kelola pantauan -> Detail
     const card = await screen.findByRole('region', { name: 'Pantauan Utama' });
     const row = within(card).getByRole('row', { name: /BNSA/ });
     expect(within(row).getByText('5.500,00')).toBeInTheDocument();
-    expect(within(row).getByText('Perubahan belum tersedia')).toBeInTheDocument(); // no change is made up
 
     await user.click(within(row).getByRole('link', { name: /BNSA/ }));
     expect(currentLocation()).toBe('/app/market/1');
@@ -137,7 +136,6 @@ describe('Kelola pantauan', () => {
     renderApp('/app/watchlists', { user: CUSTOMER });
     await user.click(await screen.findByRole('button', { name: 'Tambah saham ke Pantauan utama' }, FIRST_RENDER_WAIT));
     const picker = await screen.findByRole('region', { name: 'Pilih saham untuk Pantauan utama' });
-    expect(within(picker).getByText('Pencarian belum tersedia; daftar saham dibuka per halaman.')).toBeInTheDocument();
     await user.click(await within(picker).findByRole('button', { name: 'Tambah BMDK ke Pantauan utama' }));
     expect(await screen.findByText('BMDK ditambahkan ke Pantauan utama.')).toBeInTheDocument();
     expect(writes().map((request) => `${request.method} ${request.path}`)).toEqual(['POST /watchlists/1/items']);
@@ -162,7 +160,7 @@ describe('Kelola pantauan', () => {
     expect(within(strip()).getByRole('link', { name: /PNGN/ })).toBeInTheDocument();
   });
 
-  it('several lists are several cards (nothing is merged, each says its name), and the page says the strip above is all of them', async () => {
+  it('several lists are several cards (nothing is merged, each says its name), and the strip above is all of them', async () => {
     resetWatchlistMock({ lists: [
       { watchlistId: 1, name: 'Bank', createdAt: '2026-12-01T02:00:00Z', items: [] },
       { watchlistId: 2, name: 'Teknologi', createdAt: '2026-12-02T02:00:00Z', items: [] },
@@ -172,7 +170,6 @@ describe('Kelola pantauan', () => {
     renderApp('/app/watchlists', { user: CUSTOMER });
     expect(await screen.findByRole('region', { name: 'Bank' }, FIRST_RENDER_WAIT)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Teknologi' })).toBeInTheDocument();
-    expect(screen.getByText(/Anda punya 2 daftar/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Bank' })).getByRole('row', { name: /BNSA/ })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Teknologi' })).getByRole('row', { name: /BNSA/ })).toBeInTheDocument();
     expect(await within(strip()).findAllByRole('link', { name: /BNSA/ })).toHaveLength(1); // the strip shows an instrument once

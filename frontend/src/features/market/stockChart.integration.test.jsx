@@ -91,7 +91,7 @@ describe('the chart reads the bars of the contract', () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const chart = await panel();
     await waitFor(() => expect(candles(chart)).toBe(22));
-    await user.click(within(chart).getByRole('button', { name: 'Tampilkan tabel data' }));
+    await user.click(within(chart).getByRole('button', { name: 'Tabel data' }));
     const rows = within(within(chart).getByRole('table')).getAllByRole('row');
     expect(rows).toHaveLength(23);
     expect(rows[1]).toHaveTextContent('11 Nov 2026');
@@ -282,12 +282,12 @@ describe('context safety of the chart', () => {
 });
 
 describe('the price change and the freshness of the quote', () => {
-  it('the same trading day: the change is the quote against the bar\'s previous close, exactly, with its caption', async () => {
+  it('the same trading day: the change is the quote against the bar\'s previous close, exactly, with the time of the price', async () => {
     renderApp('/app/market/1', { user: CUSTOMER });
     const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
     expect(await within(summary).findByText('+150,00')).toBeInTheDocument();
     expect(within(summary).getByText('(+2,80%)')).toBeInTheDocument();
-    expect(summary.textContent).toMatch(/dari penutupan sebelumnya, harga sintetis 10 Des 2026, 14.05 WIB/);
+    expect(summary.textContent).toMatch(/harga sintetis 10 Des 2026, 14.05 WIB/);
   });
 
   it('a quote of ANOTHER day than the latest bar gives no change (days are not mixed); the figures of today still follow the server day: "Perubahan belum tersedia"', async () => {
@@ -298,9 +298,9 @@ describe('the price change and the freshness of the quote', () => {
     await waitFor(() => expect(barsRequests(1).length).toBe(1));
     await sleep(150);
     expect(within(summary).getByText('Perubahan belum tersedia')).toBeInTheDocument();
-    expect(summary.textContent).not.toMatch(/dari penutupan/);
+    expect(summary.textContent).not.toMatch(/\+150|2,80/);
     const info = await screen.findByRole('region', { name: 'Harga hari ini dan aturan perdagangan' });
-    expect(await within(info).findByText('Sesi masih berjalan')).toBeInTheDocument(); // today is the SERVER's (the bars' `to`), not the quote's claim
+    expect(await within(info).findByText('Berjalan')).toBeInTheDocument(); // today is the SERVER's (the bars' `to`), not the quote's claim
   });
 
   it('a stale quote gives no change, and says the data may have changed', async () => {
@@ -312,14 +312,14 @@ describe('the price change and the freshness of the quote', () => {
     await sleep(150);
     expect(within(summary).getByRole('note')).toHaveTextContent(/Data mungkin sudah berubah/);
     expect(within(summary).getByText('Perubahan belum tersedia')).toBeInTheDocument();
-    expect(screen.getByText('Umur harga saat dibaca server: 15 menit, batas 5 menit.')).toBeInTheDocument();
+    expect(screen.getByText('Umur harga 15 menit, batas 5 menit.')).toBeInTheDocument();
   });
 
   it('a market that is CLOSED with a fresh quote is not stale: it keeps its change and shows no stale note', async () => {
     server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ tradingStatus: 'CLOSED' }))));
     renderApp('/app/market/1', { user: CUSTOMER });
     const summary = await screen.findByRole('region', { name: 'Kutipan BNSA' });
-    expect(await within(summary).findByText('Sesi simulasi tutup')).toBeInTheDocument();
+    expect(await within(summary).findByText('Sesi tutup')).toBeInTheDocument();
     expect(await within(summary).findByText('+150,00')).toBeInTheDocument();
     expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
   });
@@ -336,7 +336,7 @@ describe('the price change and the freshness of the quote', () => {
   });
 
   it('the quote without an age shows no age (nothing is made up)', async () => {
-    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ ageSeconds: undefined }))));
+    server.use(http.get('*/api/v1/instruments/1/quote', () => HttpResponse.json(quoteJson({ isStale: true, ageSeconds: undefined }))));
     renderApp('/app/market/1', { user: CUSTOMER });
     await within(await screen.findByRole('region', { name: 'Kutipan BNSA' })).findByText('5.500,00');
     expect(screen.queryByText(/Umur harga/)).not.toBeInTheDocument();

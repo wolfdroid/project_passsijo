@@ -4,7 +4,7 @@ import { Button } from '../atoms/Button.jsx';
 import { COMPONENT_MESSAGES } from '../messages.js';
 
 const TONES = {
-  success: { box: 'bg-primary-soft text-primary-ink', role: 'status' },
+  success: { box: 'mo-enter bg-primary-soft text-primary-ink', role: 'status' },
   info: { box: 'bg-bg text-ink-2', role: 'status' },
   uncertain: { box: 'bg-warning-soft text-warning', role: 'alert' },
   error: { box: 'bg-loss-soft text-loss', role: 'alert' },

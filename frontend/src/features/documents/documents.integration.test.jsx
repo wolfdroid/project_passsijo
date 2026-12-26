@@ -99,7 +99,7 @@ describe('the list (FigCraft s24)', () => {
     expect(currentLocation()).toBe('/app/documents?type=MONTHLY_STATEMENT');
     await waitFor(async () => expect(within(await table()).getAllByRole('row').slice(1)).toHaveLength(1));
     expect(requests.some((request) => request.search.includes('documentType=MONTHLY_STATEMENT'))).toBe(true);
-    expect(screen.getByText('Laporan bulanan', { selector: '[aria-current="true"]' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Laporan bulanan', current: true })).toHaveFocus(); // the same button: a keyboard user keeps the place
     await user.click(screen.getByRole('button', { name: 'Semua' }));
     expect(currentLocation()).toBe('/app/documents');
   });

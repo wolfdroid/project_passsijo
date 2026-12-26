@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEquity, buildHoldings, buildRun, isPerformanceConsistent, ledgerReadsDiffer } from './portfolioModel.js';
+import { buildAllocation, buildEquity, buildHoldings, buildRun, isPerformanceConsistent, ledgerReadsDiffer } from './portfolioModel.js';
 
 const NOW = '2026-12-10T07:06:00Z';
 const performance = (over = {}) => ({
@@ -79,9 +79,9 @@ describe('the holdings are the positions, valued by the performance and sized by
     expect(view.rows.every((row) => row.marketValue === null && row.lastPrice === null)).toBe(true);
   });
 
-  it('the price is the performance price (not a quote), the note says the service computed the value at the read and from "harga terakhir yang tersedia" (not "penutupan"), and the contract definition of "bisa dijual" is the only rule stated', () => {
+  it('the price is the performance price (not a quote), the note says when the value was worked out and from "harga terakhir yang tersedia" (not "penutupan"), and the contract definition of "bisa dijual" is the only rule stated', () => {
     const view = buildHoldings({ positions, performance: performance(), lotSizes });
-    expect(view.priceNote).toMatch(/^Nilai dihitung layanan pada 10 Des 2026.*dari harga terakhir yang tersedia\.$/); // asOf of the read is the time of the REQUEST, so the note does not call it the price's time
+    expect(view.priceNote).toMatch(/^Dihitung 10 Des 2026.*dari harga terakhir yang tersedia\.$/); // asOf of the read is the time of the REQUEST, so the note does not call it the price's time
     expect(view.priceNote).not.toMatch(/penutupan|Harga terakhir yang tersedia, per/);
     expect(view.note).toMatch(/sudah settle dikurangi yang ditahan/);
     expect(view.note).not.toMatch(/T\+2|08\.00/);
@@ -164,6 +164,20 @@ describe('a valuation that is not complete has no value figures (12d)', () => {
   });
 });
 
+describe('the split of cash and shares', () => {
+  it('gives the shares of the Beranda with the two amounts of the contract', () => {
+    expect(buildAllocation(performance()).slices).toEqual([
+      { id: 'cash', label: 'Kas', share: 46.5, amount: '4992500.00' },
+      { id: 'stocks', label: 'Saham', share: 53.5, amount: '5750000.00' },
+    ]);
+  });
+
+  it('is not drawn when the value of the shares is not known or the figures contradict each other', () => {
+    expect(buildAllocation(performance({ valuationComplete: false, marketValue: null, totalEquity: null, netProfitLoss: null, unrealizedProfitLoss: null }))).toBeNull();
+    expect(buildAllocation(performance({ totalEquity: '1.00' }))).toBeNull();
+  });
+});
+
 describe('two reads of one ledger (12c)', () => {
   it('the cash read and the performance read agree when they give the same balances; any difference in the three they share is "differs"', () => {
     const cashSame = { ...cash, settledCash: '4992500.00', unsettledBuyPayables: '248372.00', unsettledSellReceivables: '0.00' };
@@ -192,9 +206,7 @@ describe('holdings across two reads and zero-share positions (12c)', () => {
   it('a position of zero shares is a row as given: zero shares, flagged, no valuation (null, not zero), no average price; nothing is inferred', () => {
     const view = buildHoldings({ positions: [owned, sold], performance: performance(), lotSizes });
     expect(view.rows[1]).toMatchObject({ symbol: 'BMDK', ownedShares: 0, sellableShares: 0, zero: true, averagePrice: null, lastPrice: null, marketValue: null, unrealizedProfitLoss: null });
-    expect(view.hasZero).toBe(true);
     expect(view.readsDiffer).toBe(false); // the performance does not value what is not owned: that is not a disagreement
-    expect(buildHoldings({ positions: [owned], performance: performance(), lotSizes }).hasZero).toBe(false);
   });
 
   it('a zero position is kept in the order the service gave (not sorted away, not filtered)', () => {

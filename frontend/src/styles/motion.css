@@ -26,7 +26,8 @@
 
 /* A12: driven by aria-expanded of the button it sits in. */
 .mo-chevron { display: inline-flex; }
-[aria-expanded='true'] > .mo-chevron { transform: rotate(180deg); }
+/* …or in the face of that button (the Button atom wraps its label in one). */
+:is([aria-expanded='true'], [aria-expanded='true'] > .mo-face) > .mo-chevron { transform: rotate(180deg); }
 [open] > summary > .mo-chevron { transform: rotate(90deg); }
 
 /* A05, M03, M05, P05: an empty mark beside a value that changed. Invisible unless it is fading. */
@@ -186,7 +187,7 @@
 
   /* A10, A12, A14, L02: changes that can be reversed halfway */
   :root:not([data-motion='reduce']) .mo-chevron { transition: transform var(--mo-enter) var(--mo-both); }
-  :root:not([data-motion='reduce']) .mo-thumb { transition: transform var(--mo-enter) var(--mo-both); }
+  :root:not([data-motion='reduce']) .mo-thumb { transition: transform var(--mo-enter) var(--mo-both), background-color var(--mo-enter) var(--mo-both); }
   :root:not([data-motion='reduce']) :is(.mo-link-text, .mo-nav-link)::after { transition: transform var(--mo-enter) var(--mo-out); }
 
   /* One entrance for a whole group or surface: never on its children too. */
@@ -218,8 +219,10 @@
 
   /* O15 for a post, A13 for the icon of a button, and its short name */
   :root:not([data-motion='reduce']) .mo-post { transition: border-color var(--mo-fast) var(--mo-out); }
-  :root:not([data-motion='reduce']) .mo-ulink { transition: text-decoration-color var(--mo-fast) var(--mo-out), text-decoration-thickness var(--mo-fast) var(--mo-out); }
+  /* :not(:disabled) makes it as specific as .mo-tint, which it follows: a link button has both classes, and its line eases like every other one. */
+  :root:not([data-motion='reduce']) .mo-ulink:not(:disabled) { transition: color var(--mo-fast) var(--mo-out), text-decoration-color var(--mo-fast) var(--mo-out), text-decoration-thickness var(--mo-fast) var(--mo-out); }
   :root:not([data-motion='reduce']) .mo-list { transition: opacity var(--mo-fast) var(--mo-out); }
+  :root:not([data-motion='reduce']) .mo-list.mo-busy { transition-delay: 160ms; } /* a quick answer never dims the list: it would read as a blink */
   :root:not([data-motion='reduce']) .mo-icon { transition: transform var(--mo-enter) var(--mo-out); }
   :root:not([data-motion='reduce']) :is(.mo-control, .mo-link):focus-visible .mo-icon { transform: translateY(-2px); }
   :root:not([data-motion='reduce']) .mo-tip::after { transition: opacity var(--mo-fast) var(--mo-out); }

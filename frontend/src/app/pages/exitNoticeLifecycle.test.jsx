@@ -70,7 +70,7 @@ describe('the notice is shown once per event', () => {
 
   it('stays readable for the whole visit, through re-renders and a failed sign-in attempt', async () => {
     endWith('SIGNED_OUT', { explicitSignOut: true });
-    renderAt('/login?next=%2Fapp');
+    renderAt('/login');
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/Nama pengguna/), 'raka_demo');
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
@@ -154,12 +154,12 @@ describe('the notice is classified by its kind', () => {
 });
 
 describe('the guard keeps the navigation', () => {
-  it('after the exit, a protected page never flashes private content and next stays an internal path', async () => {
+  it('after the exit, a protected page never flashes private content and the last page is not remembered', async () => {
     endWith('SIGNED_OUT', { explicitSignOut: true });
     renderAt('/app');
     await screen.findByRole('heading', { level: 1, name: 'Masuk' });
     expect(screen.queryByRole('navigation', { name: 'Navigasi utama' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('location').textContent).toMatch(/^\/login\?next=%2Fapp$/);
-    expect(screen.getByTestId('location').textContent).not.toMatch(/https?:|\/\//);
+    expect(screen.getByTestId('location').textContent).toBe('/login');
+    expect(screen.getByTestId('location')).not.toHaveAttribute('data-next');
   });
 });

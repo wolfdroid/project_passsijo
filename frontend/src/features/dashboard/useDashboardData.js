@@ -88,7 +88,7 @@ export function useDashboardData() {
 
     const performanceView = scoped(performance, (data) => data, { key: 'performance' });
     const equity = performanceView.data
-      ? { ...performanceView, data: buildEquity({ performance: performanceView.data, cash: cash.hasLoaded ? cash.data : null, run }) }
+      ? { ...performanceView, data: buildEquity({ performance: performanceView.data, cash: cash.hasLoaded ? cash.data : null }) }
       : performanceView;
 
     const positionsView = scoped(positions, (list) => list, { key: 'positions', empty: (list) => list.length === 0 });

@@ -1,8 +1,8 @@
-import { Button, Icon, InlineNotice, StatusBadge, Timestamp } from '../../components/index.js';
+import { Button, Disclosure, Icon, InlineNotice, StatusBadge, Timestamp } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
 import { RevealableUsername } from '../staff/RevealableUsername.jsx';
-import { CARD, CardHead, Fact, FactRows, GOLDEN, More, PAGE, PageTop, ReadState, RefusalAlert, UncertainNotice } from '../staff/StaffParts.jsx';
+import { CARD, CardHead, Fact, FactRows, GOLDEN, PAGE, PageTop, ReadState, RefusalAlert, UncertainNotice } from '../staff/StaffParts.jsx';
 import { CaseMessage } from './CaseMessage.jsx';
 import { InternalNotes } from './InternalNotes.jsx';
 import { SUPPORT_MESSAGES } from './messages.js';
@@ -45,7 +45,7 @@ function CaseFacts({ supportCase }) {
         <Fact icon="schedule" label={t('due')}><Timestamp value={supportCase.firstResponseDueAt} placeholder={t('noDue')} /></Fact>
         <Fact icon="check-circle" label={t('resolveDue')}><Timestamp value={supportCase.resolutionDueAt} placeholder={t('noDue')} /></Fact>
       </dl>
-      <div className="border-t border-line pt-1"><More label={shared('details')}><FactRows rows={more} /></More></div>
+      <div className="border-t border-line pt-1"><Disclosure label={shared('details')}><FactRows rows={more} /></Disclosure></div>
     </section>
   );
 }

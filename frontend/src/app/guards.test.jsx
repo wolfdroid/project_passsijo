@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetAuthStoreForTests, useAuthStore } from '../stores/useAuthStore.js';
-import { currentLocation, renderApp } from '../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../test/routerHelpers.jsx';
 import { CUSTOMER, STAFF, SYSTEM_USER, sessionOf } from '../test/authFixtures.js';
 import { RequireSession } from './guards.jsx';
 
@@ -37,18 +37,21 @@ describe('status "checking": the session has not been checked yet', () => {
 describe('status "anonymous": no session', () => {
   it('redirects to /login and remembers an allowlisted page', () => {
     renderApp('/app/orders/5?status=WORKING', { status: 'anonymous' });
-    expect(currentLocation()).toBe(`/login?next=${encodeURIComponent('/app/orders/5?status=WORKING')}`);
+    expect(currentLocation()).toBe('/login'); // the address says nothing
+    expect(rememberedPage()).toBe('/app/orders/5?status=WORKING');
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk' })).toBeInTheDocument();
   });
 
   it('redirects without remembering a page that is not allowlisted', () => {
     renderApp('/app/rahasia', { status: 'anonymous' });
     expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBeNull();
   });
 
   it('protects the staff area and onboarding', () => {
     const first = renderApp('/staff/log-audit', { status: 'anonymous' });
-    expect(currentLocation()).toBe(`/login?next=${encodeURIComponent('/staff/log-audit')}`);
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/staff/log-audit');
     first.unmount();
     renderApp('/onboarding', { status: 'anonymous' });
     expect(currentLocation()).toBe('/login');
@@ -64,7 +67,8 @@ describe('status "anonymous": no session', () => {
     renderApp('/app', { user: CUSTOMER });
     expect(screen.getByRole('heading', { level: 1, name: 'Beranda' })).toBeInTheDocument();
     act(() => useAuthStore.getState().clearSession());
-    expect(currentLocation()).toBe(`/login?next=${encodeURIComponent('/app')}`);
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBe('/app');
     expect(screen.queryByRole('navigation', { name: 'Navigasi utama' })).not.toBeInTheDocument();
   });
 });
@@ -85,7 +89,7 @@ describe('status "authenticated": role scaffold', () => {
 
   it('a staff member opens the staff area, and is refused in the customer area', () => {
     const first = renderApp('/staff', { user: STAFF });
-    expect(screen.getByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ringkasan Operasional' })).toBeInTheDocument();
     first.unmount();
     renderApp('/app', { user: STAFF });
     expect(screen.getByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeInTheDocument();

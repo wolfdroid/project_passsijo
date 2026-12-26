@@ -1,7 +1,7 @@
-import { Icon } from '../../components/index.js';
+import { Disclosure, Icon } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
-import { Fact, More } from '../staff/StaffParts.jsx';
+import { Fact } from '../staff/StaffParts.jsx';
 import { RESEARCH_MESSAGES } from './messages.js';
 
 const MARK = Object.freeze({ done: 'bg-gain-soft text-gain', now: 'bg-teal-deep text-on-deep', wait: 'bg-warning-soft text-warning', blocked: 'bg-loss-soft text-loss', next: 'bg-bg text-ink-2' });
@@ -21,13 +21,13 @@ export function VersionStageGuide({ guide }) {
         {guide.stages.map((stage, index) => (
           <li key={stage.key} className={`flex min-w-0 items-center gap-3 rounded-md border p-2 sm:flex-col sm:gap-1 sm:text-center ${stage.state === 'now' ? 'border-teal-deep' : 'border-line'}`} aria-current={stage.state === 'now' ? 'step' : undefined}>
             <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full text-label font-bold ${MARK[stage.state]}`}>{stage.state === 'done' ? <Icon name="check-circle" size={20} /> : index + 1}</span>
-            <span className="min-w-0 flex-1 break-words text-label font-bold text-ink sm:flex sm:min-h-9 sm:items-center">{stage.label}</span>
+            <span className="min-w-0 flex-1 break-words text-label text-ink sm:flex sm:min-h-9 sm:items-center">{stage.label}</span>
             <span className="shrink-0 text-caption text-ink-2">{t(`stageState.${stage.state}`)}</span>
           </li>
         ))}
       </ol>
       <p className="min-w-0 break-words text-body text-ink"><span className="font-bold">{t('ver.next')}</span>{guide.next}</p>
-      <More label={shared('details')}><dl className="m-0 flex flex-col gap-3">{['who', 'needs', 'after'].map((key) => <Fact key={key} label={t(`guide.${key}`)}>{guide[key]}</Fact>)}</dl></More>
+      <Disclosure label={shared('details')}><dl className="m-0 flex flex-col gap-3">{['who', 'needs', 'after'].map((key) => <Fact key={key} label={t(`guide.${key}`)}>{guide[key]}</Fact>)}</dl></Disclosure>
     </div>
   );
 }

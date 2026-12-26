@@ -1,13 +1,11 @@
-import { StatusBadge, StockLogo } from '../../components/index.js';
+import { buttonClass, StatusBadge, StockLogo } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { ProfileAvatar } from '../profile/ProfileAvatar.jsx';
-import { OUTLINE_LINK, ProfileLink } from '../profile/ProfileLink.jsx';
+import { ProfileLink } from '../profile/ProfileLink.jsx';
 import { MY_PROFILE_PATH, profilePath } from '../profile/profileLinks.js';
 import { badgeWord } from '../profile/profileModel.js';
 import { COMMUNITY_MESSAGES } from './messages.js';
 import { CARD } from './writingParts.jsx';
-
-const WIDE_LINK = `${OUTLINE_LINK} w-full`;
 
 /** Who wrote it. Following and blocking are on the profile itself, where the whole relation is known. */
 export function AuthorCard({ post }) {
@@ -24,7 +22,7 @@ export function AuthorCard({ post }) {
         </div>
       </div>
       {badge ? <StatusBadge tone="aktif" className="mt-3">{badge}</StatusBadge> : null}
-      <ProfileLink to={post.isMine ? MY_PROFILE_PATH : profilePath(post.authorHandle)} className={`${WIDE_LINK} mt-5`}>
+      <ProfileLink to={post.isMine ? MY_PROFILE_PATH : profilePath(post.authorHandle)} className={buttonClass('secondary', 'mt-5 w-full')}>
         <span className="mo-face">{t(post.isMine ? 'author.mine' : 'author.open')}</span>
       </ProfileLink>
       {post.isMine ? null : <p className="mt-3 text-label text-ink-2">{t('author.note')}</p>}
@@ -48,7 +46,7 @@ export function StocksCard({ stocks }) {
                 {name ? <p className="break-words text-label text-ink-2">{name}</p> : null}
               </div>
             </div>
-            {instrumentId ? <ProfileLink to={`/app/market/${instrumentId}`} className={`${WIDE_LINK} mt-3`}><span className="mo-face">{t('stocks.open', { symbol })}</span></ProfileLink> : null}
+            {instrumentId ? <ProfileLink to={`/app/market/${instrumentId}`} className={buttonClass('secondary', 'mt-3 w-full')}><span className="mo-face">{t('stocks.open', { symbol })}</span></ProfileLink> : null}
           </li>
         ))}
       </ul>

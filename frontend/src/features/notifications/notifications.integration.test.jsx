@@ -208,7 +208,7 @@ describe('the bell\'s panel (FigCraft s44, with the conventions of AccountMenu)'
     renderApp('/app', { user: CUSTOMER });
     const panel = await openBell(user);
     await user.click(within(panel).getByRole('button', { name: 'Tandai semua dibaca' }));
-    await within(panel).findByText(/Jumlah belum dibaca diperbarui dari server/);
+    await within(panel).findByText('Notifikasi Anda ditandai sudah dibaca.');
     expect(writes().map((r) => `${r.method} ${r.path}`)).toEqual(['POST /notifications/read-all']);
     expect(await screen.findByRole('button', { name: 'Notifikasi, 1 belum dibaca' })).toBeInTheDocument();
   });
@@ -481,7 +481,7 @@ describe('session isolation (notifications belong to the USER, not to an account
     await waitFor(() => expect(writes()).toHaveLength(1));
     act(() => { useAuthStore.getState().clearSession(); });
     await swait(300);
-    expect(screen.queryByText(/Jumlah belum dibaca diperbarui/)).toBeNull();
+    expect(screen.queryByText('Notifikasi Anda ditandai sudah dibaca.')).toBeNull();
     expect(writes()).toHaveLength(1);
   });
 
@@ -527,7 +527,7 @@ describe('production isolation', () => {
     const user = userEvent.setup();
     renderApp('/app/notifications', { user: CUSTOMER });
     await user.click(await screen.findByRole('button', { name: 'Tandai semua dibaca' }, FIRST_RENDER_WAIT));
-    await screen.findByText(/Jumlah belum dibaca diperbarui/);
+    await screen.findByText('Notifikasi Anda ditandai sudah dibaca.');
     expect(anyWrite().every((r) => /^\/notifications\/(read-all|\d+\/read)$/.test(r.path))).toBe(true);
     expect(requests.filter((r) => /\/orders|\/runs|\/cancel|\/funding|\/statements/.test(r.path) && r.method !== 'GET')).toEqual([]);
     expect(requests.filter((r) => r.key !== null)).toEqual([]);

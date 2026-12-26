@@ -140,6 +140,24 @@ describe.each(SURFACES)('"Keluar" in the %s', (_name, open) => {
   });
 });
 
+it('the staff menu of a small screen stays open while the exit runs, so its message is seen; after that it closes again', async () => {
+  const user = userEvent.setup();
+  const wait = deferred();
+  performExit.mockReturnValue(wait.promise);
+  const exit = staff();
+  const menu = screen.getByRole('button', { name: 'Menu' });
+  await user.click(menu);
+  await user.click(exit());
+  await user.click(screen.getByRole('main'));
+  await user.keyboard('{Escape}');
+  await user.click(menu);
+  expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await act(async () => wait.resolve({ ...NOT_STARTED, error: { code: 'NETWORK_ERROR' } }));
+  expect(within(document.getElementById(menu.getAttribute('aria-controls'))).getByRole('alert')).toBeInTheDocument();
+  await user.click(screen.getByRole('main'));
+  expect(menu).toHaveAttribute('aria-expanded', 'false');
+});
+
 describe('customer menu specifics', () => {
   it('stays open while the exit runs (a click outside or Escape does not hide the answer), and shows the message in the menu', async () => {
     const user = userEvent.setup();

@@ -12,7 +12,7 @@ import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.
 import { STAFF, sessionOf } from '../../test/authFixtures.js';
 import { createFakeLockManager, installLocks } from '../../test/fakeLocks.js';
 import { setupMockServer } from '../../test/mockServer.js';
-import { currentLocation, renderApp } from '../../test/routerHelpers.jsx';
+import { currentLocation, rememberedPage, renderApp } from '../../test/routerHelpers.jsx';
 
 setupMockServer();
 
@@ -95,7 +95,8 @@ describe('a confirmed exit (HTTP 204)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Masuk' })).toBeInTheDocument();
     expect(sequence()).toEqual([paths.refresh, paths.me, paths.logout]);
     expect(hits(paths.logout)[0].authorization).toMatch(/^Bearer /);
-    expect(currentLocation()).toBe('/login?next=%2Fapp');
+    expect(currentLocation()).toBe('/login');
+    expect(rememberedPage()).toBeNull(); // the next person at this browser does not see or get the last page
     const notice = screen.getByText('Anda sudah keluar.').closest('[role="status"]');
     expect(notice).toHaveTextContent(ORDERS_NOTE);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(); // not an expired session

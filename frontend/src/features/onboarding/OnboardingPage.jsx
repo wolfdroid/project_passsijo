@@ -28,7 +28,7 @@ export function OnboardingPage({ onboarding, content, consent, risk, application
   const language = useLanguage();
   const afterTerms = ['riskLoading', 'riskError', 'readyForRiskAssessment', 'readyForApplication', 'applicationPending', 'accountPending', 'existingAccount'].includes(state);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-golden-end lg:gap-12">
       <aside aria-label={t('page.progress')} className="flex flex-col gap-4">
         <h1 className="text-section text-ink">{t('page.title')}</h1>
         <p className="text-body text-ink-2">{t('page.lead')}</p>

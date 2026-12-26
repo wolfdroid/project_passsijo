@@ -23,7 +23,7 @@ export function OutboxReplayDialog({ event, allowed, submitting, problems, refus
   return (
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
       <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{t('replay.title', { id: event.outboxEventId })}</h2>
-      <div className="flex items-start gap-2 rounded-md bg-warning-soft px-4 py-3 text-body font-bold text-warning"><Icon name="warning" size={20} /><p id={descriptionId}>{t('replay.warning')}</p></div>
+      <div className="flex items-start gap-2 rounded-md bg-warning-soft px-4 py-3 text-body text-warning"><Icon name="warning" size={20} /><p id={descriptionId}>{t('replay.warning')}</p></div>
       <p className="text-body text-ink-2">{t('replay.text')}</p>
       <DetailList event={event} />
       {!allowed ? <Alert>{t('replay.notAllowed')}</Alert> : null}

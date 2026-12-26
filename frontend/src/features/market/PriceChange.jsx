@@ -24,16 +24,15 @@ function Mark({ direction }) {
  * @param {string | null} props.last canonical money
  * @param {string | null} props.previous canonical money of the reading before
  * @param {boolean} [props.withAmount=false] "+150,00 (+2,80%)" instead of "+2,80%"
- * @param {boolean} [props.wrap=false] may break onto a second line (in a narrow column); a table cell keeps it on one line
  * @param {string} [props.className]
  */
-export function PriceChange({ last, previous, withAmount = false, wrap = false, className }) {
+export function PriceChange({ last, previous, withAmount = false, className }) {
   const t = useT(MARKET_MESSAGES);
   const change = computePriceChange(last, previous);
   if (change === null) return <span className={cx('text-ink-2', className)}>—<span className="sr-only"> {t('change.none')}</span></span>;
   const amount = formatIDR(change.amount, { symbol: false, signed: true }).replace(/^-/, MINUS);
   return (
-    <span className={cx('inline-flex items-baseline gap-1 font-bold', wrap ? 'flex-wrap' : 'whitespace-nowrap', DIRECTION_TONE_CLASS[change.direction], className)}>
+    <span className={cx('inline-flex items-baseline gap-1 whitespace-nowrap', DIRECTION_TONE_CLASS[change.direction], className)}>
       <Mark direction={change.direction} />
       <span className="sr-only">{t(`dir.${change.direction}`)} </span>
       <span>{withAmount ? `${amount} (${change.percent})` : change.percent}</span>

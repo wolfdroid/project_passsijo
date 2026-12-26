@@ -715,7 +715,7 @@ describe('UX-1B.6: one title, the queue, the layout, and what each decision does
     open('/staff/moderasi/revisi/212002');
     const form = await screen.findByRole('form', { name: 'Keputusan moderasi' }, FIRST);
     const grid = form.closest('section').parentElement;
-    expect(classes(grid)).toEqual(['xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]']);
+    expect(classes(grid)).toEqual(['xl:grid-cols-golden']);
     expect(grid.className).not.toMatch(/(^|\s)(lg|md|sm):grid-cols/);
   });
 

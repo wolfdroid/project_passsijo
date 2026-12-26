@@ -27,7 +27,6 @@ export function InstrumentPicker({ picker, busy, onAdd, onPage, onClose, id }) {
         <h3 id={titleId} className="text-sub font-bold text-ink">{t('picker.title', { list })}</h3>
         <Button variant="secondary" onClick={onClose}>{t('picker.done')}</Button>
       </div>
-      <p className="mt-1 text-label text-ink-2">{t('picker.noSearch')}</p>
 
       {picker.status === 'loading' ? <LoadingState embedded label={t('picker.loading')} className="mt-4 min-h-[160px]" /> : null}
       {picker.status === 'error' ? <ErrorState embedded className="mt-4" title={t('picker.error')} message={picker.errorMessage} onRetry={picker.retry} retrying={picker.retrying === true} /> : null}

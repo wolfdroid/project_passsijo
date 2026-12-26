@@ -106,7 +106,7 @@ describe('review: one exact order, checked by the server', () => {
     expect(line(p, 'Biaya')).toHaveTextContent('Rp4.125,00');
     await user.clear(lots(p));
     await user.type(lots(p), '4');
-    expect(line(p, 'Biaya')).toHaveTextContent('Dihitung saat ditinjau');
+    expect(line(p, 'Biaya')).toHaveTextContent('Saat ditinjau');
     await user.click(within(p).getByRole('button', { name: 'Tinjau order beli' }));
     const again = await screen.findByRole('dialog');
     await waitFor(() => expect(line(again, 'Perkiraan nilai order')).toHaveTextContent('Rp2.200.000,00'));

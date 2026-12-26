@@ -1,9 +1,8 @@
+import { buttonClass } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { VersionLine } from './ResearchCard.jsx';
 import { ResearchLink } from './ResearchLink.jsx';
-
-const PILL_LINK = 'mo-control mo-tint focus-ring inline-flex min-h-11 shrink-0 items-center justify-center rounded-pill border border-ink bg-panel px-5 text-body font-bold text-ink hover:bg-bg';
 
 /**
  * The newest document, drawn large at the top of the list (FigCraft s25): the day and version, the title, the line where the design has a summary (`about`, from the model: the contract has none), the publisher with a round avatar of its initials, whether
@@ -28,8 +27,8 @@ export function ResearchFeatured({ item }) {
               {version ? <p className="text-caption text-ink-2">{version.fileAvailable ? t('card.pdf') : t('card.noPdf')}</p> : null}
             </div>
           </div>
-          <ResearchLink to={`/app/research/${item.id}`} aria-label={t('card.read', { title: item.title })} className={PILL_LINK}>
-            {t('card.open')}
+          <ResearchLink to={`/app/research/${item.id}`} aria-label={t('card.read', { title: item.title })} className={buttonClass('secondary', 'shrink-0')}>
+            <span className="mo-face">{t('card.open')}</span>
           </ResearchLink>
         </div>
       </article>

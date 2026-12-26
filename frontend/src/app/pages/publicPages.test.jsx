@@ -20,10 +20,10 @@ describe('the public front page (/)', () => {
     renderApp('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Belajar investasi saham tanpa mempertaruhkan uang sungguhan.' })).toBeInTheDocument();
     expect(main().getByRole('img', { name: /grafik harga saham/ })).toHaveAttribute('src', expect.stringContaining('beranda-hero.webp'));
-    for (const name of ['Yang bisa Anda lakukan', 'Cara mulai', 'Siap mulai berlatih?']) expect(main().getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    for (const name of ['Yang bisa Anda lakukan', 'Cara mulai']) expect(main().getByRole('heading', { level: 2, name })).toBeInTheDocument();
     expect(main().getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Latih order', 'Pelajari dari riset', 'Evaluasi hasil', 'Buat akun', 'Lengkapi beberapa langkah', 'Mulai berlatih']);
-    expect(main().getAllByRole('link', { name: 'Buat akun' })).toHaveLength(2);
-    await user.click(main().getAllByRole('link', { name: 'Masuk' })[0]);
+    expect(main().getAllByRole('link', { name: 'Buat akun' })).toHaveLength(1); // the header has its own pair
+    await user.click(main().getByRole('link', { name: 'Masuk' }));
     expect(currentLocation()).toBe('/login');
   });
 
