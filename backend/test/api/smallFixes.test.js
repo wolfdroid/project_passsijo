@@ -67,6 +67,15 @@ describe('Retry-After on the sign-in limit', () => {
   });
 });
 
+describe('answers of a signed-in user', () => {
+  test('are never kept in a cache, not even an error', async () => {
+    const { app } = await buildTestApp();
+    const auth = await signIn(app, 'budi');
+    expect((await request(app).get('/api/v1/me').set(auth).expect(200)).headers['cache-control']).toBe('no-store');
+    expect((await request(app).get('/api/v1/me').expect(401)).headers['cache-control']).toBe('no-store');
+  });
+});
+
 describe('dates Oracle cannot store', () => {
   test('bars from the year 0000 are a 400, not a 500', async () => {
     const { app } = await buildTestApp();
