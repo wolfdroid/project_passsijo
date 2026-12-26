@@ -22,6 +22,7 @@
 import { isUniqueViolation, violatedConstraint } from '../../db/oracleErrors.js';
 import { conflict, forbidden, notFound } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
+import { maskUsername } from '../../shared/text.js';
 import { toDbTimestamp } from '../../shared/time.js';
 import { customerCanReply, MAX_OPEN_CASES_PER_CUSTOMER, newCaseNumber, SLA_POLICY_VERSION, slaDeadlines, staffAccess } from './support.rules.js';
 
@@ -46,16 +47,23 @@ function customerView(c, messages) {
   };
 }
 
-/** What staff see: who the customer is (minimal), who works on it, deadlines and every message. */
+/** What staff see: who the customer is (id and masked username), who works on it, deadlines and every message. */
 function staffView(c, messages) {
   return {
     ...customerView(c),
-    customer: { userId: c.userId, username: c.customerUsername },
+    customer: { userId: c.userId, username: maskUsername(c.customerUsername) },
     assignedTo: c.assignedUserId === null ? null : { userId: c.assignedUserId, username: c.assignedUsername },
     resolutionDueAt: c.resolutionDueAt,
     slaPolicyVersion: c.slaPolicyVersion,
     ...(messages && {
-      messages: messages.map(({ messageId, authorType, authorUsername, visibility, body, createdAt }) => ({ messageId, authorType, authorUsername, visibility, body, createdAt })),
+      messages: messages.map(({ messageId, authorType, authorUsername, visibility, body, createdAt }) => ({
+        messageId,
+        authorType,
+        authorUsername: authorType === 'CUSTOMER' ? maskUsername(authorUsername) : authorUsername,
+        visibility,
+        body,
+        createdAt,
+      })),
     }),
   };
 }

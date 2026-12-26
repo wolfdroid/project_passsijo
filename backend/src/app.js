@@ -50,6 +50,7 @@ import { createOutboxOpsRouter } from './modules/ops/outboxOps.routes.js';
 import { createIncidentsRouter } from './modules/ops/incidents.routes.js';
 import { createAuditLogRouter } from './modules/ops/auditLog.routes.js';
 import { createStaffUsersRouter } from './modules/identity/staffUsers.routes.js';
+import { createUsernameRevealsRouter } from './modules/identity/usernameReveals.routes.js';
 import { createServiceControlsRouter } from './modules/ops/serviceControls.routes.js';
 import { createPositionsRouter } from './modules/portfolio/positions.routes.js';
 import { createRequestsRouter } from './modules/requests/requests.routes.js';
@@ -118,6 +119,7 @@ export function createApp({ config, logger, db, readiness, services }) {
     }),
   );
   api.use(createStaffUsersRouter({ staffUsersService: services.staffUsers, authService: services.auth, authenticate, config }));
+  api.use(createUsernameRevealsRouter({ usernameRevealsService: services.usernameReveals, authService: services.auth, authenticate, config }));
   api.use(createIncidentsRouter({ incidentsService: services.incidents, authService: services.auth, authenticate, config }));
   api.use(createAuditLogRouter({ auditLogService: services.auditLog, authService: services.auth, authenticate, config }));
   api.use(createSupportRouter({ supportService: services.support, authService: services.auth, authenticate, config }));

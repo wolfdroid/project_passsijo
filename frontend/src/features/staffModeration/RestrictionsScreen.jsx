@@ -7,7 +7,6 @@ import { RevokeDialog } from './RevokeDialog.jsx';
 import { useUserRestrictions } from './useStaffModerationReads.js';
 import { useModerationActions } from './useStaffModerationWrites.js';
 import { checkRestrictionDraft, scopeWord } from './staffModerationModel.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { checkDuration } from '../../utils/staffModerationContract.js';
 import { canUseStaffModeration } from '../../utils/staffModerationPermissions.js';
 
@@ -87,9 +86,9 @@ export function RestrictionsScreen({ user, userId }) {
       />
       {confirmGrant && data ? (
         <ConfirmDialog
-          title={t('grant.title', { name: maskUsername(data.username) })}
+          title={t('grant.title', { name: data.username })}
           description={t('dialog.text')}
-          facts={[{ label: t('grant.user'), value: `${maskUsername(data.username)} · ID ${data.userId}` }, { label: t('grant.what'), value: scopeWord(asked.scope, language) }, { label: t('grant.length'), value: days === null ? t('grant.open') : t('grant.days', { days }) }]}
+          facts={[{ label: t('grant.user'), value: `${data.username} · ID ${data.userId}` }, { label: t('grant.what'), value: scopeWord(asked.scope, language) }, { label: t('grant.length'), value: days === null ? t('grant.open') : t('grant.days', { days }) }]}
           consequences={[t(`scopeEffect.${asked.scope}`), days === null ? t('grant.endsOpen') : t('grant.endsDays', { days }), t('grant.told')]}
           confirmLabel={t('grant.confirm')}
           warning={t('warning')}

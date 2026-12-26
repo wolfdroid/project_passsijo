@@ -385,7 +385,7 @@ describe('what the customer reads, on the SAME documents', () => {
     await step(a.token, id, 1, { action: 'publish' });
     expect(await customerList(friend)).not.toContain(id);
     const given = await grant(a.token, id, { userId: friend.userId });
-    expect(given).toMatchObject({ status: 201, data: { userId: friend.userId, username: 'pelanggan_a', documentId: id, active: true, revokedAt: null, validUntil: null } });
+    expect(given).toMatchObject({ status: 201, data: { userId: friend.userId, username: 'pe***a', documentId: id, active: true, revokedAt: null, validUntil: null } });
     expect(await customerList(friend)).toContain(id);
     expect(await customerList(other)).not.toContain(id);
     expect(await outcome(client.get(`/research/${id}`, as(other.token)))).toMatchObject({ status: 404 });
@@ -407,7 +407,7 @@ describe('what the customer reads, on the SAME documents', () => {
     const a = hadi();
     expect(await customerList(raka)).toContain(103);
     const listed = await grants(a.token, 103);
-    expect(listed.data.data).toEqual([expect.objectContaining({ userId: 1, username: 'raka_demo', documentId: 103, active: true })]);
+    expect(listed.data.data).toEqual([expect.objectContaining({ userId: 1, username: 'ra***o', documentId: 103, active: true })]);
     await revoke(a.token, 103, listed.data.data[0].grantId, { reason: REASON });
     expect(await customerList(raka)).not.toContain(103);
     expect(await outcome(client.get('/research/103', as(raka.token)))).toMatchObject({ status: 404 });

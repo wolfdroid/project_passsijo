@@ -629,7 +629,7 @@ describe('access grants (FigCraft s74)', () => {
     expect(screen.getByText('Aktif').closest('li')).toHaveTextContent('(ID 1)');
     expect(document.body).not.toHaveTextContent('raka_demo'); // another person's name is masked until it is asked for
     await userEvent.click(screen.getByRole('button', { name: 'Tampilkan nama pembaca ID 1' }));
-    expect(screen.getByText('raka_demo')).toBeInTheDocument();
+    expect(await screen.findByText('raka_demo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Cabut izin #/ })).toBeInTheDocument();
     expect(gets('/staff/research/documents/103/grants')).toHaveLength(1);
     open('/staff/riset/101?tab=akses');

@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { FormField, ModalFrame } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { Alert, AREA, DialogActions, Fact, RefusalAlert } from '../staff/StaffParts.jsx';
 import { MODERATION_MESSAGES } from './messages.js';
 import { durationWords, scopeWord } from './staffModerationModel.js';
@@ -24,7 +23,7 @@ export function RevokeDialog({ restriction, username, userId, reason, onReasonCh
       <p id={descriptionId} className="text-body text-ink-2">{t('revoke.text')}</p>
       {!allowed ? <Alert>{t('revoke.notAllowed')}</Alert> : null}
       <dl className="m-0 grid gap-3 sm:grid-cols-2">
-        <Fact label={t('grant.user')}>{maskUsername(username)} · {t('user.id', { id: userId })}</Fact>
+        <Fact label={t('grant.user')}>{username} · {t('user.id', { id: userId })}</Fact>
         <Fact label={t('grant.what')}>{scopeWord(restriction.scope, language)}</Fact>
         <Fact label={t('revoke.period')}>{durationWords(restriction, language)}</Fact>
         <Fact label={t('res.grantReason')}>{restriction.reason}</Fact>

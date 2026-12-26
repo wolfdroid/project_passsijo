@@ -14,6 +14,7 @@ import { staffHandlers } from './staff.js';
 import { staffOpsHandlers } from './staffOps.js';
 import { staffModerationHandlers } from './staffModeration.js';
 import { staffResearchHandlers } from './staffResearch.js';
+import { staffRevealHandlers } from './staffReveal.js';
 import { staffSupportHandlers } from './staffSupport.js';
 import { performanceHandlers } from './performance.js';
 import { positionHandlers } from './positions.js';
@@ -72,4 +73,5 @@ export const handlers = [
   ...staffSupportHandlers,
   ...staffModerationHandlers,
   ...staffResearchHandlers,
+  ...staffRevealHandlers,
 ];

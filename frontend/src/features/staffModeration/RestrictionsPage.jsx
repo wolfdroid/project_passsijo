@@ -1,6 +1,6 @@
-import { Button, FormField, InlineNotice, MaskedValue } from '../../components/index.js';
+import { Button, FormField, InlineNotice } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
-import { maskUsername } from '../../utils/credentialMask.js';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
 import { AREA, CARD, CardHead, PAGE, PageTop, ReadState, RefusalAlert, UncertainNotice } from '../staff/StaffParts.jsx';
 import { MODERATION_MESSAGES } from './messages.js';
 import { RestrictionFields } from './RestrictionFields.jsx';
@@ -32,8 +32,8 @@ export function RestrictionsPage({ userId, read, act, draft, onDraft, problems, 
     <div className={PAGE}>
       <PageTop
         headingId={RESTRICTIONS_HEADING_ID}
-        title={data ? t('res.title', { name: maskUsername(data.username), id: data.userId }) : t('res.titleId', { id: userId })}
-        lead={data ? <>{t('res.username')}&nbsp;<MaskedValue value={data.username} kind="username" label={t('res.usernameLabel')} /></> : null}
+        title={data ? t('res.title', { name: data.username, id: data.userId }) : t('res.titleId', { id: userId })}
+        lead={data ? <>{t('res.username')}&nbsp;<RevealableUsername user={data} source="MODERATION_USER" sourceId={data.userId} label={t('res.usernameLabel')} /></> : null}
         back={{ to: '/staff/moderasi', label: t('back') }}
         read={ready ? read : null}
       />
@@ -48,7 +48,7 @@ export function RestrictionsPage({ userId, read, act, draft, onDraft, problems, 
             {data.data.length > 0 ? <RestrictionTable restrictions={data.data} onRevoke={canWrite ? onRevoke : undefined} disabled={busy} /> : <p className="text-body text-ink-2">{t('res.never')}</p>}
           </section>
           <section aria-labelledby="mod-restrict-form" className={`${CARD} flex w-full max-w-2xl flex-col gap-4`}>
-            <CardHead icon="add" id="mod-restrict-form" title={t('res.formTitle', { name: maskUsername(data.username) })} />
+            <CardHead icon="add" id="mod-restrict-form" title={t('res.formTitle', { name: data.username })} />
             <p className="text-label text-ink-2">{t(canWrite ? 'res.formText' : 'res.noRole')}</p>
             {canWrite ? (
               <form noValidate className="flex flex-col gap-4" aria-label={t('res.form')} onSubmit={(event) => { event.preventDefault(); onReviewGrant(); }}>

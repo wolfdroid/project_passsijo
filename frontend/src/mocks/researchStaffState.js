@@ -2,6 +2,7 @@ import { MOCK_NOW } from './data/anchor.js';
 import { instruments } from './data/instruments.js';
 import { RESEARCH_GRANTS } from './data/researchDocuments.js';
 import { onResearchReset, pdfBytes, registerUploadedPdf, researchForStaff, setResearchGrantResolver } from './researchState.js';
+import { maskUsername } from '../utils/credentialMask.js';
 import { cleanMessageText } from '../utils/staffSupportContract.js';
 
 /**
@@ -413,7 +414,7 @@ export function createAuthor({ userId = null, displayName, organization = null, 
 // ---------------------------------------------------------------- grants
 
 const grantActive = (grant, now) => Date.parse(grant.validFrom) <= now && (grant.validUntil === null || now < Date.parse(grant.validUntil)) && (grant.revokedAt === null || now < Date.parse(grant.revokedAt));
-const grantView = (grant) => ({ ...structuredClone(grant), active: grantActive(grant, directory.nowMs()) });
+const grantView = (grant) => ({ ...structuredClone(grant), username: maskUsername(grant.username), active: grantActive(grant, directory.nowMs()) });
 
 /** The customer's reads ask this: true or false when the staff state holds a grant record of THIS person for the document, else null (the plain set of researchState.js decides). */
 function resolveGrant(userId, documentId) {

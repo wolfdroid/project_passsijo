@@ -1,6 +1,5 @@
 import { Icon, StatusBadge } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { formatInstant } from '../../utils/dates.js';
 import { StaffLink } from '../staff/StaffLink.jsx';
 import { ListCard } from '../staff/StaffParts.jsx';
@@ -24,7 +23,7 @@ export function CaseRow({ supportCase }) {
       meta={[
         { icon: 'priority-high', label: t('priority'), value: t('priority.of', { priority: priorityWord(supportCase.priority, language) }) },
         { icon: 'category', label: t('category'), value: t(`category.${supportCase.category}`) },
-        { icon: 'person', label: t('customer'), value: maskUsername(supportCase.customer.username) },
+        { icon: 'person', label: t('customer'), value: supportCase.customer.username },
         due === null ? null : { icon: 'schedule', label: t('due'), value: t('dueAt', { at: formatInstant(due, { language }) }) },
         supportCase.assignedTo ? { icon: 'support-agent', label: t('agent'), value: t('assignedTo', { name: supportCase.assignedTo.username }) } : null,
       ]}

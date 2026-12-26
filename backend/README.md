@@ -424,7 +424,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 
 Later slices write more actions, also in the same transaction:
 - **sign-in and devices:** `SIGN_IN_CODE_FAILED`, `DEVICE_TRUSTED`, `DEVICE_REVOKED`, `EMAIL_ADDRESS_BOUNCED`;
-- **staff and users:** `STAFF_USER_CREATED`, `STAFF_ROLE_REVOKED`, `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED`;
+- **staff and users:** `STAFF_USER_CREATED`, `STAFF_ROLE_REVOKED`, `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED`, `PERSONAL_DATA_REVEALED`;
 - **incidents:** `INCIDENT_OPENED`, `INCIDENT_STEP`;
 - **support, moderation and research:** for example `SUPPORT_CASE_ASSIGNED`, `MODERATION_DECISION` and `RESEARCH_VERSION_PUBLISHED`.
 
@@ -876,6 +876,10 @@ These close items the developer guide asks for that earlier slices left out.
 - `GET /staff/audit-events` (COMPLIANCE, SECURITY_OPS or ADMIN) reads the audit log, newest first, filtered by `action`, `resourceType`, `resourceKey`, `actorUserId`, `from` and `to`.
 - Changing a staff user, or removing an `ADMIN` role, needs `ADMIN`. Nobody can change themselves (`SELF_CHANGE_NOT_ALLOWED`) or a system user. Audited as `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED` and `STAFF_ROLE_REVOKED`.
 
+**Masked usernames.** Staff answers carry a customer's username masked (`ra***o`, `maskUsername` in `shared/text.js`): support cases, moderation, research grants, staff user tools and customers in the audit log. The user id and the names of colleagues stay readable. No staff answer has an e-mail address.
+- `POST /staff/username-reveals` with `source`, `sourceId` and `userId` shows one full username. It needs a staff role of the page the name is on, and the record must open for the caller and show that person.
+- Each reveal writes one `PERSONAL_DATA_REVEALED` audit record (the field and the page, never the value) in the transaction that reads the name.
+
 **Other changes.**
 - Every log line written while a request runs carries its `requestId`, also from services and repositories.
 - Downloads (documents, attachments, research) are streamed from disk with a `Content-Length`; the SHA-256 is checked in a first pass, so a changed file is never sent.
@@ -1021,6 +1025,7 @@ These close items the developer guide asks for that earlier slices left out.
 | `PUT /api/v1/staff/users/{userId}/status` | staff: SECURITY_OPS or ADMIN (ADMIN for staff users) | Suspend or reinstate, with a reason (audited) |
 | `POST /api/v1/staff/users/{userId}/sessions/revoke` | staff: SECURITY_OPS or ADMIN (ADMIN for staff users) | End every session (audited) |
 | `POST /api/v1/staff/users/{userId}/roles/{userRoleId}/revoke` | staff: SECURITY_OPS or ADMIN (ADMIN for an ADMIN role) | Remove a staff role (audited) |
+| `POST /api/v1/staff/username-reveals` | staff with a role of the page the name is on | Show one customer's full username (audited) |
 | `GET /api/v1/staff/role-grants?role=` | staff: SECURITY_OPS or ADMIN | Staff role grants in force now |
 | `GET /api/v1/staff/audit-events` | staff: COMPLIANCE, SECURITY_OPS or ADMIN | The audit log, newest first, with filters |
 

@@ -14,6 +14,7 @@
  */
 import { conflict, forbidden, notFound } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
+import { maskUsername } from '../../shared/text.js';
 import { toDbTimestamp } from '../../shared/time.js';
 
 export const USER_ADMIN_ROLES = ['SECURITY_OPS', 'ADMIN'];
@@ -48,6 +49,7 @@ export function createStaffUsersService({ db, repository, auditRepository, clock
   async function view(connection, user) {
     return {
       ...user,
+      username: user.role === 'CUSTOMER' ? maskUsername(user.username) : user.username,
       staffRoles: user.role === 'STAFF' ? await repository.listRoleGrants(connection, user.userId) : [],
       activeSessions: await repository.countActiveSessions(connection, { userId: user.userId, now: now() }),
     };
@@ -67,7 +69,7 @@ export function createStaffUsersService({ db, repository, auditRepository, clock
       });
     },
 
-    /** One user by id or exact username (no personal data beyond the username). */
+    /** One user by id or exact username (a customer's username is masked; no other personal data). */
     async findUser({ userId, username }) {
       return db.withConnection(async (connection) => {
         const user = await repository.findUser(connection, { userId, username });

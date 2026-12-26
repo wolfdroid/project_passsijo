@@ -10,6 +10,7 @@ import { createStaffResearchWriteTransport } from './staffResearchWriteTransport
 import { createStaffSupportApi } from './staffSupportApi.js';
 import { createStaffSupportWriteApi } from './staffSupportWriteApi.js';
 import { createStaffSupportWriteTransport } from './staffSupportWriteTransport.js';
+import { createStaffRevealApi } from './staffRevealApi.js';
 import { createStaffSummaryApi } from './staffSummaryApi.js';
 import { createStaffReadTransport } from './staffReadTransport.js';
 import { getAuthTransport } from './authServices.js';
@@ -26,6 +27,7 @@ let staffModerationApi = null;
 let staffModerationWriteApi = null;
 let staffResearchApi = null;
 let staffResearchWriteApi = null;
+let staffRevealApi = null;
 
 const readAuth = () => {
   const { status, generation } = useAuthStore.getState();
@@ -40,6 +42,12 @@ export function getStaffReadTransport() {
 export function getStaffSummaryApi() {
   if (staffSummaryApi === null) staffSummaryApi = createStaffSummaryApi(getStaffReadTransport());
   return staffSummaryApi;
+}
+
+/** One customer's full username, audited by the server (the eye button of the staff pages). */
+export function getStaffRevealApi() {
+  if (staffRevealApi === null) staffRevealApi = createStaffRevealApi(getAuthTransport());
+  return staffRevealApi;
 }
 
 /** The three Staff Ops reads (service controls, status, dead outbox). */

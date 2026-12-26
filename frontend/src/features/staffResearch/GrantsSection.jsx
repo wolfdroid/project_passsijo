@@ -1,6 +1,7 @@
-import { Button, FormField, MaskedValue, StatusBadge } from '../../components/index.js';
+import { Button, FormField, StatusBadge } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { formatInstant } from '../../utils/dates.js';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
 import { CARD, CardHead, FIELD, GOLDEN, ReadState } from '../staff/StaffParts.jsx';
 import { RESEARCH_MESSAGES } from './messages.js';
 import { durationOf, grantState } from './staffResearchModel.js';
@@ -34,7 +35,7 @@ export function GrantsSection({ accessClass, read, draft, onDraft, problems, can
             {read.data.data.map((grant) => (
               <li key={grant.grantId} className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="flex min-w-0 flex-wrap items-center gap-2 text-label font-bold text-ink"><span className="min-w-0 break-words">{t('grant.one', { id: grant.grantId })} · <MaskedValue value={grant.username} kind="username" label={t('grant.reader', { id: grant.userId })} /> ({t('people.id', { id: grant.userId })})</span><StatusBadge tone={grant.active ? 'aktif' : 'netral'}>{t(`grantState.${grantState(grant)}`)}</StatusBadge></p>
+                  <p className="flex min-w-0 flex-wrap items-center gap-2 text-label font-bold text-ink"><span className="min-w-0 break-words">{t('grant.one', { id: grant.grantId })} · <RevealableUsername user={grant} source="RESEARCH_DOCUMENT" sourceId={grant.documentId} label={t('grant.reader', { id: grant.userId })} /> ({t('people.id', { id: grant.userId })})</span><StatusBadge tone={grant.active ? 'aktif' : 'netral'}>{t(`grantState.${grantState(grant)}`)}</StatusBadge></p>
                   <p className="min-w-0 break-words text-caption text-ink-2">{durationOf(grant, language)}{grant.revokedAt ? ` · ${t('grant.revokedAt', { at: formatInstant(grant.revokedAt, { language }) })}` : ''}</p>
                 </div>
                 {grant.revokedAt === null && canWrite ? <Button variant="secondary" onClick={() => onRevoke(grant)} disabled={disabled} className="shrink-0 sm:min-w-44">{t('grant.revoke', { id: grant.grantId })}</Button> : null}

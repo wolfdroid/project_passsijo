@@ -43,6 +43,7 @@ export const COMPONENT_MESSAGES = defineMessages({
     comingSoon: 'Segera hadir',
     'mask.showLabel': 'Tampilkan {label}',
     'mask.hideLabel': 'Sembunyikan {label}',
+    'mask.failed': 'Belum bisa ditampilkan. Coba lagi.',
   },
   en: {
     'mode.group': 'Account mode',
@@ -85,5 +86,6 @@ export const COMPONENT_MESSAGES = defineMessages({
     comingSoon: 'Coming soon',
     'mask.showLabel': 'Show {label}',
     'mask.hideLabel': 'Hide {label}',
+    'mask.failed': 'Could not show it. Try again.',
   },
 });

@@ -9,7 +9,6 @@ import { EMPTY_GRANT_DRAFT, EMPTY_VERSION_DRAFT, STEPS, accessWord, changedField
 import { useResearchAuthors, useResearchDocument, useResearchGrants } from './useStaffResearchReads.js';
 import { useResearchActions } from './useStaffResearchWrites.js';
 import { useResearchFileTools } from './useResearchFileTools.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { checkGrantInput } from '../../utils/staffResearchContract.js';
 import { canUseStaffResearch, workflowStepsFor } from '../../utils/staffResearchPermissions.js';
 
@@ -252,7 +251,7 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
         <ConfirmDialog
           title={t('ask.title', { step: t('ask.revoke', { id: dialog.grant.grantId }) })}
           description={t('ask.text')}
-          facts={[target, { label: t('grant.title'), value: t('ask.grantOf', { id: dialog.grant.grantId, name: maskUsername(dialog.grant.username), userId: dialog.grant.userId }) }, { label: t('ask.period'), value: durationOf(dialog.grant, language) }]}
+          facts={[target, { label: t('grant.title'), value: t('ask.grantOf', { id: dialog.grant.grantId, name: dialog.grant.username, userId: dialog.grant.userId }) }, { label: t('ask.period'), value: durationOf(dialog.grant, language) }]}
           consequences={lines('ask.revokeConsequences')}
           confirmLabel={t('ask.revokeConfirm', { id: dialog.grant.grantId })}
           warning={t('ask.warning')}

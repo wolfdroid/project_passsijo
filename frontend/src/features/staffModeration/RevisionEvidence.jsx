@@ -1,5 +1,6 @@
-import { MaskedValue, StatusBadge, Timestamp } from '../../components/index.js';
+import { StatusBadge, Timestamp } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
 import { LIST } from '../staff/StaffParts.jsx';
 import { AttachmentList } from './AttachmentList.jsx';
 import { EvidenceCard } from './EvidenceCard.jsx';
@@ -12,7 +13,7 @@ const ENTRY = 'flex min-w-0 flex-col gap-1 py-3 first:pt-0 last:pb-0';
 /**
  * The evidence of one revision, as the server lists it: the customers' reports (who, why, what they wrote), the automated flags (the phrase of OUR list that matched, never more of the text), the decisions already made, and the attachments.
  * What a reporter wrote and the reason of a decision are drawn as plain text.
- * @param {{ revision: { reports: object[], unreadableReports: number, flags: object[], unreadableFlags: number, actions: object[], unreadableActions: number, attachments: object[] }, download: object }} props
+ * @param {{ revision: { postRevisionId: number, reports: object[], unreadableReports: number, flags: object[], unreadableFlags: number, actions: object[], unreadableActions: number, attachments: object[] }, download: object }} props
  */
 export function RevisionEvidence({ revision, download }) {
   const t = useT(MODERATION_MESSAGES);
@@ -29,7 +30,7 @@ export function RevisionEvidence({ revision, download }) {
                   <StatusBadge tone={report.status === 'OPEN' || report.status === 'REVIEWING' ? 'menunggu' : 'netral'}>{reportStatusWord(report.status, language)}</StatusBadge>
                 </div>
                 {report.detail ? <p dir="auto" className="min-w-0 whitespace-pre-wrap break-words text-body text-ink">{report.detail}</p> : <p className="text-caption text-ink-2">{t('ev.noDetail')}</p>}
-                <p className="text-caption text-ink-2">{t('ev.reporter')}: {report.reporter ? <><MaskedValue value={report.reporter.username} kind="username" label={t('ev.reporterName', { id: report.reporter.userId })} /> ({t('user.id', { id: report.reporter.userId })})</> : t('ev.noReporter')} · <Timestamp value={report.createdAt} /></p>
+                <p className="text-caption text-ink-2">{t('ev.reporter')}: {report.reporter ? <><RevealableUsername user={report.reporter} source="MODERATION_REVISION" sourceId={revision.postRevisionId} label={t('ev.reporterName', { id: report.reporter.userId })} /> ({t('user.id', { id: report.reporter.userId })})</> : t('ev.noReporter')} · <Timestamp value={report.createdAt} /></p>
               </li>
             ))}
           </ul>

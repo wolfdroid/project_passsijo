@@ -65,6 +65,35 @@ describe('MaskedValue', () => {
     expect(screen.getByText('di***a')).toBeInTheDocument();
   });
 
+  it('with onReveal it draws the masked value as it came, asks once per press for the full one, and hides it again after 30 seconds', async () => {
+    vi.useFakeTimers();
+    let answer;
+    const onReveal = vi.fn(() => new Promise((resolve) => { answer = resolve; }));
+    render(<MaskedValue value="a***" label="nama nasabah" onReveal={onReveal} />);
+    expect(screen.getByText('a***')).toBeInTheDocument(); // not masked a second time
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button'));
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+    await act(async () => answer('ani'));
+    expect(screen.getByText('ani')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(screen.queryByText('ani')).toBeNull();
+    fireEvent.click(screen.getByRole('button'));
+    expect(onReveal).toHaveBeenCalledTimes(2); // the full value was not kept
+  });
+
+  it('says so when the server does not give the full value, and can be asked again', async () => {
+    const onReveal = vi.fn().mockRejectedValueOnce(new Error('403')).mockResolvedValueOnce('raka_demo');
+    render(<MaskedValue value="ra***o" label="nama nasabah" onReveal={onReveal} />);
+    await userEvent.click(screen.getByRole('button'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Belum bisa ditampilkan. Coba lagi.');
+    expect(screen.getByText('ra***o')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button'));
+    expect(await screen.findByText('raka_demo')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('has a button large enough to touch (44 px)', () => {
     render(<MaskedValue value="raka_demo" kind="username" label="Nama pengguna" />);
     expect(screen.getByRole('button').className).toMatch(/\bsize-11\b/);

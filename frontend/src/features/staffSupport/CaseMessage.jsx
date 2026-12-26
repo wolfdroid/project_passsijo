@@ -1,6 +1,5 @@
 import { Icon, Timestamp } from '../../components/index.js';
 import { useT } from '../../i18n/index.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { SUPPORT_MESSAGES } from './messages.js';
 
 const KINDS = Object.freeze({
@@ -15,7 +14,7 @@ const KINDS = Object.freeze({
  *   - a staff reply the customer can read ("Petugas · Terlihat oleh nasabah"),
  *   - an internal note (INTERNAL, whoever wrote it).
  * The text is drawn as TEXT (React escapes it; no HTML, no link is made of it), with its line breaks kept and long words broken so it can not widen the page.
- * The customer's user name is masked (it can be shown in the facts of the case); a colleague's is not.
+ * The server masks the customer's user name (it can be shown in the facts of the case); a colleague's is not masked.
  * @param {{ message: { messageId: number, authorType: string, authorUsername: string, visibility: string, body: string, createdAt: string } }} props
  */
 export function CaseMessage({ message }) {
@@ -26,7 +25,7 @@ export function CaseMessage({ message }) {
     <li data-kind={kind} className={`flex min-w-0 flex-col gap-1.5 rounded-md p-4 ${frame}`}>
       <p className={`flex items-center gap-1.5 text-caption font-bold ${words}`}><Icon name={icon} size={16} />{t(`from.${kind}`)}</p>
       <p className="min-w-0 whitespace-pre-wrap break-words text-body text-ink">{message.body}</p>
-      <p className="text-caption text-ink-2">{message.authorType === 'CUSTOMER' ? maskUsername(message.authorUsername) : message.authorUsername} · <Timestamp value={message.createdAt} /></p>
+      <p className="text-caption text-ink-2">{message.authorUsername} · <Timestamp value={message.createdAt} /></p>
     </li>
   );
 }

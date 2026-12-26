@@ -189,7 +189,8 @@ describe('a case (FigCraft s70): conversation, kinds of message, actions by stat
     await heading('Kasus SUP-20261212-4FGHJK');
     expect(document.body).not.toHaveTextContent('nasabah_contoh_b'); // the facts, the sentence and the messages all mask the customer
     await userEvent.click(screen.getByRole('button', { name: 'Tampilkan nama nasabah' }));
-    expect(screen.getByText('nasabah_contoh_b')).toBeInTheDocument();
+    expect(await screen.findByText('nasabah_contoh_b')).toBeInTheDocument();
+    expect(calls.filter((call) => call.path === '/staff/username-reveals')).toHaveLength(1); // the server gives the full name, one request per press
     expect(screen.getByText('Belum ada')).toBeInTheDocument();
     const body = screen.getByText(/kronologi lengkap yang saya catat/);
     expect(body.className).toMatch(/whitespace-pre-wrap/);

@@ -5,8 +5,9 @@
  *   maskUsername    "raka_demo"              -> "ra***o"          (two letters, the last one; a short name keeps only its first letter)
  *   redactSecrets   any text -> the same text with Bearer tokens, JWTs and token fields replaced by "[REDACTED]"
  *
- * The number of stars is always three, so the mask does not tell the length of what it hides. The masks are for the screen
- * (somebody looking over a shoulder, a screen share); they are not a security boundary: the full value is still in memory.
+ * The number of stars is always three, so the mask does not tell the length of what it hides. These masks are for a person's OWN
+ * data on the screen (somebody looking over a shoulder, a screen share); they are not a security boundary: the full value is still in memory.
+ * What staff see of a customer is masked by the server with the same rule (backend/src/shared/text.js).
  * Pure functions, no React, no state.
  */
 

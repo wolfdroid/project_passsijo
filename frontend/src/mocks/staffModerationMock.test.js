@@ -233,7 +233,7 @@ describe('decisions change the SAME community that the customer reads', () => {
 describe('restrictions of a user', () => {
   it('lists them with which are active now, and refuses an unknown user', async () => {
     const answer = await restrictions(dina(), 102);
-    expect(answer.data).toMatchObject({ userId: 102, username: 'arif_s', activeScopes: ['POSTING'] });
+    expect(answer.data).toMatchObject({ userId: 102, username: 'ar***s', activeScopes: ['POSTING'] });
     expect(answer.data.data.map((item) => [item.scope, item.active, item.revokedAt !== null])).toEqual([['POSTING', true, false], ['COMMENTING', false, true]]);
     expect((await restrictions(dina(), 101)).data.activeScopes).toEqual([]);
     expect(await restrictions(dina(), 424242)).toMatchObject({ status: 404, code: 'USER_NOT_FOUND' });
@@ -275,7 +275,7 @@ describe('what the customer can and cannot read after all this', () => {
     const item = (await queue(dina())).data.data.find((entry) => entry.postId === 204);
     expect(item).toMatchObject({ postRevisionId: 204001, openReports: 1 });
     const seen = (await revision(dina(), 204001)).data.reports[0];
-    expect(seen).toMatchObject({ detail: SECRET, reporter: { userId: reporter.userId, username: 'pelapor_a' } });
+    expect(seen).toMatchObject({ detail: SECRET, reporter: { userId: reporter.userId, username: 'pe***a' } });
     const decided = await decide(dina(), 204001, { action: 'HIDE', reason: `Alasan untuk penulis ${SECRET}` });
     expect(decided.status).toBe(201);
     const customerSide = [

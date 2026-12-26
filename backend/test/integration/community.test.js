@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
 import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createFixedClock } from '../../src/shared/clock.js';
+import { maskUsername } from '../../src/shared/text.js';
 import { addSeconds, toDbTimestamp } from '../../src/shared/time.js';
 import { createNotificationHandlers } from '../../src/workerJobs.js';
 import { apiClient, createOracleTestApp, describeOracle, newCustomer } from '../helpers/oracleTestApp.js';
@@ -300,7 +301,7 @@ describeOracle('Slice D1 community and moderation on Oracle', () => {
     }
 
     const list = (await moderator.api.get(`/api/v1/staff/moderation/users/${author.userId}/restrictions`).expect(200)).body;
-    expect(list).toEqual(expect.objectContaining({ username: author.username, activeScopes: ['POSTING'] }));
+    expect(list).toEqual(expect.objectContaining({ username: maskUsername(author.username), activeScopes: ['POSTING'] }));
     const revoked = await moderator.api.post(`/api/v1/staff/moderation/restrictions/${restrictionId}/revoke`, { reason: 'Banding diterima tim.' }).expect(201);
     expect(revoked.body).toEqual(expect.objectContaining({ active: false, revokedAt: expect.any(String) }));
     expect((await moderator.api.post(`/api/v1/staff/moderation/restrictions/${restrictionId}/revoke`, { reason: 'Banding diterima tim.' }).expect(409)).body.error.code).toBe('ALREADY_REVOKED');

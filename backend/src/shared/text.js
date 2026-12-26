@@ -1,6 +1,6 @@
 /**
  * Plain user text: cleaning it and measuring it. Pure functions, used by every module that stores
- * text typed by a person (community, research, moderation, support).
+ * text typed by a person (community, research, moderation, support), and masking a username for staff.
  */
 
 /** Oracle VARCHAR2 columns here count BYTES (UTF-8): an emoji takes 4 of them. */
@@ -25,6 +25,15 @@ export function truncateToBytes(text, maxBytes) {
 // operators (U+2060-U+2064).
 // eslint-disable-next-line no-control-regex
 const UNSAFE_CHARACTERS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+
+/**
+ * What staff see of a customer's username until they ask for it: "raka_demo" -> "ra***o", "abc" -> "a***".
+ * Always three stars, so the mask does not tell the length. Same rule as frontend/src/utils/credentialMask.js.
+ */
+export function maskUsername(username) {
+  const characters = [...username];
+  return characters.length <= 3 ? `${characters[0]}***` : `${characters[0]}${characters[1]}***${characters.at(-1)}`;
+}
 
 /**
  * Cleans user text before it is saved: one Unicode form (NFC), Windows/Mac line breaks become

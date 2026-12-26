@@ -1,6 +1,7 @@
-import { Button, Icon, InlineNotice, MaskedValue, StatusBadge, Timestamp } from '../../components/index.js';
+import { Button, Icon, InlineNotice, StatusBadge, Timestamp } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { STAFF_MESSAGES } from '../staff/messages.js';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
 import { CARD, CardHead, Fact, FactRows, GOLDEN, More, PAGE, PageTop, ReadState, RefusalAlert, UncertainNotice } from '../staff/StaffParts.jsx';
 import { CaseMessage } from './CaseMessage.jsx';
 import { InternalNotes } from './InternalNotes.jsx';
@@ -39,7 +40,7 @@ function CaseFacts({ supportCase }) {
       </div>
       <p className="min-w-0 break-words text-sub font-bold text-ink">{supportCase.subject}</p>
       <dl className="m-0 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Fact icon="person" label={t('customer')}><MaskedValue value={supportCase.customer.username} kind="username" label={t('customerName')} /></Fact>
+        <Fact icon="person" label={t('customer')}><RevealableUsername user={supportCase.customer} source="SUPPORT_CASE" sourceId={supportCase.caseId} label={t('customerName')} /></Fact>
         <Fact icon="support-agent" label={t('agent')}>{supportCase.assignedTo ? supportCase.assignedTo.username : t('noAgent')}</Fact>
         <Fact icon="schedule" label={t('due')}><Timestamp value={supportCase.firstResponseDueAt} placeholder={t('noDue')} /></Fact>
         <Fact icon="check-circle" label={t('resolveDue')}><Timestamp value={supportCase.resolutionDueAt} placeholder={t('noDue')} /></Fact>

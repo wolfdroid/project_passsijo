@@ -1,6 +1,7 @@
-import { InlineNotice, MaskedValue, StatusBadge, Timestamp } from '../../components/index.js';
+import { InlineNotice, StatusBadge, Timestamp } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { StaffLink } from '../staff/StaffLink.jsx';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
 import { CARD, CardHead, Fact, GOLDEN, PAGE, PageTop, ReadState, RefusalAlert, UncertainNotice } from '../staff/StaffParts.jsx';
 import { DecisionPanel } from './DecisionPanel.jsx';
 import { MODERATION_MESSAGES } from './messages.js';
@@ -32,7 +33,7 @@ function RevisionFacts({ revision }) {
       </div>
       <dl className="m-0 grid gap-4 sm:grid-cols-2">
         <Fact icon="person" label={t('author')}>{revision.author.displayName} (@{revision.author.handle})</Fact>
-        <Fact icon="lock" label={t('rev.account')}><MaskedValue value={revision.author.username} kind="username" label={t('rev.accountName')} /> · {t('user.id', { id: revision.author.userId })}</Fact>
+        <Fact icon="lock" label={t('rev.account')}><RevealableUsername user={revision.author} source="MODERATION_REVISION" sourceId={revision.postRevisionId} label={t('rev.accountName')} /> · {t('user.id', { id: revision.author.userId })}</Fact>
         <Fact icon="history" label={t('revision')}>{t('rev.number', { revision: revision.revisionNo, newest: revision.post.currentRevisionNo, id: revision.postRevisionId })}</Fact>
         <Fact icon="schedule" label={t('rev.written')}><Timestamp value={revision.createdAt} /></Fact>
       </dl>
