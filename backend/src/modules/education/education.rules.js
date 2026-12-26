@@ -6,11 +6,11 @@ import { MAX_GROUPS, STOP_WORDS, VARIANT_GROUPS } from './education.synonyms.js'
 
 const STOP = new Set(STOP_WORDS);
 
-const PRICE_PREDICTION = /\b(besok naik|akan naik|akan turun|pasti untung|pasti naik|prediksi harga)/i;
-const RECOMMENDATION = /\b(rekomendasi|beli apa|jual apa|harus jual|harus beli|saham apa yang bagus)/i;
+const PRICE_PREDICTION = /\b(besok naik|akan naik|akan turun|pasti untung|pasti naik|prediksi harga|will .*\b(go up|go down|rise|fall|drop)\b|predict)/i;
+const RECOMMENDATION = /\b(rekomendasi|beli apa|jual apa|harus jual|harus beli|saham (apa|mana) yang bagus|recommend|should i (buy|sell)|(which|what|best) (stock|share)s? (should|to|do|can|right|now))/i;
 // A stock code is four capitals standing alone, so this one is case-sensitive.
 const STOCK_CODE = /\b[A-Z]{4}\b/;
-const MOVEMENT = /\b(hari ini|kemarin|tadi|barusan|(naik|turun|anjlok|melonjak)(nya)?)\b/i;
+const MOVEMENT = /\b(hari ini|kemarin|tadi|barusan|today|yesterday|rose|fell|dropped|(naik|turun|anjlok|melonjak)(nya)?)\b/i;
 
 /** True for price predictions, buy/sell advice and questions about one stock's movement. */
 export function isOutOfScope(question) {

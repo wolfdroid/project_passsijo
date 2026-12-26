@@ -1,5 +1,5 @@
 /**
- * The RAG pipeline: refusal check -> terms -> retrieval -> Gemini -> response.
+ * The RAG pipeline: AI switch -> refusal check -> terms -> retrieval -> Gemini -> response.
  * The question is never logged or stored, and no user or account data is read.
  */
 import { AppError } from '../../shared/errors.js';
@@ -8,6 +8,8 @@ import { buildSystemInstruction, buildUserPrompt } from './education.prompts.js'
 import { isOutOfScope, termGroups } from './education.rules.js';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+// Caps the cost of one answer. A thinking model spends part of it before it writes.
+const MAX_OUTPUT_TOKENS = 2048;
 
 /** `reason` goes to the log only; the client always gets the same safe message. */
 function providerError(status, reason) {
@@ -15,7 +17,7 @@ function providerError(status, reason) {
   return Object.assign(error, { reason });
 }
 
-export function createEducationService({ config, retrieval, logger, fetchImpl = fetch }) {
+export function createEducationService({ db, serviceControls, config, retrieval, logger, fetchImpl = fetch }) {
   async function generate({ question, language, chunks }) {
     const { apiKey, model, timeoutMs } = config.gemini;
     if (!apiKey) throw providerError(503, 'GEMINI_API_KEY_MISSING');
@@ -30,7 +32,7 @@ export function createEducationService({ config, retrieval, logger, fetchImpl = 
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: buildSystemInstruction(language) }] },
           contents: [{ role: 'user', parts: [{ text: buildUserPrompt({ question, chunks }) }] }],
-          generationConfig: { temperature: 0.2 },
+          generationConfig: { temperature: 0.2, maxOutputTokens: MAX_OUTPUT_TOKENS },
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -41,7 +43,11 @@ export function createEducationService({ config, retrieval, logger, fetchImpl = 
     }
     if (!response.ok) throw providerError(response.status === 429 ? 503 : 502, `HTTP_${response.status}`);
 
-    const answer = (payload?.candidates?.[0]?.content?.parts ?? [])
+    // Anything but STOP is cut off or blocked: half an answer must not look like a whole one.
+    const candidate = payload?.candidates?.[0];
+    if (candidate?.finishReason !== 'STOP') throw providerError(502, `FINISH_${candidate?.finishReason ?? 'NONE'}`);
+
+    const answer = (candidate.content?.parts ?? [])
       .filter((part) => !part.thought)
       .map((part) => part.text ?? '')
       .join('')
@@ -51,15 +57,19 @@ export function createEducationService({ config, retrieval, logger, fetchImpl = 
   }
 
   async function answerQuestion({ question, language }) {
+    await db.withConnection((connection) => serviceControls.assertEnabled(connection, 'AI'));
     if (isOutOfScope(question)) return { result: toResponse({ status: 'OUT_OF_SCOPE', language }), matchCount: 0 };
 
     const chunks = retrieval.search(termGroups(question), {
       minRatio: config.education.minTermRatio,
       maxMatches: config.education.maxMatches,
     });
-    if (chunks.length === 0) return { result: toResponse({ status: 'NOT_FOUND', language }), matchCount: 0 };
+    const notFound = { result: toResponse({ status: 'NOT_FOUND', language }), matchCount: chunks.length };
+    if (chunks.length === 0) return notFound;
 
     const answer = await generate({ question, language, chunks });
+    // The prompt asks for this word when the sections do not hold the answer.
+    if (/^\W*NOT_FOUND\b/.test(answer)) return notFound;
     return { result: toResponse({ status: 'ANSWERED', language, answer, chunks }), matchCount: chunks.length };
   }
 
@@ -75,7 +85,7 @@ export function createEducationService({ config, retrieval, logger, fetchImpl = 
         log({ outcome: result.status, matchCount });
         return result;
       } catch (error) {
-        log({ outcome: 'ERROR', reason: error.reason });
+        log({ outcome: 'ERROR', reason: error.reason ?? error.code });
         throw error;
       }
     },

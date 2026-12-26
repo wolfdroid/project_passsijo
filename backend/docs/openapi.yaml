@@ -4270,7 +4270,9 @@ paths:
       description: |
         Price predictions, buy/sell advice and single-stock movement questions are answered
         `OUT_OF_SCOPE`; a question the material does not cover is `NOT_FOUND`. Neither calls Gemini.
-        `citations` are built by the server from the sections found, not by the model.
+        A question can also be `NOT_FOUND` after Gemini read the sections and found no answer in them.
+        `citations` are built by the server from the sections found, not by the model. The question text
+        is sent to Google's Gemini API; tell the user not to type personal data.
       security:
         - bearerAuth: []
       requestBody:
@@ -4299,10 +4301,12 @@ paths:
           description: Not signed in
         '415':
           description: UNSUPPORTED_MEDIA_TYPE
+        '429':
+          description: TOO_MANY_QUESTIONS (EDUCATION_QUESTIONS_PER_HOUR per user; see Retry-After)
         '502':
-          description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no answer)
+          description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no complete answer)
         '503':
-          description: AI_PROVIDER_ERROR (no API key, timeout or rate limit)
+          description: SERVICE_PAUSED (the AI switch is off) or AI_PROVIDER_ERROR (no API key, timeout or rate limit at Gemini)
   /api/v1/research:
     get:
       tags: [Research]

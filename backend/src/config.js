@@ -132,6 +132,7 @@ const envSchema = z.object({
   GEMINI_MODEL: z.preprocess(unsetIfEmpty, z.string().trim().regex(/^[\w.-]+$/, 'Use a model name like "gemini-3.5-flash-lite".').default('gemini-3.5-flash-lite')),
   GEMINI_TIMEOUT_MS: int(1000, 120000, 15000),
   EDUCATION_MAX_QUESTION_CHARS: int(3, 2000, 300),
+  EDUCATION_QUESTIONS_PER_HOUR: int(1, 1000, 20),
   EDUCATION_MAX_MATCHES: int(1, 10, 3),
   EDUCATION_MIN_TERM_RATIO: z.preprocess(unsetIfEmpty, z.coerce.number().min(0).max(1).default(0.5)),
 });
@@ -292,6 +293,7 @@ export function loadConfig(env) {
     }),
     education: Object.freeze({
       maxQuestionChars: e.EDUCATION_MAX_QUESTION_CHARS,
+      questionsPerHour: e.EDUCATION_QUESTIONS_PER_HOUR,
       maxMatches: e.EDUCATION_MAX_MATCHES,
       minTermRatio: e.EDUCATION_MIN_TERM_RATIO,
     }),

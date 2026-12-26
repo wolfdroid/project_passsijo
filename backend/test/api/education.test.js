@@ -6,7 +6,7 @@ import { signIn } from '../helpers/signIn.js';
 
 const URL_PATH = '/api/v1/ai/education/questions';
 const KEY = 'test-key-not-real';
-const geminiReply = (text) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
+const geminiReply = (text, finishReason = 'STOP') => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason }] }));
 
 async function setup({ reply = () => geminiReply('Jawaban.'), env = { GEMINI_API_KEY: KEY } } = {}) {
   const calls = [];
@@ -17,10 +17,13 @@ async function setup({ reply = () => geminiReply('Jawaban.'), env = { GEMINI_API
   };
   const logger = createLogger({ write: (line) => lines.push(line) });
   const t = await buildTestApp({ configOverrides: env, fetchImpl, logger });
-  const login = await signIn(t.app, { username: 'budi', password: DEMO_PASSWORD });
-  const ask = (body) => request(t.app).post(URL_PATH).set('Authorization', `Bearer ${login.body.accessToken}`).send(body);
+  const askAs = async (username) => {
+    const login = await signIn(t.app, { username, password: DEMO_PASSWORD });
+    return (body) => request(t.app).post(URL_PATH).set('Authorization', `Bearer ${login.body.accessToken}`).send(body);
+  };
+  const ask = await askAs('budi');
   const logged = () => lines.map((line) => JSON.parse(line)).filter((line) => line.event === 'education_question');
-  return { ...t, ask, calls, lines, logged };
+  return { ...t, ask, askAs, calls, lines, logged };
 }
 
 const SETTLEMENT = 'Kenapa saham yang baru dibeli belum bisa dijual?';
@@ -57,6 +60,34 @@ test.each([
   expect(t.calls).toHaveLength(0);
 });
 
+test('NOT_FOUND without sources when Gemini says the sections do not hold the answer', async () => {
+  const t = await setup({ reply: () => geminiReply('NOT_FOUND.') });
+  const res = await t.ask({ question: 'apa itu saham syariah' }).expect(200);
+  expect(t.calls).toHaveLength(1);
+  expect(res.body).toMatchObject({ status: 'NOT_FOUND', answer: null, citations: [] });
+});
+
+test('503 SERVICE_PAUSED while staff switched the AI service off, without calling Gemini', async () => {
+  const t = await setup();
+  t.store.data.serviceEvents = [{ serviceCode: 'AI', action: 'DISABLE', effectiveAt: '2026-12-01T00:00:00.000Z', expiresAt: null, reason: 'incident' }];
+  const res = await t.ask({ question: SETTLEMENT }).expect(503);
+  expect(res.body.error.code).toBe('SERVICE_PAUSED');
+  expect(t.calls).toHaveLength(0);
+});
+
+test('429 TOO_MANY_QUESTIONS after the hourly limit, per user, and an invalid question does not count', async () => {
+  const t = await setup({ env: { GEMINI_API_KEY: KEY, EDUCATION_QUESTIONS_PER_HOUR: '2' } });
+  await t.ask({}).expect(400);
+  await t.ask({ question: SETTLEMENT }).expect(200);
+  await t.ask({ question: SETTLEMENT }).expect(200);
+  const res = await t.ask({ question: SETTLEMENT }).expect(429);
+  expect(res.body.error.code).toBe('TOO_MANY_QUESTIONS');
+  expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+  expect(t.calls).toHaveLength(2);
+  const askAsSari = await t.askAs('sari');
+  await askAsSari({ question: SETTLEMENT }).expect(200);
+});
+
 test.each([
   [{}],
   [{ question: '  a ' }],
@@ -75,7 +106,9 @@ test.each([
   ['a rate limit', 503, () => new Response('', { status: 429 })],
   ['a timeout', 503, () => Promise.reject(Object.assign(new Error('slow'), { name: 'TimeoutError' }))],
   ['a network error', 502, () => Promise.reject(new TypeError('fetch failed'))],
-  ['an empty answer', 502, () => new Response('{"candidates":[]}')],
+  ['no answer', 502, () => new Response('{"candidates":[]}')],
+  ['an empty answer', 502, () => geminiReply('')],
+  ['an answer that was cut off', 502, () => geminiReply('Saham yang baru', 'MAX_TOKENS')],
 ])('%s becomes %i AI_PROVIDER_ERROR without the key', async (_name, status, reply) => {
   const t = await setup({ reply });
   const res = await t.ask({ question: SETTLEMENT }).expect(status);

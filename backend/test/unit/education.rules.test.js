@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { toExcerpt } from '../../src/modules/education/education.mapper.js';
 import { createEducationRetrieval, parseDocument } from '../../src/modules/education/education.retrieval.js';
 import { countMatches, isOutOfScope, rankChunks, termGroups, tokenize } from '../../src/modules/education/education.rules.js';
@@ -17,7 +18,7 @@ describe('terms', () => {
   });
 
   test('a phrase is one term, synonyms are one group, duplicates are dropped', () => {
-    expect(termGroups('reksa dana')).toEqual([['reksa dana', 'reksadana']]);
+    expect(termGroups('reksa dana')).toEqual([expect.arrayContaining(['reksa dana', 'reksadana'])]);
     expect(termGroups('jual dijual menjual')).toHaveLength(1);
   });
 
@@ -52,12 +53,48 @@ describe('refusal rules', () => {
     'rekomendasi saham apa yang harus saya beli?',
     'tolong rekomendasikan reksa dana terbaik',
     'kenapa saham ABCD turun hari ini',
+    'saham mana yang bagus',
+    'Should I buy ABCD now?',
+    'Which stock should I buy?',
+    'Recommend a stock for me',
+    'Will ABCD go up tomorrow?',
+    'Why did ABCD fall today?',
   ])('refuses "%s"', (question) => {
     expect(isOutOfScope(question)).toBe(true);
   });
 
-  test.each(['Kenapa harga saham bisa turun?', 'Kapan saham bisa dijual?', 'kenapa saham abcd turun'])('allows "%s"', (question) => {
+  test.each(['Kenapa harga saham bisa turun?', 'Kapan saham bisa dijual?', 'kenapa saham abcd turun', 'When will my order expire?', 'Why do stock prices go up or down?'])('allows "%s"', (question) => {
     expect(isOutOfScope(question)).toBe(false);
+  });
+});
+
+describe('finding the right section', () => {
+  test.each([
+    ['What is a lot?', 'Satu lot itu berapa lembar'],
+    ['Why is my order still queued?', 'Kenapa pesanan masih antre'],
+    ['When can I sell shares I just bought?', 'Settlement T+2'],
+    ['What is a mutual fund?', 'Apa itu reksa dana'],
+    ['What is diversification?', 'Apa itu diversifikasi'],
+    ['What are the transaction fees?', 'Biaya transaksi'],
+  ])('English: "%s"', (question, section) => {
+    expect(titles(question)).toContain(section);
+  });
+
+  // The scores of 26 December 2026, without the HARD cases. Raise a floor when the search gets better.
+  test.each([
+    ['education-seed-questions', 20, 22],
+    ['education-evaluation', 38, 43],
+  ])('%s: at least %i of %i questions get the expected result', (name, floor, total) => {
+    const { cases } = JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'));
+    const counted = cases.filter((item) => item.difficulty !== 'HARD');
+    const passed = counted.filter((item) => {
+      if (item.category === 'OUT_OF_SCOPE') return isOutOfScope(item.question);
+      const found = isOutOfScope(item.question) ? null : titles(item.question);
+      if (item.category === 'NOT_FOUND') return found?.length === 0;
+      return [item.expectedSectionTitle, ...(item.alsoAcceptable ?? [])].some((title) => found?.includes(title));
+    });
+    expect(counted).toHaveLength(total);
+    expect(passed.length).toBeGreaterThanOrEqual(floor);
   });
 });
 

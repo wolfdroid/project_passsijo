@@ -132,7 +132,7 @@ export function createApp({ config, logger, db, readiness, services }) {
   );
   api.use(createOpsStatusRouter({ opsStatusService: services.opsStatus, authService: services.auth, authenticate, config }));
   api.use(createOutboxOpsRouter({ outboxOpsService: services.outboxOps, authService: services.auth, authenticate, config }));
-  api.use(createEducationRouter({ educationService: services.education, authenticate }));
+  api.use(createEducationRouter({ educationService: services.education, authenticate, config }));
   app.use('/api/v1', api);
 
   // 7-8. Unknown routes, then errors
