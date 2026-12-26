@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useNow } from '../../hooks/useNow';
 import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import { formatTimeWib } from '../../utils/datetime';
@@ -27,11 +27,7 @@ const DOT = {
  */
 export default function MarketSessionBoard({ session }) {
   const { colors, styles } = useTheme(makeStyles);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNow();
 
   if (!session.data && session.isLoading) {
     return (

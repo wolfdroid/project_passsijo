@@ -28,7 +28,6 @@ export const pageTexts = {
   equityNoSplit: 'Komposisi belum tersedia.',
   equityNetCapital: 'Modal bersih run',
   equityRealized: 'Laba/rugi terealisasi',
-  equityRunSince: 'Run aktif sejak',
   addVirtualFunds: 'Tambah dana virtual',
   withdrawFunds: 'Tarik dana',
   exploreMarket: 'Jelajahi pasar',
@@ -38,13 +37,10 @@ export const pageTexts = {
   communityLatestTitle: 'Diskusi komunitas',
   communityOpen: 'Buka komunitas',
   stepLearnTitle: 'Pelajari dulu',
-  stepLearnText: 'Baca riset tim BIONS sebelum memutuskan.',
   stepLearnAction: 'Buka Riset',
   stepOrderTitle: 'Latih order',
-  stepOrderText: 'Coba order limit dengan uang virtual di Pasar.',
   stepOrderAction: 'Buka Pasar',
   stepReviewTitle: 'Evaluasi hasilnya',
-  stepReviewText: 'Lihat laba/rugi dan komposisi aset di Portofolio.',
   stepReviewAction: 'Buka Portofolio',
 
   // Portofolio.
@@ -58,9 +54,6 @@ export const pageTexts = {
   chartKindLine: 'Garis',
   chartOpen: 'Pembukaan',
   chartVolume: 'Volume',
-  chartLegendCandle: 'Lilin terbuka = naik, lilin penuh = turun',
-  chartLegendLine: 'Garis = harga penutupan tiap hari',
-  chartLegendLast: 'Garis putus-putus = harga terakhir',
 
   // Pengaturan tampilan.
   displayTheme: 'Tema',

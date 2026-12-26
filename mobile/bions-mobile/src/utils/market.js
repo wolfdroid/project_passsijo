@@ -3,7 +3,7 @@
  */
 import { texts } from '../i18n/texts';
 import { formatShortDate } from './datetime';
-import { formatPrice, priceChange, toCents } from './money';
+import { formatPrice, fromCents, priceChange, toCents } from './money';
 
 /** Periode grafik (frame I3: 1 bln, 3 bln, 6 bln, 1 thn). API membatasi 366 hari per request. */
 const CHART_PERIODS = [
@@ -124,19 +124,22 @@ export function chartPoints(bars) {
 }
 
 /**
- * Rentang harga terendah–tertinggi pada periode, mis. "4.960–5.525". Null bila tidak ada data.
+ * Empat fakta periode grafik, dihitung seperti di web: perubahan dari pembukaan pertama ke penutupan terakhir, harga
+ * tertinggi dan terendah, dan rata-rata volume harian. Null bila tidak ada titik.
+ * @param {ReturnType<typeof chartPoints>|null} points
  */
-export function priceRange(bars) {
-  let low = null;
-  let high = null;
-  for (const bar of bars ?? []) {
-    const barLow = toCents(bar.low);
-    const barHigh = toCents(bar.high);
-    if (barLow !== null && (low === null || barLow < low.cents)) low = { cents: barLow, text: bar.low };
-    if (barHigh !== null && (high === null || barHigh > high.cents)) high = { cents: barHigh, text: bar.high };
-  }
-  if (!low || !high) return null;
-  return `${formatPrice(low.text, { cents: false })}–${formatPrice(high.text, { cents: false })}`;
+export function chartSummary(points) {
+  if (!points?.length) return null;
+  const pick = (field, isBetter) =>
+    points.reduce((best, point) => (point[field] !== null && (best === null || isBetter(point[field], best)) ? point[field] : best), null);
+  const high = pick('highCents', (a, b) => a > b);
+  const low = pick('lowCents', (a, b) => a < b);
+  return {
+    change: priceChange(points.at(-1).close, points[0].open ?? points[0].close),
+    high: high === null ? null : fromCents(high),
+    low: low === null ? null : fromCents(low),
+    averageVolume: Math.round(points.reduce((sum, point) => sum + (point.volume ?? 0), 0) / points.length),
+  };
 }
 
 /**
@@ -154,37 +157,28 @@ export function tickForPrice(rules, price) {
 }
 
 /**
- * Baris "Aturan perdagangan" (frame I3c). Semua dari server; biaya tidak ditampilkan di sini
+ * Empat baris "Aturan perdagangan", sama dengan web. Semua dari server; biaya tidak ditampilkan di sini
  * karena tarif tidak boleh di-hardcode (guide §13.4) dan baru ada saat Tinjau.
  *
  * @param {{ instrument: any, lastPrice: string|null, limits: { lower: string, upper: string, sessionDate: string }|null,
- *   session: any, formatTime: (iso: string) => string, now?: number }} input `limits` dari activePriceLimits().
+ *   now?: number }} input `limits` dari activePriceLimits().
  * @returns {Array<{ label: string, value: string|null }>}
  */
-export function tradingRulesRows({ instrument, lastPrice, limits, session, formatTime, now = Date.now() }) {
+export function tradingRulesRows({ instrument, lastPrice, limits, now = Date.now() }) {
   const tick = tickForPrice(instrument?.priceStepRules, lastPrice);
-  let hours = null;
-  if (session) {
-    hours =
-      session.isTradingDay && session.opensAt && session.closesAt
-        ? `${formatTime(session.opensAt).replace(' WIB', '')}–${formatTime(session.closesAt)}`
-        : texts.ruleNoTrading;
-  }
   return [
-    { label: texts.ruleInstrumentType, value: instrument ? texts.ruleSyntheticStock : null },
     { label: texts.ruleLot, value: instrument?.lotSize ? texts.ruleLotValue(instrument.lotSize) : null },
-    { label: texts.ruleTick, value: tick == null ? null : String(tick) },
+    { label: texts.ruleSettlement, value: instrument?.settlementDays ? `T+${instrument.settlementDays}` : null },
+    { label: texts.ruleTick, value: tick == null ? null : texts.ruleTickValue(String(tick)) },
     {
       label:
         limits && limits.sessionDate !== jakartaDate(now)
           ? texts.rulePriceLimitOn(formatShortDate(limits.sessionDate))
           : texts.rulePriceLimit,
       value: limits
-        ? `${formatPrice(limits.lower, { cents: false })}–${formatPrice(limits.upper, { cents: false })}`
+        ? texts.rulePriceLimitValue(formatPrice(limits.lower, { cents: false }), formatPrice(limits.upper, { cents: false }))
         : null,
     },
-    { label: texts.ruleOrderType, value: texts.ruleOrderTypeValue },
-    { label: texts.ruleMarketHours, value: hours },
   ];
 }
 

@@ -12,7 +12,7 @@ import DetailCard, { DetailRow } from './DetailCard';
  * tanpa estimasi (ditolak atau gagal) angka tampil "Belum tersedia", bukan nol.
  *
  * Disusun dalam tiga kartu yang dibaca berurutan (sama dengan kartu di form order):
- * 1) "Rincian order", ditutup Nilai order; 2) "Biaya dan dana": biaya, total, dan dana yang tersedia sekarang;
+ * 1) "Rincian order", ditutup Nilai order; 2) "Biaya dan dana": biaya, total, dana yang tersedia sekarang, dan sisanya;
  * 3) dari akun mana.
  *
  * @param {object} props
@@ -24,6 +24,7 @@ import DetailCard, { DetailRow } from './DetailCard';
  * @param {import('../../services/orderService').OrderEstimate|null} props.estimate
  * @param {boolean} [props.isLoading=false] Estimasi sedang dimuat (skeleton).
  * @param {string|null} [props.funds] Daya beli (Beli) atau saham bisa dijual (Jual) saat ini, sudah diformat.
+ * @param {string|null} [props.remaining] Sisanya bila order ini diterima, sudah diformat.
  * @returns {JSX.Element}
  */
 export default function OrderReviewDetails({
@@ -35,6 +36,7 @@ export default function OrderReviewDetails({
   estimate,
   isLoading = false,
   funds = null,
+  remaining = null,
 }) {
   useLanguage();
   const isSell = side === 'SELL';
@@ -72,6 +74,11 @@ export default function OrderReviewDetails({
           pending={pending}
         />
         <DetailRow label={isSell ? texts.sellableLabel : texts.buyingPower} value={funds} divided />
+        <DetailRow
+          label={isSell ? texts.remainingSellable : texts.remainingBuyingPower}
+          value={remaining}
+          pending={pending}
+        />
       </DetailCard>
 
       <DetailCard>

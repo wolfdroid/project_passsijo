@@ -39,7 +39,7 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 4a | Grafik: ganti Lilin/Garis, sentuh satu hari, lalu ganti periode | Volume ikut tampil; hari yang dipilih tetap terpilih saat jenis grafik berganti | |
 | 4b | Di web, buat daftar pantauan kedua dan isi satu saham. Di HP: Pasar → Pantauan saya | Chip kedua daftar muncul; bintang hanya mengubah daftar yang dibuka | |
 | 4c | Simpan saham yang sama di dua daftar, lalu tekan bintangnya di Detail saham | Muncul pesan "Ada di beberapa daftar" dengan tombol Buka Pantauan | |
-| 5 | Beli → isi harga → Berikutnya → isi lot → Tinjau | Berikutnya memindahkan kursor ke lot; estimasi dari `GET /orders/estimate` | |
+| 5 | Beli → isi harga → Berikutnya → isi lot → Tinjau | Berikutnya memindahkan kursor ke lot; estimasi dari `GET /orders/estimate`; "Sisa daya beli" = daya beli dikurangi dana ditahan | |
 | 6 | Geser tombol sampai ujung | Hasil "Order diterima" (atau QUEUED di luar jam bursa) | |
 | 6a | Ulangi, tetapi lepas geseran di tengah; lalu tekan "Konfirmasi tanpa menggeser" | Geseran yang dilepas kembali ke awal dan tidak mengirim; tautan mengirim satu order | |
 | 7 | Buka Detail order → Batal sisa | Status berubah hanya setelah server mengonfirmasi | |
@@ -49,6 +49,7 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 9 | Investasi → Portofolio → Jual | Batas jumlah = saham yang bisa dijual | |
 | 10 | Profil → Dana virtual → Tambah dana → Tinjau → Kirim | Berhasil; kas di Beranda bertambah | |
 | 11 | Riset → buka satu riset → buka PDF | Lembar bagikan/buka HP muncul | |
+| 11a | Riset → pilih jenis "Edukasi", lalu jenis yang kosong | Daftar mengikuti jenis; yang kosong bertuliskan "Belum ada riset jenis ini" | |
 | 12 | Komunitas: tekan pensil atau kotak "Bagikan ide" | Pertama kali: diminta membuat profil komunitas (handle) | |
 | 13 | Tulis postingan (isi + pengungkapan kepentingan) → Posting | Kembali ke feed dengan toast; bila ditinjau moderator, label "Menunggu tinjauan" | |
 | 13a | (Backend asli) Tulis postingan → Tambah gambar → pilih foto → tunggu "Gambar siap dikirim" → Posting | Tombol Posting belum mengirim selama gambar diperiksa; gambar tampil di postingan | |
@@ -57,8 +58,10 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 14a | Buka postingan dari web yang punya judul, gambar, dan sponsor | Semua tampil, dengan label "Disponsori oleh …" juga di Beranda | |
 | 14b | Buka postingan dengan lebih dari 10 balasan → Berikutnya → Suka dan Laporkan satu balasan | Halaman berganti; jumlah suka bertambah; toast laporan terlihat | |
 | 14c | Di Komunitas, ketuk nama penulis → Ikuti → Berhenti mengikuti | Halaman profilnya terbuka; jumlah pengikut ikut berubah | |
+| 14c2 | Di halaman itu: ketuk angka Pengikut, lalu Mengikuti | Daftar orang terbuka, terbaru dulu; Ikuti bisa ditekan dari daftar | |
 | 14d | Di halaman itu: Blokir → konfirmasi → tarik ke bawah untuk memuat ulang → Buka blokir | Postingannya disembunyikan (juga di feed); setelah Buka blokir tampil lagi, tetapi tidak saling mengikuti | |
 | 14e | Tab Profil → Lihat profil → Edit profil, ganti nama pengguna komunitas | Postingan saya tampil; setelah disimpan halaman memakai nama pengguna yang baru | |
+| 14f | Beranda atau Riset → Tanya asisten → pilih pertanyaan contoh | Jawaban tampil dengan sumber yang bisa dibuka; di mode Firebase tertulis "jawaban contoh" | |
 | 15 | Titik tiga → Laporkan → pilih alasan | Toast "Laporan terkirim. Terima kasih, …" | |
 | 16 | Tab Diikuti | Hanya postingan dari yang diikuti | |
 | 17 | Profil → Dokumen | Daftar dokumen; filter jalan; dokumen Siap bisa dibuka | |
@@ -82,7 +85,7 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | No | Langkah | Yang diharapkan | ✓ |
 | --- | --- | --- | --- |
 | 1 | Login → "Belum punya akun? Daftar" | Form daftar | |
-| 2 | Isi username, email, kata sandi ≥15 karakter → Daftar | Kode dikirim ke Mailpit → layar kode | |
+| 2 | Isi username, email, kata sandi sampai keempat syaratnya tercentang → Daftar | Kode dikirim ke Mailpit → layar kode | |
 | 3 | Beranda → "Buka akun simulasi" | Langkah 1 dari 3: persetujuan | |
 | 4 | Centang syarat layanan → Lanjut | Langkah 2: profil risiko, satu pertanyaan per layar | |
 | 5 | Tombol kembali di tengah kuesioner | Mundur satu pertanyaan, bukan keluar | |

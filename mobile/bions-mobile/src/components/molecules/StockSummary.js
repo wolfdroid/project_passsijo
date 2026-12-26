@@ -4,7 +4,9 @@ import { space, useTheme } from '../../theme';
 import { formatPriceTimeWib } from '../../utils/datetime';
 import { formatPrice } from '../../utils/money';
 import AppText from '../atoms/AppText';
+import Badge from '../atoms/Badge';
 import Icon from '../atoms/Icon';
+import StockLogo from '../atoms/StockLogo';
 
 const CHANGE_STYLE = {
   1: { color: 'gain', icon: 'caret-up-fill' },
@@ -13,12 +15,11 @@ const CHANGE_STYLE = {
 };
 
 /**
- * Ringkasan harga seperti di web: inisial, kode dan nama saham, harga terakhir, perubahan di hari bursa terakhir, jam
- * data.
- * Saat data lama (offline/terlambat), jam ditulis "Data 14.05 WIB" dengan warna amber (frame S4).
+ * Ringkasan harga seperti di web: logo, kode dan nama saham, keadaan sesi, harga terakhir, dan perubahan di hari bursa
+ * terakhir. Jam data hanya tampil saat datanya lama (offline/terlambat): "Data 14.05 WIB" berwarna amber (frame S4).
  *
  * @param {object} props
- * @param {import('react').ReactNode} props.avatar
+ * @param {{ tone: 'gain'|'neutral'|'warning'|'loss', label: string }|null} props.session
  * @param {string} props.symbol
  * @param {string} props.name
  * @param {string|null} props.lastPrice
@@ -28,14 +29,14 @@ const CHANGE_STYLE = {
  * @param {boolean} props.isOld Data lama: harga terlambat (isPriceDelayed) atau muat ulang gagal.
  * @returns {JSX.Element}
  */
-export default function StockSummary({ avatar, symbol, name, lastPrice, change, changeDay, observedAt, isOld }) {
+export default function StockSummary({ session, symbol, name, lastPrice, change, changeDay, observedAt, isOld }) {
   const { colors } = useTheme();
-  const time = observedAt ? formatPriceTimeWib(observedAt) : '';
+  const time = isOld && observedAt ? formatPriceTimeWib(observedAt) : '';
   const style = change ? CHANGE_STYLE[change.sign] : null;
   return (
     <View style={styles.wrapper}>
       <View style={styles.head}>
-        {avatar}
+        <StockLogo symbol={symbol} size={56} />
         <View style={styles.flex}>
           <AppText variant="section">{symbol}</AppText>
           <AppText variant="small" color={colors.ink2}>
@@ -43,6 +44,7 @@ export default function StockSummary({ avatar, symbol, name, lastPrice, change, 
           </AppText>
         </View>
       </View>
+      {session ? <Badge tone={session.tone} label={session.label} /> : null}
       <AppText variant="page" fit>
         {formatPrice(lastPrice) ?? texts.notAvailable}
       </AppText>
@@ -66,9 +68,9 @@ export default function StockSummary({ avatar, symbol, name, lastPrice, change, 
         )}
         {time ? (
           <View style={styles.time}>
-            <Icon name="clock" size={12} color={isOld ? colors.warning : colors.ink3} />
-            <AppText variant="caption" color={isOld ? colors.warning : colors.ink3}>
-              {isOld ? texts.dataAt(time) : time}
+            <Icon name="clock" size={12} color={colors.warning} />
+            <AppText variant="caption" color={colors.warning}>
+              {texts.dataAt(time)}
             </AppText>
           </View>
         ) : null}

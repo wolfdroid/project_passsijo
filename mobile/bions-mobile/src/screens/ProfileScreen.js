@@ -123,7 +123,10 @@ export default function ProfileScreen({ navigation }) {
             {profileStatus === 'none' ? <AppText color={colors.ink2}>{texts.menuCommunitySub}</AppText> : null}
             {profile ? (
               <>
-                <ProfileStats stats={publicProfile.data?.stats} />
+                <ProfileStats
+                  stats={publicProfile.data?.stats}
+                  onOpen={(kind) => navigation.navigate('FollowList', { handle: profile.handle, kind })}
+                />
                 <View style={styles.buttons}>
                   <Button flex title={texts.profileSee} onPress={() => navigation.navigate('PublicProfile')} />
                   <Button

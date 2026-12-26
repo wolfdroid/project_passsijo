@@ -120,11 +120,15 @@ test('consent actions follow the policy kind and allowed actions', () => {
 
 test('register check mirrors /auth/register rules', () => {
   assert.deepEqual(
-    o.checkRegister({ username: 'tester01', email: 't@example.com', password: 'kalimat panjang sekali' }),
+    o.checkRegister({ username: 'tester01', email: 't@example.com', password: 'Kalimat panjang ke-1' }),
     {},
   );
   const issues = o.checkRegister({ username: 'T!', email: 'bukan-email', password: 'pendek' });
   assert.ok(issues.username && issues.email && issues.password);
+  const unmet = (password) => o.passwordRules(password).filter((rule) => !rule.isMet).map((rule) => rule.id);
+  assert.deepEqual(unmet(''), ['length', 'case', 'number', 'symbol']);
+  assert.deepEqual(unmet('Kalimat panjang ke 1'), ['symbol']);
+  assert.deepEqual(unmet('KALIMAT PANJANG KE-1'), ['case']);
   assert.equal(o.utf8Length('aé😀'), 1 + 2 + 4);
   assert.ok(o.checkRegister({ username: 'abc', email: 'a@b.co', password: '😀'.repeat(19) }).password, '76 bytes > 72');
   assert.equal(o.riskBandLabel('MODERATE'), 'Moderat');

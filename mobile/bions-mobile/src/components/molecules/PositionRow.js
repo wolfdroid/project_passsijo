@@ -8,6 +8,7 @@ import { formatLots } from '../../utils/orders';
 import AppText from '../atoms/AppText';
 import Button from '../atoms/Button';
 import Icon from '../atoms/Icon';
+import StockLogo from '../atoms/StockLogo';
 
 /**
  * Kartu posisi (frame I11 "Posisi"). Ketuk bagian atas → halaman saham. Isi: kode dan lot;
@@ -52,8 +53,11 @@ export default function PositionRow({ position, holding, hidden, onViewStock, on
       >
         <View style={styles.lines}>
           <View style={styles.titleRow}>
-            <AppText variant="bodyStrong">{position.symbol}</AppText>
-            <AppText variant="bodyStrong">{hidden ? HIDDEN_MONEY : marketValue}</AppText>
+            <View style={styles.identity}>
+              <StockLogo symbol={position.symbol} size={24} />
+              <AppText variant="bodyStrong">{position.symbol}</AppText>
+            </View>
+            <AppText>{hidden ? HIDDEN_MONEY : marketValue}</AppText>
           </View>
           <View style={styles.row}>
             <View style={styles.flex}>
@@ -129,6 +133,11 @@ const makeStyles = (colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s12,
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s8,
   },
   lines: {
     gap: space.s4,

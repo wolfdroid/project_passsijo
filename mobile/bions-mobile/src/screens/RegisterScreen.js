@@ -4,6 +4,7 @@ import AppText from '../components/atoms/AppText';
 import Button from '../components/atoms/Button';
 import Input from '../components/atoms/Input';
 import Notice from '../components/molecules/Notice';
+import PasswordRules from '../components/molecules/PasswordRules';
 import Screen from '../components/molecules/Screen';
 import { isFirebaseBackend } from '../firebase/config';
 import { texts } from '../i18n/texts';
@@ -92,11 +93,11 @@ export default function RegisterScreen({ navigation }) {
         onChangeText={setPassword}
         secureTextEntry
         autoCapitalize="none"
-        placeholder={texts.registerPasswordHelp}
         editable={!isSubmitting}
         onSubmitEditing={submit}
         error={issues.password}
       />
+      <PasswordRules password={password} />
       <AppText variant="caption" color={colors.ink3}>
         {(isFirebaseBackend ? texts.firebase : texts).registerNote}
       </AppText>

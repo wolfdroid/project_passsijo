@@ -8,6 +8,7 @@ import HomeShortcuts from '../components/molecules/HomeShortcuts';
 import InlineError from '../components/molecules/InlineError';
 import LatestOrders from '../components/molecules/LatestOrders';
 import LatestPosts from '../components/molecules/LatestPosts';
+import AssistantCard from '../components/molecules/AssistantCard';
 import LatestResearch from '../components/molecules/LatestResearch';
 import NextSteps from '../components/molecules/NextSteps';
 import Notice from '../components/molecules/Notice';
@@ -39,7 +40,7 @@ const STRIP_LIMIT = 8;
 
 /**
  * Beranda, dengan susunan seperti Beranda web di lebar HP: pita Pantauan, panel sambutan dengan akun yang ditampilkan,
- * Total ekuitas, Posisi saham, Order terbaru, tiga langkah berikutnya, Riset terbaru, Diskusi komunitas, penafian.
+ * Total ekuitas, Posisi saham, Order terbaru, tiga langkah berikutnya, Riset terbaru, Asisten belajar, Diskusi komunitas, penafian.
  * Kartu indeks web tidak ada di sini (keputusan pemilik, docs/RENCANA-KERJA.md §9 no. 7).
  * Dimuat ulang saat kembali ke layar ini dan dengan tarik-untuk-muat-ulang (guide §10.3–10.4).
  *
@@ -51,7 +52,6 @@ export default function HomeScreen({ navigation }) {
   const accountStatus = useAccountStore((s) => s.status);
   const accountId = useAccountStore((s) => s.activeAccountId);
   const paperRunId = useAccountStore((s) => s.activePaperRunId);
-  const runStartedAt = useAccountStore((s) => s.runStartedAt);
   const accountError = useAccountStore((s) => s.error);
   const loadAccount = useAccountStore((s) => s.load);
   const shownAccount = useShownAccount();
@@ -145,7 +145,6 @@ export default function HomeScreen({ navigation }) {
               error={balance.error}
               isLoading={balance.isLoading || accountStatus !== 'ready'}
               hidden={visibility.hidden}
-              runStartedAt={runStartedAt}
               onToggleHidden={visibility.toggle}
               onRetry={balance.refetch}
               onAddFunds={() => navigation.navigate('Funds')}
@@ -182,6 +181,7 @@ export default function HomeScreen({ navigation }) {
           onSeeAll={() => navigation.navigate('Research')}
           onOpen={(item) => navigation.navigate('ResearchDetail', { documentId: item.documentId, title: item.title })}
         />
+        <AssistantCard onPress={() => navigation.navigate('Assistant')} />
         <LatestPosts
           query={posts}
           onSeeAll={() => navigation.navigate('Community')}

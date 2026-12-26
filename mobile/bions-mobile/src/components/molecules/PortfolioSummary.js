@@ -156,7 +156,7 @@ function Row({ label, value, sign = null, pending = false, hidden }) {
       {pending ? (
         <Skeleton width={112} height={16} />
       ) : (
-        <AppText variant="bodyStrong" align="right" color={value ? color : colors.ink3}>
+        <AppText align="right" color={value ? color : colors.ink3}>
           {hidden ? HIDDEN_MONEY : text}
         </AppText>
       )}

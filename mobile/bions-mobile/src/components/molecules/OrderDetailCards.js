@@ -35,7 +35,7 @@ function settlementText(fill) {
 export default function OrderDetailCards({ order, lotSize, average, fees, held, timeline }) {
   const { colors } = useTheme();
   const fills = order.fills ?? [];
-  // Status settle per fill hanya ada bila server mengirimnya; repo utama belum, jadi bagiannya disembunyikan.
+  // Status settle per fill hanya ada bila server mengirimnya.
   const hasSettlement = fills.some((fill) => fillSettlementState(fill) !== 'unknown');
   const lots = Math.floor(order.quantity / lotSize);
 
@@ -65,7 +65,7 @@ export default function OrderDetailCards({ order, lotSize, average, fees, held, 
           </DetailCard>
           <View style={styles.note}>
             <AppText variant="caption" color={colors.ink3}>
-              {texts.settlementNote}
+              {order.side === 'SELL' ? texts.settlementSellNote : texts.settlementNote}
             </AppText>
           </View>
         </View>

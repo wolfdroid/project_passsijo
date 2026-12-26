@@ -366,6 +366,28 @@ Mode dev memakai proyek Firebase (`src/firebase/`), build produksi tetap memakai
 2. **Konfigurasi build.** Package, `versionCode`, ikon adaptif, gambar pembuka, dan tiga profil di `eas.json`. Ikon Android dan gambar pembuka sebelumnya masih bawaan contoh Expo.
 3. **Pilihan backend** sekarang ada di `src/firebase/config.js`: mode dev memakai Firebase, app yang dibangun memakai backend BIONS. File `.env.development` dihapus karena pemeriksaan rahasia di CI menolak file `.env` apa pun.
 
+### Tahap 30 — Menyusul perubahan web (26 Des)
+
+- Logo saham dan bilah lot; Detail saham lebih ringkas: keadaan sesi, empat fakta periode grafik, aturan yang dilipat di
+  tempatnya, dan dua petak ke Riset dan Komunitas.
+- Daftar pengikut dan mengikuti; daftar syarat kata sandi saat mendaftar; kalimat bantuan lebih pendek.
+- Asisten belajar AI (`POST /ai/education/questions`), dibuka dari Beranda dan Riset. Percakapan hanya di memori.
+- Mode Firebase: kode saham BNSA, BMDK, TLNK, PNGN seperti demo web (data lama DEMO-A sampai DEMO-D dibaca dengan kode
+  baru), dan asisten hanya menjawab pertanyaan contoh, tanpa AI.
+- Tidak dibuat: pita Pantauan yang berjalan sendiri dan gambar di halaman masuk (web menyembunyikannya di lebar HP).
+
+### Tahap 31 — Fitur pilihan dari PR 38 (26 Des)
+
+PR 38 dibuat sebelum dua bahasa, tema gelap, dan mode Firebase, jadi tidak digabung langsung. Pemilik memilih fiturnya,
+lalu fitur itu dibuat ulang di atas kode sekarang:
+
+- Tinjau order: "Sisa daya beli" (Beli) atau "Sisa bisa dijual" (Jual) bila order diterima (`remainingAfterOrder`).
+- Riset: saringan jenis riset lewat `?documentType=`, seperti di web.
+- Detail saham: sisa waktu sesi di label "Sesi buka", dan nilai pasar di "Posisi Anda".
+- Backend: `npm run seed:market` (khusus DEV) mengisi riwayat harga sintetis untuk grafik.
+- Tidak diambil: susunan form order, Detail order, kata-kata order, tampilan postingan dan Detail riset, dan
+  `.vscode/settings.json`. Tombol "Ubah" di Tinjau tetap ada, seperti di web.
+
 ## 7. Definition of Done per tahap (guide §17.2)
 
 - [ ] Sesuai desain (token, jarak) kecuali konflik di §4.
@@ -455,7 +477,7 @@ Daftar ini mencatat bagian desain atau guide yang tidak muncul di mobile, besert
 | C4 | Onboarding pengguna baru | **Selesai 18 Des** (Tahap 20). |
 | C5 | Tautan notifikasi `/posts`, `/documents`, `/support`, `/settings` | **Selesai 18 Des**; `/research/{id}` sudah sejak Tahap 16. |
 | C6 | Penampil PDF di dalam app | Tidak ada dependensi penampil; PDF dibuka lewat lembar bagikan/buka bawaan HP. |
-| C7 | Tes otomatis di repo | 227 tes logika (`npm test`) dan 4 tes layar (`npm run test:jest`) per 23 Des. Keduanya belum dijalankan oleh CI. |
+| C7 | Tes otomatis di repo | 234 tes logika (`npm test`) dan 7 tes layar (`npm run test:jest`) per 26 Des. Keduanya belum dijalankan oleh CI. |
 | C8 | Uji di HP | Tahap 3–20 belum dites di HP; mesin ini tidak punya Android SDK/emulator dan iOS butuh macOS. Backend (Docker) mati saat Tahap 17–21, jadi belum dites ke backend asli. Login lokal sempat gagal karena `DEV_DEMO_PASSWORD` tidak cocok. |
 | C9 | Reaksi "Berguna" (USEFUL) | Backend mendukung; app hanya memakai Suka (desain hanya Suka). |
 | C10 | Menulis topik, judul, dan tesis di postingan | Tidak ada di desain C4; tidak dibuat. Yang ditulis di web sudah ditampilkan (Tahap 24). Melampirkan satu gambar **selesai 23 Des** (Tahap 28), hanya di postingan baru, bukan di balasan. |
@@ -493,3 +515,5 @@ Daftar ini mencatat bagian desain atau guide yang tidak muncul di mobile, besert
 | 2.1 | 23 Des 2026 | Tahap 27: mode dev memakai Firebase sebagai backend sementara, dengan perintah pengisi data contoh. |
 | 2.2 | 23 Des 2026 | Tahap 28: fungsi dari materi guide yang belum ada di app (TanStack Query, offline, geser, ketuk dua kali, unggah gambar, dan kenyamanan). Peta diputuskan tidak dibuat. |
 | 2.3 | 23 Des 2026 | Tahap 29: empat tes layar, konfigurasi build Android, ikon dan gambar pembuka BIONS. |
+| 2.4 | 26 Des 2026 | Tahap 30: menyusul perubahan halaman nasabah di web, termasuk Asisten belajar AI dan daftar pengikut. |
+| 2.5 | 26 Des 2026 | Tahap 31: fitur pilihan dari PR 38 (sisa dana di Tinjau, saringan jenis riset, sisa waktu sesi, nilai pasar posisi). |

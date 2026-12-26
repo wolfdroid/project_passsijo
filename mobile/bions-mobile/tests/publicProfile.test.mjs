@@ -26,11 +26,13 @@ afterEach(() => {
 test('profile requests follow the contract', async () => {
   await community.getProfile('nadia_p');
   await community.getProfilePosts('nadia_p', { page: 2 });
+  await community.getFollowList('nadia_p', 'followers', { page: 2 });
   await community.setBlock('nadia_p', true);
   await community.setBlock('nadia_p', false);
   assert.deepEqual(calls, [
     'GET /profiles/nadia_p',
     'GET /profiles/nadia_p/posts?page=2&pageSize=10',
+    'GET /profiles/nadia_p/followers?page=2&pageSize=20',
     'PUT /profiles/nadia_p/block',
     'DELETE /profiles/nadia_p/block',
   ]);

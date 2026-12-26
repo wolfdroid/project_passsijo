@@ -195,11 +195,33 @@ export default function PriceChart({
           </>
         ) : null}
       </View>
-      <AppText variant="caption" color={colors.ink2}>
-        {[kind === 'candle' ? texts.chartLegendCandle : texts.chartLegendLine, lastPrice ? texts.chartLegendLast : null]
-          .filter(Boolean)
-          .join('. ')}
-      </AppText>
+      <Legend kind={kind} isUp={layout.isUp} hasLast={Boolean(lastPrice)} />
+    </View>
+  );
+}
+
+/** Arti tanda grafik: gambar kecil dengan satu kata. */
+function Legend({ kind, isUp, hasLast }) {
+  const { colors } = useTheme();
+  const marks = [
+    ...(kind === 'candle'
+      ? [
+          { label: texts.chartMarkUp, style: [styles.markCandle, { borderColor: colors.gain }] },
+          { label: texts.chartMarkDown, style: [styles.markCandle, { borderColor: colors.loss, backgroundColor: colors.loss }] },
+        ]
+      : [{ label: texts.chartClose, style: [styles.markLine, { borderColor: isUp ? colors.gain : colors.loss }] }]),
+    ...(hasLast ? [{ label: texts.lastPrice, style: [styles.markLine, styles.markDashed, { borderColor: colors.gain }] }] : []),
+  ];
+  return (
+    <View style={styles.legend}>
+      {marks.map((mark) => (
+        <View key={mark.label} style={styles.mark}>
+          <View style={mark.style} />
+          <AppText variant="caption" color={colors.ink2}>
+            {mark.label}
+          </AppText>
+        </View>
+      ))}
     </View>
   );
 }
@@ -309,6 +331,31 @@ const styles = StyleSheet.create({
   },
   touch: {
     height: HEIGHT,
+  },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space.s16,
+    rowGap: space.s4,
+    paddingTop: space.s8,
+  },
+  mark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s8,
+  },
+  markCandle: {
+    width: 8,
+    height: 14,
+    borderWidth: 1.5,
+  },
+  markLine: {
+    width: 16,
+    borderTopWidth: 2,
+  },
+  markDashed: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
   },
   axisLabel: {
     position: 'absolute',

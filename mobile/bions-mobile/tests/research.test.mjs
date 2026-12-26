@@ -48,7 +48,7 @@ test('notification link /research/{id} opens research detail; bad shapes are ref
   assert.equal(notificationTarget('/research/12/versions/1'), null);
 });
 
-test('listResearch sends page and pageSize', async () => {
+test('listResearch sends page, pageSize, and the picked type', async () => {
   fakeFetch(
     async () =>
       new Response(JSON.stringify({ data: [{ documentId: 1 }], page: 2, pageSize: 20, total: 21 }), { status: 200 }),
@@ -56,6 +56,8 @@ test('listResearch sends page and pageSize', async () => {
   const result = await listResearch({ page: 2 });
   assert.equal(calls[0].url, 'http://api.test/api/v1/research?page=2&pageSize=20');
   assert.equal(result.total, 21);
+  await listResearch({ documentType: 'COMPANY' });
+  assert.equal(calls.at(-1).url, 'http://api.test/api/v1/research?page=1&pageSize=20&documentType=COMPANY');
 });
 
 test('PDF download: bytes with token; failure is read as a JSON error', async () => {

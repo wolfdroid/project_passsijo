@@ -156,7 +156,11 @@ export default function PublicProfileScreen({ navigation, route }) {
           />
         </View>
       ) : null}
-      <ProfileHeader profile={profile} relation={relation}>
+      <ProfileHeader
+        profile={profile}
+        relation={relation}
+        onOpenList={(kind) => navigation.push('FollowList', { handle: profile.handle, kind })}
+      >
         {buttons}
       </ProfileHeader>
       <View

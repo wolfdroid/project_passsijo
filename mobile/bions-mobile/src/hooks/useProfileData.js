@@ -34,6 +34,21 @@ export function useProfilePosts(handle, page, { enabled, reloadKey }) {
 }
 
 /**
+ * Satu halaman pengikut atau orang yang diikuti sebuah profil.
+ * @param {string} handle
+ * @param {'followers'|'following'} kind
+ * @param {number} page
+ * @param {number} reloadKey
+ */
+export function useFollowList(handle, kind, page, reloadKey) {
+  return useRequest(
+    (signal) => communityService.getFollowList(handle, kind, { page }, signal),
+    `profile:${handle}:${kind}:${page}`,
+    { reloadKey },
+  );
+}
+
+/**
  * Ikuti dan blokir sebuah profil. Tanpa optimistic update: hubungan yang tampil berasal dari jawaban server, dan
  * dipakai sampai profil dimuat ulang. Satu perubahan pada satu waktu.
  *

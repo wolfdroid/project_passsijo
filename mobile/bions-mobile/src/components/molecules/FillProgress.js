@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
-import { radius, space, useTheme } from '../../theme';
+import { space, useTheme } from '../../theme';
 import AppText from '../atoms/AppText';
+import LotBar from '../atoms/LotBar';
 
 /**
- * Progres isian (frame I13): "2 dari 8 lot terisi", persen, bilah 8, lalu keterangan sisa.
+ * Progres isian (frame I13): "2 dari 8 lot terisi", persen, satu blok per lot, lalu keterangan sisa.
  * Persen selalu ditulis sebagai teks, tidak hanya panjang bilah.
  *
  * @param {object} props
@@ -13,7 +14,7 @@ import AppText from '../atoms/AppText';
  * @returns {JSX.Element}
  */
 export default function FillProgress({ progress, note }) {
-  const { colors, styles } = useTheme(makeStyles);
+  const { colors } = useTheme();
   return (
     <View style={styles.box}>
       <View style={styles.row}>
@@ -25,13 +26,12 @@ export default function FillProgress({ progress, note }) {
         </AppText>
       </View>
       <View
-        style={styles.track}
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={texts.fillProgressLabel(progress.percent)}
         accessibilityValue={{ min: 0, max: 100, now: progress.percent }}
       >
-        <View style={[styles.fill, { width: `${progress.percent}%` }]} />
+        <LotBar progress={progress} />
       </View>
       {note ? (
         <AppText variant="small" color={colors.ink2}>
@@ -42,7 +42,7 @@ export default function FillProgress({ progress, note }) {
   );
 }
 
-const makeStyles = (colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   /** Tanpa padding: diletakkan di dalam kartu ringkasan Detail order. */
   box: {
     gap: space.s8,
@@ -54,15 +54,5 @@ const makeStyles = (colors) => StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  track: {
-    height: space.s8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.line,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    backgroundColor: colors.primary,
   },
 });

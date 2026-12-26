@@ -11,7 +11,6 @@ const STEPS = [
     surface: 'surfaceLavender',
     image: require('../../../assets/illustrations/beranda-pelajari.webp'),
     title: 'stepLearnTitle',
-    text: 'stepLearnText',
     action: 'stepLearnAction',
   },
   {
@@ -19,7 +18,6 @@ const STEPS = [
     surface: 'surfacePeach',
     image: require('../../../assets/illustrations/beranda-latih-order.webp'),
     title: 'stepOrderTitle',
-    text: 'stepOrderText',
     action: 'stepOrderAction',
   },
   {
@@ -27,14 +25,13 @@ const STEPS = [
     surface: 'surfaceButter',
     image: require('../../../assets/illustrations/beranda-evaluasi.webp'),
     title: 'stepReviewTitle',
-    text: 'stepReviewText',
     action: 'stepReviewAction',
   },
 ];
 
 /**
- * Tiga langkah berikutnya di Beranda: belajar, latih order, evaluasi. Gambarnya hiasan; judul dan kalimat membawa
- * artinya. Seluruh kartu bisa ditekan.
+ * Tiga langkah berikutnya di Beranda: belajar, latih order, evaluasi. Gambarnya hiasan; judul membawa artinya.
+ * Seluruh kartu bisa ditekan.
  *
  * @param {object} props
  * @param {(step: 'learn'|'order'|'review') => void} props.onOpen
@@ -49,7 +46,7 @@ export default function NextSteps({ onOpen }) {
           key={step.key}
           onPress={() => onOpen(step.key)}
           accessibilityRole="button"
-          accessibilityLabel={`${texts[step.title]}. ${texts[step.text]}`}
+          accessibilityLabel={texts[step.title]}
           accessibilityHint={texts[step.action]}
           style={({ pressed }) => [styles.step, pressed && styles.pressed]}
         >
@@ -58,7 +55,6 @@ export default function NextSteps({ onOpen }) {
           </View>
           <View style={styles.text}>
             <AppText variant="section">{texts[step.title]}</AppText>
-            <AppText color={colors.ink2}>{texts[step.text]}</AppText>
             <View style={styles.action}>
               <AppText variant="label">{texts[step.action]}</AppText>
               <Icon name="caret-right" size={16} />

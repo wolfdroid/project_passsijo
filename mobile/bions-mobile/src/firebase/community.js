@@ -5,7 +5,7 @@
  * Tidak ada moderator, jadi postingan langsung terbit. Aturan aksesnya di firebase/firestore.rules.
  */
 import { fail, invalid } from './failure';
-import { isSymbol } from './market';
+import { currentNames, isSymbol } from './market';
 import { CONFLICT, writeDelete, writeSet } from './rest';
 
 const FEED_LIMIT = 200;
@@ -99,6 +99,31 @@ async function hiddenFrom(ctx) {
   return new Set([...byMe.map((edge) => edge.to), ...ofMe.map((edge) => edge.from)]);
 }
 
+/** @param {'from'|'to'} side Sisi orang yang didaftar: 'from' = pengikut, 'to' = yang diikuti. */
+export async function followList(ctx, side) {
+  const target = await findByHandle(ctx, ctx.params.handle);
+  const [rows, hidden, viewer, mine, toMe] = await Promise.all([
+    edges(ctx, 'follows', side === 'from' ? 'to' : 'from', target.uid), hiddenFrom(ctx), profileOf(ctx, ctx.uid),
+    edges(ctx, 'follows', 'from', ctx.uid), edges(ctx, 'follows', 'to', ctx.uid),
+  ]);
+  const shown = hidden.has(target.uid) ? [] : rows.filter((edge) => !hidden.has(edge[side]));
+  const page = ctx.page(shown.sort((a, b) => b.at.localeCompare(a.at)).map((edge) => edge[side]));
+  const people = await ctx.db.getMany(page.data.map((uid) => `profiles/${uid}`));
+  return {
+    ...page,
+    data: page.data.flatMap((uid) => {
+      const person = people.find((row) => row.id === uid)?.data;
+      if (!person) return [];
+      const { handle, displayName, badge } = person;
+      const isMe = uid === ctx.uid;
+      const relation = viewer && !isMe
+        ? { handle, following: mine.some((edge) => edge.to === uid), followedBy: toMe.some((edge) => edge.from === uid), blocking: false }
+        : null;
+      return [{ handle, displayName, badge, isMe, relation }];
+    }),
+  };
+}
+
 // --------------------------------------------------------------------------------------------------- postingan
 
 /** Lengkapi satu halaman postingan dengan nama penulis terbaru, jumlah balasan, dan suka. */
@@ -117,8 +142,8 @@ async function present(ctx, posts) {
       postId: post.postId, parentPostId: post.parentPostId, status: 'PUBLISHED', isMine: post.uid === ctx.uid,
       author: { handle: author?.handle ?? '', displayName: author?.displayName ?? '', badge: author?.badge ?? 'NONE' },
       revisionNo: 1, edited: false, publishedAt: post.publishedAt, updatedAt: post.publishedAt,
-      content: { title: null, body: post.body, thesis: null, evidenceText: null, riskStatement: null, investmentHorizon: null, conflictDisclosure: post.conflictDisclosure },
-      sponsorship: { sponsored: false, sponsorName: null }, symbols: post.symbols ?? [], topics: [], attachments: [], researchLinks: [],
+      content: { title: null, body: currentNames(post.body), thesis: null, evidenceText: null, riskStatement: null, investmentHorizon: null, conflictDisclosure: post.conflictDisclosure },
+      sponsorship: { sponsored: false, sponsorName: null }, symbols: (post.symbols ?? []).map(currentNames), topics: [], attachments: [], researchLinks: [],
       replyCount: replies.filter((item) => item.parentPostId === post.postId).length,
       reactions: { LIKE: mine.filter((item) => item.type === 'LIKE').length, USEFUL: mine.filter((item) => item.type === 'USEFUL').length },
       myReaction: mine.find((item) => item.uid === ctx.uid)?.type ?? null, moderation: null,

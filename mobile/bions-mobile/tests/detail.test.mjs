@@ -24,7 +24,7 @@ import {
   jakartaDate,
   barForDate,
   chartPoints,
-  priceRange,
+  chartSummary,
   tickForPrice,
 } from '../src/utils/market.js';
 import { formatPriceTimeWib, formatShortDate, formatTimeWib } from '../src/utils/datetime.js';
@@ -84,8 +84,13 @@ test('chart skips days without prices; range and today bar from real-shaped bars
     chartPoints(bars).map((p) => p.date),
     ['2026-12-08', '2026-12-16'],
   );
-  assert.equal(priceRange(bars), '5.075–5.575');
-  assert.equal(priceRange([bars[0]]), null);
+  const summary = chartSummary(chartPoints(bars));
+  assert.deepEqual([summary.high, summary.low], ['5575.00', '5075.00']);
+  assert.equal(chartSummary([]), null);
+  const day = { openCents: null, highCents: null, lowCents: null, volume: 0 };
+  assert.deepEqual(chartSummary([{ ...day, open: '100.00', close: '104.00', volume: 3 }, { ...day, open: '104.00', close: '110.00', volume: 4 }]), {
+    change: { sign: 1, absolute: '+10,00', percent: '+10,00%' }, high: null, low: null, averageVolume: 4,
+  });
   assert.equal(barForDate(bars, '2026-12-16').previousClose, '5475.00');
   assert.equal(barForDate(bars, '2026-12-17'), null);
   assert.equal(formatShortDate('2026-12-08'), '8 Des');
@@ -170,16 +175,13 @@ test('price time names the day when it is not today', () => {
 test('trading rules name the day of the price limits', () => {
   const rows = (sessionDate) =>
     tradingRulesRows({
-      instrument: { lotSize: 100 },
+      instrument: { lotSize: 100, settlementDays: 2 },
       lastPrice: '5000.00',
       limits: { lower: '4000.00', upper: '6000.00', sessionDate },
-      session: tradingDay,
-      texts,
-      formatTime: formatTimeWib,
       now: at('05:30'),
     });
-  assert.ok(rows('2026-12-22').some((row) => row.label === 'Batas harga hari ini' && row.value === '4.000–6.000'));
-  assert.ok(rows('2026-12-23').some((row) => row.label === 'Batas harga 23 Des'));
+  assert.ok(rows('2026-12-22').some((row) => row.label === 'Rentang harga hari ini' && row.value === '4.000 sampai 6.000'));
+  assert.ok(rows('2026-12-23').some((row) => row.label === 'Rentang harga 23 Des'));
 });
 
 test('stock search keeps only what the server accepts and matches like the server', () => {

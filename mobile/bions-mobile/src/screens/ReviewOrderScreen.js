@@ -25,7 +25,7 @@ import { cardMargin, space, useTheme } from '../theme';
 import { formatDateTimeWib, formatShortDate, formatTimeWib } from '../utils/datetime';
 import { isOrderRefusal, orderErrorMessage, plainError } from '../utils/errors';
 import { formatInteger, formatRupiah } from '../utils/money';
-import { LOT_SIZE } from '../utils/orders';
+import { LOT_SIZE, remainingAfterOrder } from '../utils/orders';
 
 /**
  * Tinjau order beli dan jual (frame I7, I12b, guide §12.4), mengikuti review web. Semua angka dari
@@ -70,12 +70,17 @@ export default function ReviewOrderScreen({ navigation, route }) {
   // Dana yang tersedia sekarang (seperti web): daya beli untuk Beli, saham yang bisa dijual untuk Jual.
   const cash = useCash(isSell ? null : accountId, reloadKey);
   const holding = usePosition(isSell ? accountId : null, instrumentId, reloadKey);
+  const buyingPower = cash.data?.buyingPower ?? null;
+  const sellableQuantity = holding.updatedAt != null ? (holding.data?.position.sellableQuantity ?? 0) : null;
   let funds = null;
-  if (isSell && holding.updatedAt != null) {
-    funds = texts.sellableValue(formatInteger(Math.floor((holding.data?.position.sellableQuantity ?? 0) / lotSize)));
-  } else if (!isSell) {
-    funds = formatRupiah(cash.data?.buyingPower ?? null);
-  }
+  if (!isSell) funds = formatRupiah(buyingPower);
+  else if (sellableQuantity != null) funds = texts.sellableValue(formatInteger(Math.floor(sellableQuantity / lotSize)));
+
+  const rest = data
+    ? remainingAfterOrder({ side, buyingPower, reserved: data.estimatedTotal, sellableQuantity, quantity, lotSize })
+    : null;
+  let remaining = null;
+  if (rest) remaining = isSell ? texts.lotsValue(formatInteger(rest.lots)) : formatRupiah(rest.money);
 
   const intent = { order, userId, symbol, name: name ?? null, lotSize };
   const { confirm, isSubmitting, error: sendError } = useGuardedSubmit({
@@ -188,6 +193,7 @@ export default function ReviewOrderScreen({ navigation, route }) {
         estimate={data}
         isLoading={estimate.isLoading}
         funds={funds}
+        remaining={remaining}
       />
 
       <Divider kind="section" />
