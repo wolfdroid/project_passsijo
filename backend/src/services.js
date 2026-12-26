@@ -61,6 +61,8 @@ import { filesRepository } from './modules/files/files.repository.js';
 import { createFilesService } from './modules/files/files.service.js';
 import { researchRepository } from './modules/research/research.repository.js';
 import { createResearchService } from './modules/research/research.service.js';
+import { createEducationRetrieval } from './modules/education/education.retrieval.js';
+import { createEducationService } from './modules/education/education.service.js';
 import { createFileStorage } from './shared/fileStorage.js';
 import { createClamdScanner } from './shared/virusScanner.js';
 import { createMailer } from './shared/mailer.js';
@@ -105,6 +107,7 @@ export const oracleRepositories = Object.freeze({
  * @param {object} [deps.storage]      where generated documents and uploads are kept (default: FILE_STORAGE_DIR)
  * @param {object} [deps.scanner]      virus scanner (default: ClamAV when CLAMAV_HOST is set, else none)
  * @param {object} [deps.mailer]       e-mail sender for sign-in codes (default: SMTP from the config; tests pass a fake)
+ * @param {Function} [deps.fetchImpl]  HTTP client for the Gemini API (default: fetch; tests pass a fake)
  */
 export function createServices({
   config,
@@ -115,6 +118,7 @@ export function createServices({
   storage = createFileStorage({ root: config.storage.root }),
   scanner = config.scanner ? createClamdScanner(config.scanner) : null,
   mailer = config.email.enabled ? createMailer(config.email) : null,
+  fetchImpl = fetch,
 }) {
   const repos = { ...oracleRepositories, ...repositories };
   const passwords = createPasswordService({ cost: config.auth.bcryptCost, minLength: config.auth.passwordMinLength });
@@ -193,6 +197,7 @@ export function createServices({
     research,
     community,
     support,
+    education: createEducationService({ config, retrieval: createEducationRetrieval({ logger }), logger, fetchImpl }),
     auth: createAuthService({
       db,
       repository: repos.auth,
