@@ -7,8 +7,8 @@ import { useAskQuestion } from './useAskQuestion.js';
 const SAMPLES = [1, 2, 3, 4];
 
 function describeProblem(error, t) {
-  if (error.status === 429) return t('problem.limit', { minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)) });
-  if (error.code === 'SERVICE_PAUSED') return t('problem.paused');
+  if (error.code === 'TOO_MANY_QUESTIONS') return t('problem.limit');
+  if (['SERVICE_PAUSED', 'CAPABILITY_DISABLED'].includes(error.code)) return t('problem.paused');
   return t('problem.failed');
 }
 

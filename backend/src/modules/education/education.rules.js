@@ -36,6 +36,8 @@ const RECOMMENDATION = /\b(rekomendasi|beli apa|jual apa|harus jual|harus beli|s
 const STOCK_CODE = /\b[A-Z]{4}\b/;
 const MOVEMENT = /\b(hari ini|kemarin|tadi|barusan|today|yesterday|tomorrow|rose|fell|rise|fall|drop(ped)?|go (up|down)|(naik|turun|anjlok|melonjak)(nya)?)\b/i;
 
+export const REFUSAL_PATTERNS = Object.freeze([PRICE_PREDICTION, RECOMMENDATION, STOCK_CODE, MOVEMENT].map(String));
+
 /** True for price predictions, buy/sell advice and questions about one stock's movement. */
 export function isOutOfScope(question) {
   const text = question.replace(/\s+/g, ' ').trim();

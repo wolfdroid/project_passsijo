@@ -133,7 +133,8 @@ const envSchema = z.object({
   // Below the 30 seconds after which the web app gives up.
   GEMINI_TIMEOUT_MS: int(1000, 120000, 25000),
   EDUCATION_MAX_QUESTION_CHARS: int(3, 2000, 300),
-  EDUCATION_QUESTIONS_PER_HOUR: int(1, 1000, 20),
+  EDUCATION_DAILY_LIMIT: int(1, 1000, 20),
+  EDUCATION_CONCURRENT_LIMIT: int(1, 20, 2),
 });
 
 /** Turns "a, b" into ["a", "b"] and drops empty items. */
@@ -292,7 +293,8 @@ export function loadConfig(env) {
     }),
     education: Object.freeze({
       maxQuestionChars: e.EDUCATION_MAX_QUESTION_CHARS,
-      questionsPerHour: e.EDUCATION_QUESTIONS_PER_HOUR,
+      dailyLimit: e.EDUCATION_DAILY_LIMIT,
+      concurrentLimit: e.EDUCATION_CONCURRENT_LIMIT,
     }),
     // null when no scanner is configured: then the worker scans nothing and every upload stays quarantined.
     scanner: e.CLAMAV_HOST

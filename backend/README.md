@@ -157,6 +157,7 @@ Open http://localhost:3000/docs to try the API in the browser.
 | `npm run db:build -- --yes --reference` | Rebuild with reference data only: roles, calendar, stocks, policies. No users or orders. |
 | `npm run db:upgrade` | Replace the views and triggers of the existing schema without losing data, then check row counts and data. Stop the API and the worker first. `db:upgrade:test` for the test schema. |
 | `npm run staff:create -- --username <name> --email <e-mail> --role <ROLE> --reason "<why>"` | Create a staff user with roles and an audit record. The e-mail address is required: every staff sign-in sends a code there. The password comes from `STAFF_PASSWORD` or a hidden prompt. DEV/TEST only. `staff:create:test` for the test schema. |
+| `npm run education:evaluate` | Asks the learning assistant the 45 evaluation questions with the real Gemini (needs `GEMINI_API_KEY`) and stores the result. A model needs a passed run before it can be approved. |
 | `npm run check:data` | Read-only data check: the `bns_cek_validasi` view plus four JavaScript checks. `check:data:test` for the test schema. |
 | `npm run check:openapi` | Check `docs/openapi.yaml` and that it lists exactly the app's routes. No database needed. |
 | `npm run lint` | Check code style with ESLint. |
@@ -214,7 +215,7 @@ backend/
       research/          published research: access and workflow rules (research.rules.js), reader
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
       education/         education chatbot: the lessons (education.lessons.js), which ones may be used and what is
-                         refused (education.rules.js), the Gemini call and the check of its reply
+                         refused (education.rules.js), the limits per user, the evaluation, the Gemini call and the check of its reply
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
       ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
@@ -429,7 +430,8 @@ Later slices write more actions, also in the same transaction:
 - **sign-in and devices:** `SIGN_IN_CODE_FAILED`, `DEVICE_TRUSTED`, `DEVICE_REVOKED`, `EMAIL_ADDRESS_BOUNCED`;
 - **staff and users:** `STAFF_USER_CREATED`, `STAFF_ROLE_REVOKED`, `USER_SUSPENDED`, `USER_REINSTATED`, `USER_SESSIONS_REVOKED`, `PERSONAL_DATA_REVEALED`;
 - **incidents:** `INCIDENT_OPENED`, `INCIDENT_STEP`;
-- **support, moderation and research:** for example `SUPPORT_CASE_ASSIGNED`, `MODERATION_DECISION` and `RESEARCH_VERSION_PUBLISHED`.
+- **support, moderation and research:** for example `SUPPORT_CASE_ASSIGNED`, `MODERATION_DECISION` and `RESEARCH_VERSION_PUBLISHED`;
+- **learning assistant:** `AI_CAPABILITY_CHANGED`, `AI_MODEL_APPROVED`.
 
 The full list is in the header of `src/modules/ops/audit.repository.js`.
 
@@ -1033,8 +1035,11 @@ These close items the developer guide asks for that earlier slices left out.
 | `GET /api/v1/staff/role-grants?role=` | staff: SECURITY_OPS or ADMIN | Staff role grants in force now |
 | `GET /api/v1/staff/audit-events` | staff: COMPLIANCE, SECURITY_OPS or ADMIN | The audit log, newest first, with filters |
 | **Education chatbot** | | |
-| `POST /api/v1/ai/education/questions` | signed in, 20 per hour (`EDUCATION_QUESTIONS_PER_HOUR`) | Ask about the approved lessons: Gemini writes the reply, a second Gemini call checks it, the server adds the sources |
+| `POST /api/v1/ai/education/questions` | signed in, 20 per day (`EDUCATION_DAILY_LIMIT`), 2 at once (`EDUCATION_CONCURRENT_LIMIT`) | Ask about the approved lessons: Gemini writes the reply, a second Gemini call checks it, the server adds the sources |
 | `GET /api/v1/staff/ai/knowledge` | staff: RESEARCH_PUBLISHER | Every lesson the assistant uses, the ones held back and why, and how much room is left |
+| `GET /api/v1/staff/ai/capabilities` | staff: AI_OPS or ADMIN | Is the assistant (`EDUCATION`) on, and is its model approved |
+| `PUT /api/v1/staff/ai/capabilities/EDUCATION` | staff: AI_OPS or ADMIN | Switch the assistant off or on, with a reason (audited) |
+| `POST /api/v1/staff/ai/capabilities/EDUCATION/approval` | staff: AI_OPS or ADMIN | Approve the current model and prompts after a passed evaluation (audited) |
 
 The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
@@ -1146,7 +1151,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - Sign-in through an external identity provider (`BNS_AUTH_IDENTITY`) is not built yet.
 - Without `npm run worker:dev` running, orders stay `PENDING_ACK` / `QUEUED` and quotes go stale.
 - Notifications are delivered in the app and by e-mail. Push delivery is built but off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`), and its sender only writes a log line: no FCM or APNs account is connected. Websocket delivery is not built.
-- Of the AI assistant (guide section 14) only a small education chatbot is built: Gemini answers from the lessons in `education-content/` and the published lessons of `EDUCATION` research, which all go along with every question (at most 60,000 characters). A lesson without an official source is held back; today that is all of `investing-basics.md`, until the content team fills in its `publisher` and `canonical_url`. The second Gemini call that checks a reply can be wrong too: it lowers the risk of an invented fact, it does not remove it. The chatbot reads no other research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
+- Of the AI assistant (guide section 14) only a small education chatbot is built: Gemini answers from the lessons in `education-content/` and the published lessons of `EDUCATION` research, which all go along with every question (at most 60,000 characters). A lesson without an official source is held back; today that is all of `investing-basics.md`, until the content team fills in its `publisher` and `canonical_url`. The second Gemini call that checks a reply can be wrong too: it lowers the risk of an invented fact, it does not remove it. The chatbot reads no other research, portfolio or account data, and keeps no conversation. The `AI` service switch and its own `EDUCATION` switch pause it, and `PAPER_PROD` answers only with a model that passed the evaluation and was approved (`npm run education:evaluate`). The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
 - A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.

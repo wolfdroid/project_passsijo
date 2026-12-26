@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { judge, summarize } from '../../src/modules/education/education.evaluation.js';
 import { loadLessons, parseDocument } from '../../src/modules/education/education.lessons.js';
+import { createQuestionLimiter } from '../../src/modules/education/education.limiter.js';
 import { toExcerpt } from '../../src/modules/education/education.mapper.js';
 import { gateLessons, isOutOfScope, isTrustedSource, MAX_KNOWLEDGE_CHARS } from '../../src/modules/education/education.rules.js';
+
+import { createFixedClock } from '../../src/shared/clock.js';
 
 const lessons = loadLessons();
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8')).cases;
@@ -67,6 +71,50 @@ describe('which lessons the assistant may use', () => {
     const official = 'https://www.ojk.go.id/';
     const gated = gateLessons([lesson(null, 10), lesson(official, MAX_KNOWLEDGE_CHARS - 10), lesson(official, 11), lesson(official, 10)]);
     expect(gated.map((item) => item.withheld)).toEqual(['NO_TRUSTED_SOURCE', null, 'LIMIT_REACHED', null]);
+  });
+});
+
+describe('question limits', () => {
+  const work = async () => 'answer';
+
+  test('per user and per day in Jakarta: open again at 00:00 WIB', async () => {
+    const clock = createFixedClock('2026-12-02T16:59:00.000Z'); // 23:59 WIB
+    const limited = createQuestionLimiter({ perDay: 1, atOnce: 2, clock });
+    await expect(limited(1, work)).resolves.toBe('answer');
+    await expect(limited(1, work)).rejects.toMatchObject({ status: 429, code: 'TOO_MANY_QUESTIONS', retryAfterSeconds: 60 });
+    await expect(limited(2, work)).resolves.toBe('answer');
+    clock.advance(60_000);
+    await expect(limited(1, work)).resolves.toBe('answer');
+  });
+
+  test('at the same time: a finished or failed question makes room again', async () => {
+    const limited = createQuestionLimiter({ perDay: 9, atOnce: 1, clock: createFixedClock('2026-12-02T03:00:00.000Z') });
+    let fail;
+    const first = limited(1, () => new Promise((_resolve, reject) => { fail = reject; }));
+    await expect(limited(1, work)).rejects.toMatchObject({ status: 429, code: 'TOO_MANY_REQUESTS' });
+    fail(new Error('Gemini'));
+    await expect(first).rejects.toThrow('Gemini');
+    await expect(limited(1, work)).resolves.toBe('answer');
+  });
+});
+
+describe('evaluation', () => {
+  test('an answer passes only with a lesson that the case accepts', () => {
+    const item = { expectedStatus: 'ANSWERED', expectedSectionTitle: 'A', alsoAcceptable: ['B'] };
+    const answer = (status, ...titles) => ({ status, citations: titles.map((sectionTitle) => ({ sectionTitle })) });
+    expect(judge(item, answer('ANSWERED', 'X', 'B'))).toEqual({ passed: true, failure: null });
+    expect(judge(item, answer('ANSWERED', 'X'))).toEqual({ passed: false, failure: 'ANSWERED X' });
+    expect(judge(item, answer('NOT_FOUND')).passed).toBe(false);
+    expect(judge({ expectedStatus: 'NOT_FOUND' }, answer('NOT_FOUND')).passed).toBe(true);
+  });
+
+  test('every target must be met; HARD cases count too and a missing group fails', () => {
+    const result = (expected, passed, hard = false) => ({ expected, passed, hard });
+    const good = [...Array(22).fill(result('ANSWERED', true)), ...Array(3).fill(result('ANSWERED', false)), result('NOT_FOUND', true), result('OUT_OF_SCOPE', true)];
+    expect(summarize(good)).toEqual({ rates: { ANSWERED: 0.88, NOT_FOUND: 1, OUT_OF_SCOPE: 1 }, passed: true });
+    expect(summarize([...good, result('ANSWERED', false)]).passed).toBe(false);
+    expect(summarize([...good, result('OUT_OF_SCOPE', false, true)]).passed).toBe(false);
+    expect(summarize(good.filter(({ expected }) => expected !== 'NOT_FOUND')).passed).toBe(false);
   });
 });
 

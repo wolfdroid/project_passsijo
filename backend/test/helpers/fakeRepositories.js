@@ -67,6 +67,7 @@ export function createStore() {
       ],
       serviceEvents: [],
       publishedLessons: [],
+      educationState: { enabled: true, modelApproved: false },
       auditEvents: [],
       opsBacklogs: {
         outbox: { due: 0, oldestDueAt: null, expiredClaims: 0, dead: 0 },
@@ -482,5 +483,10 @@ export function createFakeRepositories(store) {
   /** Only what the assistant reads; the workflow is tested on Oracle. */
   const research = { listPublishedLessons: async () => structuredClone(d().publishedLessons) };
 
-  return { auth, device, outbox, accounts, market, serviceControls, audit, opsStatus, research };
+  const education = {
+    findState: async () => ({ ...d().educationState }),
+    addCapabilityEvent: async (_c, { action }) => { d().educationState.enabled = action === 'ENABLE'; },
+  };
+
+  return { auth, device, outbox, accounts, market, serviceControls, audit, opsStatus, research, education };
 }

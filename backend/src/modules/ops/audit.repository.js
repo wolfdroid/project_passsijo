@@ -21,6 +21,7 @@
  *   Research              RESEARCH_AUTHOR_CREATED, RESEARCH_DOCUMENT_CREATED, RESEARCH_DOCUMENT_UPDATED,
  *                         RESEARCH_VERSION_CREATED, RESEARCH_VERSION_UPDATED, RESEARCH_VERSION_PUBLISHED,
  *                         RESEARCH_ACCESS_GRANTED, RESEARCH_ACCESS_REVOKED
+ *   Learning assistant    AI_CAPABILITY_CHANGED, AI_MODEL_APPROVED
  */
 import { returningId } from '../../db/oracle.js';
 import { toId } from '../../shared/ids.js';
