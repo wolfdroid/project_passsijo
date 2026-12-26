@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { FormField } from '../../components/index.js';
 import { formatInstant } from '../../utils/dates.js';
-import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { AREA, ConfirmDialog, FIELD } from '../staff/StaffParts.jsx';
+import { RESEARCH_MESSAGES } from './messages.js';
 import { DOCUMENT_HEADING_ID, DocumentPage } from './DocumentPage.jsx';
-import { AREA, FIELD } from './ResearchParts.jsx';
-import { ACTION_WORDS, EMPTY_GRANT_DRAFT, EMPTY_VERSION_DRAFT, accessWord, changedFields, documentStamp, draftOfDocument, draftOfVersion, durationOf, versionStatusWord } from './staffResearchModel.js';
+import { EMPTY_GRANT_DRAFT, EMPTY_VERSION_DRAFT, STEPS, accessWord, changedFields, documentStamp, draftOfDocument, draftOfVersion, durationOf, fileStatusWord, versionStatusWord } from './staffResearchModel.js';
 import { useResearchAuthors, useResearchDocument, useResearchGrants } from './useStaffResearchReads.js';
 import { useResearchActions } from './useStaffResearchWrites.js';
 import { useResearchFileTools } from './useResearchFileTools.js';
-import { maskUsername } from '../../utils/credentialMask.js';
 import { checkGrantInput } from '../../utils/staffResearchContract.js';
 import { canUseStaffResearch, workflowStepsFor } from '../../utils/staffResearchPermissions.js';
 
@@ -21,6 +21,8 @@ import { canUseStaffResearch, workflowStepsFor } from '../../utils/staffResearch
  * @param {{ user: object | null, documentId: number, tab?: string, onTab?: (key: string) => void }} props (the tab is the route's: the address carries it, and a tab change never discards a draft)
  */
 export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = () => {} }) {
+  const t = useT(RESEARCH_MESSAGES);
+  const language = useLanguage();
   const allowed = canUseStaffResearch(user);
   const read = useResearchDocument({ enabled: allowed, documentId });
   const gone = read.error?.status === 404;
@@ -113,7 +115,7 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
 
   // ---- grants
   const reviewGrant = () => {
-    const checked = checkGrantInput(grantDraft);
+    const checked = checkGrantInput(grantDraft, undefined, language);
     if (!checked.ok) {
       act.clearRefusal();
       act.clearNotice();
@@ -143,6 +145,10 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
   const same = dialog !== null && document !== null && dialog.stamp === stamp;
   const refusalFor = (...kinds) => (act.refusal && kinds.includes(act.refusal.kind) ? act.refusal : null);
   const shown = dialog !== null && document;
+  const lines = (key) => t(key).split('\n');
+  const target = document ? { label: t('ask.document'), value: `#${document.documentId} · ${document.title}` } : null;
+  const period = (body) => (body.validUntil === undefined || body.validUntil === null ? t('ask.openEnd', { from: at(body.validFrom) }) : t('grant.fromUntil', { from: at(body.validFrom), until: at(body.validUntil) }));
+  const at = (value) => (value ? formatInstant(value, { language }) : t('ask.now'));
 
   return (
     <>
@@ -180,14 +186,14 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
       />
       {shown && dialog.type === 'workflow' && dialogVersion ? (
         <ConfirmDialog
-          title={`Konfirmasi: ${ACTION_WORDS[dialog.action].label}`}
-          description={`Langkah ini dicatat atas nama Anda untuk versi ${dialogVersion.versionNo} dari dokumen #${document.documentId}. Periksa sasarannya sebelum mengonfirmasi.`}
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Versi', value: `${dialogVersion.versionNo} (${versionStatusWord(dialogVersion.status)})` }, { label: 'Berkas', value: dialogVersion.file ? `#${dialogVersion.file.fileId} · ${dialogVersion.file.status}` : 'Tidak ada' }, { label: 'Siapa yang boleh membaca', value: accessWord(document.accessClass) }]}
-          consequences={ACTION_WORDS[dialog.action].consequences}
-          confirmLabel={ACTION_WORDS[dialog.action].confirm}
-          destructive={ACTION_WORDS[dialog.action].destructive === true}
+          title={t('ask.title', { step: t(`step.${dialog.action}`) })}
+          description={t('ask.text')}
+          facts={[target, { label: t('ask.version'), value: t('ask.versionOf', { version: dialogVersion.versionNo, status: versionStatusWord(dialogVersion.status, language) }) }, { label: t('ask.file'), value: dialogVersion.file ? `#${dialogVersion.file.fileId} · ${fileStatusWord(dialogVersion.file.status, language)}` : t('none') }, { label: t('who'), value: accessWord(document.accessClass, language) }]}
+          consequences={lines(`then.${dialog.action}`)}
+          confirmLabel={t(`yes.${dialog.action}`)}
+          warning={STEPS[dialog.action].destructive ? t('ask.warning') : null}
           allowed={allowed && same && stepStillPossible}
-          notAllowedText={allowed ? 'Keadaan versi berubah sejak Anda membuka konfirmasi ini, atau langkah ini tidak lagi mungkin bagi Anda. Tutup dialog ini, tinjau keadaan terbaru, dan konfirmasi lagi.' : 'Anda tidak lagi memiliki peran Penerbit riset. Tutup dialog ini.'}
+          notAllowedText={t(allowed ? 'ask.changed' : 'ask.noRole')}
           submitting={act.running === 'workflow'}
           refusal={refusalFor('workflow')}
           onConfirm={sendStep}
@@ -195,13 +201,13 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
           onRefresh={reload}
           returnFocusId={DOCUMENT_HEADING_ID}
         >
-          {ACTION_WORDS[dialog.action].reason ? (
-            <FormField label="Alasan" required error={act.problems.reason} hint="10 sampai 400 karakter dan paling banyak 400 byte. Tercatat di riwayat versi.">
+          {STEPS[dialog.action].reason ? (
+            <FormField label={t('ask.reason')} required error={act.problems.reason} hint={t('ask.reasonHint')}>
               {({ invalid, ...control }) => <textarea {...control} rows={3} value={workflowDraft.reason} onChange={(event) => setWorkflowDraft((now) => ({ ...now, reason: event.target.value }))} disabled={act.running !== null} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
             </FormField>
           ) : null}
-          {ACTION_WORDS[dialog.action].schedule ? (
-            <FormField label="Jadwalkan terbit (opsional)" error={act.problems.schedule} hint="Kosong berarti dapat diterbitkan segera setelah disetujui. Harus di masa depan. Aplikasi tidak menerbitkan sendiri: publisher menekan Terbitkan pada waktunya.">
+          {STEPS[dialog.action].schedule ? (
+            <FormField label={t('ask.schedule')} error={act.problems.schedule} hint={t('ask.scheduleHint')}>
               {({ invalid, ...control }) => <input {...control} type="datetime-local" value={workflowDraft.schedule} onChange={(event) => setWorkflowDraft((now) => ({ ...now, schedule: event.target.value }))} disabled={act.running !== null} aria-invalid={invalid ? 'true' : undefined} className={FIELD} />}
             </FormField>
           ) : null}
@@ -209,12 +215,12 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
       ) : null}
       {shown && dialog.type === 'access' ? (
         <ConfirmDialog
-          title="Konfirmasi: ubah siapa yang boleh membaca"
-          description={`Perubahan dicatat atas nama Anda untuk dokumen #${document.documentId}. Periksa sebelum mengonfirmasi.`}
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Sekarang', value: accessWord(document.accessClass) }, { label: 'Menjadi', value: accessWord(effectiveDocDraft.accessClass) }]}
-          consequences={['Pengaturan ini berlaku untuk SEMUA versi dokumen sekaligus, termasuk yang sudah terbit.', 'Nasabah yang tidak berhak menurut pengaturan baru langsung tidak dapat membaca dokumen ini.', 'Izin baca yang sudah ada tidak dihapus, tetapi hanya berlaku selama dokumen yang diatur "Hanya yang diberi izin baca".']}
-          confirmLabel="Ya, ubah siapa yang boleh membaca"
-          destructive
+          title={t('ask.title', { step: t('ask.access') })}
+          description={t('ask.text')}
+          facts={[target, { label: t('ask.accessNow'), value: accessWord(document.accessClass, language) }, { label: t('ask.accessThen'), value: accessWord(effectiveDocDraft.accessClass, language) }]}
+          consequences={lines('ask.accessConsequences')}
+          confirmLabel={t('ask.accessConfirm')}
+          warning={t('ask.warning')}
           allowed={allowed && same}
           submitting={act.running === 'document'}
           refusal={refusalFor('document')}
@@ -226,13 +232,13 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
       ) : null}
       {shown && dialog.type === 'grant' ? (
         <ConfirmDialog
-          title="Konfirmasi: beri izin baca"
-          description={`Izin baca dicatat atas nama Anda untuk dokumen #${document.documentId}.`}
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'ID pengguna (persis)', value: String(dialog.body.userId) }, { label: 'Berlaku', value: `${dialog.body.validFrom ? formatInstant(dialog.body.validFrom) : 'sekarang'} ${dialog.body.validUntil ? `sampai ${formatInstant(dialog.body.validUntil)}` : 'tanpa batas akhir (sampai dicabut)'}` }]}
-          consequences={['Pengguna itu dapat membaca dan mengunduh versi yang terbit selama izin baca berlaku.', 'Server memeriksa apakah pengguna itu ada dan boleh diberi akses; aplikasi tidak menampilkan profilnya.', 'Anda dapat mencabutnya kapan saja; pencabutan berlaku seketika.']}
-          confirmLabel="Ya, beri izin baca"
+          title={t('ask.title', { step: t('ask.grant') })}
+          description={t('ask.text')}
+          facts={[target, { label: t('grant.userId'), value: String(dialog.body.userId) }, { label: t('ask.period'), value: period(dialog.body) }]}
+          consequences={lines('ask.grantConsequences')}
+          confirmLabel={t('ask.grantConfirm')}
           allowed={allowed && same && document.accessClass === 'ENTITLED'}
-          notAllowedText="Keadaan dokumen berubah (misalnya siapa yang boleh membaca) atau peran Anda berubah. Tutup dialog ini dan tinjau lagi."
+          notAllowedText={t('ask.grantChanged')}
           submitting={act.running === 'grant'}
           refusal={refusalFor('grant')}
           onConfirm={sendGrant}
@@ -243,14 +249,14 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
       ) : null}
       {shown && dialog.type === 'revoke' ? (
         <ConfirmDialog
-          title={`Konfirmasi: cabut izin #${dialog.grant.grantId}`}
-          description="Pencabutan dicatat atas nama Anda dan berlaku seketika."
-          facts={[{ label: 'Dokumen', value: `#${document.documentId} · ${document.title}` }, { label: 'Izin baca', value: `#${dialog.grant.grantId} · ${maskUsername(dialog.grant.username)} (ID ${dialog.grant.userId})` }, { label: 'Berlaku', value: durationOf(dialog.grant) }]}
-          consequences={['Pengguna itu langsung tidak dapat membaca atau mengunduh dokumen ini lagi.', 'Izin baca lain tidak berubah.']}
-          confirmLabel={`Ya, cabut izin #${dialog.grant.grantId}`}
-          destructive
+          title={t('ask.title', { step: t('ask.revoke', { id: dialog.grant.grantId }) })}
+          description={t('ask.text')}
+          facts={[target, { label: t('grant.title'), value: t('ask.grantOf', { id: dialog.grant.grantId, name: dialog.grant.username, userId: dialog.grant.userId }) }, { label: t('ask.period'), value: durationOf(dialog.grant, language) }]}
+          consequences={lines('ask.revokeConsequences')}
+          confirmLabel={t('ask.revokeConfirm', { id: dialog.grant.grantId })}
+          warning={t('ask.warning')}
           allowed={allowed && liveGrant !== null && liveGrant !== undefined && liveGrant.revokedAt === null}
-          notAllowedText="Izin baca ini sudah dicabut atau peran Anda berubah. Tutup dialog ini dan muat ulang."
+          notAllowedText={t('ask.revokeChanged')}
           submitting={act.running === 'revoke'}
           refusal={refusalFor('revoke')}
           onConfirm={sendRevoke}
@@ -258,7 +264,7 @@ export function DocumentScreen({ user, documentId, tab = 'ringkasan', onTab = ()
           onRefresh={reload}
           returnFocusId={DOCUMENT_HEADING_ID}
         >
-          <FormField label="Alasan pencabutan" required error={act.problems.reason} hint="Paling banyak 400 karakter dan 400 byte.">
+          <FormField label={t('ask.revokeReason')} required error={act.problems.reason} hint={t('ask.revokeReasonHint')}>
             {({ invalid, ...control }) => <textarea {...control} rows={3} value={revokeReason} onChange={(event) => setRevokeReason(event.target.value)} disabled={act.running !== null} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
           </FormField>
         </ConfirmDialog>

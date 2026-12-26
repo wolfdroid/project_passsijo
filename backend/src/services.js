@@ -39,6 +39,7 @@ import { auditRepository } from './modules/ops/audit.repository.js';
 import { outboxRepository } from './modules/ops/outbox.repository.js';
 import { staffUsersRepository } from './modules/identity/staffUsers.repository.js';
 import { createStaffUsersService } from './modules/identity/staffUsers.service.js';
+import { createUsernameRevealsService } from './modules/identity/usernameReveals.service.js';
 import { incidentsRepository } from './modules/ops/incidents.repository.js';
 import { createIncidentsService } from './modules/ops/incidents.service.js';
 import { createAuditLogService } from './modules/ops/auditLog.service.js';
@@ -180,6 +181,7 @@ export function createServices({
     serviceControls,
     incidents,
     staffUsers: createStaffUsersService({ db, repository: repos.staffUsers, auditRepository: repos.audit, clock, logger }),
+    usernameReveals: createUsernameRevealsService({ db, staffUsersRepository: repos.staffUsers, auditRepository: repos.audit, support, moderation, research, clock }),
     auditLog: createAuditLogService({ db, repository: repos.audit }),
     idempotency,
     consent,

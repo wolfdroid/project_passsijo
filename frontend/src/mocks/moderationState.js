@@ -1,6 +1,7 @@
 import { MOCK_NOW } from './data/anchor.js';
 import { communityForModeration, onCommunityReset, setCommunityWriteGuard } from './communityState.js';
 import { errorResponse } from './http.js';
+import { maskUsername } from '../utils/credentialMask.js';
 
 /**
  * The STAFF MODERATION state of the mock (Batch 21e; OpenAPI Staff Moderation and backend/src/modules/moderation, read only). It holds NO second community: the posts, their revisions and the customers' reports are the ones of
@@ -108,7 +109,7 @@ function reportList() {
 }
 const reportsOf = (revision) => reportList().filter((report) => report.postId === revision.post.postId && report.revisionNo === revision.revisionNo);
 const isOpen = (report) => report.status === 'OPEN' || report.status === 'REVIEWING';
-const usernameOf = (userId) => directory.userOf(userId)?.username ?? communityForModeration().profileOfUser(userId)?.handle ?? `pengguna_${userId}`;
+export const usernameOf = (userId) => directory.userOf(userId)?.username ?? communityForModeration().profileOfUser(userId)?.handle ?? `pengguna_${userId}`;
 
 // ---------------------------------------------------------------- flags and the system hold
 
@@ -267,11 +268,11 @@ export function revisionView(postRevisionId) {
     revisionNo: revision.revisionNo,
     isCurrentRevision: revision.revisionNo === post.revisionNo,
     post: { postId: post.postId, status: post.status, currentRevisionNo: post.revisionNo, parentPostId: post.parentPostId },
-    author,
+    author: { ...author, username: maskUsername(author.username) },
     textFormat: 'PLAIN',
     content: { ...revision.content, sponsored: false, sponsorName: null }, // the backend adds these two to the text fields; the schema of PostContent does not list them
     revisions: Array.from({ length: post.revisionNo }, (_, index) => ({ postRevisionId: revisionIdOf(post.postId, index + 1), revisionNo: index + 1, createdAt: locate(revisionIdOf(post.postId, index + 1)).createdAt })),
-    reports: reportsOf(revision).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.reportId - b.reportId)).map((report) => ({ reportId: report.reportId, reporter: { userId: report.reporterUserId, username: usernameOf(report.reporterUserId) }, reasonCode: report.reasonCode, detail: report.detail, status: report.status, createdAt: report.createdAt })),
+    reports: reportsOf(revision).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.reportId - b.reportId)).map((report) => ({ reportId: report.reportId, reporter: { userId: report.reporterUserId, username: maskUsername(usernameOf(report.reporterUserId)) }, reasonCode: report.reasonCode, detail: report.detail, status: report.status, createdAt: report.createdAt })),
     flags: flags.filter((flag) => flag.postRevisionId === postRevisionId).map(({ postRevisionId: omitted, ...flag }) => structuredClone(flag)), // eslint-disable-line no-unused-vars
     actions: actions.filter((action) => action.postRevisionId === postRevisionId).map((action) => ({ actionId: action.actionId, action: action.action, reason: action.reason, actorType: action.actorType, policyVersion: action.policyVersion, reportId: action.reportId, flagId: action.flagId, moderatorUsername: action.moderatorUserId === null ? null : usernameOf(action.moderatorUserId), createdAt: action.createdAt })),
     authorRestrictions: restrictionView(userEvents, directory.nowMs()),
@@ -293,7 +294,7 @@ export function restrictionsOf(userId) {
   const person = personOf(userId);
   if (!person) return error(404, 'USER_NOT_FOUND', 'User not found.');
   const data = restrictionView(eventsOf(userId), directory.nowMs());
-  return { userId, username: person.username, activeScopes: [...new Set(data.filter((restriction) => restriction.active).map((restriction) => restriction.scope))], data };
+  return { userId, username: maskUsername(person.username), activeScopes: [...new Set(data.filter((restriction) => restriction.active).map((restriction) => restriction.scope))], data };
 }
 
 // ---------------------------------------------------------------- the author's notification

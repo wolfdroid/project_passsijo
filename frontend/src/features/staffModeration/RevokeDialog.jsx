@@ -1,7 +1,8 @@
 import { useId } from 'react';
-import { Button, FormField, ModalFrame } from '../../components/index.js';
-import { maskUsername } from '../../utils/credentialMask.js';
-import { AREA, Fact, RefusalAlert } from './ModerationParts.jsx';
+import { FormField, ModalFrame } from '../../components/index.js';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { Alert, AREA, DialogActions, Fact, RefusalAlert } from '../staff/StaffParts.jsx';
+import { MODERATION_MESSAGES } from './messages.js';
 import { durationWords, scopeWord } from './staffModerationModel.js';
 
 /**
@@ -11,28 +12,28 @@ import { durationWords, scopeWord } from './staffModerationModel.js';
  * @param {{ restriction: object, username: string, userId: number, reason: string, onReasonChange: (reason: string) => void, allowed: boolean, submitting: boolean, problem?: string, refusal: { message: string, refreshHelps?: boolean } | null, onSubmit: () => void, onClose: () => void, onRefresh?: () => void, returnFocusId?: string }} props
  */
 export function RevokeDialog({ restriction, username, userId, reason, onReasonChange, allowed, submitting, problem, refusal, onSubmit, onClose, onRefresh, returnFocusId }) {
+  const t = useT(MODERATION_MESSAGES);
+  const language = useLanguage();
   const titleId = useId();
   const descriptionId = useId();
+  const id = restriction.restrictionId;
   return (
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
-      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">Cabut pembatasan #{restriction.restrictionId}?</h2>
-      <p id={descriptionId} className="text-body text-ink-2">Pembatasan ini berakhir sekarang. Pembatasan lain pada pengguna ini tidak berubah. Server mencatat tindakan ini dengan nama Anda.</p>
-      {!allowed ? <p role="alert" className="rounded-md bg-loss-soft px-4 py-3 text-label text-loss">Pembatasan ini tidak lagi aktif atau Anda tidak lagi dapat mencabutnya. Tutup dialog ini dan muat ulang.</p> : null}
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <Fact label="Pengguna">{maskUsername(username)} · ID {userId}</Fact>
-        <Fact label="Yang dibatasi">{scopeWord(restriction.scope)}</Fact>
-        <Fact label="Berlaku">{durationWords(restriction)}</Fact>
-        <Fact label="Alasan pembatasan">{restriction.reason}</Fact>
+      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{t('revoke.title', { id })}</h2>
+      <p id={descriptionId} className="text-body text-ink-2">{t('revoke.text')}</p>
+      {!allowed ? <Alert>{t('revoke.notAllowed')}</Alert> : null}
+      <dl className="m-0 grid gap-3 sm:grid-cols-2">
+        <Fact label={t('grant.user')}>{username} · {t('user.id', { id: userId })}</Fact>
+        <Fact label={t('grant.what')}>{scopeWord(restriction.scope, language)}</Fact>
+        <Fact label={t('revoke.period')}>{durationWords(restriction, language)}</Fact>
+        <Fact label={t('res.grantReason')}>{restriction.reason}</Fact>
       </dl>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} noValidate className="flex flex-col gap-4">
-        <FormField label="Alasan pencabutan" required error={problem} hint="10 sampai 400 karakter dan paling banyak 400 byte.">
+        <FormField label={t('revoke.reason')} required error={problem} hint={t('res.reasonHint')}>
           {({ invalid, ...control }) => <textarea {...control} value={reason} onChange={(event) => onReasonChange(event.target.value)} rows={4} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
         </FormField>
-        <RefusalAlert refusal={refusal} onRefresh={onRefresh} refreshLabel="Muat ulang daftar" />
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>Batal</Button>
-          <Button type="submit" loading={submitting} loadingLabel="Mengirim…" disabled={!allowed}>Ya, cabut pembatasan #{restriction.restrictionId}</Button>
-        </div>
+        <RefusalAlert refusal={refusal} onRefresh={onRefresh} refreshLabel={t('res.reload')} />
+        <DialogActions onClose={onClose} confirmLabel={t('revoke.confirm', { id })} submitting={submitting} disabled={!allowed} />
       </form>
     </ModalFrame>
   );

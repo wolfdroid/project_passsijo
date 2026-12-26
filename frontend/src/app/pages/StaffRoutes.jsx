@@ -66,14 +66,7 @@ export function StaffSettingsRoute() {
 }
 
 /** Route element of /staff/log-audit (FigCraft s63): the server has no way to read the audit records from this console. */
-export function StaffAuditLogRoute() {
-  return (
-    <StaffUnavailablePage title="Log Audit" subtitle="Catatan tindakan staf yang diaudit." heading="Log audit belum bisa dibaca dari konsol">
-      <p>Server mencatat tindakan staf yang diaudit, tetapi belum menyediakan cara membacanya dari konsol ini. Karena itu halaman ini tidak menampilkan catatan, filter, atau tombol.</p>
-      <p>Untuk memeriksa catatan audit, hubungi tim kepatuhan atau keamanan sampai fitur ini tersedia.</p>
-    </StaffUnavailablePage>
-  );
-}
+export const StaffAuditLogRoute = StaffUnavailablePage;
 
 /** Route element of /staff/kontrol-simulasi (FigCraft s60-s62): the six service switches. Keyed by the session, so nothing of one staff member (a read, an open dialog, the result of a write) is there for the next. */
 export function ServiceControlsRoute() {

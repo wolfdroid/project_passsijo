@@ -125,24 +125,24 @@ describe('a direct address cannot bypass the grant', () => {
   });
 });
 
-describe('the landing page (FigCraft UX-2J): the work list of the grants, no invented figures, one honest read', () => {
-  it('SUPPORT: only the Dukungan row and the Dukungan panel; the only reads are the two Support reads (UX-1B.3), no status read', async () => {
+describe('the landing page (FigCraft UX-2J): one panel per grant, no invented figures, one honest read', () => {
+  it('SUPPORT: only the Dukungan panel, with its link; the only reads are the two Support reads (UX-1B.3), no status read', async () => {
     open('/staff', STAFF_USERS.sinta_ops);
     await home();
-    const work = await screen.findByRole('region', { name: 'Pekerjaan menunggu' }, FIRST);
-    expect(within(work).getAllByRole('listitem').map((row) => row.querySelector('span').textContent)).toEqual(['Dukungan Nasabah']);
-    expect(within(work).getByRole('link', { name: 'Buka Dukungan Nasabah' })).toHaveAttribute('href', '/staff/dukungan');
-    expect(await screen.findByRole('region', { name: 'Dukungan Nasabah' }, FIRST)).toBeInTheDocument();
+    const panel = await screen.findByRole('region', { name: 'Dukungan Nasabah' }, FIRST);
+    expect(within(panel).getByRole('link', { name: 'Buka Dukungan Nasabah' })).toHaveAttribute('href', '/staff/dukungan');
+    expect(screen.getAllByRole('link', { name: /^Buka / })).toHaveLength(1);
     await waitFor(() => expect(staffCalls()).toHaveLength(2), FIRST);
     expect(staffCalls()).toEqual([{ method: 'GET', path: '/staff/support/cases' }, { method: 'GET', path: '/staff/support/cases' }]);
   });
 
-  it('all seven grants: five rows in the order of the design, each with a link to its page', async () => {
+  it('all seven grants: five panels in the order of the design, each with a link to its page', async () => {
     open('/staff', STAFF_ALL);
     await home();
-    const work = await screen.findByRole('region', { name: 'Pekerjaan menunggu' }, FIRST);
-    expect(within(work).getAllByRole('listitem').map((row) => row.querySelector('span').textContent)).toEqual(['Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi']);
-    expect(within(work).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/staff/dukungan', '/staff/moderasi', '/staff/riset', '/staff/status-layanan', '/staff/kontrol-simulasi']);
+    await screen.findByRole('region', { name: 'Status per layanan' }, FIRST);
+    const links = within(screen.getByRole('main')).getAllByRole('link', { name: /^Buka / });
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Buka Dukungan Nasabah', 'Buka Moderasi Komunitas', 'Buka Penerbitan Riset', 'Buka Status Layanan', 'Buka Kontrol Simulasi']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/staff/dukungan', '/staff/moderasi', '/staff/riset', '/staff/status-layanan', '/staff/kontrol-simulasi']);
   });
 
   it.each(['ops_trading_aji', 'ops_keamanan_tio', 'admin_bayu'])('%s: ONE read of GET /staff/ops/status (shared by the line of attention and the Operasional panel), and the answer is said in words with a link to the page', async (username) => {
@@ -209,7 +209,7 @@ describe('"Peran dan akses" (FigCraft s64) is read only, and "Log audit" (s63) i
     open('/staff/peran-akses', STAFF_USERS.staf_multi_sari);
     await heading('Peran dan Akses');
     const roles = within(screen.getByRole('list', { name: 'Peran aktif' }));
-    expect(roles.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['DukunganMembuka: Dukungan.', 'ModeratorMembuka: Moderasi.']);
+    expect(roles.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['DukunganDukungan Nasabah', 'ModeratorModerasi Komunitas']);
     expect(screen.getByText('st***i')).toBeInTheDocument(); // the user name is masked (utils/credentialMask.js)
     expect(screen.queryByText('staf_multi_sari')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Pengelolaan peran belum bisa dilakukan di sini' })).toBeInTheDocument();
@@ -223,15 +223,15 @@ describe('"Peran dan akses" (FigCraft s64) is read only, and "Log audit" (s63) i
   it('ADMIN is shown as Admin with ONLY the pages the server accepts it for', async () => {
     open('/staff/peran-akses', STAFF_USERS.admin_bayu);
     await heading('Peran dan Akses');
-    expect(screen.getByText('Membuka: Dukungan, Status layanan, Kontrol simulasi.')).toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent(/Moderasi, |Penerbitan riset\./);
+    const roles = within(screen.getByRole('list', { name: 'Peran aktif' })).getAllByRole('listitem');
+    expect(roles.map((item) => item.textContent)).toEqual(['AdminDukungan Nasabah, Status Layanan, Kontrol Simulasi']);
   });
 
   it('an unknown grant is plain text with its code and opens nothing', async () => {
     open('/staff/peran-akses', STAFF_USERS.staf_lain);
     await heading('Peran dan Akses');
     expect(screen.getByText(/Peran lain:/)).toHaveTextContent('Peran lain: COMPLIANCE');
-    expect(screen.getByText('Peran ini tidak membuka halaman operasional di konsol ini.')).toBeInTheDocument();
+    expect(screen.getByText('Tidak membuka halaman operasional.')).toBeInTheDocument();
   });
 
   it('Log audit shows no record, filter or action and asks the server for nothing', async () => {

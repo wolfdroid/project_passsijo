@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { createStaffProvisioning } from '../../src/modules/identity/staffProvisioning.js';
 import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { createNotificationHandlers } from '../../src/workerJobs.js';
+import { maskUsername } from '../../src/shared/text.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
 import {
   acceptCurrentTerms,
@@ -349,7 +350,14 @@ describeOracle('Slice C1 account experience on Oracle', () => {
 
       const queue = (await alice.api.get('/api/v1/staff/support/cases?scope=queue&pageSize=100').expect(200)).body;
       expect(queue.scope).toBe('queue');
-      expect((await alice.api.get(`/api/v1/staff/support/cases/${id}`).expect(200)).body.customer.username).toBe(owner.username);
+      const { customer: masked, messages } = (await alice.api.get(`/api/v1/staff/support/cases/${id}`).expect(200)).body;
+      expect([masked.username, messages[0].authorUsername]).toEqual([maskUsername(owner.username), maskUsername(owner.username)]);
+      const reveal = { source: 'SUPPORT_CASE', sourceId: id, userId: masked.userId };
+      expect((await alice.api.post('/api/v1/staff/username-reveals', reveal).expect(200)).body).toEqual({ userId: masked.userId, username: owner.username });
+      const revealed = await db.withConnection((c) =>
+        c.execute("SELECT actor_user_id FROM bns_audit_event WHERE action = 'PERSONAL_DATA_REVEALED' AND resource_type = 'app_user' AND resource_key = :id", { id: String(masked.userId) }),
+      );
+      expect(revealed.rows.map((r) => Number(r.ACTOR_USER_ID))).toEqual([alice.userId]);
 
       // Alice and Bob both try to take the case at the same moment: exactly one wins.
       const tries = await Promise.all([alice, bob].map((agent) => agent.api.post(`/api/v1/staff/support/cases/${id}/assign`, {})));

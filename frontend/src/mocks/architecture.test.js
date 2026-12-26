@@ -79,6 +79,12 @@ describe('the mock layer stays separate from the app', () => {
         expect(text.match(/http\.(post|put|patch|delete)\(/g)).toHaveLength(COMMUNITY_WRITES.length);
         continue;
       }
+      if (rel(path) === 'src/mocks/handlers/staffReveal.js') {
+        // The one request that shows a customer's full username to staff, behind the staff gate.
+        expect([...text.matchAll(/http\.(post|put|patch|delete)\(\s*apiPath\('([^']+)'\)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['post /staff/username-reveals']);
+        expect(text.match(/http\.(post|put|patch|delete)\(/g)).toHaveLength(1);
+        continue;
+      }
       if (rel(path) === 'src/mocks/handlers/staffSupport.js') {
         // Batch 21d: the staff support mock answers the three staff support writes, all POST, each named here, all behind the staff gate. No PUT, PATCH or DELETE.
         expect([...text.matchAll(/http\.(post|put|patch|delete)\(\s*apiPath\('([^']+)'\)/g)].map((m) => `${m[1]} ${m[2]}`).sort()).toEqual(['post /staff/support/cases/:caseId/assign', 'post /staff/support/cases/:caseId/messages', 'post /staff/support/cases/:caseId/resolve']);

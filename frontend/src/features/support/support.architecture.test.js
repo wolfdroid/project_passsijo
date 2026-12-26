@@ -101,7 +101,7 @@ describe('Batch 19b/19c: the customer Support feature', () => {
 
   it('the mock Support state is imported only by the mock layer and tests; the test hook is not on window.bionsMock', () => {
     const importers = all.filter((file) => /supportState/.test(read(file)) && !/supportState/.test(file)).filter((file) => !isTest(file) || file === 'src/test/mockServer.js').sort();
-    expect(importers).toEqual(['src/mocks/handlers/staffSupport.js', 'src/mocks/handlers/support.js', 'src/test/mockServer.js']); // Batch 21d: the staff handlers work on the SAME cases
+    expect(importers).toEqual(['src/mocks/handlers/staffReveal.js', 'src/mocks/handlers/staffSupport.js', 'src/mocks/handlers/support.js', 'src/test/mockServer.js']); // Batch 21d: the staff handlers work on the SAME cases
     expect(read('src/mocks/browser.js')).not.toMatch(/support|seedSupportCasesFor/i);
     expect(all.filter((file) => /seedSupportCasesFor/.test(read(file)) && !isTest(file)).sort()).toEqual(['src/mocks/supportState.js']);
   });

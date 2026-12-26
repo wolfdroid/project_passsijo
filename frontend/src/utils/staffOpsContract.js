@@ -1,3 +1,5 @@
+import { wordsIn } from '../i18n/translate.js';
+import { STAFF_CONTRACT_MESSAGES } from './staffContractMessages.js';
 /**
  * The Staff Operations contract (Batch 21c): what the five staff ops operations of backend/docs/openapi.yaml (Staff, read only) send and answer. Pure functions, no React, no store, no network. Strict: an answer that is not what the
  * contract promises is refused as a whole (a TypeError that the service turns into INVALID_RESPONSE); a code of a later contract is never shown as a guess.
@@ -172,11 +174,13 @@ export function normalizeReplayedEvent(body, outboxEventId) {
 const utf8Bytes = (text) => new TextEncoder().encode(text).length;
 
 /** The reason as the server reads it: trimmed (z.string().trim()), 10 to 400 characters AND at most 400 bytes. Returns `{ ok, value, problem }`. */
-export function checkReason(raw) {
-  if (typeof raw !== 'string') return { ok: false, value: '', problem: 'Alasan wajib diisi.' };
+export function checkReason(raw, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
+  const label = say('label.reason');
+  if (typeof raw !== 'string') return { ok: false, value: '', problem: say('required', { label }) };
   const value = raw.trim();
-  if (value.length < REASON_MIN) return { ok: false, value, problem: `Alasan minimal ${REASON_MIN} karakter.` };
-  if (value.length > REASON_MAX || utf8Bytes(value) > REASON_MAX) return { ok: false, value, problem: `Alasan maksimal ${REASON_MAX} karakter (emoji dihitung 4).` };
+  if (value.length < REASON_MIN) return { ok: false, value, problem: say('min', { label, min: REASON_MIN }) };
+  if (value.length > REASON_MAX || utf8Bytes(value) > REASON_MAX) return { ok: false, value, problem: say('max', { label, max: REASON_MAX }) };
   return { ok: true, value, problem: null };
 }
 
@@ -188,16 +192,17 @@ export const isOffsetDateTime = (value) => typeof value === 'string' && OFFSET_D
  * The body of a PUT as the server accepts it (`action`, `reason`, and `expiresAt` only for DISABLE and only in the future), or the problems found. `now` is milliseconds.
  * @returns {{ ok: true, body: object } | { ok: false, problems: Record<string, string> }}
  */
-export function buildServiceChange({ action, reason, expiresAt = null }, now) {
+export function buildServiceChange({ action, reason, expiresAt = null }, now, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const problems = {};
-  if (!SERVICE_ACTIONS.includes(action)) problems.action = 'Pilih aksi yang valid.';
-  const checked = checkReason(reason);
+  if (!SERVICE_ACTIONS.includes(action)) problems.action = say('action');
+  const checked = checkReason(reason, language);
   if (!checked.ok) problems.reason = checked.problem;
   const hasExpiry = expiresAt !== null && expiresAt !== undefined && expiresAt !== '';
   if (hasExpiry) {
-    if (action !== 'DISABLE') problems.expiresAt = 'Waktu berakhir hanya untuk mematikan layanan.';
-    else if (!isOffsetDateTime(expiresAt)) problems.expiresAt = 'Waktu berakhir tidak valid.';
-    else if (Date.parse(expiresAt) <= now) problems.expiresAt = 'Waktu berakhir harus di masa depan.';
+    if (action !== 'DISABLE') problems.expiresAt = say('expiry.onlyOff');
+    else if (!isOffsetDateTime(expiresAt)) problems.expiresAt = say('expiry.invalid');
+    else if (Date.parse(expiresAt) <= now) problems.expiresAt = say('expiry.past');
   }
   if (Object.keys(problems).length > 0) return { ok: false, problems };
   return { ok: true, body: { action, reason: checked.value, ...(hasExpiry ? { expiresAt } : {}) } };

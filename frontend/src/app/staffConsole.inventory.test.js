@@ -13,7 +13,7 @@ import { STAFF_SUPPORT_WRITE_OPERATIONS, matchStaffSupportOperation } from '../s
 import { readStaffGrants, visibleStaffNav, canUseStaffPage } from '../utils/staffPermissions.js';
 
 /**
- * Batch 21g: the INVENTORY of the Staff Console, from the source: the 15 reads, the 17 writes of four separate boundaries (each path belongs to exactly one), the Staff pages by grant, and the layering. A new read, a new write, a path that two
+ * Batch 21g: the INVENTORY of the Staff Console, from the source: the 15 reads, the 17 writes of four separate boundaries (each path belongs to exactly one), the one request that shows a customer's username, the Staff pages by grant, and the layering. A new read, a new write, a path that two
  * boundaries both accept, or a page that opens for the wrong grant fails here.
  */
 const root = join(import.meta.dirname, '..', '..');
@@ -120,6 +120,12 @@ describe('the 17 Staff writes, in four boundaries that do not overlap', () => {
     }
     expect(src.filter((file) => production(file) && /staff(Ops|Support|Moderation|Research)WriteTransport/.test(code(file)) && !/^src\/services\/staff/.test(file))).toEqual([]);
     expect(code('src/services/staffServices.js').match(/createStaff(Ops|Support|Moderation|Research)WriteTransport\(/g)).toHaveLength(4);
+  });
+
+  it('a customer\'s full username comes from one request, and only the eye button of the staff pages asks for it', () => {
+    expect(src.filter((file) => production(file) && !file.startsWith('src/mocks/') && /staff\/username-reveals/.test(code(file)))).toEqual(['src/services/staffRevealApi.js']);
+    expect(src.filter((file) => production(file) && /getStaffRevealApi/.test(code(file))).sort()).toEqual(['src/features/staff/RevealableUsername.jsx', 'src/services/staffServices.js']);
+    expect(src.filter((file) => production(file) && /^src\/features\/staff[A-Z]/.test(file) && /MaskedValue|maskUsername/.test(code(file)))).toEqual([]);
   });
 
   it('the customer write policies hold no Staff path, and no Staff file sits in the customer\'s services', () => {

@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/index.js';
 import { describeOpsRole } from './staffOpsModel.js';
 import { ServiceChangeDialog } from './ServiceChangeDialog.jsx';
 import { CONTROLS_HEADING_ID, ServiceControlsPage } from './ServiceControlsPage.jsx';
@@ -11,11 +12,12 @@ import { canReadServiceControls, canSwitchService } from '../../utils/staffOpsPe
  * @param {{ user: object | null }} props
  */
 export function ServiceControlsScreen({ user }) {
+  const language = useLanguage();
   const read = useServiceControls({ enabled: canReadServiceControls(user) });
   const change = useServiceControlChange({ onApplied: () => read.retry() });
   return (
     <>
-      <ServiceControlsPage roleText={describeOpsRole(user)} read={read} canSwitch={(code) => canSwitchService(user, code)} writing={change.submitting} notice={change.notice} onSwitch={change.open} onDismissNotice={change.dismissNotice} />
+      <ServiceControlsPage roleText={describeOpsRole(user, 'controls', language)} read={read} canSwitch={(code) => canSwitchService(user, code)} writing={change.submitting} notice={change.notice} onSwitch={change.open} onDismissNotice={change.dismissNotice} />
       {change.target ? (
         <ServiceChangeDialog
           serviceCode={change.target.serviceCode}

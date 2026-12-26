@@ -1,4 +1,6 @@
+import { translate } from '../i18n/translate.js';
 import { activeStaffRoleCodes } from './authContract.js';
+import { GRANT_MESSAGES } from './staffPermissionsMessages.js';
 
 /**
  * The Staff PERMISSION MODEL (Batch 21b), pure functions, no React, no store, no network.
@@ -12,17 +14,6 @@ import { activeStaffRoleCodes } from './authContract.js';
  */
 
 export const STAFF_GRANTS = Object.freeze(['SUPPORT', 'MODERATOR', 'RESEARCH_PUBLISHER', 'TRADING_OPS', 'AI_OPS', 'SECURITY_OPS', 'ADMIN']);
-
-/** The words for a grant on the access page (FigCraft s64 chips). */
-export const GRANT_LABELS = Object.freeze({
-  SUPPORT: 'Dukungan',
-  MODERATOR: 'Moderator',
-  RESEARCH_PUBLISHER: 'Penerbit riset',
-  TRADING_OPS: 'Operasi trading',
-  AI_OPS: 'Operasi AI',
-  SECURITY_OPS: 'Keamanan',
-  ADMIN: 'Admin',
-});
 
 /**
  * The staff pages and the grants each one needs: AT LEAST ONE of `grants` (null: any active grant, for the pages that show no operational data). The lists follow the routes of the backend that the page will read:
@@ -79,5 +70,5 @@ export function visibleStaffNav(groups, user, now = Date.now()) {
 /** The domain pages the landing page offers this user (always in the order of STAFF_DOMAIN_PAGES). */
 export const staffDomainPagesFor = (user, now = Date.now()) => STAFF_DOMAIN_PAGES.filter((page) => canUseStaffPage(user, page, now));
 
-/** The words of one grant for a person: a known one in words, any other as "peran lain" with its code as plain text. */
-export const describeGrant = (code) => (Object.hasOwn(GRANT_LABELS, code) ? GRANT_LABELS[code] : 'Peran lain');
+/** The words of one grant for a person: a known one in words, any other as "peran lain" (its code is shown beside it as plain text). */
+export const describeGrant = (code, language = 'id') => translate(GRANT_MESSAGES, language, STAFF_GRANTS.includes(code) ? code : 'other');

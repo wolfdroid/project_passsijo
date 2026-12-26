@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadBlob } from '../../services/download.js';
 import { getStaffResearchApi } from '../../services/staffServices.js';
+import { translate, useLanguage } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
-import { describeDownloadError } from './staffResearchModel.js';
+import { RESEARCH_MESSAGES } from './messages.js';
+import { describeCheckError, describeDownloadError } from './staffResearchModel.js';
 
 const generationNow = () => useAuthStore.getState().generation;
 
@@ -15,6 +17,7 @@ const generationNow = () => useAuthStore.getState().generation;
  * @param {{ reload: () => unknown }} options `reload` reads the document again (a file that is gone or not available changes it)
  */
 export function useResearchFileTools({ reload }) {
+  const language = useLanguage(); // a result is worded in the language of the moment it arrives
   const [files, setFiles] = useState({}); // fileId -> the file as the server last said (memory only)
   const [fileError, setFileError] = useState(null); // { fileId, text }
   const [checking, setChecking] = useState(null);
@@ -46,12 +49,12 @@ export function useResearchFileTools({ reload }) {
       if (current(generation)) setFiles((now) => ({ ...now, [fileId]: file }));
     } catch (error) {
       if (!current(generation) || error?.code === 'REQUEST_ABORTED') return;
-      setFileError({ fileId, text: error?.status === 404 ? 'Berkas itu tidak ditemukan, atau bukan unggahan Anda (server menjawab sama untuk keduanya).' : error?.status === 401 ? 'Sesi Anda berakhir. Masuk lagi.' : 'Status berkas tidak dapat dimuat. Coba lagi sebentar lagi.' });
+      setFileError({ fileId, text: describeCheckError(error, language) });
     } finally {
       running.current = false;
       if (mounted.current && generationNow() === generation) setChecking(null);
     }
-  }, []);
+  }, [language]);
 
   const download = useCallback(async ({ documentId, versionNo, sha256 }) => {
     if (running.current) return;
@@ -65,17 +68,17 @@ export function useResearchFileTools({ reload }) {
       const file = await getStaffResearchApi().downloadReview({ documentId, versionNo, expectedSha256: sha256 ?? null, signal: abort.signal });
       if (!current(generation)) return; // not saved: it may be the previous session's file
       const saved = downloadBlob(file.blob, { filename: file.filename });
-      if (current(generation)) setNotice({ tone: 'success', text: `PDF versi ${versionNo} disimpan sebagai ${saved.filename}. Berkas ini dari penulis: buka dengan hati-hati.` });
+      if (current(generation)) setNotice({ tone: 'success', text: translate(RESEARCH_MESSAGES, language, 'download.saved', { version: versionNo, name: saved.filename }) });
     } catch (error) {
       if (!current(generation) || error?.code === 'REQUEST_ABORTED') return;
-      const words = describeDownloadError(error);
+      const words = describeDownloadError(error, language);
       setNotice({ tone: 'error', text: words.text });
       if (words.reload) reload();
     } finally {
       running.current = false;
       if (mounted.current && generationNow() === generation) setBusy(null);
     }
-  }, [reload]);
+  }, [reload, language]);
 
   return { files, fileError, checking, busy, notice, checkFile, download, clearNotice: () => setNotice(null) };
 }

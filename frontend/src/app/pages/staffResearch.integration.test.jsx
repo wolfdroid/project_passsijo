@@ -118,8 +118,9 @@ describe('the list (FigCraft s72): only the filters the contract has', () => {
     const links = await screen.findAllByRole('link', { name: /Draf dengan file menunggu pemindaian|Draf dengan file diblokir|Terbitan yang sudah ditarik/ }, FIRST);
     expect(links[0]).toHaveTextContent('Draf dengan file menunggu pemindaian');
     expect(document.body).toHaveTextContent('Versi 1 · Menunggu tinjauan');
-    expect(document.body).toHaveTextContent('Belum ada versi.');
-    expect(document.body).toHaveTextContent('Halaman 1 dari 1, 13 dokumen');
+    expect(document.body).toHaveTextContent('Halaman 1 dari 3, 13 dokumen');
+    await userEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
+    expect(await screen.findByText('Belum ada versi.', {}, FIRST)).toBeInTheDocument();
     expect(calls.some((call) => call.path === '/research')).toBe(false); // the CUSTOMER research is not used
   });
 
@@ -136,7 +137,7 @@ describe('the list (FigCraft s72): only the filters the contract has', () => {
   });
 
   it('says so when empty, and in its own words when the server fails, refuses or answers nonsense (never the server\'s text)', async () => {
-    server.use(http.get(apiPath('/staff/research/documents'), () => HttpResponse.json({ data: [], page: 1, pageSize: 20, total: 0 })));
+    server.use(http.get(apiPath('/staff/research/documents'), () => HttpResponse.json({ data: [], page: 1, pageSize: 6, total: 0 })));
     const first = open('/staff/riset');
     expect(await screen.findByText('Tidak ada dokumen', {}, FIRST)).toBeInTheDocument();
     first.unmount();
@@ -262,15 +263,15 @@ describe('the document page: versions, files and history', () => {
     expect(card).toHaveTextContent('Menunggu tinjauan');
     expect(card).toHaveTextContent('Lolos pemindaian');
     expect(card).toHaveTextContent('Rina Pratama · Penulis utama');
-    expect(card).toHaveTextContent('Diajukan untuk ditinjau oleh penerbit_hadi (ID 902)');
-    expect(card).toHaveTextContent('Draf dibuat oleh penerbit_hadi');
+    expect(card).toHaveTextContent('Diajukan untuk ditinjauoleh penerbit_hadi (ID 902)');
+    expect(card).toHaveTextContent('Draf dibuatoleh penerbit_hadi (ID 902)');
     expect(gets('/staff/research/documents/108')).toHaveLength(1);
   });
 
   it('a file that is PENDING, BLOCKED is told as not usable, in words', async () => {
     open('/staff/riset/113?tab=versi');
-    expect(await screen.findByText(/Menunggu pemindaian \(belum dinyatakan aman\)/, {}, FIRST)).toBeInTheDocument();
-    expect(document.body).toHaveTextContent(/belum dapat diajukan, disetujui, atau diterbitkan sampai pemindaian selesai/);
+    expect(await screen.findByText('Menunggu pemindaian', {}, FIRST)).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Berkas belum dinyatakan aman, jadi belum dapat diajukan, disetujui, atau diterbitkan.');
     expect(screen.queryByRole('button', { name: /^Unduh PDF/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Ajukan untuk ditinjau/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Ajukan untuk ditinjau tidak tersedia: PDF versi ini belum lolos pemindaian/)).toBeInTheDocument();
@@ -314,7 +315,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
     await screen.findByText(/Berkas #8001/, {}, FIRST);
     expect(writes().map((call) => call.path)).toEqual(['/staff/research/uploads']);
     expect(screen.getByLabelText(/^ID berkas yang dipakai/)).toHaveValue('8001');
-    expect(document.body).toHaveTextContent('Menunggu pemindaian (belum dinyatakan aman)');
+    expect(document.body).toHaveTextContent('Berkas belum dinyatakan aman');
     expect(screen.getByRole('main').querySelector('iframe, embed, object, img[src^="blob"]')).toBeNull();
     // a version needs authors; the server has not scanned the file yet, which a draft allows
     await chooseAuthor();
@@ -403,7 +404,7 @@ describe('a new version from an uploaded PDF (raw bytes)', () => {
     open('/staff/riset/107?tab=versi');
     await heading('Draf siap diajukan (file CLEAN)');
     expect(screen.queryByRole('button', { name: 'Buat versi baru…' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Versi 1 masih disiapkan \(DRAFT\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Versi 1 masih disiapkan \(Draf\)/)).toBeInTheDocument();
     // a stale page: the server is asked anyway and refuses
     const fileOk = await api.post('/staff/research/uploads', new NodeBlob([PDF], { type: 'application/pdf' }), staffHeaders('penerbit_hadi'));
     expect(fileOk.status).toBe(202);
@@ -625,10 +626,10 @@ describe('access grants (FigCraft s74)', () => {
   it('lists the grants of an ENTITLED document; a document of another class has none to make and says so', async () => {
     open('/staff/riset/103?tab=akses');
     await screen.findByText('Izin baca (1)', {}, FIRST);
-    expect(document.body).toHaveTextContent('(ID 1) · Aktif');
+    expect(screen.getByText('Aktif').closest('li')).toHaveTextContent('(ID 1)');
     expect(document.body).not.toHaveTextContent('raka_demo'); // another person's name is masked until it is asked for
     await userEvent.click(screen.getByRole('button', { name: 'Tampilkan nama pembaca ID 1' }));
-    expect(screen.getByText('raka_demo')).toBeInTheDocument();
+    expect(await screen.findByText('raka_demo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Cabut izin #/ })).toBeInTheDocument();
     expect(gets('/staff/research/documents/103/grants')).toHaveLength(1);
     open('/staff/riset/101?tab=akses');
@@ -693,7 +694,7 @@ describe('access grants (FigCraft s74)', () => {
     await confirm(/^Ya, cabut izin #/);
     await screen.findByText(/Izin baca dicabut \(dikonfirmasi server\)/, {}, FIRST);
     expect(writes()).toHaveLength(1);
-    expect(await screen.findByText(/\(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
+    expect((await screen.findByText('Dicabut', {}, FIRST)).closest('li')).toHaveTextContent('(ID 1)');
     expect(screen.queryByRole('button', { name: /^Cabut izin #/ })).not.toBeInTheDocument();
     expect(await customerCan(103)).toBe(false);
   });
@@ -721,7 +722,7 @@ describe('access grants (FigCraft s74)', () => {
     expect(document.body).not.toHaveTextContent(/dicabut \(dikonfirmasi server\)/);
     expect(writes()).toHaveLength(1);
     await press('Muat ulang (hanya baca)');
-    expect(await screen.findByText(/\(ID 1\) · Dicabut/, {}, FIRST)).toBeInTheDocument();
+    expect((await screen.findByText('Dicabut', {}, FIRST)).closest('li')).toHaveTextContent('(ID 1)');
     expect(writes()).toHaveLength(1);
   });
 });
@@ -812,11 +813,10 @@ describe('UX-1B.7: one title, the tabs of a document, the guide of a version, an
     open('/staff/riset');
     await heading('Penerbitan Riset');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(document.body).toHaveTextContent('Peran Anda: Penerbit riset (staf). Hanya peran ini yang membuka Penerbitan Riset; peran Admin saja tidak cukup.');
-    expect(document.body).toHaveTextContent('Filter memakai status dokumen. Status versi dan pencarian teks tidak tersedia di server.');
+    expect(document.body).toHaveTextContent('Peran Anda: Penerbit riset. Hanya peran ini yang membuka Penerbitan Riset.');
     const card = (await screen.findByRole('link', { name: 'Draf dengan file menunggu pemindaian' }, FIRST)).closest('li');
     expect(card).toHaveTextContent('Nomor dokumen#113');
-    expect(card).toHaveTextContent('Dokumen: Draf');
+    expect(card).toHaveTextContent('Draf');
     expect(card).toHaveTextContent('Siapa yang boleh membacaHanya yang diberi izin baca');
     expect(within(screen.getByRole('list', { name: 'Dokumen riset' })).getAllByRole('link').length).toBeGreaterThan(0);
   });
@@ -830,8 +830,9 @@ describe('UX-1B.7: one title, the tabs of a document, the guide of a version, an
     view.unmount();
     open('/staff/riset/108');
     const panel = await screen.findByRole('tabpanel', {}, FIRST);
-    expect(panel.firstElementChild.className).toMatch(/\bxl:grid-cols-\[/);
-    expect(panel.firstElementChild.className).not.toMatch(/\blg:grid-cols-/);
+    const grid = within(panel).getByRole('region', { name: 'Tahap versi ini' }).parentElement;
+    expect(grid.className).toMatch(/\bxl:grid-cols-\[/);
+    expect(grid.className).not.toMatch(/\blg:grid-cols-/);
   });
 
   it('a document has four tabs (Ringkasan, Versi, Akses baca, Riwayat): the first is open, the arrow keys move between them, and the address carries the tab', async () => {
@@ -920,9 +921,8 @@ describe('UX-1B.7: one title, the tabs of a document, the guide of a version, an
     expect(history).toHaveTextContent('Diajukan untuk ditinjau');
   });
 
-  it('the access tab keeps the grants and names the two different permissions; a document that is not ENTITLED has no grant to make', async () => {
+  it('the access tab says who may read the document and keeps the grants', async () => {
     open('/staff/riset/103?tab=akses');
-    expect(await screen.findByRole('heading', { level: 2, name: 'Dua izin yang berbeda' }, FIRST)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /^Cabut izin #/ }, FIRST)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Siapa yang boleh membaca' })).toBeInTheDocument();
   });
@@ -973,8 +973,7 @@ describe('UX-1B.7F: the creation page, the version cards, the words "izin baca",
     clean.view.unmount();
     const pending = await filePanel(113);
     expect(within(pending.panel).getByText('Dapat dipakai').nextElementSibling).toHaveTextContent('Belum');
-    expect(pending.panel).toHaveTextContent('Berkas belum dinyatakan aman. Pemindaian berjalan di server.');
-    expect(pending.panel).toHaveTextContent('Langkah berikutnya: ');
+    expect(pending.panel).toHaveTextContent('Berkas belum dinyatakan aman');
     expect(within(pending.panel).queryByRole('button', { name: /^Unduh PDF/ })).not.toBeInTheDocument();
     pending.view.unmount();
     const blocked = await filePanel(112);
@@ -1001,7 +1000,7 @@ describe('UX-1B.7F: the creation page, the version cards, the words "izin baca",
     expect(screen.getByRole('form', { name: 'Ubah versi' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Periode laporan/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^ID berkas yang dipakai/)).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Tidak ada bilah kemajuan: aplikasi tidak melaporkan kemajuan unggahan.');
+    expect(document.body).toHaveTextContent('Tidak ada bilah kemajuan.');
     expect(writes()).toEqual([]);
   });
 
@@ -1019,13 +1018,12 @@ describe('UX-1B.7F: the creation page, the version cards, the words "izin baca",
     expect(writes()).toEqual([]);
   });
 
-  it('the five stages are an ordered list, one under the other, the current one is marked in words and as a step, and no stage is told only by colour', async () => {
+  it('the five stages are an ordered list, one under the other on a phone and in one row from sm, the current one is marked in words and as a step, and no stage is told only by colour', async () => {
     open('/staff/riset/108');
     const list = await screen.findByRole('list', { name: 'Lima tahap versi' }, FIRST);
     const items = within(list).getAllByRole('listitem');
     expect(items.map((item) => item.textContent.replace(/^\d/, ''))).toEqual(['DrafSelesai', 'Pemeriksaan berkasSelesai', 'PeninjauanSekarang', 'PersetujuanBelum', 'TerbitBelum']);
     expect(items[2]).toHaveAttribute('aria-current', 'step');
-    expect(list.className).toMatch(/\bflex-col\b/);
-    expect(list.className).not.toMatch(/grid-cols-/);
+    expect(list.className.match(/\S*grid-cols-\S*/g)).toEqual(['sm:grid-cols-5']);
   });
 });

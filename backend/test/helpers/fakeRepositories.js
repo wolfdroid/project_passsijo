@@ -462,7 +462,7 @@ export function createFakeRepositories(store) {
           return {
             auditEventId: e.id,
             occurredAt: e.occurredAt,
-            actor: actor ? { userId: actor.userId, username: actor.username } : null,
+            actor: actor ? { userId: actor.userId, username: actor.username, role: actor.role } : null,
             action: e.action,
             resourceType: e.resourceType,
             resourceKey: String(e.resourceKey),

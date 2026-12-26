@@ -1,6 +1,7 @@
 import { MOCK_NOW, MOCK_TODAY } from './data/anchor.js';
 import { DEMO_SUPPORT_CASES, DEMO_SUPPORT_OWNER_ID } from './data/support.js';
 import { DEMO_ASSIGNEE, QUEUE_SEEDS } from './data/supportStaff.js';
+import { maskUsername } from '../utils/credentialMask.js';
 
 /**
  * The state of the mock Support cases (Batch 19b): the cases OF EACH USER, in memory, keyed by the user id of the mock session (handlers/support.js decides who the caller is from the Bearer token; nothing the caller sends
@@ -193,12 +194,12 @@ function everyCase() {
 /** The name of a customer the mock authentication does not know (the synthetic queue customers). */
 export const seededCustomerName = (userId) => QUEUE_SEEDS[userId]?.username ?? null;
 
-/** What staff see (backend `staffView`): the customer's view plus who the customer is, who works on it, the resolution deadline and every message with its visibility and author. @param {(userId: number) => string} usernameOf */
+/** What staff see (backend `staffView`): the customer's view plus who the customer is (the username masked), who works on it, the resolution deadline and every message with its visibility and author. @param {(userId: number) => string} usernameOf */
 function staffView(ownerId, record, usernameOf, withMessages) {
   const { messages, ...rest } = record;
   const view = {
     ...customerView(rest),
-    customer: { userId: ownerId, username: usernameOf(ownerId) },
+    customer: { userId: ownerId, username: maskUsername(usernameOf(ownerId)) },
     assignedTo: record.assignedTo === null ? null : { ...record.assignedTo },
     resolutionDueAt: new Date(Date.parse(record.openedAt) + 120 * 3600_000).toISOString().replace('.000Z', 'Z'),
     slaPolicyVersion: 'SIM-SLA-1',
@@ -207,7 +208,7 @@ function staffView(ownerId, record, usernameOf, withMessages) {
     view.messages = messages.map((message) => ({
       messageId: message.messageId,
       authorType: message.authorType,
-      authorUsername: message.authorType === 'CUSTOMER' ? usernameOf(ownerId) : (message.authorUsername ?? record.assignedTo?.username ?? 'tim_dukungan'),
+      authorUsername: message.authorType === 'CUSTOMER' ? maskUsername(usernameOf(ownerId)) : (message.authorUsername ?? record.assignedTo?.username ?? 'tim_dukungan'),
       visibility: message.visibility,
       body: message.body,
       createdAt: message.createdAt,

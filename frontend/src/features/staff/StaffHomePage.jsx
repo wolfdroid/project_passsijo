@@ -1,13 +1,16 @@
 import { InlineNotice } from '../../components/index.js';
-import { AiSwitchPanel, AttentionLine, DashboardSection, HealthPanel, LastChangesPanel, ModulesPanel, RolesPanel, ServicesPanel, ShortcutsPanel, WorkPanel } from './OverviewSections.jsx';
-import { formatDateLine, greetingFor } from './overviewModel.js';
-import { StaffLink } from './StaffLink.jsx';
+import { useLanguage, useT } from '../../i18n/index.js';
 import { maskUsername } from '../../utils/credentialMask.js';
 import { STAFF_PAGES } from '../../utils/staffPermissions.js';
+import { STAFF_MESSAGES } from './messages.js';
+import { AttentionLine, DashboardSection, RolesPanel, ServicesPanel } from './OverviewSections.jsx';
+import { formatDateLine, greetingFor } from './overviewModel.js';
+import { StaffLink } from './StaffLink.jsx';
+import { GOLDEN, PAGE } from './StaffParts.jsx';
 
 /**
- * The staff landing page (FigCraft UX-2J "Staf · Ringkasan"), drawn from what it is given: the date and greeting, what needs attention, the figures of every domain the user may open (each from an answer of an EXISTING staff read, see
- * overviewModel.js), the panels the role has (service status, queue and data health, AI switch, last changes, modules, research shortcuts), ONE list of the work the user may open, and the roles of the session.
+ * The staff landing page (FigCraft UX-2J "Staf · Ringkasan"), drawn from what it is given: the date and greeting, what needs attention, one panel for every domain the user may open (its figures, its next item and the ONE link to its page;
+ * every figure from an answer of an EXISTING staff read, see overviewModel.js), the service switches, and the roles of the session: seven panels at most.
  * NO figure is computed or kept here and none is a default: while a read loads a placeholder stands in, and a failed read says so on its own panel. Nothing is fetched here.
  *
  * The heading of the page is the greeting (the layout header already names the page, so there is no second "Ringkasan" title).
@@ -20,36 +23,30 @@ import { STAFF_PAGES } from '../../utils/staffPermissions.js';
  * @param {Date} [props.now] replace in tests
  */
 export function StaffHomePage({ pages, hasKnownGrant, username = '', dashboard, now = new Date() }) {
-  const greeting = username ? `${greetingFor(now)}, ${maskUsername(username)}` : greetingFor(now);
-  const hasPanels = dashboard.sections.length > 0 || dashboard.services !== null || dashboard.modules !== null;
+  const t = useT(STAFF_MESSAGES);
+  const language = useLanguage();
+  const greeting = greetingFor(now, language);
+  const { sections, services, roles } = dashboard;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className={PAGE}>
       <div>
-        <p className="text-label text-ink-2">{formatDateLine(now)}</p>
-        <h1 className="mt-1 break-words text-page font-bold text-ink">{greeting}</h1>
+        <p className="text-label text-ink-2">{formatDateLine(now, language)}</p>
+        <h1 className="break-words text-section font-bold text-ink sm:text-page">{username ? `${greeting}, ${maskUsername(username)}` : greeting}</h1>
       </div>
-      {pages.length > 0 ? <p role="status" className="sr-only">{dashboard.busy ? 'Memuat ringkasan…' : 'Ringkasan selesai dimuat.'}</p> : null}
+      {pages.length > 0 ? <p role="status" className="sr-only">{t(dashboard.busy ? 'home.loading' : 'home.loaded')}</p> : null}
       <AttentionLine attention={dashboard.attention} />
-      {hasPanels ? (
-        <div className="flex flex-col gap-6" role="group" aria-label="Ringkasan pekerjaan">
-          {dashboard.sections.map((section) => <DashboardSection key={section.key} section={section} />)}
-          {dashboard.shortcuts ? <ShortcutsPanel shortcuts={dashboard.shortcuts} /> : null}
-          {dashboard.health ? <HealthPanel health={dashboard.health} /> : null}
-          {dashboard.aiSwitch ? <AiSwitchPanel aiSwitch={dashboard.aiSwitch} /> : null}
-          {dashboard.lastChanges ? <LastChangesPanel lastChanges={dashboard.lastChanges} /> : null}
-          {dashboard.services ? <ServicesPanel services={dashboard.services} /> : null}
-          {dashboard.modules ? <ModulesPanel modules={dashboard.modules} /> : null}
-        </div>
-      ) : null}
       {pages.length === 0 ? (
-        <InlineNotice tone="info">
-          {hasKnownGrant ? 'Peran Anda belum membuka halaman operasional.' : 'Akun staf Anda belum memiliki peran yang membuka halaman operasional.'}{' '}
-          Bila peran baru diberikan, masuk lagi agar peran terbaca. Lihat <StaffLink to={STAFF_PAGES.access.path}>Peran dan akses</StaffLink> untuk peran Anda saat ini.
-        </InlineNotice>
+        <InlineNotice tone="info">{t(hasKnownGrant ? 'home.noPages' : 'home.noGrant')} {t('home.signInAgain')} <StaffLink to={STAFF_PAGES.access.path}>{t('home.rolesPage')}</StaffLink>.</InlineNotice>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <WorkPanel work={dashboard.work} />
-          {dashboard.roles ? <RolesPanel roles={dashboard.roles} /> : null}
+        <div role="group" aria-label={t('home.region')} className={GOLDEN}>
+          <div className="flex min-w-0 flex-col gap-5">
+            {sections.map((section) => <DashboardSection key={section.key} section={section} />)}
+            {sections.length === 0 && services ? <ServicesPanel services={services} /> : null}
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            {sections.length > 0 && services ? <ServicesPanel services={services} /> : null}
+            {roles ? <RolesPanel roles={roles} /> : null}
+          </div>
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
-import { FormField, ModalFrame } from '../../components/index.js';
-import { AREA, DialogActions, RefusalAlert } from './OpsDialogParts.jsx';
-import { REPLAY_WARNING } from './staffOpsModel.js';
+import { FormField, Icon, ModalFrame } from '../../components/index.js';
+import { useT } from '../../i18n/index.js';
+import { Alert, AREA, DialogActions, RefusalAlert } from '../staff/StaffParts.jsx';
+import { OPS_MESSAGES } from './messages.js';
 import { DetailList } from './OutboxEventCard.jsx';
 
 /**
@@ -11,6 +12,7 @@ import { DetailList } from './OutboxEventCard.jsx';
  * @param {{ event: object, allowed: boolean, submitting: boolean, problems: object, refusal: object | null, onSubmit: (values: { reason: string }) => void, onClose: () => void, onRefresh?: () => void, returnFocusId?: string }} props
  */
 export function OutboxReplayDialog({ event, allowed, submitting, problems, refusal, onSubmit, onClose, onRefresh, returnFocusId }) {
+  const t = useT(OPS_MESSAGES);
   const titleId = useId();
   const descriptionId = useId();
   const [reason, setReason] = useState('');
@@ -20,17 +22,17 @@ export function OutboxReplayDialog({ event, allowed, submitting, problems, refus
   };
   return (
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
-      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">Kirim ulang pekerjaan #{event.outboxEventId}?</h2>
-      <p id={descriptionId} className="rounded-md bg-warning-soft px-4 py-3 text-body font-bold text-warning">{REPLAY_WARNING}</p>
-      <p className="text-body text-ink-2">Pekerjaan kembali ke antrean dengan identitas yang sama dan jatah percobaan baru. Periksa dulu apakah efeknya (misalnya email) sudah terjadi. Server mencatat tindakan ini dengan alasan dan nama Anda.</p>
+      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{t('replay.title', { id: event.outboxEventId })}</h2>
+      <div className="flex items-start gap-2 rounded-md bg-warning-soft px-4 py-3 text-body font-bold text-warning"><Icon name="warning" size={20} /><p id={descriptionId}>{t('replay.warning')}</p></div>
+      <p className="text-body text-ink-2">{t('replay.text')}</p>
       <DetailList event={event} />
-      {!allowed ? <p role="alert" className="rounded-md bg-loss-soft px-4 py-3 text-label text-loss">Peran Anda tidak lagi mengizinkan pengiriman ulang. Tutup dialog ini.</p> : null}
+      {!allowed ? <Alert>{t('replay.notAllowed')}</Alert> : null}
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <FormField label="Alasan" required error={problems.reason} hint="10 sampai 400 karakter. Contoh: layanan email pulih, efeknya sudah dipastikan belum terjadi.">
-          {({ invalid, ...control }) => <textarea {...control} value={reason} onChange={(changeEvent) => setReason(changeEvent.target.value)} rows={4} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
+        <FormField label={t('dialog.reason')} required error={problems.reason} hint={t('replay.hint')}>
+          {({ invalid, ...control }) => <textarea {...control} value={reason} onChange={(changeEvent) => setReason(changeEvent.target.value)} rows={3} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
         </FormField>
-        <RefusalAlert refusal={refusal} onRefresh={onRefresh} />
-        <DialogActions onClose={onClose} confirmLabel={`Kirim ulang #${event.outboxEventId}`} loadingLabel="Mengirim…" submitting={submitting} disabled={!allowed} />
+        <RefusalAlert refusal={refusal} onRefresh={onRefresh} refreshLabel={t('dead.reload')} />
+        <DialogActions onClose={onClose} confirmLabel={t('replay', { id: event.outboxEventId })} submitting={submitting} disabled={!allowed} />
       </form>
     </ModalFrame>
   );

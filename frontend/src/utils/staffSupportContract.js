@@ -1,3 +1,5 @@
+import { wordsIn } from '../i18n/translate.js';
+import { STAFF_CONTRACT_MESSAGES } from './staffContractMessages.js';
 import { isValidId } from './identifiers.js';
 
 /**
@@ -114,16 +116,18 @@ const utf8Bytes = (value) => new TextEncoder().encode(value).length;
 const withoutControlCharacters = (value) => [...value].filter((char) => { const code = char.codePointAt(0); return !(code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127); }).join('');
 export const cleanMessageText = (value) => withoutControlCharacters(String(value).normalize('NFC').replace(/\r\n?/g, '\n')).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
-function checkText(raw, { min, label }) {
-  if (typeof raw !== 'string') return { ok: false, value: '', problem: `${label} wajib diisi.` };
+function checkText(raw, { min, label, language }) {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
+  const name = { label: say(label) };
+  if (typeof raw !== 'string') return { ok: false, value: '', problem: say('required', name) };
   const value = cleanMessageText(raw);
   const length = [...value].length;
-  if (length < min) return { ok: false, value, problem: min === 1 ? `${label} wajib diisi.` : `${label} minimal ${min} karakter.` };
-  if (length > MESSAGE_MAX || utf8Bytes(value) > MESSAGE_MAX) return { ok: false, value, problem: `${label} maksimal ${MESSAGE_MAX} karakter (emoji dihitung 4).` };
+  if (length < min) return { ok: false, value, problem: min === 1 ? say('required', name) : say('min', { ...name, min }) };
+  if (length > MESSAGE_MAX || utf8Bytes(value) > MESSAGE_MAX) return { ok: false, value, problem: say('max', { ...name, max: MESSAGE_MAX }) };
   return { ok: true, value, problem: null };
 }
 /** The text of a message as the server reads it (cleaned, 1 to 4000 characters and at most 4000 bytes). */
-export const checkMessageText = (raw) => checkText(raw, { min: 1, label: 'Pesan' });
+export const checkMessageText = (raw, language = 'id') => checkText(raw, { min: 1, label: 'label.message', language });
 /** The resolution note as the server reads it (cleaned, 10 to 4000). */
-export const checkResolutionNote = (raw) => checkText(raw, { min: NOTE_MIN, label: 'Catatan penyelesaian' });
+export const checkResolutionNote = (raw, language = 'id') => checkText(raw, { min: NOTE_MIN, label: 'label.note', language });
 export const isCaseId = (value) => isValidId(value);

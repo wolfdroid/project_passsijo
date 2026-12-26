@@ -12,7 +12,7 @@ import { renderApp } from '../../test/routerHelpers.jsx';
 import { STAFF_USERS } from '../../test/staffFixtures.js';
 
 /**
- * The Staff Dashboard after Batch 21g: no development placeholder on a page that is built, one card per workspace the grants open (never another to fill the space), real links only, a layout that follows the number of cards, and no
+ * The Staff Dashboard: no development placeholder on a page that is built, one panel per workspace the grants open (never another to fill the space), real links only, a layout that follows the number of cards, and no
  * figure that no endpoint gives. The behaviour of the MOCK; the backend stays the judge of every request.
  */
 setupMockServer();
@@ -41,9 +41,9 @@ const home = async (username) => {
   await screen.findByRole('heading', { level: 1, name: /^Selamat (pagi|siang|sore|malam)/ }, FIRST);
   return view;
 };
-const WORK = 'Pekerjaan menunggu';
-const workRegion = () => screen.getByRole('region', { name: WORK }); // UX-1B.3F: ONE list of the pages the user may open (it replaced the cards)
-const workLinks = () => within(workRegion()).getAllByRole('link');
+const WORK = 'Ringkasan pekerjaan';
+const workRegion = () => screen.getByRole('group', { name: WORK });
+const workLinks = () => within(workRegion()).getAllByRole('link', { name: /^Buka / }); // ONE per page the user may open, in the head of its panel
 const titles = () => workLinks().map((link) => link.getAttribute('aria-label').replace(/^Buka /, ''));
 const switchTo = (username) => {
   const user = STAFF_USERS[username];
@@ -68,8 +68,8 @@ const BY_GRANT = [
   ['staf_semua_peran', [SUPPORT, MODERATION, RESEARCH, STATUS, CONTROLS]],
 ];
 
-describe('the work list follows the grants and nothing else', () => {
-  it.each(BY_GRANT)('%s sees %j (the order of the design), never another row to fill the space', async (username, expected) => {
+describe('the panels follow the grants and nothing else', () => {
+  it.each(BY_GRANT)('%s sees %j (the order of the design), never another panel to fill the space', async (username, expected) => {
     await home(username);
     expect(titles()).toEqual(['Dukungan Nasabah', 'Moderasi Komunitas', 'Penerbitan Riset', 'Status Layanan', 'Kontrol Simulasi'].filter((title) => expected.includes(title)));
   });
@@ -82,14 +82,14 @@ describe('the work list follows the grants and nothing else', () => {
     for (const grants of [[{ code: 'SUPPORT', expiresAt: '2020-01-01T00:00:00Z' }, { code: 'COMPLIANCE', expiresAt: null }], [{ code: 'SUPERUSER', expiresAt: null }, { code: 'AUDITOR', expiresAt: null }]]) {
       const odd = open('/staff', { ...STAFF_USERS.staf_lain, staffRoles: grants });
       await screen.findByRole('heading', { level: 1 }, FIRST);
-      expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: WORK })).not.toBeInTheDocument();
       odd.unmount();
     }
   });
 
   it('staff with a grant the app does not know, or none, get a safe empty state that points to "Peran dan akses"', async () => {
     await home('staf_lain');
-    expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: WORK })).not.toBeInTheDocument();
     expect(screen.getByText(/belum memiliki peran yang membuka halaman operasional|belum membuka halaman operasional/)).toBeInTheDocument();
     expect(screen.getByText(/Bila peran baru diberikan, masuk lagi agar peran terbaca/)).toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Peran dan akses' })).toHaveAttribute('href', '/staff/peran-akses');
@@ -110,23 +110,10 @@ describe('the words: no placeholder, and no second copy of the same navigation',
     const hrefs = [...document.querySelectorAll('main a')].map((link) => link.getAttribute('href'));
     for (const path of ['/staff/dukungan', '/staff/moderasi', '/staff/status-layanan', '/staff/kontrol-simulasi']) {
       const own = hrefs.filter((href) => href === path);
-      // the work list, plus (status page only) the banner link of the attention line when something needs attention
+      // the link of its panel, plus (status page only) the banner link of the attention line when something needs attention
       expect(own.length, path).toBeLessThanOrEqual(path === '/staff/status-layanan' ? 2 : 1);
     }
     expect(hrefs.filter((href) => href === '/staff/riset')).toHaveLength(1);
-  });
-
-  it('every row says what the answers read here say: a short line, never a claim the reads do not make', async () => {
-    await home('staf_semua_peran');
-    const rows = [...within(workRegion()).getAllByRole('listitem')];
-    await waitFor(() => expect(within(workRegion()).queryByText('Memuat…')).not.toBeInTheDocument(), FIRST);
-    expect(rows.map((row) => row.textContent.replace(/Buka.*$/, ''))).toEqual([
-      'Dukungan Nasabah3 kasus menunggu di antrean',
-      'Moderasi Komunitas3 revisi menunggu keputusan',
-      'Penerbitan Riset7 dokumen masih draf',
-      'Status Layanan1 hal perlu perhatian',
-      'Kontrol Simulasi1 layanan mati',
-    ]);
   });
 
   it('Log audit and Peran dan akses stay honest: still said to be unavailable, and not described as done', async () => {
@@ -143,7 +130,7 @@ describe('every link of the dashboard goes to a route that exists and that the g
     expect(hrefs.length).toBeGreaterThan(0);
     view.unmount();
     for (const href of hrefs) {
-      expect(href).toMatch(/^\/staff\/(dukungan|moderasi|riset(\/baru|\/penulis)?|status-layanan|kontrol-simulasi)$/);
+      expect(href).toMatch(/^\/staff\/(dukungan|moderasi|riset(\/baru|\/penulis)?|status-layanan|kontrol-simulasi|peran-akses)$/);
       const page = open(href, STAFF_USERS[username]);
       const heading = await screen.findByRole('heading', { level: 1 }, FIRST);
       expect(heading.textContent, `${username} ${href}`).not.toMatch(/tidak memiliki akses|tidak ditemukan/i);
@@ -153,9 +140,8 @@ describe('every link of the dashboard goes to a route that exists and that the g
 
   it('Research has two shortcuts, both real routes; no other panel has them, and no link goes to a route that needs an id', async () => {
     await home('staf_semua_peran');
-    const shortcuts = screen.getByRole('region', { name: 'Pintasan Penerbitan Riset' });
-    expect(within(shortcuts).getAllByRole('link').map((link) => [link.textContent.replace('→', ''), link.getAttribute('href')])).toEqual([['Buat dokumen baru', '/staff/riset/baru'], ['Kelola penulis', '/staff/riset/penulis']]);
-    expect(within(shortcuts).getByText('Dokumen baru dimulai sebagai draf. Persetujuan dilakukan penerbit riset lain.')).toBeInTheDocument();
+    const links = within(screen.getByRole('region', { name: RESEARCH })).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Buka', '/staff/riset'], ['Buat dokumen baru', '/staff/riset/baru'], ['Kelola penulis', '/staff/riset/penulis']]);
     expect([...document.querySelectorAll('main a')].every((link) => !/\/\d+$|:/.test(link.getAttribute('href')))).toBe(true);
   });
 
@@ -163,15 +149,14 @@ describe('every link of the dashboard goes to a route that exists and that the g
     await home('sinta_ops');
     expect(document.querySelector('main a[href="/staff/riset/baru"]')).toBeNull();
     expect(document.querySelector('main a[href="/staff/moderasi"]')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Pintasan Penerbitan Riset' })).not.toBeInTheDocument();
   });
 });
 
 describe('the layout', () => {
-  it('the content keeps one comfortable width, the work list and the roles sit side by side on a wide screen, and long words wrap instead of widening the page', async () => {
+  it('the content keeps one comfortable width, the panels sit in two golden columns on a wide screen, and long words wrap instead of widening the page', async () => {
     await home('staf_semua_peran');
     expect(screen.getByRole('heading', { level: 1 }).parentElement.parentElement.className).toContain('max-w-6xl');
-    expect(workRegion().parentElement.className).toMatch(/lg:grid-cols-\[/);
+    expect(workRegion().className).toContain('xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]');
     expect(screen.getByRole('region', { name: 'Peran aktif' })).toBeInTheDocument();
     for (const region of screen.getAllByRole('region')) {
       expect(region.className, region.getAttribute('aria-labelledby')).toContain('min-w-0');
@@ -181,17 +166,16 @@ describe('the layout', () => {
 });
 
 describe('keyboard and focus', () => {
-  it('Tab reaches the links of the work list in order, every one shows a focus ring, and a link is a link (Enter opens it)', async () => {
+  it('Tab reaches the links of the panels in order, every one shows a focus ring, and a link is a link (Enter opens it)', async () => {
     await home('staf_semua_peran');
     const links = workLinks();
     for (const link of links) expect(link.className).toContain('focus-ring');
     links[0].focus();
     expect(document.activeElement).toBe(links[0]);
     await userEvent.tab();
-    expect(links.includes(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(links[0]);
+    expect(document.activeElement).toBe(links[1]);
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('group', { name: WORK })).not.toBeInTheDocument(), FIRST);
   });
 
   it('every link is at least 44 px high by its class (the shared staff link), and the arrow is hidden from a screen reader', async () => {
@@ -235,7 +219,7 @@ describe('what the dashboard asks the server, and sessions', () => {
     view.unmount();
   });
 
-  it('the rows of one staff member are replaced by the next one\'s: SUPPORT to MODERATOR to SUPPORT to a customer', async () => {
+  it('the panels of one staff member are replaced by the next one\'s: SUPPORT to MODERATOR to SUPPORT to a customer', async () => {
     await home('sinta_ops');
     expect(titles()).toEqual([SUPPORT]);
     switchTo('moderator_dina');
@@ -245,11 +229,11 @@ describe('what the dashboard asks the server, and sessions', () => {
     await waitFor(() => expect(titles()).toEqual([SUPPORT]), FIRST);
     expect(screen.queryByRole('link', { name: 'Buka Moderasi Komunitas' })).not.toBeInTheDocument();
     act(() => { useAuthStore.getState().clearSession(); useAuthStore.getState().setSession(sessionOf(CUSTOMER, { accessToken: mockAuth.issueAccessToken(mockAuth.createSession({ userId: CUSTOMER.userId, mfaVerified: true }).sessionId).token })); });
-    await waitFor(() => expect(screen.queryByRole('region', { name: WORK })).not.toBeInTheDocument(), FIRST);
+    await waitFor(() => expect(screen.queryByRole('group', { name: WORK })).not.toBeInTheDocument(), FIRST);
     expect(document.body).not.toHaveTextContent('Dukungan Nasabah');
   });
 
-  it('a grant revoked or added while the page is open changes the rows at the next render, and only the reads of the grants held NOW are asked', async () => {
+  it('a grant revoked or added while the page is open changes the panels at the next render, and only the reads of the grants held NOW are asked', async () => {
     await home('sinta_ops');
     await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/staff'))).toHaveLength(2), FIRST); // the two Support reads
     act(() => { useAuthStore.setState((state) => ({ user: { ...state.user, staffRoles: [{ code: 'SUPPORT', expiresAt: null }, { code: 'RESEARCH_PUBLISHER', expiresAt: null }] } })); });

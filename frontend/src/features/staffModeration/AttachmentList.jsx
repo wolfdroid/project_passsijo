@@ -1,8 +1,10 @@
-import { Button, InlineNotice } from '../../components/index.js';
+import { InlineNotice } from '../../components/index.js';
+import { useT } from '../../i18n/index.js';
+import { IconButton } from '../staff/StaffParts.jsx';
+import { EvidenceCard } from './EvidenceCard.jsx';
+import { MODERATION_MESSAGES } from './messages.js';
 
-const STATUS_WORDS = Object.freeze({ CLEAN: 'Lolos pemindaian', PENDING: 'Menunggu pemindaian', BLOCKED: 'Diblokir (ancaman ditemukan)', FAILED: 'Pemindaian gagal' });
-const TYPE_WORDS = Object.freeze({ 'image/png': 'Gambar PNG', 'image/jpeg': 'Gambar JPEG', 'image/webp': 'Gambar WebP', 'application/pdf': 'Dokumen PDF' });
-const size = (bytes) => (bytes === null ? 'ukuran tidak diketahui' : bytes < 1024 ? `${bytes} byte` : `${Math.round(bytes / 1024)} KB`);
+const known = (key) => Object.hasOwn(MODERATION_MESSAGES.id, key);
 
 /**
  * The attachments of one revision with their scan status. Only a file that passed the scan (CLEAN, and still stored) has a button, and the button SAVES it as a download: nothing is ever shown inside the page or opened by the app, because it is
@@ -10,26 +12,29 @@ const size = (bytes) => (bytes === null ? 'ukuran tidak diketahui' : bytes < 102
  * @param {{ attachments: object[], download: { busy: number | null, notice: { tone: string, text: string } | null, download: (id: number) => void, clearNotice: () => void } }} props
  */
 export function AttachmentList({ attachments, download }) {
+  const t = useT(MODERATION_MESSAGES);
+  const size = (bytes) => (bytes === null ? t('file.noSize') : bytes < 1024 ? `${bytes} byte` : `${Math.round(bytes / 1024)} KB`);
   return (
-    <section aria-labelledby="mod-attachments" className="flex min-w-0 flex-col gap-3">
-      <h2 id="mod-attachments" className="text-section font-bold text-ink">Lampiran ({attachments.length})</h2>
-      {attachments.length === 0 ? <p className="text-body text-ink-2">Revisi ini tidak memiliki lampiran.</p> : null}
+    <EvidenceCard id="mod-attachments" icon="image" title={t('ev.attachments')} count={attachments.length}>
       {download.notice ? <InlineNotice tone={download.notice.tone === 'success' ? 'success' : 'error'} onDismiss={download.clearNotice}>{download.notice.text}</InlineNotice> : null}
-      <ul className="flex flex-col gap-3">
-        {attachments.map((attachment) => {
-          const downloadable = attachment.status === 'CLEAN' && attachment.fileId !== null;
-          return (
-            <li key={attachment.attachmentId} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-panel p-4">
-              <div className="min-w-0">
-                <p className="break-words text-label font-bold text-ink">Lampiran #{attachment.attachmentId} · {TYPE_WORDS[attachment.type] ?? attachment.type}</p>
-                <p className="break-words text-caption text-ink-2">{STATUS_WORDS[attachment.status] ?? `Status tidak dikenal (${attachment.status})`} · {size(attachment.sizeBytes)}</p>
-                {!downloadable ? <p className="text-caption text-ink-2">Tidak dapat diunduh.</p> : null}
-              </div>
-              {downloadable ? <Button variant="secondary" onClick={() => download.download(attachment.attachmentId)} loading={download.busy === attachment.attachmentId} loadingLabel="Mengunduh…" disabled={download.busy !== null}>Unduh lampiran #{attachment.attachmentId}</Button> : null}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+      {attachments.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-line">
+          {attachments.map((attachment) => {
+            const downloadable = attachment.status === 'CLEAN' && attachment.fileId !== null;
+            const id = attachment.attachmentId;
+            return (
+              <li key={id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="break-words text-label font-bold text-ink">{t('file.one', { id, type: known(`type.${attachment.type}`) ? t(`type.${attachment.type}`) : attachment.type })}</p>
+                  <p className="break-words text-caption text-ink-2">{known(`file.${attachment.status}`) ? t(`file.${attachment.status}`) : t('status.other', { code: attachment.status })} · {size(attachment.sizeBytes)}</p>
+                  {!downloadable ? <p className="text-caption text-ink-2">{t('file.locked')}</p> : null}
+                </div>
+                {downloadable ? <IconButton icon="download" label={t('file.download', { id })} onClick={() => download.download(id)} busy={download.busy === id} disabled={download.busy !== null && download.busy !== id} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </EvidenceCard>
   );
 }

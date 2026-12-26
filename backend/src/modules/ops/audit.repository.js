@@ -12,7 +12,7 @@
  *   Sign-in and devices   ACCOUNT_LOCKED, SIGN_IN_CODE_FAILED, DEVICE_TRUSTED, DEVICE_REVOKED,
  *                         EMAIL_ADDRESS_BOUNCED
  *   Staff and users       STAFF_USER_CREATED, STAFF_ROLE_REVOKED, USER_SUSPENDED, USER_REINSTATED,
- *                         USER_SESSIONS_REVOKED
+ *                         USER_SESSIONS_REVOKED, PERSONAL_DATA_REVEALED (the field and the page, never the value)
  *   Operations            SERVICE_CONTROL_CHANGED, INCIDENT_OPENED, INCIDENT_STEP,
  *                         OUTBOX_EVENT_REPLAYED, ORPHAN_FILES_REMOVED
  *   Trading               PAPER_RUN_RESET
@@ -81,11 +81,11 @@ export const auditRepository = {
     return Number(result.rows[0].N);
   },
 
-  /** One page of the audit log, newest first, with the actor's username (null for the system). */
+  /** One page of the audit log, newest first, with the actor's username and role (null for the system). */
   async listEvents(connection, { offset, limit, ...filter }) {
     const { where, binds } = auditFilter(filter);
     const result = await connection.execute(
-      `SELECT a.audit_event_id, a.actor_user_id, u.username AS actor_username, a.action, a.resource_type, a.resource_key,
+      `SELECT a.audit_event_id, a.actor_user_id, u.username AS actor_username, u.role AS actor_role, a.action, a.resource_type, a.resource_key,
               a.correlation_id, ${tsText('a.occurred_at')} AS occurred_at, a.metadata_redacted
          FROM bns_audit_event a
          LEFT JOIN bns_app_users u ON u.user_id = a.actor_user_id
@@ -97,7 +97,7 @@ export const auditRepository = {
     return result.rows.map((row) => ({
       auditEventId: toId(row.AUDIT_EVENT_ID),
       occurredAt: row.OCCURRED_AT,
-      actor: row.ACTOR_USER_ID === null ? null : { userId: toId(row.ACTOR_USER_ID), username: row.ACTOR_USERNAME },
+      actor: row.ACTOR_USER_ID === null ? null : { userId: toId(row.ACTOR_USER_ID), username: row.ACTOR_USERNAME, role: row.ACTOR_ROLE },
       action: row.ACTION,
       resourceType: row.RESOURCE_TYPE,
       resourceKey: row.RESOURCE_KEY,

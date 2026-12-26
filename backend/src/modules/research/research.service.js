@@ -20,6 +20,7 @@
  */
 import { badRequest, conflict, notFound, AppError } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
+import { maskUsername } from '../../shared/text.js';
 import { toDbTimestamp } from '../../shared/time.js';
 import {
   authorsProblem,
@@ -49,6 +50,9 @@ function readerVersion(version) {
     file: readerFile(version),
   };
 }
+
+/** An access grant as a research publisher sees it: the reader's username is masked. */
+const grantView = (grant, now) => ({ ...grant, username: maskUsername(grant.username), active: grantActive(grant, now) });
 
 /** A version as a research publisher sees it (with the workflow fields and the file's scan state). */
 function staffVersion(version) {
@@ -565,7 +569,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
         if (!(await repository.findDocument(connection, documentId))) throw documentNotFound();
         const now = clock.now();
         const grants = await repository.listGrants(connection, documentId);
-        return { data: grants.map((g) => ({ ...g, active: grantActive(g, now) })) };
+        return { data: grants.map((g) => grantView(g, now)) };
       });
     },
 
@@ -598,7 +602,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
           metadata: { documentId, userId, validFrom: from, validUntil },
         });
         const grant = await repository.findGrant(connection, grantId);
-        return { ...grant, active: grantActive(grant, clock.now()) };
+        return grantView(grant, clock.now());
       });
     },
 
@@ -619,7 +623,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
           metadata: { documentId, userId: grant.userId, reason },
         });
         const revoked = await repository.findGrant(connection, grantId);
-        return { ...revoked, active: false };
+        return { ...grantView(revoked, clock.now()), active: false };
       });
     },
 

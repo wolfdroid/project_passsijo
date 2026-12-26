@@ -707,7 +707,7 @@ components:
       type: object
       properties:
         userId: { type: integer }
-        username: { type: string }
+        username: { type: string, description: 'Masked ("ra***o") when role is CUSTOMER; the full name: POST /staff/username-reveals.' }
         role: { type: string, enum: [CUSTOMER, STAFF, SYSTEM] }
         status: { type: string, enum: [ACTIVE, SUSPENDED, CLOSED] }
         activeSessions: { type: integer }
@@ -918,7 +918,7 @@ components:
         - $ref: '#/components/schemas/SupportCase'
         - type: object
           properties:
-            customer: { type: object, properties: { userId: { type: integer }, username: { type: string } } }
+            customer: { type: object, properties: { userId: { type: integer }, username: { type: string, description: 'Masked ("ra***o"); the full name: POST /staff/username-reveals.' } } }
             assignedTo: { type: [object, 'null'], properties: { userId: { type: integer }, username: { type: string } } }
             resolutionDueAt: { type: [string, 'null'], format: date-time }
             slaPolicyVersion: { type: [string, 'null'] }
@@ -929,7 +929,7 @@ components:
                 properties:
                   messageId: { type: integer }
                   authorType: { type: string, enum: [CUSTOMER, STAFF] }
-                  authorUsername: { type: string }
+                  authorUsername: { type: string, description: 'Masked when authorType is CUSTOMER.' }
                   visibility: { type: string, enum: [CUSTOMER, INTERNAL] }
                   body: { type: string }
                   createdAt: { type: string, format: date-time }
@@ -1332,7 +1332,7 @@ components:
       properties:
         grantId: { type: integer }
         userId: { type: integer }
-        username: { type: string }
+        username: { type: string, description: 'Masked ("ra***o"); the full name: POST /staff/username-reveals.' }
         documentId: { type: integer }
         validFrom: { type: string, format: date-time }
         validUntil: { type: [string, 'null'], format: date-time }
@@ -2170,7 +2170,7 @@ paths:
     get:
       tags: [Staff]
       summary: Find a user by exact username
-      description: Needs SECURITY_OPS or ADMIN. Shows the username, type, status, staff role grants and the number of active sessions; no other personal data.
+      description: Needs SECURITY_OPS or ADMIN. Shows the username (masked for a customer), type, status, staff role grants and the number of active sessions; no other personal data.
       parameters:
         - { name: username, in: query, required: true, schema: { type: string, maxLength: 50 } }
       responses:
@@ -2182,6 +2182,52 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'Forbidden: ROLE_REQUIRED (not SECURITY_OPS/ADMIN, or a staff target without ADMIN), SELF_CHANGE_NOT_ALLOWED, SYSTEM_USER' }
         '404': { description: USER_NOT_FOUND }
+
+  /api/v1/staff/username-reveals:
+    post:
+      tags: [Staff]
+      summary: Show one customer's full username (audited)
+      description: |
+        Staff answers carry a customer's username masked ("ra***o"). This shows one of them in full. `source` is the page
+        the name is on, `sourceId` the id of that page's record, `userId` the person. The caller needs a role of that page
+        and must be able to open the record, and the person must be on it:
+
+        | source | sourceId | role |
+        |---|---|---|
+        | SUPPORT_CASE | caseId | SUPPORT or ADMIN |
+        | MODERATION_REVISION | postRevisionId (its author or a reporter) | MODERATOR |
+        | MODERATION_USER | userId | MODERATOR |
+        | RESEARCH_DOCUMENT | documentId (a reader with a grant) | RESEARCH_PUBLISHER |
+        | STAFF_USER | userId | SECURITY_OPS or ADMIN |
+
+        Each answer writes one audit record PERSONAL_DATA_REVEALED (who, whose, which field, from which page; never the value).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, sourceId, userId]
+              properties:
+                source: { type: string, enum: [SUPPORT_CASE, MODERATION_REVISION, MODERATION_USER, RESEARCH_DOCUMENT, STAFF_USER] }
+                sourceId: { type: integer, minimum: 1 }
+                userId: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The full username. Never cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, username]
+                properties:
+                  userId: { type: integer }
+                  username: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Forbidden: ROLE_REQUIRED, STAFF_ONLY, MFA_REQUIRED' }
+        '404': { description: 'The record is not there for this person (as on its own page), or USER_NOT_FOUND: the user is not on it' }
 
   /api/v1/staff/role-grants:
     get:
@@ -2234,7 +2280,7 @@ paths:
       description: |
         Roles COMPLIANCE, SECURITY_OPS or ADMIN. Who did what, to which resource, when, and why. Rows are append-only
         and their metadata is redacted when written (ids, codes, reasons; never secrets or message text). `actor` is
-        null for the system (the worker). Every filter is optional; `from` and `to` are inclusive.
+        null for the system (the worker); a customer's username is masked. Every filter is optional; `from` and `to` are inclusive.
       parameters:
         - { name: action, in: query, schema: { type: string, examples: [USER_SUSPENDED] } }
         - { name: resourceType, in: query, schema: { type: string, examples: [app_user] } }
@@ -3985,11 +4031,11 @@ paths:
                   revisionNo: { type: integer }
                   isCurrentRevision: { type: boolean }
                   post: { type: object, properties: { postId: { type: integer }, status: { type: string }, currentRevisionNo: { type: integer }, parentPostId: { type: [integer, 'null'] } } }
-                  author: { type: object, properties: { userId: { type: integer }, username: { type: string }, handle: { type: string }, displayName: { type: string } } }
+                  author: { type: object, properties: { userId: { type: integer }, username: { type: string, description: 'Masked ("ra***o"); the full name: POST /staff/username-reveals.' }, handle: { type: string }, displayName: { type: string } } }
                   textFormat: { type: string, enum: [PLAIN] }
                   content: { $ref: '#/components/schemas/PostContent' }
                   revisions: { type: array, items: { type: object, properties: { postRevisionId: { type: integer }, revisionNo: { type: integer }, createdAt: { type: string, format: date-time } } } }
-                  reports: { type: array, items: { type: object } }
+                  reports: { type: array, description: The username of each reporter is masked., items: { type: object } }
                   flags:
                     type: array
                     description: Automated screening evidence; `evidence` holds the phrase from the detector list, never more of the text.
@@ -4094,7 +4140,7 @@ paths:
                 type: object
                 properties:
                   userId: { type: integer }
-                  username: { type: string }
+                  username: { type: string, description: 'Masked ("ra***o"); the full name: POST /staff/username-reveals.' }
                   activeScopes: { type: array, items: { type: string } }
                   data: { type: array, items: { $ref: '#/components/schemas/Restriction' } }
         '401': { $ref: '#/components/responses/Unauthorized' }

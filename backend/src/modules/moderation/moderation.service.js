@@ -23,6 +23,7 @@
 import { isUniqueViolation } from '../../db/oracleErrors.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../shared/errors.js';
 import { toOffset } from '../../shared/pagination.js';
+import { maskUsername } from '../../shared/text.js';
 import { addSeconds, toDbTimestamp } from '../../shared/time.js';
 import {
   activeRestrictions,
@@ -205,6 +206,7 @@ export function createModerationService({ db, repository, communityRepository, o
         const files = (await communityRepository.revisionExtras(connection, [postRevisionId])).get(postRevisionId);
         return {
           ...revision,
+          author: { ...revision.author, username: maskUsername(revision.author.username) },
           attachments: files.attachments.map((a) => ({
             ...a,
             url: `/api/v1/staff/moderation/revisions/${postRevisionId}/attachments/${a.attachmentId}`,
@@ -213,7 +215,10 @@ export function createModerationService({ db, repository, communityRepository, o
           isCurrentRevision: revision.revisionNo === revision.post.currentRevisionNo,
           textFormat: 'PLAIN',
           revisions: await repository.listRevisionIds(connection, revision.postId),
-          reports: await repository.listReports(connection, postRevisionId),
+          reports: (await repository.listReports(connection, postRevisionId)).map((report) => ({
+            ...report,
+            reporter: { ...report.reporter, username: maskUsername(report.reporter.username) },
+          })),
           flags: await repository.listFlags(connection, postRevisionId),
           actions: await repository.listActions(connection, postRevisionId),
           authorRestrictions: restrictionView(events, clock.now()),
@@ -324,7 +329,7 @@ export function createModerationService({ db, repository, communityRepository, o
         const user = await repository.findUser(connection, userId);
         if (!user) throw notFound('USER_NOT_FOUND', 'User not found.');
         const restrictions = restrictionView(await repository.listRestrictionEvents(connection, { userId }), clock.now());
-        return { userId, username: user.username, activeScopes: [...new Set(restrictions.filter((r) => r.active).map((r) => r.scope))], data: restrictions };
+        return { userId, username: maskUsername(user.username), activeScopes: [...new Set(restrictions.filter((r) => r.active).map((r) => r.scope))], data: restrictions };
       });
     },
 

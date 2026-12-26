@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useLanguage } from '../../i18n/index.js';
 import { DeadOutboxSection, OUTBOX_HEADING_ID } from './DeadOutboxSection.jsx';
 import { OpsStatusPage } from './OpsStatusPage.jsx';
 import { OutboxReplayDialog } from './OutboxReplayDialog.jsx';
 import { describeOpsRole } from './staffOpsModel.js';
-import { DEAD_OUTBOX_PAGE_SIZE, useDeadOutbox, useOpsStatus } from './useStaffOpsReads.js';
+import { useDeadOutbox, useOpsStatus } from './useStaffOpsReads.js';
 import { useOutboxReplay } from './useStaffOpsWrites.js';
 import { canReadDeadOutbox, canReadOpsStatus, canReplayOutbox } from '../../utils/staffOpsPermissions.js';
 
@@ -13,6 +14,7 @@ import { canReadDeadOutbox, canReadOpsStatus, canReplayOutbox } from '../../util
  * @param {{ user: object | null }} props
  */
 export function OpsStatusScreen({ user }) {
+  const language = useLanguage();
   const [page, setPage] = useState(1);
   const status = useOpsStatus({ enabled: canReadOpsStatus(user) });
   const dead = useDeadOutbox({ enabled: canReadDeadOutbox(user), page });
@@ -28,9 +30,9 @@ export function OpsStatusScreen({ user }) {
   };
   return (
     <>
-      <OpsStatusPage read={status} roleText={describeOpsRole(user)} onShowFailed={canReadDeadOutbox(user) ? showFailed : undefined}>
+      <OpsStatusPage read={status} roleText={describeOpsRole(user, 'status', language)} onShowFailed={canReadDeadOutbox(user) ? showFailed : undefined}>
         {canReadDeadOutbox(user) ? (
-          <DeadOutboxSection read={dead} page={page} pageSize={DEAD_OUTBOX_PAGE_SIZE} canReplay={canReplayOutbox(user)} writing={replay.submitting} notice={replay.notice} onPage={setPage} onReplay={replay.open} onDismissNotice={replay.dismissNotice} />
+          <DeadOutboxSection read={dead} page={page} canReplay={canReplayOutbox(user)} writing={replay.submitting} notice={replay.notice} onPage={setPage} onReplay={replay.open} onDismissNotice={replay.dismissNotice} />
         ) : null}
       </OpsStatusPage>
       {replay.target ? (

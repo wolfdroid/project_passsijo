@@ -23,11 +23,10 @@ Aplikasi perlu tema gelap dengan aksen BIONS yang sama, dan pilihan ID | EN. Tid
    - `src/i18n/rawText.test.js`: file `.jsx` tidak menulis kata sendiri.
    - `src/i18n/messages.test.js`: kunci dan `{gap}` sama di kedua bahasa.
    - `src/styles/tokens.test.js`: kontras di kedua tema.
-   - Halaman lama tercatat di `src/i18n/legacyText.js`. Daftar itu hanya boleh berkurang.
 4. **Bahasa bawaan Indonesia, tema bawaan terang.** Tes yang ada tetap berbahasa Indonesia.
 
 ## Konsekuensi
-- Semua halaman sudah dipindahkan (2026-12-18). Daftar `legacyText.js` sekarang kosong dan harus tetap kosong.
+- Semua halaman pelanggan sudah dipindahkan (2026-12-18), dan konsol staf menyusul (2026-12-26). Daftar pengecualian `legacyText.js` sudah dihapus: tidak ada halaman yang boleh menulis kata sendiri.
 - Angka di layar perdagangan (harga, nilai, volume, lot, indeks) tetap bergaya Indonesia (`5.500,50`) dalam kedua bahasa, karena tiket order hanya membaca gaya itu. Hitungan di komunitas dan profil mengikuti bahasa.
 - Di halaman masuk ada tombol ID | EN, jadi bahasa bisa dipilih sebelum masuk.
 - Pilihan bahasa belum dikirim ke `languageCode` backend. Bawaan tema backend `SYSTEM` berbeda dengan bawaan frontend `light`. Keduanya perlu disamakan.

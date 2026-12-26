@@ -90,9 +90,9 @@ describe('the lifecycle on the SAME cases as the customer: open, take, reply, no
     const sinta = signIn('sinta_ops').token;
     const list = (await queue(sinta, { scope: 'queue' })).data;
     const mine = list.data.find((item) => item.caseId === created.caseId);
-    expect(mine).toMatchObject({ status: 'OPEN', assignedTo: null, customer: { userId: a.userId, username: 'pelanggan_a' }, caseNumber: created.caseNumber });
+    expect(mine).toMatchObject({ status: 'OPEN', assignedTo: null, customer: { userId: a.userId, username: 'pe***a' }, caseNumber: created.caseNumber });
     expect(mine.messages).toBeUndefined();
-    expect((await detail(sinta, created.caseId)).data.messages).toEqual([expect.objectContaining({ authorType: 'CUSTOMER', visibility: 'CUSTOMER', authorUsername: 'pelanggan_a', body: OPEN.message })]);
+    expect((await detail(sinta, created.caseId)).data.messages).toEqual([expect.objectContaining({ authorType: 'CUSTOMER', visibility: 'CUSTOMER', authorUsername: 'pe***a', body: OPEN.message })]);
     expect((await customerCase(b, created.caseId)).status).toBe(404);
   });
 

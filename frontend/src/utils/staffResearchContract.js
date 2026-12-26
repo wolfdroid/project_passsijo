@@ -1,3 +1,5 @@
+import { translate, wordsIn } from '../i18n/translate.js';
+import { STAFF_CONTRACT_MESSAGES } from './staffContractMessages.js';
 import { isValidId } from './identifiers.js';
 import { ACCESS_CLASSES, AUTHOR_ROLES, AUTHOR_TYPES, DOCUMENT_TYPES } from './researchContract.js';
 import { isResearchSymbol } from './researchFilters.js';
@@ -186,21 +188,24 @@ export function normalizeStaffDocumentPage(body, asked) {
 const utf8Bytes = (value) => new TextEncoder().encode(value).length;
 
 /** The backend's plainText: the text is CLEANED (NFC, \n line ends, no control characters, trimmed), then at most `max` characters and `maxBytes` bytes. @returns {{ ok: boolean, value: string | null, problem: string | null }} */
-export function checkPlain(raw, { max, maxBytes = 4000, required = false, label = 'Isian' }) {
-  if (raw === undefined || raw === null || (typeof raw === 'string' && cleanMessageText(raw) === '')) return required ? { ok: false, value: null, problem: `${label} wajib diisi.` } : { ok: true, value: null, problem: null };
-  if (typeof raw !== 'string' || raw.length > max * 4) return { ok: false, value: null, problem: `${label} terlalu panjang: paling banyak ${max} karakter.` };
+export function checkPlain(raw, { max, maxBytes = 4000, required = false, label: labelKey = 'label.field' }, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
+  const label = say(labelKey);
+  if (raw === undefined || raw === null || (typeof raw === 'string' && cleanMessageText(raw) === '')) return required ? { ok: false, value: null, problem: say('required', { label }) } : { ok: true, value: null, problem: null };
+  if (typeof raw !== 'string' || raw.length > max * 4) return { ok: false, value: null, problem: say('max', { label, max }) };
   const value = cleanMessageText(raw);
-  if ([...value].length > max) return { ok: false, value: null, problem: `${label} paling banyak ${max} karakter.` };
-  if (utf8Bytes(value) > maxBytes) return { ok: false, value: null, problem: `${label} terlalu panjang: paling banyak ${maxBytes} byte (emoji memakai 4 byte).` };
+  if ([...value].length > max) return { ok: false, value: null, problem: say('max', { label, max }) };
+  if (utf8Bytes(value) > maxBytes) return { ok: false, value: null, problem: say('bytes', { label, max: maxBytes }) };
   return { ok: true, value, problem: null };
 }
 
 /** Stock codes typed as text ("DEMO-A, DEMO-B"): split on commas and spaces, each once. @returns {{ ok: boolean, value: string[], problem: string | null }} */
-export function checkSymbols(raw) {
+export function checkSymbols(raw, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const parts = String(raw ?? '').split(/[\s,]+/).filter(Boolean);
-  if (parts.length > MAX_SYMBOLS) return { ok: false, value: [], problem: `Paling banyak ${MAX_SYMBOLS} kode saham.` };
-  if (new Set(parts).size !== parts.length) return { ok: false, value: [], problem: 'Setiap kode saham hanya sekali.' };
-  if (!parts.every((part) => isResearchSymbol(part))) return { ok: false, value: [], problem: 'Kode saham: huruf besar dan angka, 1 sampai 12 karakter.' };
+  if (parts.length > MAX_SYMBOLS) return { ok: false, value: [], problem: say('symbols.max', { max: MAX_SYMBOLS }) };
+  if (new Set(parts).size !== parts.length) return { ok: false, value: [], problem: say('symbols.once') };
+  if (!parts.every((part) => isResearchSymbol(part))) return { ok: false, value: [], problem: say('symbols.format') };
   return { ok: true, value: parts, problem: null };
 }
 
@@ -218,92 +223,95 @@ const HTTPS = (value) => {
  * @param {{ title: string, publisher: string, accessClass: string | null, licenseReference: string, documentType: string | null, canonicalUrl: string, symbols: string }} draft
  * @param {{ creating: boolean, changed?: string[] }} options
  */
-export function checkDocumentInput(draft, { creating, changed = [] }) {
+export function checkDocumentInput(draft, { creating, changed = [] }, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const problems = {};
   const body = {};
   const wants = (field) => creating || changed.includes(field);
-  for (const [field, label, max] of [['title', 'Judul', 200], ['publisher', 'Penerbit', 200], ['licenseReference', 'Referensi lisensi', 500]]) {
+  for (const [field, max] of [['title', 200], ['publisher', 200], ['licenseReference', 500]]) {
     if (!wants(field)) continue;
-    const read = checkPlain(draft[field], { max, maxBytes: max, required: true, label });
+    const read = checkPlain(draft[field], { max, maxBytes: max, required: true, label: `label.${field}` }, language);
     if (read.ok) body[field] = read.value;
     else problems[field] = read.problem;
   }
   if (wants('accessClass')) {
     if (ACCESS_CLASSES.includes(draft.accessClass)) body.accessClass = draft.accessClass;
-    else problems.accessClass = 'Pilih kelas akses.';
+    else problems.accessClass = say('accessClass');
   }
   if (wants('documentType')) {
     if (DOCUMENT_TYPES.includes(draft.documentType)) body.documentType = draft.documentType;
-    else problems.documentType = 'Pilih jenis dokumen.';
+    else problems.documentType = say('documentType');
   }
   if (wants('canonicalUrl')) {
     const url = String(draft.canonicalUrl ?? '').trim();
     if (url === '') {
       if (!creating) body.canonicalUrl = null;
     } else if (HTTPS(url)) body.canonicalUrl = url;
-    else problems.canonicalUrl = 'Alamat harus diawali https:// dan paling banyak 500 karakter.';
+    else problems.canonicalUrl = say('url');
   }
   if (wants('symbols')) {
-    const read = checkSymbols(draft.symbols);
+    const read = checkSymbols(draft.symbols, language);
     if (read.ok) body.symbols = read.value;
     else problems.symbols = read.problem;
   }
-  if (!creating && Object.keys(body).length === 0 && Object.keys(problems).length === 0) problems.form = 'Tidak ada yang diubah.';
+  if (!creating && Object.keys(body).length === 0 && Object.keys(problems).length === 0) problems.form = say('unchanged');
   return { ok: Object.keys(problems).length === 0, body, problems };
 }
 
 /** The authors of a version: 1 to 10, each once, exactly one LEAD, only ACTIVE ones that the server listed, a disclosure for each. @param {{ authorId: number, role: string, conflictDisclosure: string }[]} rows @param {{ authorId: number, status: string }[]} known */
-export function checkVersionAuthors(rows, known) {
+export function checkVersionAuthors(rows, known, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const problems = [];
-  if (rows.length < 1) problems.push('Pilih sedikitnya satu penulis.');
-  if (rows.length > MAX_AUTHORS) problems.push(`Paling banyak ${MAX_AUTHORS} penulis.`);
-  if (new Set(rows.map((row) => row.authorId)).size !== rows.length) problems.push('Setiap penulis hanya sekali.');
-  if (rows.filter((row) => row.role === 'LEAD').length !== 1) problems.push('Harus tepat satu penulis utama (LEAD).');
+  if (rows.length < 1) problems.push(say('authors.min'));
+  if (rows.length > MAX_AUTHORS) problems.push(say('authors.max', { max: MAX_AUTHORS }));
+  if (new Set(rows.map((row) => row.authorId)).size !== rows.length) problems.push(say('authors.once'));
+  if (rows.filter((row) => row.role === 'LEAD').length !== 1) problems.push(say('authors.lead'));
   const value = [];
   for (const row of rows) {
     const author = known.find((item) => item.authorId === row.authorId);
-    if (!author || author.status !== 'ACTIVE') problems.push(`Penulis ${row.authorId} tidak dikenal atau nonaktif.`);
-    if (!AUTHOR_ROLES.includes(row.role)) problems.push('Peran penulis tidak dikenal.');
-    const disclosure = checkPlain(row.conflictDisclosure, { max: 1000, maxBytes: 4000, required: true, label: 'Pengungkapan benturan kepentingan' });
+    if (!author || author.status !== 'ACTIVE') problems.push(say('authors.unknown', { id: row.authorId }));
+    if (!AUTHOR_ROLES.includes(row.role)) problems.push(say('authors.role'));
+    const disclosure = checkPlain(row.conflictDisclosure, { max: 1000, maxBytes: 4000, required: true, label: 'label.disclosure' }, language);
     if (!disclosure.ok) problems.push(disclosure.problem);
     else value.push({ authorId: row.authorId, role: row.role, conflictDisclosure: disclosure.value });
   }
   return { ok: problems.length === 0, value, problems: [...new Set(problems)] };
 }
 
-export function checkReportingPeriod(raw) {
-  return checkPlain(raw, { max: 48, maxBytes: 48, label: 'Periode laporan' });
+export function checkReportingPeriod(raw, language = 'id') {
+  return checkPlain(raw, { max: 48, maxBytes: 48, label: 'label.period' }, language);
 }
 
 /** The reason of a workflow step: required (10 to 400 characters, 400 bytes) for requestChanges and withdraw, optional (and then sent only if given) otherwise. */
-export function checkWorkflowReason(action, raw) {
+export function checkWorkflowReason(action, raw, language = 'id') {
   const needed = action === 'requestChanges' || action === 'withdraw';
-  const read = checkPlain(raw, { max: 400, maxBytes: 400, required: needed, label: 'Alasan' });
+  const read = checkPlain(raw, { max: 400, maxBytes: 400, required: needed, label: 'label.reason' }, language);
   if (!read.ok) return read;
-  if (needed && [...read.value].length < 10) return { ok: false, value: null, problem: 'Alasan minimal 10 karakter.' };
+  if (needed && [...read.value].length < 10) return { ok: false, value: null, problem: translate(STAFF_CONTRACT_MESSAGES, language, 'min', { label: translate(STAFF_CONTRACT_MESSAGES, language, 'label.reason'), min: 10 }) };
   return read;
 }
 
 /** A schedule typed as a local date and time ("2026-12-30T09:00"): a UTC time that is in the future, or null when empty. @returns {{ ok: boolean, value: string | null, problem: string | null }} */
-export function checkSchedule(raw, now = Date.now()) {
+export function checkSchedule(raw, now = Date.now(), language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const text = String(raw ?? '').trim();
   if (text === '') return { ok: true, value: null, problem: null };
   const at = new Date(text);
-  if (Number.isNaN(at.getTime())) return { ok: false, value: null, problem: 'Waktu terbit tidak dapat dibaca.' };
-  if (at.getTime() <= now) return { ok: false, value: null, problem: 'Waktu terbit harus di masa depan.' };
+  if (Number.isNaN(at.getTime())) return { ok: false, value: null, problem: say('publish.invalid') };
+  if (at.getTime() <= now) return { ok: false, value: null, problem: say('publish.past') };
   return { ok: true, value: at.toISOString().replace(/\.\d{3}Z$/, 'Z'), problem: null };
 }
 
-export function checkAuthorInput(draft) {
+export function checkAuthorInput(draft, language = 'id') {
   const problems = {};
   const body = {};
-  const name = checkPlain(draft.displayName, { max: 200, maxBytes: 200, required: true, label: 'Nama' });
+  const name = checkPlain(draft.displayName, { max: 200, maxBytes: 200, required: true, label: 'label.name' }, language);
   if (name.ok) body.displayName = name.value;
   else problems.displayName = name.problem;
   if (AUTHOR_TYPES.includes(draft.authorType)) body.authorType = draft.authorType;
-  else problems.authorType = 'Pilih jenis penulis.';
-  for (const [field, label] of [['organization', 'Organisasi'], ['credentialReference', 'Referensi kredensial']]) {
-    const read = checkPlain(draft[field], { max: 200, maxBytes: 200, label });
+  else problems.authorType = translate(STAFF_CONTRACT_MESSAGES, language, 'authorType');
+  for (const field of ['organization', 'credentialReference']) {
+    const read = checkPlain(draft[field], { max: 200, maxBytes: 200, label: `label.${field}` }, language);
     if (!read.ok) problems[field] = read.problem;
     else if (read.value !== null) body[field] = read.value;
   }
@@ -311,28 +319,30 @@ export function checkAuthorInput(draft) {
 }
 
 /** A grant from a form: an EXACT user id (a positive whole number, as plain digits) and an optional period. */
-export function checkGrantInput(draft, now = Date.now()) {
+export function checkGrantInput(draft, now = Date.now(), language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
   const problems = {};
   const body = {};
   const text = String(draft.userId ?? '').trim();
   if (/^[1-9]\d{0,14}$/.test(text)) body.userId = Number(text);
-  else problems.userId = 'Isi ID pengguna yang persis (bilangan bulat positif).';
+  else problems.userId = say('userId');
   const from = checkSchedule(draft.validFrom, -Infinity);
-  const until = checkSchedule(draft.validUntil, now);
-  if (!from.ok) problems.validFrom = 'Waktu mulai tidak dapat dibaca.';
+  const until = checkSchedule(draft.validUntil, now, language);
+  if (!from.ok) problems.validFrom = say('start.invalid');
   else if (from.value) body.validFrom = from.value;
   if (!until.ok) problems.validUntil = until.problem;
   else if (until.value) body.validUntil = until.value;
-  if (body.validFrom && body.validUntil && Date.parse(body.validUntil) <= Date.parse(body.validFrom)) problems.validUntil = 'Waktu berakhir harus setelah waktu mulai.';
+  if (body.validFrom && body.validUntil && Date.parse(body.validUntil) <= Date.parse(body.validFrom)) problems.validUntil = say('expiry.order');
   return { ok: Object.keys(problems).length === 0, body, problems };
 }
 
 /** A PDF chosen for upload: it must be there, named like a PDF, of the PDF type, not empty and within the advisory size. The first bytes are checked by `checkPdfSignature`. */
-export function checkPdfFile(file, maxBytes = UPLOAD_ADVISORY_MAX_BYTES) {
-  if (!file || typeof file.size !== 'number') return { ok: false, problem: 'Pilih satu berkas PDF.' };
-  if (file.type !== 'application/pdf' || !/\.pdf$/i.test(file.name ?? '')) return { ok: false, problem: 'Hanya berkas PDF (jenis application/pdf, nama berakhiran .pdf).' };
-  if (file.size === 0) return { ok: false, problem: 'Berkas kosong.' };
-  if (file.size > maxBytes) return { ok: false, problem: `Berkas terlalu besar: paling banyak ${Math.round(maxBytes / 1024 / 1024)} MB.` };
+export function checkPdfFile(file, maxBytes = UPLOAD_ADVISORY_MAX_BYTES, language = 'id') {
+  const say = wordsIn(STAFF_CONTRACT_MESSAGES, language);
+  if (!file || typeof file.size !== 'number') return { ok: false, problem: say('file.none') };
+  if (file.type !== 'application/pdf' || !/\.pdf$/i.test(file.name ?? '')) return { ok: false, problem: say('file.type') };
+  if (file.size === 0) return { ok: false, problem: say('file.empty') };
+  if (file.size > maxBytes) return { ok: false, problem: say('file.large', { max: Math.round(maxBytes / 1024 / 1024) }) };
   return { ok: true, problem: null };
 }
 

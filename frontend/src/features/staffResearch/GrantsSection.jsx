@@ -1,7 +1,9 @@
-import { Button, ErrorState, FormField, LoadingState, MaskedValue } from '../../components/index.js';
-import { describeStaffReadError } from '../staff/staffModel.js';
-import { FIELD } from './ResearchParts.jsx';
-import { Timestamp } from '../../components/index.js';
+import { Button, FormField, StatusBadge } from '../../components/index.js';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { formatInstant } from '../../utils/dates.js';
+import { RevealableUsername } from '../staff/RevealableUsername.jsx';
+import { CARD, CardHead, FIELD, GOLDEN, ReadState } from '../staff/StaffParts.jsx';
+import { RESEARCH_MESSAGES } from './messages.js';
 import { durationOf, grantState } from './staffResearchModel.js';
 
 /**
@@ -10,48 +12,47 @@ import { durationOf, grantState } from './staffResearchModel.js';
  * @param {{ accessClass: string, read: object, draft: object, onDraft: (patch: object) => void, problems: Record<string, string>, canWrite: boolean, disabled: boolean, onReview: () => void, onRevoke: (grant: object) => void }} props
  */
 export function GrantsSection({ accessClass, read, draft, onDraft, problems, canWrite, disabled, onReview, onRevoke }) {
+  const t = useT(RESEARCH_MESSAGES);
+  const language = useLanguage();
+  const field = (name, type) => ({ invalid, ...control }) => <input {...control} {...type} value={draft[name]} onChange={(event) => onDraft({ [name]: event.target.value })} disabled={disabled} aria-invalid={invalid ? 'true' : undefined} className={FIELD} />;
   if (accessClass !== 'ENTITLED') {
     return (
-      <section aria-labelledby="research-grants" className="flex min-w-0 flex-col gap-2">
-        <h2 id="research-grants" className="text-section font-bold text-ink">Izin baca</h2>
-        <p className="text-body text-ink-2">Izin baca hanya untuk dokumen yang diatur "Hanya yang diberi izin baca". Dokumen ini diatur lain, jadi tidak ada izin baca yang dapat dibuat. (Izin baca lama, bila ada, tidak berlaku selama pengaturan ini.)</p>
+      <section aria-labelledby="research-grants" className={`${CARD} flex flex-col gap-3`}>
+        <CardHead icon="group" tone="quiet" id="research-grants" title={t('grant.title')} />
+        <p className="text-label text-ink-2">{t('grant.other')}</p>
       </section>
     );
   }
+  const ready = read.status === 'ready';
   return (
-    <section aria-labelledby="research-grants" className="flex min-w-0 flex-col gap-3">
-      <h2 id="research-grants" className="text-section font-bold text-ink">Izin baca{read.status === 'ready' ? ` (${read.data.data.length})` : ''}</h2>
-      {read.status === 'loading' ? <LoadingState label="Memuat izin baca…" shape="text" rows={2} /> : null}
-      {read.status === 'error' ? <ErrorState title="Izin baca tidak dapat dimuat" message={describeStaffReadError(read.error)} requestId={read.error?.requestId ?? null} onRetry={read.retry} retrying={read.retrying} /> : null}
-      {read.status === 'ready' ? (
-        <>
-          {read.data.data.length === 0 ? <p className="text-body text-ink-2">Belum ada izin baca. Tidak ada nasabah yang dapat membaca dokumen ini.</p> : null}
-          <ul className="flex flex-col gap-3">
+    <div className={GOLDEN}>
+      <section aria-labelledby="research-grants" className={`${CARD} flex flex-col gap-3`}>
+        <CardHead icon="group" id="research-grants" title={ready ? t('grant.count', { count: read.data.data.length }) : t('grant.title')} />
+        <ReadState read={{ ...read, stale: false }} loadingLabel={t('grant.loading')} title={t('grant.error')} rows={2} />
+        {ready && read.data.data.length === 0 ? <p className="text-label text-ink-2">{t('grant.none')}</p> : null}
+        {ready && read.data.data.length > 0 ? (
+          <ul className="flex flex-col divide-y divide-line">
             {read.data.data.map((grant) => (
-              <li key={grant.grantId} className="flex min-w-0 flex-col gap-1 rounded-md border border-line bg-panel p-4">
-                <p className="min-w-0 break-words text-label font-bold text-ink">Izin #{grant.grantId} · <MaskedValue value={grant.username} kind="username" label={`nama pembaca ID ${grant.userId}`} /> (ID {grant.userId}) · {grantState(grant)}</p>
-                <p className="min-w-0 break-words text-caption text-ink-2">{durationOf(grant)}{grant.revokedAt ? <> · dicabut <Timestamp value={grant.revokedAt} /></> : null}</p>
-                {grant.revokedAt === null && canWrite ? <div><Button variant="secondary" onClick={() => onRevoke(grant)} disabled={disabled}>Cabut izin #{grant.grantId}…</Button></div> : null}
+              <li key={grant.grantId} className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="flex min-w-0 flex-wrap items-center gap-2 text-label font-bold text-ink"><span className="min-w-0 break-words">{t('grant.one', { id: grant.grantId })} · <RevealableUsername user={grant} source="RESEARCH_DOCUMENT" sourceId={grant.documentId} label={t('grant.reader', { id: grant.userId })} /> ({t('people.id', { id: grant.userId })})</span><StatusBadge tone={grant.active ? 'aktif' : 'netral'}>{t(`grantState.${grantState(grant)}`)}</StatusBadge></p>
+                  <p className="min-w-0 break-words text-caption text-ink-2">{durationOf(grant, language)}{grant.revokedAt ? ` · ${t('grant.revokedAt', { at: formatInstant(grant.revokedAt, { language }) })}` : ''}</p>
+                </div>
+                {grant.revokedAt === null && canWrite ? <Button variant="secondary" onClick={() => onRevoke(grant)} disabled={disabled} className="shrink-0 sm:min-w-44">{t('grant.revoke', { id: grant.grantId })}</Button> : null}
               </li>
             ))}
           </ul>
-        </>
-      ) : null}
+        ) : null}
+      </section>
       {canWrite ? (
-        <form noValidate className="flex min-w-0 flex-col gap-3 rounded-md border border-ink-3 p-4" aria-label="Beri izin baca" onSubmit={(event) => { event.preventDefault(); onReview(); }}>
-          <h3 className="text-label font-bold text-ink">Beri izin baca</h3>
-          <FormField label="ID pengguna (persis)" required error={problems.userId} hint="Ini ID persis, bukan pencarian. Server menentukan apakah pengguna itu ada dan boleh diberi akses; aplikasi tidak menampilkan profil siapa pun.">
-            {({ invalid, ...control }) => <input {...control} inputMode="numeric" autoComplete="off" value={draft.userId} onChange={(event) => onDraft({ userId: event.target.value })} disabled={disabled} aria-invalid={invalid ? 'true' : undefined} className={FIELD} />}
-          </FormField>
-          <FormField label="Berlaku mulai (opsional)" error={problems.validFrom} hint="Kosong berarti sekarang.">
-            {({ invalid, ...control }) => <input {...control} type="datetime-local" value={draft.validFrom} onChange={(event) => onDraft({ validFrom: event.target.value })} disabled={disabled} aria-invalid={invalid ? 'true' : undefined} className={FIELD} />}
-          </FormField>
-          <FormField label="Berlaku sampai (opsional)" error={problems.validUntil} hint="Kosong berarti sampai dicabut.">
-            {({ invalid, ...control }) => <input {...control} type="datetime-local" value={draft.validUntil} onChange={(event) => onDraft({ validUntil: event.target.value })} disabled={disabled} aria-invalid={invalid ? 'true' : undefined} className={FIELD} />}
-          </FormField>
-          <div><Button type="submit" disabled={disabled}>Tinjau izin baca…</Button></div>
+        <form noValidate className={`${CARD} flex flex-col gap-4`} aria-label={t('grant.form')} onSubmit={(event) => { event.preventDefault(); onReview(); }}>
+          <CardHead icon="add" title={t('grant.form')} level="h3" />
+          <FormField label={t('grant.userId')} required error={problems.userId} hint={t('grant.userIdHint')}>{field('userId', { inputMode: 'numeric', autoComplete: 'off' })}</FormField>
+          <FormField label={t('grant.validFrom')} error={problems.validFrom} hint={t('grant.validFromHint')}>{field('validFrom', { type: 'datetime-local' })}</FormField>
+          <FormField label={t('grant.validUntil')} error={problems.validUntil} hint={t('grant.validUntilHint')}>{field('validUntil', { type: 'datetime-local' })}</FormField>
+          <Button type="submit" fullWidth disabled={disabled}>{t('grant.review')}</Button>
         </form>
-      ) : <p className="text-body text-ink-2">Anda tidak lagi memiliki peran Penerbit riset, jadi izin baca tidak dapat dibuat atau dicabut.</p>}
-    </section>
+      ) : <p className="text-body text-ink-2">{t('grant.noRole')}</p>}
+    </div>
   );
 }

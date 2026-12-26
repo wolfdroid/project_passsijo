@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
 import { FormField, ModalFrame, TextInput } from '../../components/index.js';
-import { ACTION_WORDS, SERVICE_INFO } from './staffOpsModel.js';
-import { AREA, DialogActions, RefusalAlert } from './OpsDialogParts.jsx';
+import { useLanguage, useT } from '../../i18n/index.js';
+import { Alert, AREA, DialogActions, RefusalAlert } from '../staff/StaffParts.jsx';
+import { OPS_MESSAGES } from './messages.js';
+import { switchWord } from './staffOpsModel.js';
 
 /**
  * The confirmation before a service is switched (FigCraft s61/s62): it names the ONE service and the ONE action that were chosen, says what the switch does, asks for the reason (10 to 400 characters) and, for "Matikan", an optional
@@ -11,10 +13,11 @@ import { AREA, DialogActions, RefusalAlert } from './OpsDialogParts.jsx';
  * @param {{ serviceCode: string, action: 'ENABLE' | 'DISABLE', allowed: boolean, submitting: boolean, problems: object, refusal: object | null, onSubmit: (values: { reason: string, expiresLocal: string }) => void, onClose: () => void, returnFocusId?: string }} props
  */
 export function ServiceChangeDialog({ serviceCode, action, allowed, submitting, problems, refusal, onSubmit, onClose, returnFocusId }) {
+  const t = useT(OPS_MESSAGES);
+  const language = useLanguage();
   const titleId = useId();
   const descriptionId = useId();
-  const info = SERVICE_INFO[serviceCode];
-  const words = ACTION_WORDS[action];
+  const label = switchWord(serviceCode, action, language);
   const [reason, setReason] = useState('');
   const [expiresLocal, setExpiresLocal] = useState('');
   const submit = (event) => {
@@ -23,22 +26,20 @@ export function ServiceChangeDialog({ serviceCode, action, allowed, submitting, 
   };
   return (
     <ModalFrame labelledBy={titleId} describedBy={descriptionId} returnFocusId={returnFocusId} onClose={onClose}>
-      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{words.verb} {info.label}?</h2>
-      <p id={descriptionId} className="text-body text-ink-2">
-        Anda akan {words.verb.toLowerCase()} layanan <span className="font-bold text-ink">{info.label}</span>. {action === 'DISABLE' ? info.effect : 'Layanan akan menerima permintaan lagi segera setelah perubahan ini diterapkan.'} Perubahan ini dicatat oleh server dengan alasan dan nama Anda.
-      </p>
-      {!allowed ? <p role="alert" className="rounded-md bg-loss-soft px-4 py-3 text-label text-loss">Peran Anda tidak lagi mengizinkan perubahan layanan ini. Tutup dialog ini.</p> : null}
+      <h2 id={titleId} tabIndex={-1} className="text-section font-bold text-ink">{label}?</h2>
+      <p id={descriptionId} className="text-body text-ink-2">{t(action === 'DISABLE' ? `effect.${serviceCode}` : 'effect.on')} {t('dialog.logged')}</p>
+      {!allowed ? <Alert>{t('dialog.notAllowed')}</Alert> : null}
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <FormField label="Alasan" required error={problems.reason} hint="10 sampai 400 karakter. Tulis alasan yang dapat dipahami operator berikutnya.">
-          {({ invalid, ...control }) => <textarea {...control} value={reason} onChange={(event) => setReason(event.target.value)} rows={4} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
+        <FormField label={t('dialog.reason')} required error={problems.reason} hint={t('dialog.reasonHint')}>
+          {({ invalid, ...control }) => <textarea {...control} value={reason} onChange={(event) => setReason(event.target.value)} rows={3} disabled={submitting} autoComplete="off" aria-invalid={invalid ? 'true' : undefined} className={AREA} />}
         </FormField>
         {action === 'DISABLE' ? (
-          <FormField label="Berakhir otomatis pada (opsional, WIB)" error={problems.expiresAt} hint="Kosongkan bila layanan tetap mati sampai dinyalakan lagi. Isi bila server harus menyalakannya kembali pada waktu itu.">
+          <FormField label={t('dialog.expiry')} error={problems.expiresAt} hint={t('dialog.expiryHint')}>
             {(control) => <TextInput {...control} type="datetime-local" value={expiresLocal} onChange={(event) => setExpiresLocal(event.target.value)} disabled={submitting} />}
           </FormField>
         ) : null}
         <RefusalAlert refusal={refusal} />
-        <DialogActions onClose={onClose} confirmLabel={`${words.verb} ${info.label}`} loadingLabel="Mengirim…" submitting={submitting} disabled={!allowed} />
+        <DialogActions onClose={onClose} confirmLabel={label} submitting={submitting} disabled={!allowed} />
       </form>
     </ModalFrame>
   );

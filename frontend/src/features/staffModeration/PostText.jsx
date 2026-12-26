@@ -1,3 +1,5 @@
+import { useT } from '../../i18n/index.js';
+import { MODERATION_MESSAGES } from './messages.js';
 import { countInvisibleCharacters } from './staffModerationModel.js';
 
 /**
@@ -6,13 +8,14 @@ import { countInvisibleCharacters } from './staffModerationModel.js';
  * @param {{ label: string, value: string | null }} props
  */
 export function PostText({ label, value }) {
+  const t = useT(MODERATION_MESSAGES);
   if (value === null || value === '') return null;
   const hidden = countInvisibleCharacters(value);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <p className="text-caption font-bold text-ink-2">{label}</p>
       <p dir="auto" style={{ unicodeBidi: 'isolate' }} className="min-w-0 whitespace-pre-wrap break-words rounded-md bg-bg p-3 text-body text-ink">{value}</p>
-      {hidden > 0 ? <p className="text-caption text-warning">Teks ini memuat {hidden} karakter tak terlihat (pengatur arah atau spasi lebar nol). Teks ditampilkan apa adanya.</p> : null}
+      {hidden > 0 ? <p className="text-caption text-warning">{t('text.hidden', { count: hidden })}</p> : null}
     </div>
   );
 }
