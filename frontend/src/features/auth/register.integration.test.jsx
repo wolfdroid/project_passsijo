@@ -88,7 +88,7 @@ describe('the screen', () => {
     expect(screen.queryByLabelText(/Nama tampilan/i)).not.toBeInTheDocument();
     expect(agree()).not.toBeChecked();
     expect(screen.getByText('Sandi yang kuat berisi:')).toBeInTheDocument();
-    for (const rule of ['Minimal 15 karakter', 'Huruf besar dan huruf kecil', 'Minimal satu angka', 'Minimal satu simbol, misalnya ! @ # -']) expect(screen.getByText(rule)).toBeInTheDocument();
+    for (const rule of ['Minimal 15 karakter', 'Huruf besar dan kecil', 'Satu angka', 'Satu simbol (! @ #)']) expect(screen.getByText(rule)).toBeInTheDocument();
     expect(password().getAttribute('aria-describedby')).toBeTruthy();
     // the old hints and notes are gone: the rules show up when they are needed
     expect(screen.queryByText(/3–50 karakter/)).not.toBeInTheDocument();
@@ -174,11 +174,11 @@ describe('validation before anything is sent', () => {
     const rule = (name) => screen.getByText(name).closest('li');
     await fill(user, { secret: 'kata sandi panjang' });
     expect(rule('Minimal 15 karakter')).toHaveTextContent('(terpenuhi)');
-    expect(rule('Huruf besar dan huruf kecil')).toHaveTextContent('(belum terpenuhi)');
-    expect(rule('Minimal satu angka')).toHaveTextContent('(belum terpenuhi)');
+    expect(rule('Huruf besar dan kecil')).toHaveTextContent('(belum terpenuhi)');
+    expect(rule('Satu angka')).toHaveTextContent('(belum terpenuhi)');
     expect(submitButton()).toBeDisabled();
     await user.type(password(), 'K9!');
-    for (const name of ['Huruf besar dan huruf kecil', 'Minimal satu angka', 'Minimal satu simbol, misalnya ! @ # -']) expect(rule(name)).toHaveTextContent('(terpenuhi)');
+    for (const name of ['Huruf besar dan kecil', 'Satu angka', 'Satu simbol (! @ #)']) expect(rule(name)).toHaveTextContent('(terpenuhi)');
     expect(submitButton()).toBeEnabled();
   });
 

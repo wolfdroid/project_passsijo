@@ -24,9 +24,9 @@ describe('Batch 8e-1 scope of the login screen', () => {
 
 describe('the sign-in and registration pages show the same illustration', () => {
   const source = (name) => readFileSync(join(import.meta.dirname, name), 'utf8');
-  it('both draw it through AuthIllustration, and neither names the picture itself', () => {
+  it('both draw it through AuthPage (the picture and a card of its height), and neither names the picture itself', () => {
     for (const page of ['LoginPage.jsx', 'RegisterPage.jsx']) {
-      expect(source(page), page).toMatch(/<AuthIllustration \/>/);
+      expect(source(page), page).toMatch(/<AuthPage /);
       expect(source(page), page).not.toMatch(/masuk-panel/);
     }
   });

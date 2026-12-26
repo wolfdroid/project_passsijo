@@ -1,5 +1,5 @@
 import { useLanguage } from '../../i18n/index.js';
-import { AuthCard, AuthIllustration } from './AuthArt.jsx';
+import { AuthPage } from './AuthArt.jsx';
 import { RegisterForm } from './RegisterForm.jsx';
 import { registerCopy } from './registerModel.js';
 
@@ -15,12 +15,8 @@ import { registerCopy } from './registerModel.js';
 export function RegisterPage({ onSubmit, onRegistered, onGoToLogin }) {
   const copy = registerCopy(useLanguage());
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,736fr)_minmax(0,478fr)] lg:gap-16">
-      <AuthIllustration />
-
-      <AuthCard id="judul-daftar" icon="person" title={copy.title} intro={copy.intro}>
-        <RegisterForm onSubmit={onSubmit} onRegistered={onRegistered} onGoToLogin={onGoToLogin} />
-      </AuthCard>
-    </div>
+    <AuthPage id="judul-daftar" icon="person" title={copy.title} intro={copy.intro}>
+      <RegisterForm onSubmit={onSubmit} onRegistered={onRegistered} onGoToLogin={onGoToLogin} />
+    </AuthPage>
   );
 }

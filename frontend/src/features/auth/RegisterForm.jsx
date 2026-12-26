@@ -124,7 +124,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit} aria-busy={submitting || status === 'created' ? 'true' : undefined} className="mt-8 flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} aria-busy={submitting || status === 'created' ? 'true' : undefined} className="mt-5 flex flex-col gap-4">
         {failure && !fieldsOnly ? (
           <InlineNotice
             tone={NOTICE_TONE[failure.kind] ?? 'error'}
@@ -184,13 +184,13 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
           )}
         </FormField>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <PasswordField label={t('register.password')} value={password} onChange={edit(setPassword, 'password')} error={fieldErrors.password ?? (passwordTooLong ? problems.password : undefined)} inputRef={passwordRef} describedBy={`${id}-rules`} />
-          <div id={`${id}-rules`} className="rounded-md bg-bg p-4">
-            <p className="text-label text-ink-2">{t('register.rules')}</p>
-            <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+          <div id={`${id}-rules`} className="rounded-md bg-bg p-3 text-caption">
+            <p className="text-ink-2">{t('register.rules')}</p>
+            <ul className="mt-2 grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-[auto_auto]">
               {PASSWORD_RULES.map((rule) => (
-                <li key={rule.id} className={`mo-tint flex items-start gap-2 text-label ${rules[rule.id] ? 'text-ink' : 'text-ink-2'}`}>
+                <li key={rule.id} className={`mo-tint flex items-start gap-1.5 ${rules[rule.id] ? 'text-ink' : 'text-ink-2'}`}>
                   <RuleMark met={rules[rule.id]} />
                   <span>{t(`register.rule.${rule.id}`, { min: PASSWORD_MIN_LENGTH })}</span>
                   <span className="sr-only">({t(rules[rule.id] ? 'register.rule.met' : 'register.rule.notMet')})</span>
@@ -200,7 +200,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
           </div>
         </div>
 
-        <label className="mo-tint flex cursor-pointer items-start gap-3 rounded-md border border-line p-4 text-label text-ink hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+        <label className="flex cursor-pointer items-start gap-3 text-label text-ink">
           <input type="checkbox" name="agree" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="focus-ring size-5 shrink-0 cursor-pointer rounded-sm accent-[var(--color-primary)]" />
           <span><AgreeText text={copy.agree} t={t} /></span>
         </label>
