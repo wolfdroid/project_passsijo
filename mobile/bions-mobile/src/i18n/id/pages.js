@@ -80,6 +80,8 @@ export const pageTexts = {
   displaySaveFailed: 'Tampilan belum tersimpan, jadi dikembalikan',
   menuDisplay: 'Tampilan',
   emailLabel: 'Email',
+  maskShow: 'Tampilkan',
+  maskHide: 'Sembunyikan',
   editProfile: 'Edit profil',
   emailVerified: 'Terverifikasi',
   emailUnverified: 'Belum diverifikasi',
