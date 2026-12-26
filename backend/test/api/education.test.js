@@ -57,8 +57,7 @@ test('ANSWERED: Gemini gets every usable lesson and names the ones it used, the 
   const sent = JSON.parse(options.body);
   expect(sent).toMatchObject({ store: false, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } });
   const instruction = sent.systemInstruction.parts[0].text;
-  // INVESTING_BASICS names no official source yet, so its lessons stay out.
-  for (const lesson of loadLessons()) expect(instruction.includes(lesson.body)).toBe(lesson.sourceCode === 'SIMULATOR_RULES');
+  for (const lesson of loadLessons()) expect(instruction).toContain(lesson.body);
   expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual({ history: [], question: SETTLEMENT });
   expect(t.logged()).toEqual([expect.objectContaining({ outcome: 'ANSWERED', sourceCount: 2, blocked: false })]);
 });
@@ -106,7 +105,7 @@ const PUBLISHED = {
 };
 
 test('a lesson that research publishers published is used and cited, and is gone after a withdrawal', async () => {
-  const t = await setup({ reply: () => geminiReply({ sources: [20] }) });
+  const t = await setup({ reply: () => geminiReply({ sources: [loadLessons().length + 1] }) });
   t.store.data.publishedLessons = [PUBLISHED, { ...PUBLISHED, documentId: 71, canonicalUrl: 'https://ojk.go.id.example.com/x', body: 'Dari blog.' }];
   const res = await t.ask({ question: 'apa itu reksa dana syariah' }).expect(200);
   expect(res.body.citations).toEqual([expect.objectContaining({ sourceCode: 'RESEARCH_70', sectionTitle: 'Reksa dana syariah', sourceUrl: PUBLISHED.canonicalUrl })]);
@@ -119,7 +118,7 @@ test('a lesson that research publishers published is used and cited, and is gone
 
 test('GET /staff/ai/knowledge: research publishers see every lesson, the limit and why some are held back', async () => {
   const t = await setup();
-  t.store.data.publishedLessons = [PUBLISHED];
+  t.store.data.publishedLessons = [{ ...PUBLISHED, documentId: 71, documentTitle: 'Dari blog', canonicalUrl: null }, PUBLISHED];
   const get = async (username) => {
     const login = await signIn(t.app, { username, password: DEMO_PASSWORD });
     return request(t.app).get('/api/v1/staff/ai/knowledge').set('Authorization', `Bearer ${login.body.accessToken}`);
@@ -133,7 +132,8 @@ test('GET /staff/ai/knowledge: research publishers see every lesson, the limit a
   expect(res.body).toMatchObject({ maxChars: 60_000, trustedHosts: expect.arrayContaining(['ojk.go.id', 'idx.co.id']) });
   expect(res.body.usedChars).toBeGreaterThan(1000);
   const { lessons } = res.body;
-  expect(lessons.filter((lesson) => lesson.withheld === 'NO_TRUSTED_SOURCE').map((lesson) => lesson.documentTitle)).toEqual(Array(9).fill('Dasar-Dasar Investasi untuk Pemula'));
+  // Every lesson that ships with BIONS has its official source and fits.
+  expect(lessons.filter((lesson) => lesson.withheld).map((lesson) => [lesson.documentTitle, lesson.withheld])).toEqual([['Dari blog', 'NO_TRUSTED_SOURCE']]);
   expect(lessons.at(-1)).toEqual({
     sectionTitle: 'Reksa dana syariah', documentTitle: 'Mengenal Reksa Dana', documentId: 70, publisher: 'OJK', sourceUrl: PUBLISHED.canonicalUrl,
     versionNo: 2, publishedAt: PUBLISHED.publishedAt, withheld: null,

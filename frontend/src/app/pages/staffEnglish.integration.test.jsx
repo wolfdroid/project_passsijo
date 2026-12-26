@@ -29,7 +29,7 @@ const literalsIn = (node) => {
 };
 const mockSentences = walk(join(import.meta.dirname, '..', '..', 'mocks'))
   .flatMap((path) => literalsIn(parse(readFileSync(path, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' })))
-  .filter((text) => text.includes(' '))
+  .filter((text) => text.includes(' ') || text.startsWith('https://'))
   .sort((x, y) => y.length - x.length);
 const INDONESIAN = /\b(tidak|belum|sudah|sedang|dengan|untuk|yang|dari|oleh|atau|dan|di|ke|ini|itu|Anda|adalah|sampai|sejak|semua|hanya|memuat|muat|buka|tutup|batal|pilih|halaman|kembali|berikutnya|sebelumnya|alasan|peran|kasus|nasabah|penulis|dokumen|versi|berkas|laporan|layanan|tugas|mati|menyala|hari|jam|menit|detik|lalu|ditinjau|menunggu|terbit|ditarik|draf|izin|pengguna)\b/i;
 

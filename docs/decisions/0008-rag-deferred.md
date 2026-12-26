@@ -6,7 +6,7 @@
 
 ## Update, 24 December 2026
 
-A small education chatbot now exists (`backend/src/modules/education/`): the Gemini API answers from the Markdown files in `backend/education-content/` and, since 26 December 2026, from the lessons that research publishers write on published, public `EDUCATION` versions (`BNS_DOCUMENT_CHUNK`, without embeddings). It has no retrieval step: all lessons together are a few thousand tokens, so every question gets all of them (since 26 December 2026; before that a keyword search picked three). It needs retrieval again when the lessons no longer fit in 60,000 characters; lessons beyond that are held back. It reads no research PDFs or portfolio data, and stores no questions. The assistant over research and portfolio data described below stays deferred.
+A small education chatbot now exists (`backend/src/modules/education/`): the Gemini API answers from the Markdown files in `backend/education-content/` and, since 26 December 2026, from the lessons that research publishers write on published, public `EDUCATION` versions (`BNS_DOCUMENT_CHUNK`, without embeddings). It has no retrieval step: all lessons together take about 27,000 of the 60,000 characters that fit, so every question gets all of them (since 26 December 2026; before that a keyword search picked three). It needs retrieval again when the lessons no longer fit in 60,000 characters; lessons beyond that are held back. It reads no research PDFs or portfolio data, and stores no questions. The assistant over research and portfolio data described below stays deferred.
 
 ## What differs from the AI guide
 

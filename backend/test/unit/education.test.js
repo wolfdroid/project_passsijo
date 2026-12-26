@@ -46,7 +46,7 @@ describe('refusal rules', () => {
   });
 
   test('no question that the lessons answer is refused', () => {
-    expect(ANSWERABLE).toHaveLength(56);
+    expect(ANSWERABLE).toHaveLength(98);
     expect(ANSWERABLE.filter((item) => isOutOfScope(item.question))).toEqual([]);
   });
 });
@@ -119,7 +119,7 @@ describe('evaluation', () => {
 });
 
 describe('lessons and excerpts', () => {
-  test('both files are loaded with their metadata, without placeholders', () => {
+  test('every file is loaded with its metadata, without placeholders', () => {
     expect(new Set(lessons.map((lesson) => lesson.sourceCode))).toEqual(new Set(['SIMULATOR_RULES', 'INVESTING_BASICS']));
     expect(lessons.find((lesson) => lesson.sourceCode === 'SIMULATOR_RULES')).toMatchObject({
       documentTitle: 'Aturan Simulator BIONS',
