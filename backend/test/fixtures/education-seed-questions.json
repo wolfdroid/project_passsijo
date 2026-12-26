@@ -1,6 +1,6 @@
 {
   "datasetVersion": "0.1",
-  "purpose": "Training set for keyword retrieval. Use it to find words that users type but the index does not match (add them to education.synonyms.js after review) and to check the score threshold. Never copy these questions into the evaluation file.",
+  "purpose": "At least one question per simulator lesson, with the lesson the answer should cite. Use it to try the chatbot after a change to the lessons or the prompt. Never copy these questions into the evaluation file.",
   "sourceFiles": [
     "education-content/simulator-rules.md",
     "education-content/investing-basics.md"
@@ -27,6 +27,15 @@
     { "id": "S19", "question": "Kenapa nilai reksa dana bisa turun?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Kenapa nilai reksa dana bisa turun", "termsToCheck": ["reksa dana", "turun"] },
     { "id": "S20", "question": "Apa maksud diversifikasi?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Apa itu diversifikasi", "termsToCheck": ["diversifikasi"] },
     { "id": "S21", "question": "Apa itu risiko investasi?", "expectedSourceCode": "INVESTING_BASICS", "expectedSectionTitle": "Apa itu risiko investasi", "termsToCheck": ["risiko"] },
-    { "id": "S22", "question": "Apa itu simulator BIONS?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Apa itu simulator BIONS", "termsToCheck": ["bions", "simulator"] }
+    { "id": "S22", "question": "Apa itu simulator BIONS?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Apa itu simulator BIONS", "termsToCheck": ["bions", "simulator"] },
+    { "id": "S23", "question": "Apa itu ARA dan ARB?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "ARA dan ARB di simulator" },
+    { "id": "S24", "question": "Jam berapa saya bisa beli saham di sini?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Jam perdagangan di simulator" },
+    { "id": "S25", "question": "Gimana cara mulai run baru?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Run simulasi dan memulai run baru" },
+    { "id": "S26", "question": "Profil risiko saya berlaku berapa lama?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Profil risiko di BIONS" },
+    { "id": "S27", "question": "Bisa ubah harga order yang sudah dikirim?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Cara membatalkan pesanan" },
+    { "id": "S28", "question": "Kenapa saham yang baru saya beli langsung rugi?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Harga rata-rata, laba, dan rugi" },
+    { "id": "S29", "question": "Berapa maksimal tambah dana sehari?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Menambah dan menarik dana simulasi" },
+    { "id": "S30", "question": "Kapan laporan bulanan saya ada?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Konfirmasi transaksi dan laporan bulanan" },
+    { "id": "S31", "question": "Kenapa postingan saya ditahan?", "expectedSourceCode": "SIMULATOR_RULES", "expectedSectionTitle": "Aturan komunitas" }
   ]
 }
