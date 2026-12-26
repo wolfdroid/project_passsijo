@@ -1,6 +1,7 @@
 /** The education assistant and its knowledge overview, with a fake Gemini: no test calls the real service. */
 import request from 'supertest';
 import { loadLessons } from '../../src/modules/education/education.lessons.js';
+import { createEducationService } from '../../src/modules/education/education.service.js';
 import { createLogger } from '../../src/shared/logger.js';
 import { buildTestApp, DEMO_PASSWORD } from '../helpers/buildTestApp.js';
 import { signIn } from '../helpers/signIn.js';
@@ -173,8 +174,55 @@ test('503 SERVICE_PAUSED while staff switched the AI service off, without callin
   expect(t.calls).toHaveLength(0);
 });
 
-test('429 TOO_MANY_QUESTIONS after the hourly limit, per user, and an invalid question does not count', async () => {
-  const t = await setup({ env: { GEMINI_API_KEY: KEY, EDUCATION_QUESTIONS_PER_HOUR: '2' } });
+test('503 CAPABILITY_DISABLED while EDUCATION is off, without calling Gemini or using up the day', async () => {
+  const t = await setup({ env: { GEMINI_API_KEY: KEY, EDUCATION_DAILY_LIMIT: '1' } });
+  t.store.data.educationState.enabled = false;
+  const res = await t.ask({ question: SETTLEMENT }).expect(503);
+  expect(res.body.error.code).toBe('CAPABILITY_DISABLED');
+  expect(t.calls).toHaveLength(0);
+  expect(t.logged()).toEqual([expect.objectContaining({ outcome: 'ERROR', reason: 'SWITCHED_OFF' })]);
+  t.store.data.educationState.enabled = true;
+  await t.ask({ question: SETTLEMENT }).expect(200);
+});
+
+test('PAPER_PROD answers only with an approved model', async () => {
+  const t = await buildTestApp();
+  const service = createEducationService({
+    db: t.db,
+    repository: { findState: async () => ({ ...t.store.data.educationState }) },
+    serviceControls: { assertEnabled: async () => {} },
+    researchRepository: { listPublishedLessons: async () => [] },
+    config: { ...t.config, bionsEnv: 'PAPER_PROD' },
+    clock: t.clock,
+    lessons: loadLessons(),
+    logger: { info: () => {} },
+  });
+  const ask = () => service.ask({ userId: 1, question: 'rekomendasi saham dong', language: 'id', history: [] });
+  await expect(ask()).rejects.toMatchObject({ code: 'CAPABILITY_DISABLED', reason: 'MODEL_NOT_APPROVED' });
+  t.store.data.educationState.modelApproved = true;
+  await expect(ask()).resolves.toMatchObject({ status: 'OUT_OF_SCOPE' });
+});
+
+test('an admin reads and changes the EDUCATION switch; a customer cannot', async () => {
+  const t = await setup();
+  const url = '/api/v1/staff/ai/capabilities';
+  const clientOf = async (username) => {
+    const login = await signIn(t.app, { username, password: DEMO_PASSWORD });
+    return (method, path) => request(t.app)[method](path).set('Authorization', `Bearer ${login.body.accessToken}`);
+  };
+  const asStaff = await clientOf('admin');
+  const off = { action: 'DISABLE', reason: 'Wrong answers about fees' };
+  expect((await asStaff('get', url).expect(200)).body.data).toEqual([{ code: 'EDUCATION', enabled: true, modelApproved: false, model: 'gemini-helium', promptVersion: expect.stringMatching(/^EDU-[0-9a-f]{12}$/) }]);
+  await asStaff('put', `${url}/EDUCATION`).send({ action: 'DISABLE', reason: 'short' }).expect(400);
+  await asStaff('put', `${url}/PORTFOLIO_EXPLANATION`).send(off).expect(400);
+  expect((await asStaff('put', `${url}/EDUCATION`).send(off).expect(200)).body).toMatchObject({ code: 'EDUCATION', enabled: false });
+  expect(t.store.data.auditEvents.at(-1)).toMatchObject({ action: 'AI_CAPABILITY_CHANGED', metadata: { enabledBefore: true, ...off } });
+  await t.ask({ question: SETTLEMENT }).expect(503);
+  await (await clientOf('budi'))('put', `${url}/EDUCATION`).send(off).expect(403);
+});
+
+test('429 TOO_MANY_QUESTIONS after the daily limit, per user, and an invalid question does not count', async () => {
+  const t = await setup({ env: { GEMINI_API_KEY: KEY, EDUCATION_DAILY_LIMIT: '2' } });
   await t.ask({}).expect(400);
   await t.ask({ question: SETTLEMENT }).expect(200);
   await t.ask({ question: SETTLEMENT }).expect(200);

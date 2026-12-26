@@ -146,7 +146,9 @@ describe('asking', () => {
 
 describe('when there is no answer', () => {
   it.each([
-    [{ status: 429, code: 'TOO_MANY_QUESTIONS', message: 'x', retryAfterSeconds: 610 }, 'Coba lagi dalam 11 menit.'],
+    [{ status: 429, code: 'TOO_MANY_QUESTIONS', message: 'x', retryAfterSeconds: 610 }, 'Anda bisa bertanya lagi mulai pukul 00.00 WIB.'],
+    [{ status: 429, code: 'TOO_MANY_REQUESTS', message: 'x', retryAfterSeconds: 5 }, 'coba lagi sebentar lagi.'],
+    [{ status: 503, code: 'CAPABILITY_DISABLED', message: 'x' }, 'Asisten sedang dihentikan sementara.'],
     [{ status: 503, code: 'SERVICE_PAUSED', message: 'x' }, 'Asisten sedang dihentikan sementara.'],
     [{ status: 502, code: 'AI_PROVIDER_ERROR', message: 'raw provider text' }, 'Asisten belum dapat menjawab.'],
   ])('%o is said in our own words and the question stays in the box', async (error, text) => {

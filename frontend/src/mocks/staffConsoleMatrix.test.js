@@ -36,6 +36,9 @@ const OPERATIONS = [
   ['GET', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants', [RES]], ['POST', '/staff/research/documents/103/grants/1/revoke', [RES]], ['GET', '/staff/research/authors', [RES]], ['POST', '/staff/research/authors', [RES]], ['GET', '/staff/ai/knowledge', [RES]],
 ];
 
+/** Staff routes without a screen here, so without a mock: the assistant's own switch and model approval (AI_OPS or ADMIN). */
+const API_ONLY = ['GET /staff/ai/capabilities', 'PUT /staff/ai/capabilities/{}', 'POST /staff/ai/capabilities/{}/approval'];
+
 /** The Staff fixtures and the grants each one holds (independent of the mock's own table). */
 const STAFF = {
   sinta_ops: [SUP], moderator_dina: [MOD], penerbit_hadi: [RES], penerbit_rina: [RES], ops_trading_aji: [T], ops_ai_maya: [AI], ops_keamanan_tio: [S], admin_bayu: [A], staf_multi_sari: [SUP, MOD], staf_lain: [], staf_semua_peran: ALL_GRANTS,
@@ -77,12 +80,12 @@ describe('the matrix is the BACKEND\'s: its own route files say which grants ope
     expect(source('ops/serviceControls.service.js')).toMatch(/SWITCH_ROLES = \[\.\.\.new Set\(SERVICE_CODES\.flatMap\(switchRoles\)\)\]/);
   });
 
-  it.skipIf(!has)('the backend has exactly the 32 Staff routes of the table above (method and path, parameters ignored), no more and no fewer', () => {
+  it.skipIf(!has)('the backend has exactly the 32 Staff routes of the table above and the 3 without a screen (method and path, parameters ignored), no more and no fewer', () => {
     const files = ['ops/opsStatus.routes.js', 'ops/outboxOps.routes.js', 'ops/serviceControls.routes.js', 'support/support.routes.js', 'moderation/moderation.routes.js', 'research/research.routes.js', 'education/education.routes.js'];
     const shape = (path) => path.split('/').map((part) => (part.startsWith(':') || /^\d+$/.test(part) || part === 'AI' ? '{}' : part)).join('/');
     const backend = files.flatMap((file) => [...source(file).matchAll(/router\.(get|post|put|patch|delete)\(\s*'(\/staff\/[^']+)'/g)].map((match) => `${match[1].toUpperCase()} ${shape(match[2])}`)).sort();
-    expect(backend).toHaveLength(32);
-    expect(OPERATIONS.map(([method, path]) => `${method} ${shape(path)}`).sort()).toEqual(backend);
+    expect(backend).toHaveLength(35);
+    expect([...OPERATIONS.map(([method, path]) => `${method} ${shape(path)}`), ...API_ONLY].sort()).toEqual(backend);
   });
 });
 

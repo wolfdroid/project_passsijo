@@ -1,8 +1,8 @@
 /**
- * Rate limits: how often one IP address may call the sign-in routes, and how many questions one user
- * may ask the education chatbot.
+ * Rate limit: how often one IP address may call the sign-in routes. (The limits of the education chatbot are
+ * per user: see education.limiter.js.)
  *
- * The sign-in limit is the first line of defence against password guessing. The second line is the per-account
+ * It is the first line of defence against password guessing. The second line is the per-account
  * lock in the database (LOGIN_MAX_FAILED_ATTEMPTS).
  *
  * Note: the counters live in this process's memory. With more than one API instance, each instance
@@ -23,20 +23,6 @@ export function loginRateLimit(maxPer15Minutes, { skipSuccessfulRequests = true 
     // express-rate-limit already sets Retry-After to the time left in this client's window.
     handler: (_req, _res, next) => {
       next(new AppError(429, 'TOO_MANY_REQUESTS', 'Too many attempts. Please wait and try again.'));
-    },
-  });
-}
-
-/** Per user, not per IP (use it after `authenticate`): each question may cost a paid Gemini call. */
-export function questionRateLimit(perHour) {
-  return rateLimit({
-    windowMs: 60 * 60 * 1000,
-    limit: perHour,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    keyGenerator: (req) => String(req.auth.userId),
-    handler: (_req, _res, next) => {
-      next(new AppError(429, 'TOO_MANY_QUESTIONS', `You can ask at most ${perHour} questions per hour.`));
     },
   });
 }

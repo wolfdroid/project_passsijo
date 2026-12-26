@@ -22,6 +22,7 @@
     "seed:test": "node --env-file=.env.test scripts/seed-dev.js",
     "staff:create": "node --env-file=.env scripts/staff-create.js",
     "staff:create:test": "node --env-file=.env.test scripts/staff-create.js",
+    "education:evaluate": "node --env-file=.env scripts/education-evaluate.js",
     "check:data": "node --env-file=.env scripts/check-data.js",
     "check:data:test": "node --env-file=.env.test scripts/check-data.js",
     "check:openapi": "node scripts/check-openapi.js",

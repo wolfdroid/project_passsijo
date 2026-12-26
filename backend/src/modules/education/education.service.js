@@ -1,15 +1,18 @@
 /**
- * The chatbot: AI switch -> refusal check -> Gemini with every usable lesson -> a second Gemini call
+ * The chatbot: AI and EDUCATION switches -> limits per user -> refusal check -> Gemini with every usable lesson -> a second Gemini call
  * that checks the reply against the lessons it named -> response.
  * Lessons are BIONS's own (education-content/) and the ones research publishers published. They are
  * read for every question, so a withdrawn lesson is gone from the next answer on.
  * The chat is never logged or stored, and no user or account data is read.
  */
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { AppError } from '../../shared/errors.js';
+import { AppError, conflict, serviceUnavailable } from '../../shared/errors.js';
+import { toDbTimestamp } from '../../shared/time.js';
+import { createQuestionLimiter } from './education.limiter.js';
 import { toResponse } from './education.mapper.js';
 import { buildCheckMessage, buildSystemInstruction, buildUserMessage, CHECK_INSTRUCTION } from './education.prompts.js';
-import { gateLessons, isOutOfScope, lessonSize, MAX_KNOWLEDGE_CHARS, TRUSTED_HOSTS } from './education.rules.js';
+import { gateLessons, isOutOfScope, lessonSize, MAX_KNOWLEDGE_CHARS, REFUSAL_PATTERNS, TRUSTED_HOSTS } from './education.rules.js';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 // Caps the cost of one answer. The model's thinking counts too, and Gemini Helium thinks at "high"
@@ -33,13 +36,40 @@ const replySchema = z.object({ status: z.enum(STATUSES), answer: z.string(), sou
 const CHECK_FORMAT = { type: 'object', properties: { supported: { type: 'boolean' } }, required: ['supported'] };
 const checkSchema = z.object({ supported: z.boolean() });
 
+/** Who may switch EDUCATION on or off and approve a model (guide 10.4). */
+export const CAPABILITY_ROLES = Object.freeze(['AI_OPS', 'ADMIN']);
+
+// Made from the rules themselves, so a changed prompt can never run on the approval of the old one.
+const PROMPT_VERSION = `EDU-${createHash('sha256')
+  .update(JSON.stringify([buildSystemInstruction({ language: 'id', lessons: [] }), buildSystemInstruction({ language: 'en', lessons: [] }), CHECK_INSTRUCTION, THINKING_LEVEL, REFUSAL_PATTERNS]))
+  .digest('hex')
+  .slice(0, 12)}`;
+
 /** `reason` goes to the log only; the client always gets the same safe message. */
 function providerError(status, reason) {
   const error = new AppError(status, 'AI_PROVIDER_ERROR', 'The AI service cannot answer right now. Please try again later.');
   return Object.assign(error, { reason });
 }
 
-export function createEducationService({ db, serviceControls, researchRepository, config, lessons: ownLessons, logger, fetchImpl = fetch }) {
+export function createEducationService({ db, repository, serviceControls, researchRepository, auditRepository, config, clock, lessons: ownLessons, logger, fetchImpl = fetch }) {
+  const environment = config.bionsEnv;
+  const release = Object.freeze({ model: config.gemini.model, promptVersion: PROMPT_VERSION });
+  const limited = createQuestionLimiter({ perDay: config.education.dailyLimit, atOnce: config.education.concurrentLimit, clock });
+  const readState = async (connection) => ({
+    code: 'EDUCATION',
+    ...(await repository.findState(connection, { environment, now: toDbTimestamp(clock.now()), ...release })),
+    ...release,
+  });
+
+  /** Read for every question, never cached, so a switch works at once. */
+  async function assertOpen(connection) {
+    await serviceControls.assertEnabled(connection, 'AI');
+    const { enabled, modelApproved } = await readState(connection);
+    // DEV and TEST may try a model before its approval: it has to run somewhere to be evaluated.
+    const reason = !enabled ? 'SWITCHED_OFF' : environment === 'PAPER_PROD' && !modelApproved ? 'MODEL_NOT_APPROVED' : null;
+    if (reason) throw Object.assign(serviceUnavailable('CAPABILITY_DISABLED', 'The learning assistant is switched off for now. Please try again later.'), { reason });
+  }
+
   const gatedLessons = async (connection) => gateLessons([...ownLessons, ...(await researchRepository.listPublishedLessons(connection))]);
 
   async function callGemini({ instruction, message, format, schema, signal }) {
@@ -89,10 +119,7 @@ export function createEducationService({ db, serviceControls, researchRepository
   }
 
   async function answerQuestion({ question, language, history }) {
-    const gated = await db.withConnection(async (connection) => {
-      await serviceControls.assertEnabled(connection, 'AI');
-      return gatedLessons(connection);
-    });
+    const gated = await db.withConnection(gatedLessons);
     if (isOutOfScope(question)) return { response: toResponse({ status: 'OUT_OF_SCOPE', language }) };
 
     const lessons = gated.filter((item) => !item.withheld).map((item) => item.lesson);
@@ -125,13 +152,19 @@ export function createEducationService({ db, serviceControls, researchRepository
 
   return {
     maxQuestionChars: config.education.maxQuestionChars,
+    release,
 
-    async ask({ question, language, history, requestId }) {
+    /** For the evaluation only: without the switches, the limits and the log. */
+    answer: answerQuestion,
+
+    async ask({ userId, question, language, history, requestId }) {
       const started = performance.now();
       const log = (fields) =>
         logger.info({ event: 'education_question', requestId, ...fields, durationMs: Math.round(performance.now() - started) });
       try {
-        const { response, blocked = false } = await answerQuestion({ question, language, history });
+        // Before the limits: a question asked while the assistant is off does not use up the user's day.
+        await db.withConnection(assertOpen);
+        const { response, blocked = false } = await limited(userId, () => answerQuestion({ question, language, history }));
         log({ outcome: response.status, sourceCount: response.citations.length, blocked });
         return response;
       } catch (error) {
@@ -158,6 +191,45 @@ export function createEducationService({ db, serviceControls, researchRepository
           withheld,
         })),
       };
+    },
+
+    getState: () => db.withConnection(readState),
+
+    switchCapability({ actorUserId, action, reason, requestId }) {
+      return db.withTransaction(async (connection) => {
+        const now = toDbTimestamp(clock.now());
+        const before = await readState(connection);
+        await repository.addCapabilityEvent(connection, { environment, action, now, actorUserId, reason });
+        await auditRepository.addEvent(connection, {
+          actorUserId,
+          action: 'AI_CAPABILITY_CHANGED',
+          resourceType: 'ai_capability',
+          resourceKey: `${environment}:EDUCATION`,
+          correlationId: requestId,
+          occurredAt: now,
+          metadata: { enabledBefore: before.enabled, action, reason },
+        });
+        return readState(connection);
+      });
+    },
+
+    /** The reviewer's decision. Only the newest run counts, so a later failure cannot be passed over. */
+    approveModel({ actorUserId, reason, requestId }) {
+      return db.withTransaction(async (connection) => {
+        const run = await repository.findNewestRun(connection, release);
+        if (run?.status !== 'PASSED') throw conflict('EVALUATION_NOT_PASSED', `The newest evaluation of this model is ${run?.status ?? 'missing'}; only a PASSED one can be approved.`);
+        await repository.approveRelease(connection, { ...release, runId: run.runId });
+        await auditRepository.addEvent(connection, {
+          actorUserId,
+          action: 'AI_MODEL_APPROVED',
+          resourceType: 'ai_model_release',
+          resourceKey: `${release.model}:${release.promptVersion}`,
+          correlationId: requestId,
+          occurredAt: toDbTimestamp(clock.now()),
+          metadata: { evaluationRunId: run.runId, reason },
+        });
+        return readState(connection);
+      });
     },
 
     logInvalidInput(requestId) {

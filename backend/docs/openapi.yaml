@@ -202,6 +202,15 @@ components:
               truncated: { type: boolean }
               sourceUrl: { type: [string, 'null'] }
         notice: { type: string }
+    AiCapability:
+      type: object
+      required: [code, enabled, modelApproved, model, promptVersion]
+      properties:
+        code: { type: string, enum: [EDUCATION] }
+        enabled: { type: boolean }
+        modelApproved: { type: boolean, description: A person approved this model with these prompts after a passed evaluation. PAPER_PROD answers nothing without it. }
+        model: { type: string, examples: [gemini-helium] }
+        promptVersion: { type: string, description: Changes by itself when a prompt or refusal rule changes. }
     AssistantKnowledge:
       type: object
       required: [usedChars, maxChars, trustedHosts, lessons]
@@ -4356,11 +4365,11 @@ paths:
         '415':
           description: UNSUPPORTED_MEDIA_TYPE
         '429':
-          description: TOO_MANY_QUESTIONS (EDUCATION_QUESTIONS_PER_HOUR per user; see Retry-After)
+          description: TOO_MANY_QUESTIONS (EDUCATION_DAILY_LIMIT per user, until 00:00 WIB) or TOO_MANY_REQUESTS (EDUCATION_CONCURRENT_LIMIT at the same time); see Retry-After
         '502':
           description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no complete answer)
         '503':
-          description: SERVICE_PAUSED (the AI switch is off) or AI_PROVIDER_ERROR (no API key, timeout or rate limit at Gemini)
+          description: SERVICE_PAUSED (the AI switch is off), CAPABILITY_DISABLED (EDUCATION is off, or its model is not approved in PAPER_PROD) or AI_PROVIDER_ERROR (no API key, timeout or rate limit at Gemini)
   /api/v1/staff/ai/knowledge:
     get:
       tags: [Staff, Education]
@@ -4369,6 +4378,69 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AssistantKnowledge' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER)' }
+  /api/v1/staff/ai/capabilities:
+    get:
+      tags: [Staff, Education]
+      summary: Is the education chatbot on, and is its model approved
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AiCapability' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (AI_OPS or ADMIN)' }
+  /api/v1/staff/ai/capabilities/{code}:
+    put:
+      tags: [Staff, Education]
+      summary: Switch the education chatbot on or off
+      description: Works from the next question on. Writes an audit record (AI_CAPABILITY_CHANGED).
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, enum: [EDUCATION] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { type: string, enum: [ENABLE, DISABLE] }
+                reason: { type: string, minLength: 10, maxLength: 400 }
+            example: { action: DISABLE, reason: Wrong answers about transaction fees }
+      responses:
+        '200': { description: The new state., content: { application/json: { schema: { $ref: '#/components/schemas/AiCapability' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (AI_OPS or ADMIN)' }
+  /api/v1/staff/ai/capabilities/{code}/approval:
+    post:
+      tags: [Staff, Education]
+      summary: Approve the current model and prompts of the education chatbot
+      description: Needs a passed evaluation (npm run education:evaluate). Writes an audit record (AI_MODEL_APPROVED). Sending it again changes nothing but adds another record.
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, enum: [EDUCATION] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 400 }
+            example: { reason: "Read the failed cases, fine for release" }
+      responses:
+        '200': { description: The new state., content: { application/json: { schema: { $ref: '#/components/schemas/AiCapability' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (AI_OPS or ADMIN)' }
+        '409': { description: EVALUATION_NOT_PASSED (the newest evaluation of this model with these prompts is missing or did not pass) }
   /api/v1/research:
     get:
       tags: [Research]

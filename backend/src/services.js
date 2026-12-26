@@ -61,7 +61,9 @@ import { filesRepository } from './modules/files/files.repository.js';
 import { createFilesService } from './modules/files/files.service.js';
 import { researchRepository } from './modules/research/research.repository.js';
 import { createResearchService } from './modules/research/research.service.js';
+import { createEducationEvaluation } from './modules/education/education.evaluation.js';
 import { loadLessons } from './modules/education/education.lessons.js';
+import { educationRepository } from './modules/education/education.repository.js';
 import { createEducationService } from './modules/education/education.service.js';
 import { createFileStorage } from './shared/fileStorage.js';
 import { createClamdScanner } from './shared/virusScanner.js';
@@ -95,6 +97,7 @@ export const oracleRepositories = Object.freeze({
   transfers: transfersRepository,
   files: filesRepository,
   research: researchRepository,
+  education: educationRepository,
 });
 
 /**
@@ -179,6 +182,19 @@ export function createServices({
     marketConfig: config.market,
   });
 
+  const education = createEducationService({
+    db,
+    repository: repos.education,
+    serviceControls,
+    researchRepository: repos.research,
+    auditRepository: repos.audit,
+    config,
+    clock,
+    lessons: loadLessons({ logger }),
+    logger,
+    fetchImpl,
+  });
+
   return {
     passwords,
     tokens,
@@ -197,7 +213,8 @@ export function createServices({
     research,
     community,
     support,
-    education: createEducationService({ db, serviceControls, researchRepository: repos.research, config, lessons: loadLessons({ logger }), logger, fetchImpl }),
+    education,
+    educationEvaluation: createEducationEvaluation({ db, repository: repos.education, educationService: education, clock }),
     auth: createAuthService({
       db,
       repository: repos.auth,
