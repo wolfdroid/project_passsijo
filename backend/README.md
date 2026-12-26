@@ -151,6 +151,7 @@ Open http://localhost:3000/docs to try the API in the browser.
 | `npm run db:check` | Check the database connection and that every table and column is as the code expects, then exit. |
 | `npm run schema:manifest` | Rebuild `src/db/schemaManifest.json` from `database_template/tools/schema_v11.json` after a schema change. No database needed. |
 | `npm run seed:dev` | Set the demo users' password. Only runs when `BIONS_ENV=DEV` or `TEST`. In DEV it also gives the seeded research versions a small PDF and the seeded post attachments a generated file, which the worker then scans (D2). |
+| `npm run seed:market` | Fill the synthetic daily price history (from January 2025) that the stock and index charts need. Only runs when `BIONS_ENV=DEV`. Safe to run again: it keeps existing stock bars and quotes, but replaces the index levels of the dataset. Run it after `seed:dev`. |
 | `npm run seed:test` | The same for the test schema (reads `.env.test`). |
 | `npm run db:build -- --yes` | Rebuild `PASSSIJO_DEV` from `database_template/db` (deletes its data). |
 | `npm run db:build:test` | Rebuild the test schema (reads `.env.test`). |
