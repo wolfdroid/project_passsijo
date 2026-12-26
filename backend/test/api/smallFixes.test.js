@@ -48,6 +48,23 @@ describe('Retry-After on the sign-in limit', () => {
     const res = await request(app).post('/api/v1/auth/login').send(wrongSignIn).expect(429);
     expect(Number(res.headers['retry-after'])).toBeLessThanOrEqual(61);
   });
+
+  test('counts only failed attempts, so a room on one Wi-Fi can still sign in', async () => {
+    const { app } = await buildTestApp({ configOverrides: { LOGIN_RATE_LIMIT_PER_15_MIN: '1' } });
+    await signIn(app, 'budi'); // sign-in and code step: two successful requests, none counted
+    await signIn(app, 'budi');
+    const wrongSignIn = { username: 'nobody', password: 'x'.repeat(16) };
+    await request(app).post('/api/v1/auth/login').send(wrongSignIn).expect(401);
+    await request(app).post('/api/v1/auth/login').send(wrongSignIn).expect(429);
+  });
+
+  test('still counts every registration, so one address cannot create accounts without end', async () => {
+    const { app } = await buildTestApp({ configOverrides: { LOGIN_RATE_LIMIT_PER_15_MIN: '1' } });
+    const register = (name) => request(app).post('/api/v1/auth/register').send({ username: name, email: `${name}@example.test`, password: 'a-long-enough-passphrase' });
+    await register('first_user').expect(201);
+    await register('second_user').expect(429);
+    await signIn(app, 'budi'); // its own counter: signing in still works
+  });
 });
 
 describe('dates Oracle cannot store', () => {

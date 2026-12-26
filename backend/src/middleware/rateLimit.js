@@ -10,12 +10,15 @@
 import { rateLimit } from 'express-rate-limit';
 import { AppError } from '../shared/errors.js';
 
-export function loginRateLimit(maxPer15Minutes) {
+export function loginRateLimit(maxPer15Minutes, { skipSuccessfulRequests = true } = {}) {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: maxPer15Minutes,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // Only failed attempts count: people on one Wi-Fi share one address, and the account lock and the
+    // 5 tries per code already stop guessing (counting successes locked out the 7th person in a room).
+    skipSuccessfulRequests,
     // express-rate-limit already sets Retry-After to the time left in this client's window.
     handler: (_req, _res, next) => {
       next(new AppError(429, 'TOO_MANY_REQUESTS', 'Too many attempts. Please wait and try again.'));
