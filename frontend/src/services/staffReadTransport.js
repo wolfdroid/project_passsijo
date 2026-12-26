@@ -28,6 +28,8 @@ import { AppError, ERROR_CODES } from './appError.js';
  *   researchReview            GET /staff/research/documents/{documentId}/versions/{versionNo}/download   a FILE (`binary`: read as a Blob, for a download only)
  *   researchUploadStatus      GET /uploads/{fileId}                                                 the scan state of MY upload: the ONE read outside /staff (the backend only asks to be signed in and to own the file)
  *
+ *   assistantKnowledge        GET /staff/ai/knowledge                                               the lessons of the AI assistant, and why some are held back (RESEARCH_PUBLISHER, who write them)
+ *
  * Nothing is planned beyond this list in this file.
  */
 export const STAFF_READ_OPERATIONS = Object.freeze([
@@ -46,6 +48,7 @@ export const STAFF_READ_OPERATIONS = Object.freeze([
   Object.freeze({ name: 'researchAuthors', pattern: /^\/staff\/research\/authors$/, query: Object.freeze([]) }),
   Object.freeze({ name: 'researchReview', pattern: /^\/staff\/research\/documents\/[1-9]\d{0,15}\/versions\/[1-9]\d{0,15}\/download$/, query: Object.freeze([]), binary: true }),
   Object.freeze({ name: 'researchUploadStatus', pattern: /^\/uploads\/[1-9]\d{0,15}$/, query: Object.freeze([]) }),
+  Object.freeze({ name: 'assistantKnowledge', pattern: /^\/staff\/ai\/knowledge$/, query: Object.freeze([]) }),
 ]);
 
 const refuse = (message) => new AppError(message, { code: ERROR_CODES.INVALID_REQUEST });

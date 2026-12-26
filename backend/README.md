@@ -213,7 +213,8 @@ backend/
                          the orphaned-file cleanup (orphanFiles.service.js)
       research/          published research: access and workflow rules (research.rules.js), reader
                          and staff routes, the scheduled-publish job, DEV research PDFs (research.fixtures.js)
-      education/         education chatbot: the lessons (education.lessons.js), refusal rules, the Gemini call
+      education/         education chatbot: the lessons (education.lessons.js), which ones may be used and what is
+                         refused (education.rules.js), the Gemini call and the check of its reply
       accounts/          account opening (inside an application), cash view, run reset; runContext.js locks a run
       onboarding/        risk questionnaire and scoring (onboarding.rules.js), risk results, account applications
       ledger/            double-entry rules (ledger.rules.js) and journal / balance SQL; creates and
@@ -753,6 +754,7 @@ DRAFT --submit--> IN_REVIEW --approve--> APPROVED --publish--> PUBLISHED --withd
 - submit, approve and publish need a `CLEAN` file (`409 FILE_NOT_CLEAN`). Content can only change in `DRAFT` or `CHANGES_REQUESTED`.
 - Publishing supersedes the version published before it and records which one it replaced. Withdrawing the last published version withdraws the document.
 - `approve` can take `scheduledPublishAt`. The worker job `research_publish` publishes the version when it is due, in the approver's name; a manual publish before then is `409 NOT_YET_DUE`.
+- **Lessons for the AI assistant:** a version of an `EDUCATION` document can carry up to 20 lessons (`{ title, body }`, body up to 800 characters; stored in `bns_document_chunk`). The assistant uses them while the version is `PUBLISHED` and the document `PUBLIC`, from the next question on. submit, approve and publish then also need a `canonicalUrl` on an official host (`TRUSTED_HOSTS` in `education.rules.js`: OJK, BEI, KSEI, KPEI, BI, Kemenkeu, LPS), else `409 SOURCE_NOT_TRUSTED`. From submit on, title, publisher, link and type are locked (`409 SOURCE_LOCKED`) until the version is withdrawn or sent back, so nobody can swap a reviewed source alone.
 - Each step locks the document row and writes a workflow event and an audit record (`RESEARCH_VERSION_SUBMITTED`, `…_APPROVED`, …) in one transaction. Grants (`RESEARCH_ACCESS_GRANTED` / `_REVOKED`), documents and authors are audited too.
 
 **Attachments and research links on posts** (top-level posts only):
@@ -1031,7 +1033,8 @@ These close items the developer guide asks for that earlier slices left out.
 | `GET /api/v1/staff/role-grants?role=` | staff: SECURITY_OPS or ADMIN | Staff role grants in force now |
 | `GET /api/v1/staff/audit-events` | staff: COMPLIANCE, SECURITY_OPS or ADMIN | The audit log, newest first, with filters |
 | **Education chatbot** | | |
-| `POST /api/v1/ai/education/questions` | signed in, 20 per hour (`EDUCATION_QUESTIONS_PER_HOUR`) | Ask about the lessons in `education-content/`: Gemini writes the answer, the server adds the sources |
+| `POST /api/v1/ai/education/questions` | signed in, 20 per hour (`EDUCATION_QUESTIONS_PER_HOUR`) | Ask about the approved lessons: Gemini writes the reply, a second Gemini call checks it, the server adds the sources |
+| `GET /api/v1/staff/ai/knowledge` | staff: RESEARCH_PUBLISHER | Every lesson the assistant uses, the ones held back and why, and how much room is left |
 
 The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 
@@ -1143,7 +1146,7 @@ The full contract, with request and response shapes, is in `docs/openapi.yaml`.
 - Sign-in through an external identity provider (`BNS_AUTH_IDENTITY`) is not built yet.
 - Without `npm run worker:dev` running, orders stay `PENDING_ACK` / `QUEUED` and quotes go stale.
 - Notifications are delivered in the app and by e-mail. Push delivery is built but off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`), and its sender only writes a log line: no FCM or APNs account is connected. Websocket delivery is not built.
-- Of the AI assistant (guide section 14) only a small education chatbot is built: Gemini answers from the lessons in `education-content/`, which all go along with every question. It reads no research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
+- Of the AI assistant (guide section 14) only a small education chatbot is built: Gemini answers from the lessons in `education-content/` and the published lessons of `EDUCATION` research, which all go along with every question (at most 60,000 characters). A lesson without an official source is held back; today that is all of `investing-basics.md`, until the content team fills in its `publisher` and `canonical_url`. The second Gemini call that checks a reply can be wrong too: it lowers the risk of an invented fact, it does not remove it. The chatbot reads no other research, portfolio or account data, keeps no conversation and uses none of the AI tables; the `AI` service switch pauses it. The rest is not built. Decision D13 and [ADR 0008](../docs/decisions/0008-rag-deferred.md) say what must be decided first.
 - An address is verified by the first sign-in code (E1); there is no separate "verify my e-mail" or "change my e-mail" flow yet.
 - Statements are made on request only; there is no automatic month-end run. A confirmation is version 1 only; there is no route to issue a corrected version.
 - A file left on disk by a crash (no row points to it) is never served, and the `orphan_files` job deletes it 24 hours later at the earliest.

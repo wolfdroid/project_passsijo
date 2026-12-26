@@ -8,7 +8,8 @@
  *   which documents exist. Only PUBLISHED and SUPERSEDED versions are shown.
  *
  * Research publishers (staff role RESEARCH_PUBLISHER):
- *   documents and their stocks, versions (one uploaded PDF each, plus authors and trading ideas),
+ *   documents and their stocks, versions (one uploaded PDF each, plus authors, trading ideas and
+ *   lessons for the AI assistant),
  *   the workflow, access grants and authors. Every change is audited.
  *
  * Workflow (rules in research.rules.js): each step locks the document row first, so two steps on
@@ -22,6 +23,7 @@ import { badRequest, conflict, notFound, AppError } from '../../shared/errors.js
 import { toOffset } from '../../shared/pagination.js';
 import { maskUsername } from '../../shared/text.js';
 import { toDbTimestamp } from '../../shared/time.js';
+import { isTrustedSource } from '../education/education.rules.js';
 import {
   authorsProblem,
   EDITABLE_STATES,
@@ -32,6 +34,9 @@ import {
   planTransition,
   READABLE_STATES,
 } from './research.rules.js';
+
+/** What a second person approved together with the lessons. One person alone must not change it afterwards. */
+const SOURCE_FIELDS = ['title', 'publisher', 'canonicalUrl', 'documentType'];
 
 const documentNotFound = () => notFound('RESEARCH_NOT_FOUND', 'Research document not found.');
 const versionNotFound = () => notFound('VERSION_NOT_FOUND', 'Version not found.');
@@ -154,6 +159,17 @@ export function createResearchService({ db, repository, filesService, auditRepos
     return ideas.map((idea) => ({ ...idea, instrumentId: bySymbol.get(idea.symbol) }));
   }
 
+  const lessonsOfVersion = async (connection, versionId) => (await repository.lessonsOf(connection, [versionId])).get(versionId);
+
+  function checkLessons(document, lessons) {
+    if (lessons?.length && document.documentType !== 'EDUCATION') {
+      throw badRequest('LESSONS_NOT_ALLOWED', 'Only an EDUCATION document can have lessons for the assistant.');
+    }
+  }
+
+  const lessonsWithoutSource = async (connection, document, versionId) =>
+    (await lessonsOfVersion(connection, versionId)).length > 0 && !(document.documentType === 'EDUCATION' && isTrustedSource(document.canonicalUrl));
+
   /** Locks a RESEARCH_VERSION upload of this publisher that no version uses yet. */
   async function lockUnusedFile(connection, { userId, fileId }) {
     const file = await filesService.lockForAttach(connection, { userId, fileId, purpose: 'RESEARCH_VERSION' });
@@ -200,13 +216,18 @@ export function createResearchService({ db, repository, filesService, auditRepos
     const symbols = (await repository.symbolsOf(connection, [documentId])).get(documentId);
     const versions = await repository.listVersions(connection, { documentId });
     const ids = versions.map((v) => v.versionId);
-    const [authors, ideas] = await Promise.all([repository.authorsOf(connection, ids), repository.ideasOf(connection, ids)]);
+    const [authors, ideas, lessons] = await Promise.all([
+      repository.authorsOf(connection, ids),
+      repository.ideasOf(connection, ids),
+      repository.lessonsOf(connection, ids),
+    ]);
     const withEvents = [];
     for (const version of versions) {
       withEvents.push({
         ...staffVersion(version),
         authors: authors.get(version.versionId),
         tradingIdeas: ideas.get(version.versionId),
+        lessons: lessons.get(version.versionId),
         events: await repository.listEvents(connection, version.versionId),
       });
     }
@@ -343,6 +364,13 @@ export function createResearchService({ db, repository, filesService, auditRepos
         const document = await repository.lockDocument(connection, documentId);
         if (!document) throw documentNotFound();
         const next = { ...document, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) };
+        if (SOURCE_FIELDS.some((field) => next[field] !== document[field])) {
+          const reviewed = await repository.listVersions(connection, { documentId, states: ['IN_REVIEW', 'APPROVED', 'PUBLISHED'] });
+          const lessons = await repository.lessonsOf(connection, reviewed.map((v) => v.versionId));
+          if ([...lessons.values()].some((list) => list.length)) {
+            throw conflict('SOURCE_LOCKED', `The assistant's lessons were reviewed with this source, so ${SOURCE_FIELDS.join(', ')} cannot change. Withdraw the version first.`);
+          }
+        }
         await repository.updateDocument(connection, { ...next, documentId });
         if (symbols) {
           const bySymbol = await instrumentIds(connection, symbols);
@@ -367,7 +395,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
      * Starts a new version from an uploaded PDF (any scan state; it must be CLEAN to submit).
      * A document has at most one version in preparation at a time.
      */
-    async createVersion({ staff, requestId, documentId, fileId, reportingPeriod = null, authors, tradingIdeas = [] }) {
+    async createVersion({ staff, requestId, documentId, fileId, reportingPeriod = null, authors, tradingIdeas = [], lessons = [] }) {
       return db.withTransaction(async (connection) => {
         const now = nowIso();
         const document = await repository.lockDocument(connection, documentId);
@@ -380,6 +408,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
           });
         }
         const ideas = await checkContent(connection, { authors, ideas: tradingIdeas });
+        checkLessons(document, lessons);
         const file = await lockUnusedFile(connection, { userId: staff.userId, fileId });
         const versionNo = (await repository.maxVersionNo(connection, documentId)) + 1;
         const versionId = await repository.insertVersion(connection, {
@@ -393,6 +422,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
         });
         await repository.replaceVersionAuthors(connection, { versionId, authors, createdAt: now });
         await repository.replaceIdeas(connection, { versionId, ideas, createdAt: now });
+        await repository.replaceLessons(connection, { versionId, lessons, createdAt: now });
         await repository.insertEvent(connection, { versionId, actorUserId: staff.userId, eventType: 'DRAFT_CREATED', occurredAt: now });
         await audit(connection, {
           staff,
@@ -408,14 +438,15 @@ export function createResearchService({ db, repository, filesService, auditRepos
     },
 
     /** Changes a version that is still DRAFT or CHANGES_REQUESTED. Fields left out stay as they are. */
-    async updateVersion({ staff, requestId, documentId, versionNo, fileId, reportingPeriod, authors, tradingIdeas }) {
+    async updateVersion({ staff, requestId, documentId, versionNo, fileId, reportingPeriod, authors, tradingIdeas, lessons }) {
       return db.withTransaction(async (connection) => {
         const now = nowIso();
-        const { version } = await lockVersion(connection, { documentId, versionNo });
+        const { document, version } = await lockVersion(connection, { documentId, versionNo });
         if (!EDITABLE_STATES.includes(version.status)) {
           throw conflict('INVALID_WORKFLOW_STATE', `Only a version in ${EDITABLE_STATES.join(' or ')} can be changed; it is ${version.status}.`);
         }
         const ideas = await checkContent(connection, { authors, ideas: tradingIdeas });
+        checkLessons(document, lessons);
         let file = null;
         if (fileId !== undefined && fileId !== version.fileId) file = await lockUnusedFile(connection, { userId: staff.userId, fileId });
         await repository.updateVersionContent(connection, {
@@ -427,6 +458,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
         });
         if (authors) await repository.replaceVersionAuthors(connection, { versionId: version.versionId, authors, createdAt: now });
         if (ideas) await repository.replaceIdeas(connection, { versionId: version.versionId, ideas, createdAt: now });
+        if (lessons) await repository.replaceLessons(connection, { versionId: version.versionId, lessons, createdAt: now });
         await audit(connection, {
           staff,
           requestId,
@@ -438,8 +470,8 @@ export function createResearchService({ db, repository, filesService, auditRepos
             documentId,
             versionNo,
             fileId: file ? fileId : undefined,
-            changed: ['fileId', 'reportingPeriod', 'authors', 'tradingIdeas'].filter(
-              (k) => ({ fileId, reportingPeriod, authors, tradingIdeas })[k] !== undefined,
+            changed: ['fileId', 'reportingPeriod', 'authors', 'tradingIdeas', 'lessons'].filter(
+              (k) => ({ fileId, reportingPeriod, authors, tradingIdeas, lessons })[k] !== undefined,
             ),
           },
         });
@@ -463,6 +495,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
           fileStatus: version.fileStatus,
           scheduledPublishAt: version.scheduledPublishAt,
           now: clock.now(),
+          lessonsWithoutSource: await lessonsWithoutSource(connection, document, version.versionId),
         });
         if (plan.problem) throw new AppError(plan.problem.status, plan.problem.code, plan.problem.message);
         if (action === 'approve' && scheduledPublishAt && Date.parse(scheduledPublishAt) <= clock.now().getTime()) {
@@ -526,6 +559,7 @@ export function createResearchService({ db, repository, filesService, auditRepos
             fileStatus: version.fileStatus,
             scheduledPublishAt: version.scheduledPublishAt,
             now: clock.now(),
+            lessonsWithoutSource: await lessonsWithoutSource(connection, document, versionId),
           });
           if (plan.problem) {
             logger?.warn({ event: 'research_publish_skipped', versionId, code: plan.problem.code });

@@ -81,8 +81,8 @@ export function AssistantChat({ open, onOpenChange }) {
   const submit = async (value) => {
     if (busy) return;
     const question = value.trim();
-    setTooShort(question.length < 3);
-    if (question.length < 3) return;
+    setTooShort(question.length < 2);
+    if (question.length < 2) return;
     setText('');
     if (!(await ask(question))) setText(question);
   };

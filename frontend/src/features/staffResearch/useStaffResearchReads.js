@@ -26,5 +26,7 @@ export const useResearchDocuments = ({ enabled, status, page }) => useResearchRe
 export const useResearchDocument = ({ enabled, documentId }) => useResearchRead('document', ({ signal }) => getStaffResearchApi().getDocument({ documentId, signal }), { enabled, extraKey: `:${documentId}` });
 /** The access grants of one document (asked only when the document is ENTITLED: `enabled`). */
 export const useResearchGrants = ({ enabled, documentId }) => useResearchRead('grants', ({ signal }) => getStaffResearchApi().listGrants({ documentId, signal }), { enabled, extraKey: `:${documentId}` });
+/** What the AI assistant knows, and what is held back. */
+export const useAssistantKnowledge = ({ enabled }) => useResearchRead('knowledge', ({ signal }) => getStaffResearchApi().getKnowledge({ signal }), { enabled });
 /** The research authors. */
 export const useResearchAuthors = ({ enabled }) => useResearchRead('authors', ({ signal }) => getStaffResearchApi().listAuthors({ signal }), { enabled });

@@ -53,6 +53,14 @@ describe('workflow', () => {
     expect(planTransition('withdraw', state({ status: 'PUBLISHED', fileStatus: 'DELETED' })).newStatus).toBe('WITHDRAWN');
   });
 
+  test('lessons for the assistant without an official source are never submitted, approved or published', () => {
+    const steps = { submit: 'DRAFT', approve: 'IN_REVIEW', publish: 'APPROVED' };
+    for (const [action, status] of Object.entries(steps)) {
+      expect(code(planTransition(action, state({ status, lessonsWithoutSource: true })))).toBe('SOURCE_NOT_TRUSTED');
+    }
+    expect(planTransition('withdraw', state({ status: 'PUBLISHED', lessonsWithoutSource: true })).newStatus).toBe('WITHDRAWN');
+  });
+
   test('steps from the wrong state are refused; a scheduled version waits for its time', () => {
     expect(code(planTransition('submit', state({ status: 'IN_REVIEW' })))).toBe('INVALID_WORKFLOW_STATE');
     expect(code(planTransition('approve', state({ status: 'DRAFT' })))).toBe('INVALID_WORKFLOW_STATE');

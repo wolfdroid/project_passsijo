@@ -40,6 +40,8 @@ export const FILE_STATUSES = Object.freeze(['PENDING', 'CLEAN', 'BLOCKED', 'FAIL
 export const AUTHOR_STATUSES = Object.freeze(['ACTIVE', 'INACTIVE']);
 export const MAX_SYMBOLS = 10;
 export const MAX_AUTHORS = 10;
+export const MAX_LESSONS = 20;
+export const MAX_LESSON_CHARS = 800;
 /** The usual limit of a PDF upload (10 MiB). The server's own limit (UPLOAD_PDF_MAX_BYTES) decides: its 413 is handled. */
 export const UPLOAD_ADVISORY_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -120,6 +122,10 @@ const readVersionAuthor = (author) => {
   if (!isObject(author)) fail('a version author must be an object');
   return { authorId: id(author.authorId, 'authorId'), displayName: text(author.displayName, 'displayName', 400), organization: textOrNull(author.organization, 'organization', 400), authorType: oneOf(author.authorType, AUTHOR_TYPES, 'authorType'), role: oneOf(author.role, AUTHOR_ROLES, 'role'), conflictDisclosure: text(author.conflictDisclosure, 'conflictDisclosure', 4000) };
 };
+const readLesson = (lesson) => {
+  if (!isObject(lesson)) fail('a lesson must be an object');
+  return { title: text(lesson.title, 'lesson title', 500), body: text(lesson.body, 'lesson body', 4000) };
+};
 const readEvent = (event) => {
   if (!isObject(event)) fail('an event must be an object');
   return { eventType: oneOf(event.eventType, EVENT_TYPES, 'eventType'), actorUserId: id(event.actorUserId, 'actorUserId'), actorUsername: text(event.actorUsername, 'actorUsername', 200), occurredAt: instant(event.occurredAt, 'occurredAt'), reason: textOrNull(event.reason, 'reason', 4000), supersedesVersionId: idOrNull(event.supersedesVersionId, 'supersedesVersionId') };
@@ -145,6 +151,7 @@ export function normalizeStaffVersion(item) {
     createdAt: instant(item.createdAt, 'createdAt'),
     authors: item.authors.map(readVersionAuthor),
     tradingIdeas: item.tradingIdeas.map(readIdea),
+    lessons: (item.lessons ?? []).map(readLesson),
     events,
     submittedByUserId: submitter ? submitter.actorUserId : null,
   };
@@ -166,6 +173,21 @@ export function normalizeStaffDocument(body, documentId) {
   if (versions.filter((version) => OPEN_STATES.includes(version.status)).length > 1) fail('more than one version in preparation');
   if (versions.filter((version) => version.status === 'PUBLISHED').length > 1) fail('more than one published version');
   return { ...fields, versions };
+}
+
+/** What the assistant knows: every lesson, and why it does not use some of them (`withheld`). */
+export function normalizeKnowledge(body) {
+  if (!isObject(body) || !Array.isArray(body.lessons) || !Array.isArray(body.trustedHosts)) fail('the answer must have lessons and trustedHosts');
+  if (!Number.isSafeInteger(body.usedChars) || body.usedChars < 0) fail('usedChars');
+  return {
+    usedChars: body.usedChars,
+    maxChars: id(body.maxChars, 'maxChars'),
+    trustedHosts: body.trustedHosts.map((host) => text(host, 'trusted host', 200)),
+    lessons: body.lessons.map((item) => {
+      if (!isObject(item)) fail('a lesson must be an object');
+      return { sectionTitle: text(item.sectionTitle, 'sectionTitle', 500), documentTitle: text(item.documentTitle, 'documentTitle', 800), documentId: idOrNull(item.documentId, 'documentId'), publisher: textOrNull(item.publisher, 'publisher', 800), sourceUrl: textOrNull(item.sourceUrl, 'sourceUrl', 600), versionNo: id(item.versionNo, 'versionNo'), publishedAt: instantOrNull(item.publishedAt, 'publishedAt'), withheld: item.withheld === null ? null : oneOf(item.withheld, ['NO_TRUSTED_SOURCE', 'LIMIT_REACHED'], 'withheld') };
+    }),
+  };
 }
 
 /** One page of the staff list (backend-observed items). */
@@ -276,6 +298,18 @@ export function checkVersionAuthors(rows, known, language = 'id') {
     else value.push({ authorId: row.authorId, role: row.role, conflictDisclosure: disclosure.value });
   }
   return { ok: problems.length === 0, value, problems: [...new Set(problems)] };
+}
+
+/** The lessons of a version, for the assistant: at most 20, each with a title and a text. @param {{ title: string, body: string }[]} rows */
+export function checkLessons(rows, language = 'id') {
+  const problems = [];
+  const value = rows.map((row) => {
+    const title = checkPlain(row.title, { max: 200, maxBytes: 500, required: true, label: 'label.lessonTitle' }, language);
+    const body = checkPlain(row.body, { max: MAX_LESSON_CHARS, required: true, label: 'label.lessonBody' }, language);
+    problems.push(...[title.problem, body.problem].filter(Boolean));
+    return { title: title.value, body: body.value };
+  });
+  return { ok: problems.length === 0 && rows.length <= MAX_LESSONS, value, problems: [...new Set(problems)] };
 }
 
 export function checkReportingPeriod(raw, language = 'id') {

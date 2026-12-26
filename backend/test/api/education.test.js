@@ -1,4 +1,4 @@
-/** POST /api/v1/ai/education/questions, with a fake Gemini: no test calls the real service. */
+/** The education assistant and its knowledge overview, with a fake Gemini: no test calls the real service. */
 import request from 'supertest';
 import { loadLessons } from '../../src/modules/education/education.lessons.js';
 import { createLogger } from '../../src/shared/logger.js';
@@ -10,10 +10,17 @@ const KEY = 'test-key-not-real';
 const geminiText = (text, finishReason = 'STOP') => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason }] }));
 const geminiReply = (changes) => geminiText(JSON.stringify({ status: 'ANSWERED', answer: 'Jawaban.', sources: [1], ...changes }));
 
-async function setup({ reply = () => geminiReply(), env = { GEMINI_API_KEY: KEY } } = {}) {
+/** `calls` are the questions Gemini got, `checks` the replies it was asked to check. */
+async function setup({ reply = () => geminiReply(), check = () => geminiText('{"supported":true}'), env = { GEMINI_API_KEY: KEY } } = {}) {
   const calls = [];
+  const checks = [];
   const lines = [];
   const fetchImpl = async (url, options) => {
+    const sent = JSON.parse(options.body);
+    if (sent.generationConfig.responseFormat.text.schema.properties.supported) {
+      checks.push(JSON.parse(sent.contents[0].parts[0].text));
+      return check();
+    }
     calls.push({ url, options });
     return reply();
   };
@@ -25,7 +32,7 @@ async function setup({ reply = () => geminiReply(), env = { GEMINI_API_KEY: KEY 
   };
   const ask = await askAs('budi');
   const logged = () => lines.map((line) => JSON.parse(line)).filter((line) => line.event === 'education_question');
-  return { ...t, ask, askAs, calls, lines, logged };
+  return { ...t, ask, askAs, calls, checks, lines, logged };
 }
 
 const SETTLEMENT = 'Kenapa saham yang baru dibeli belum bisa dijual?';
@@ -35,7 +42,7 @@ test('needs a sign-in', async () => {
   await request(app).post(URL_PATH).send({ question: SETTLEMENT }).expect(401);
 });
 
-test('ANSWERED: Gemini gets every lesson and names the ones it used, the server writes the citations', async () => {
+test('ANSWERED: Gemini gets every usable lesson and names the ones it used, the server writes the citations', async () => {
   // Doubled and unknown numbers are dropped.
   const t = await setup({ reply: () => geminiReply({ sources: [2, 2, 999, 0, 1] }) });
   const res = await t.ask({ question: SETTLEMENT }).expect(200);
@@ -48,9 +55,88 @@ test('ANSWERED: Gemini gets every lesson and names the ones it used, the server 
   expect(options.headers['x-goog-api-key']).toBe(KEY);
   const sent = JSON.parse(options.body);
   expect(sent).toMatchObject({ store: false, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } });
-  for (const lesson of loadLessons()) expect(sent.systemInstruction.parts[0].text).toContain(lesson.body);
+  const instruction = sent.systemInstruction.parts[0].text;
+  // INVESTING_BASICS names no official source yet, so its lessons stay out.
+  for (const lesson of loadLessons()) expect(instruction.includes(lesson.body)).toBe(lesson.sourceCode === 'SIMULATOR_RULES');
   expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual({ history: [], question: SETTLEMENT });
-  expect(t.logged()).toEqual([expect.objectContaining({ outcome: 'ANSWERED', sourceCount: 2 })]);
+  expect(t.logged()).toEqual([expect.objectContaining({ outcome: 'ANSWERED', sourceCount: 2, blocked: false })]);
+});
+
+test('small talk and an honest "I cannot answer that" are shown as Gemini wrote them, without citations', async () => {
+  for (const status of ['CHAT', 'NOT_FOUND', 'OUT_OF_SCOPE']) {
+    const t = await setup({ reply: () => geminiReply({ status, answer: 'Halo! Mau belajar apa?' }) });
+    const res = await t.ask({ question: 'hi' }).expect(200);
+    expect(res.body).toMatchObject({ status, answer: 'Halo! Mau belajar apa?', citations: [] });
+    expect(res.body.notice).toMatch(/^Aku asisten AI/);
+    // No lesson was named, so any fact in the reply fails the check.
+    expect(t.checks).toEqual([expect.objectContaining({ answer: 'Halo! Mau belajar apa?', lessons: [] })]);
+  }
+});
+
+test('the check sees the questions, the reply and only the lessons it named', async () => {
+  const t = await setup({ reply: () => geminiReply({ sources: [2] }) });
+  await t.ask({ question: 'kalau 5 lot?', history: [{ question: 'Apa itu lot?', answer: 'Seratus lembar.' }] }).expect(200);
+  expect(t.checks).toHaveLength(1);
+  expect(t.checks[0]).toMatchObject({ questions: ['Apa itu lot?', 'kalau 5 lot?'], answer: 'Jawaban.', lessons: [{ title: 'Satu lot itu berapa lembar' }] });
+  expect(t.checks[0].topics).toContain('Apa itu simulator BIONS');
+});
+
+test.each([
+  ['ANSWERED', 'NOT_FOUND'],
+  ['CHAT', 'NOT_FOUND'],
+  ['NOT_FOUND', 'NOT_FOUND'],
+  ['OUT_OF_SCOPE', 'OUT_OF_SCOPE'],
+])('a reply (%s) with something outside the lessons is held back: %s without a word of it', async (status, shown) => {
+  const t = await setup({ reply: () => geminiReply({ status, answer: 'ABCD pasti naik.' }), check: () => geminiText('{"supported":false}') });
+  const res = await t.ask({ question: SETTLEMENT }).expect(200);
+  expect(res.body).toMatchObject({ status: shown, answer: null, citations: [] });
+  expect(t.logged()).toEqual([expect.objectContaining({ outcome: shown, blocked: true })]);
+});
+
+test('no answer is shown when the check itself fails', async () => {
+  const t = await setup({ check: () => new Response('', { status: 500 }) });
+  const res = await t.ask({ question: SETTLEMENT }).expect(502);
+  expect(JSON.stringify(res.body)).not.toContain('Jawaban.');
+});
+
+const PUBLISHED = {
+  sourceCode: 'RESEARCH_70', documentId: 70, documentTitle: 'Mengenal Reksa Dana', publisher: 'OJK', canonicalUrl: 'https://sikapiuangmu.ojk.go.id/reksa-dana',
+  versionNo: 2, publishedAt: '2026-12-01T03:00:00.000Z', sectionTitle: 'Reksa dana syariah', body: 'Dikelola menurut prinsip syariah.',
+};
+
+test('a lesson that research publishers published is used and cited, and is gone after a withdrawal', async () => {
+  const t = await setup({ reply: () => geminiReply({ sources: [20] }) });
+  t.store.data.publishedLessons = [PUBLISHED, { ...PUBLISHED, documentId: 71, canonicalUrl: 'https://ojk.go.id.example.com/x', body: 'Dari blog.' }];
+  const res = await t.ask({ question: 'apa itu reksa dana syariah' }).expect(200);
+  expect(res.body.citations).toEqual([expect.objectContaining({ sourceCode: 'RESEARCH_70', sectionTitle: 'Reksa dana syariah', sourceUrl: PUBLISHED.canonicalUrl })]);
+  expect(t.calls[0].options.body).not.toContain('Dari blog.');
+
+  t.store.data.publishedLessons = [];
+  expect((await t.ask({ question: 'apa itu reksa dana syariah' }).expect(200)).body.status).toBe('NOT_FOUND');
+  expect(t.calls[1].options.body).not.toContain(PUBLISHED.body);
+});
+
+test('GET /staff/ai/knowledge: research publishers see every lesson, the limit and why some are held back', async () => {
+  const t = await setup();
+  t.store.data.publishedLessons = [PUBLISHED];
+  const get = async (username) => {
+    const login = await signIn(t.app, { username, password: DEMO_PASSWORD });
+    return request(t.app).get('/api/v1/staff/ai/knowledge').set('Authorization', `Bearer ${login.body.accessToken}`);
+  };
+  expect((await get('budi')).body.error.code).toBe('STAFF_ONLY');
+  expect((await get('admin')).body.error.code).toBe('ROLE_REQUIRED');
+  t.store.data.roleGrants.push({ userId: 3, code: 'RESEARCH_PUBLISHER', validFrom: '2026-01-01T00:00:00.000Z', expiresAt: null, revokedAt: null });
+
+  const res = await get('admin');
+  expect(res.status).toBe(200);
+  expect(res.body).toMatchObject({ maxChars: 60_000, trustedHosts: expect.arrayContaining(['ojk.go.id', 'idx.co.id']) });
+  expect(res.body.usedChars).toBeGreaterThan(1000);
+  const { lessons } = res.body;
+  expect(lessons.filter((lesson) => lesson.withheld === 'NO_TRUSTED_SOURCE').map((lesson) => lesson.documentTitle)).toEqual(Array(9).fill('Dasar-Dasar Investasi untuk Pemula'));
+  expect(lessons.at(-1)).toEqual({
+    sectionTitle: 'Reksa dana syariah', documentTitle: 'Mengenal Reksa Dana', documentId: 70, publisher: 'OJK', sourceUrl: PUBLISHED.canonicalUrl,
+    versionNo: 2, publishedAt: PUBLISHED.publishedAt, withheld: null,
+  });
 });
 
 test('a follow-up question brings the chat before it, and nothing of the chat is logged', async () => {
@@ -70,14 +156,13 @@ test('a clear request for a prediction is refused without calling Gemini', async
 });
 
 test.each([
-  ['NOT_FOUND', 'Gemini says so', { status: 'NOT_FOUND', answer: 'Mungkin begini.' }],
-  ['OUT_OF_SCOPE', 'Gemini says so', { status: 'OUT_OF_SCOPE', answer: '', sources: [] }],
-  ['NOT_FOUND', 'the answer names no lesson', { sources: [] }],
-  ['NOT_FOUND', 'the answer names a lesson that does not exist', { sources: [999] }],
-])('%s without an answer when %s', async (status, _when, changes) => {
-  const t = await setup({ reply: () => geminiReply(changes) });
+  ['names no lesson', []],
+  ['names a lesson that does not exist', [999]],
+])('NOT_FOUND without an answer when the answer %s', async (_when, sources) => {
+  const t = await setup({ reply: () => geminiReply({ sources }) });
   const res = await t.ask({ question: 'apa itu saham syariah' }).expect(200);
-  expect(res.body).toMatchObject({ status, answer: null, citations: [] });
+  expect(res.body).toMatchObject({ status: 'NOT_FOUND', answer: null, citations: [] });
+  expect(t.checks).toHaveLength(0);
 });
 
 test('503 SERVICE_PAUSED while staff switched the AI service off, without calling Gemini', async () => {

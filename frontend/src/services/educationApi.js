@@ -5,7 +5,7 @@ import { getAuthTransport } from './authServices.js';
 /** The learning assistant is shown only when the build switches it on (VITE_ENABLE_AI). The server has its own switch: the AI service control. */
 export const isAiEnabled = () => getConfig().features.ai === true;
 
-const STATUSES = ['ANSWERED', 'NOT_FOUND', 'OUT_OF_SCOPE'];
+const STATUSES = ['ANSWERED', 'CHAT', 'NOT_FOUND', 'OUT_OF_SCOPE'];
 const isText = (value) => typeof value === 'string' && value !== '';
 
 function readCitation(item) {
@@ -25,7 +25,7 @@ function readAnswer(body) {
   if (!STATUSES.includes(body?.status) || !isText(body.notice) || !Array.isArray(body.citations)) throw new TypeError('not an answer');
   const citations = body.citations.map(readCitation);
   if (body.status === 'ANSWERED' && (!isText(body.answer) || citations.length === 0)) throw new TypeError('an answer without its text or its sources');
-  return { status: body.status, answer: body.status === 'ANSWERED' ? body.answer : null, citations, notice: body.notice };
+  return { status: body.status, answer: isText(body.answer) ? body.answer : null, citations, notice: body.notice };
 }
 
 // The most the server accepts of the chat before a question.

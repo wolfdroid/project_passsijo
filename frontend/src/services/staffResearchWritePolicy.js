@@ -1,7 +1,7 @@
 import { isValidId } from '../utils/identifiers.js';
 import {
   ACCESS_CLASSES, AUTHOR_ROLES, AUTHOR_TYPES, DOCUMENT_TYPES, MAX_AUTHORS, MAX_SYMBOLS, WORKFLOW_ACTIONS,
-  checkPlain, checkReportingPeriod, checkWorkflowReason, normalizeAuthor, normalizeGrant, normalizeStaffDocument, normalizeStoredFile,
+  checkLessons, checkPlain, checkReportingPeriod, checkWorkflowReason, normalizeAuthor, normalizeGrant, normalizeStaffDocument, normalizeStoredFile,
 } from '../utils/staffResearchContract.js';
 import { isResearchSymbol } from '../utils/researchFilters.js';
 
@@ -11,8 +11,8 @@ import { isResearchSymbol } from '../utils/researchFilters.js';
  *   uploadPdf         POST  /staff/research/uploads                                              the RAW PDF (a Blob of type application/pdf, no multipart, no JSON)            202 StoredFile (PENDING)
  *   createDocument    POST  /staff/research/documents                                            ResearchDocumentRequest                                                         201 the document (DRAFT)
  *   updateDocument    PATCH /staff/research/documents/{documentId}                               at least one of title, publisher, canonicalUrl, accessClass, licenseReference, documentType, symbols   200 the document
- *   createVersion     POST  /staff/research/documents/{documentId}/versions                      { fileId, authors, reportingPeriod? }                                           201 the document
- *   updateVersion     PATCH /staff/research/documents/{documentId}/versions/{versionNo}          at least one of fileId, reportingPeriod, authors                                200 the document
+ *   createVersion     POST  /staff/research/documents/{documentId}/versions                      { fileId, authors, reportingPeriod?, lessons? }                                           201 the document
+ *   updateVersion     PATCH /staff/research/documents/{documentId}/versions/{versionNo}          at least one of fileId, reportingPeriod, authors, lessons                                200 the document
  *   workflow          POST  /staff/research/documents/{documentId}/versions/{versionNo}/workflow { action, reason?, scheduledPublishAt? }                                         200 the document
  *   createGrant       POST  /staff/research/documents/{documentId}/grants                        { userId, validFrom?, validUntil? }                                             201 AccessGrant
  *   revokeGrant       POST  /staff/research/documents/{documentId}/grants/{grantId}/revoke      { reason }                                                                      200 AccessGrant
@@ -60,13 +60,14 @@ function authorsOk(list) {
   if (new Set(list.map((entry) => entry?.authorId)).size !== list.length || list.filter((entry) => entry?.role === 'LEAD').length !== 1) return false;
   return list.every((entry) => isObject(entry) && hasOnly(entry, ['authorId', 'role', 'conflictDisclosure']) && Object.keys(entry).length === 3 && isValidId(entry.authorId) && AUTHOR_ROLES.includes(entry.role) && cleaned(entry.conflictDisclosure, { max: 1000, maxBytes: 4000, required: true }));
 }
+const lessonsOk = (list) => list === undefined || (Array.isArray(list) && list.every((entry) => isObject(entry) && hasOnly(entry, ['title', 'body'])) && checkLessons(list).ok && JSON.stringify(checkLessons(list).value) === JSON.stringify(list));
 const reportingOk = (value) => value === undefined || (typeof value === 'string' && checkReportingPeriod(value).ok && checkReportingPeriod(value).value === value);
 
 export const isUploadBody = (body) => isBlob(body) && body.type === 'application/pdf' && body.size > 0;
 export const isCreateDocumentBody = (body) => documentFieldsOk(body, { creating: true });
 export const isUpdateDocumentBody = (body) => documentFieldsOk(body, { creating: false });
-export const isCreateVersionBody = (body) => isObject(body) && hasOnly(body, ['fileId', 'reportingPeriod', 'authors']) && isValidId(body.fileId) && authorsOk(body.authors) && reportingOk(body.reportingPeriod);
-export const isUpdateVersionBody = (body) => isObject(body) && hasOnly(body, ['fileId', 'reportingPeriod', 'authors']) && Object.keys(body).length > 0 && (body.fileId === undefined || isValidId(body.fileId)) && (body.authors === undefined || authorsOk(body.authors)) && reportingOk(body.reportingPeriod);
+export const isCreateVersionBody = (body) => isObject(body) && hasOnly(body, ['fileId', 'reportingPeriod', 'authors', 'lessons']) && isValidId(body.fileId) && authorsOk(body.authors) && reportingOk(body.reportingPeriod) && lessonsOk(body.lessons);
+export const isUpdateVersionBody = (body) => isObject(body) && hasOnly(body, ['fileId', 'reportingPeriod', 'authors', 'lessons']) && Object.keys(body).length > 0 && (body.fileId === undefined || isValidId(body.fileId)) && (body.authors === undefined || authorsOk(body.authors)) && reportingOk(body.reportingPeriod) && lessonsOk(body.lessons);
 export const isWorkflowBody = (body) => {
   if (!isObject(body) || !hasOnly(body, ['action', 'reason', 'scheduledPublishAt']) || !WORKFLOW_ACTIONS.includes(body.action)) return false;
   if (body.reason !== undefined) {
@@ -83,6 +84,7 @@ export const isCreateAuthorBody = (body) => isObject(body) && hasOnly(body, ['di
 const step = { submit: 'IN_REVIEW', requestChanges: 'CHANGES_REQUESTED', approve: 'APPROVED', publish: 'PUBLISHED', withdraw: 'WITHDRAWN' };
 const stepEvent = { submit: 'SUBMITTED', requestChanges: 'CHANGES_REQUESTED', approve: 'APPROVED', publish: 'PUBLISHED', withdraw: 'WITHDRAWN' };
 const sameAuthors = (version, asked) => version.authors.length === asked.length && asked.every((entry) => version.authors.some((author) => author.authorId === entry.authorId && author.role === entry.role && author.conflictDisclosure === entry.conflictDisclosure));
+const sameLessons = (version, asked) => JSON.stringify(version.lessons) === JSON.stringify(asked);
 const documentOf = (answer, ids) => normalizeStaffDocument(answer?.data, ids.documentId);
 const versionOf = (document, versionNo) => document.versions.find((version) => version.versionNo === versionNo) ?? null;
 
@@ -105,7 +107,7 @@ export const STAFF_RESEARCH_WRITE_OPERATIONS = Object.freeze([
     },
   }),
   Object.freeze({
-    name: 'updateDocument', method: 'PATCH', kind: 'json', validBody: isUpdateDocumentBody, statuses: Object.freeze([200]), rejectionStatuses: Object.freeze([400, 401, 403, 404]),
+    name: 'updateDocument', method: 'PATCH', kind: 'json', validBody: isUpdateDocumentBody, statuses: Object.freeze([200]), rejectionStatuses: Object.freeze([400, 401, 403, 404, 409]),
     parse: (answer, { ids, body }) => {
       const document = documentOf(answer, ids);
       for (const [key, value] of Object.entries(body)) {
@@ -119,7 +121,7 @@ export const STAFF_RESEARCH_WRITE_OPERATIONS = Object.freeze([
     parse: (answer, { ids, body }) => {
       const document = documentOf(answer, ids);
       const newest = document.versions.reduce((best, version) => (best === null || version.versionNo > best.versionNo ? version : best), null);
-      if (!newest || newest.status !== 'DRAFT' || newest.file?.fileId !== body.fileId || !sameAuthors(newest, body.authors) || (newest.reportingPeriod ?? null) !== (body.reportingPeriod ?? null)) throw new TypeError('The new version is not the one that was asked for.');
+      if (!newest || newest.status !== 'DRAFT' || newest.file?.fileId !== body.fileId || !sameAuthors(newest, body.authors) || (newest.reportingPeriod ?? null) !== (body.reportingPeriod ?? null) || !sameLessons(newest, body.lessons ?? [])) throw new TypeError('The new version is not the one that was asked for.');
       return document;
     },
   }),
@@ -128,7 +130,7 @@ export const STAFF_RESEARCH_WRITE_OPERATIONS = Object.freeze([
     parse: (answer, { ids, body }) => {
       const document = documentOf(answer, ids);
       const version = versionOf(document, ids.versionNo);
-      if (!version || (body.fileId !== undefined && version.file?.fileId !== body.fileId) || (body.authors !== undefined && !sameAuthors(version, body.authors)) || (body.reportingPeriod !== undefined && (version.reportingPeriod ?? null) !== body.reportingPeriod)) throw new TypeError('The version was not changed as asked.');
+      if (!version || (body.fileId !== undefined && version.file?.fileId !== body.fileId) || (body.authors !== undefined && !sameAuthors(version, body.authors)) || (body.reportingPeriod !== undefined && (version.reportingPeriod ?? null) !== body.reportingPeriod) || (body.lessons !== undefined && !sameLessons(version, body.lessons))) throw new TypeError('The version was not changed as asked.');
       return document;
     },
   }),

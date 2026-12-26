@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { loadLessons, parseDocument } from '../../src/modules/education/education.lessons.js';
 import { toExcerpt } from '../../src/modules/education/education.mapper.js';
-import { isOutOfScope } from '../../src/modules/education/education.rules.js';
+import { gateLessons, isOutOfScope, isTrustedSource, MAX_KNOWLEDGE_CHARS } from '../../src/modules/education/education.rules.js';
 
 const lessons = loadLessons();
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8')).cases;
@@ -44,6 +44,29 @@ describe('refusal rules', () => {
   test('no question that the lessons answer is refused', () => {
     expect(ANSWERABLE).toHaveLength(56);
     expect(ANSWERABLE.filter((item) => isOutOfScope(item.question))).toEqual([]);
+  });
+});
+
+describe('which lessons the assistant may use', () => {
+  test.each([
+    ['https://www.ojk.go.id/id/kanal/pasar-modal', true],
+    ['https://idx.co.id/id/produk/saham', true],
+    ['http://www.ojk.go.id/', false], // not https
+    ['https://ojk.go.id.example.com/', false],
+    ['https://notojk.go.id/', false],
+    ['https://example.com/?from=ojk.go.id', false],
+    ['https://ojk.go.id@example.com/', false],
+    ['not a link', false],
+    [null, false],
+  ])('%s: %s', (url, trusted) => {
+    expect(isTrustedSource(url)).toBe(trusted);
+  });
+
+  test('no official source or no room left: held back, and a smaller lesson after it still fits', () => {
+    const lesson = (canonicalUrl, size) => ({ sourceCode: 'RESEARCH_1', canonicalUrl, sectionTitle: '', body: 'x'.repeat(size) });
+    const official = 'https://www.ojk.go.id/';
+    const gated = gateLessons([lesson(null, 10), lesson(official, MAX_KNOWLEDGE_CHARS - 10), lesson(official, 11), lesson(official, 10)]);
+    expect(gated.map((item) => item.withheld)).toEqual(['NO_TRUSTED_SOURCE', null, 'LIMIT_REACHED', null]);
   });
 });
 

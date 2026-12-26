@@ -3,7 +3,7 @@ import { RequireSession } from './guards.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { PublicLayout } from './layouts/PublicLayout.jsx';
 import { StaffLayout } from './layouts/StaffLayout.jsx';
-import { ServiceControlsRoute, ServiceStatusRoute, StaffAccessRoute, StaffAuditLogRoute, StaffDashboardRoute, StaffGuideRoute, StaffModerationQueueRoute, StaffModerationRevisionRoute, StaffModerationUserRoute, StaffResearchAuthorsRoute, StaffResearchDocumentRoute, StaffResearchListRoute, StaffResearchNewRoute, StaffSettingsRoute, StaffSupportCaseRoute, StaffSupportQueueRoute } from './pages/StaffRoutes.jsx';
+import { ServiceControlsRoute, ServiceStatusRoute, StaffAccessRoute, StaffAssistantKnowledgeRoute, StaffAuditLogRoute, StaffDashboardRoute, StaffGuideRoute, StaffModerationQueueRoute, StaffModerationRevisionRoute, StaffModerationUserRoute, StaffResearchAuthorsRoute, StaffResearchDocumentRoute, StaffResearchListRoute, StaffResearchNewRoute, StaffSettingsRoute, StaffSupportCaseRoute, StaffSupportQueueRoute } from './pages/StaffRoutes.jsx';
 import { RequireStaffGrant } from './StaffGrantGuard.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { CommunityRoute } from './pages/CommunityRoute.jsx';
@@ -105,7 +105,7 @@ export function AppRoutes() {
           <Route index element={<StaffDashboardRoute />} />
           <Route element={<RequireStaffGrant page="moderation" />}><Route path="moderasi" element={<StaffModerationQueueRoute />} /><Route path="moderasi/revisi/:postRevisionId" element={<StaffModerationRevisionRoute />} /><Route path="moderasi/pengguna/:userId" element={<StaffModerationUserRoute />} /></Route>
           <Route element={<RequireStaffGrant page="support" />}><Route path="dukungan" element={<StaffSupportQueueRoute />} /><Route path="dukungan/:caseId" element={<StaffSupportCaseRoute />} /></Route>
-          <Route element={<RequireStaffGrant page="research" />}><Route path="riset" element={<StaffResearchListRoute />} /><Route path="riset/baru" element={<StaffResearchNewRoute />} /><Route path="riset/penulis" element={<StaffResearchAuthorsRoute />} /><Route path="riset/:documentId" element={<StaffResearchDocumentRoute />} /></Route>
+          <Route element={<RequireStaffGrant page="research" />}><Route path="riset" element={<StaffResearchListRoute />} /><Route path="riset/baru" element={<StaffResearchNewRoute />} /><Route path="riset/penulis" element={<StaffResearchAuthorsRoute />} /><Route path="riset/pengetahuan" element={<StaffAssistantKnowledgeRoute />} /><Route path="riset/:documentId" element={<StaffResearchDocumentRoute />} /></Route>
           <Route element={<RequireStaffGrant page="serviceControls" />}><Route path="kontrol-simulasi" element={<ServiceControlsRoute />} /></Route>
           <Route element={<RequireStaffGrant page="serviceStatus" />}><Route path="status-layanan" element={<ServiceStatusRoute />} /></Route>
           <Route path="log-audit" element={<StaffAuditLogRoute />} />

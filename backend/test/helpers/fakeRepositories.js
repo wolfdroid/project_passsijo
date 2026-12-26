@@ -66,6 +66,7 @@ export function createStore() {
         },
       ],
       serviceEvents: [],
+      publishedLessons: [],
       auditEvents: [],
       opsBacklogs: {
         outbox: { due: 0, oldestDueAt: null, expiredClaims: 0, dead: 0 },
@@ -478,5 +479,8 @@ export function createFakeRepositories(store) {
     countValidationViolations: async () => d().validationViolations,
   };
 
-  return { auth, device, outbox, accounts, market, serviceControls, audit, opsStatus };
+  /** Only what the assistant reads; the workflow is tested on Oracle. */
+  const research = { listPublishedLessons: async () => structuredClone(d().publishedLessons) };
+
+  return { auth, device, outbox, accounts, market, serviceControls, audit, opsStatus, research };
 }

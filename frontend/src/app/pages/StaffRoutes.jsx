@@ -8,6 +8,7 @@ import { OpsStatusScreen } from '../../features/staffOps/OpsStatusScreen.jsx';
 import { ServiceControlsScreen } from '../../features/staffOps/ServiceControlsScreen.jsx';
 import { AuthorsScreen } from '../../features/staffResearch/AuthorsScreen.jsx';
 import { DocumentScreen } from '../../features/staffResearch/DocumentScreen.jsx';
+import { KnowledgeScreen } from '../../features/staffResearch/KnowledgeScreen.jsx';
 import { NewDocumentScreen } from '../../features/staffResearch/NewDocumentScreen.jsx';
 import { ResearchListScreen } from '../../features/staffResearch/ResearchListScreen.jsx';
 import { ModerationQueueScreen } from '../../features/staffModeration/ModerationQueueScreen.jsx';
@@ -168,6 +169,16 @@ export function StaffResearchAuthorsRoute() {
   return (
     <StaffLinkContext.Provider value={renderLink}>
       <AuthorsScreen key={keyOf(useAuthStore((state) => state.generation))} user={user} />
+    </StaffLinkContext.Provider>
+  );
+}
+
+/** Route element of /staff/riset/pengetahuan: what the AI assistant knows. */
+export function StaffAssistantKnowledgeRoute() {
+  const user = useAuthStore((state) => state.user);
+  return (
+    <StaffLinkContext.Provider value={renderLink}>
+      <KnowledgeScreen key={keyOf(useAuthStore((state) => state.generation))} user={user} />
     </StaffLinkContext.Provider>
   );
 }

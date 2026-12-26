@@ -65,7 +65,9 @@ tags:
       RESEARCH_PUBLISHER role; approving needs a second publisher (four eyes).
   - name: Education
     description: |
-      Education chatbot: answers from the BIONS education material only (Gemini reads every lesson).
+      Education chatbot: answers from approved lessons only (Gemini reads all of them, and a second
+      Gemini call checks every reply against them). Research publishers add lessons with an EDUCATION
+      research version; without an official source a lesson is held back.
       No portfolio or account data is read, and questions are not stored.
   - name: Transfers
   - name: Portfolio
@@ -181,8 +183,8 @@ components:
       type: object
       required: [status, answer, citations, notice]
       properties:
-        status: { type: string, enum: [ANSWERED, NOT_FOUND, OUT_OF_SCOPE] }
-        answer: { type: [string, 'null'] }
+        status: { type: string, enum: [ANSWERED, CHAT, NOT_FOUND, OUT_OF_SCOPE], description: CHAT is small talk. Only ANSWERED has citations. }
+        answer: { type: [string, 'null'], description: 'The checked reply; null for NOT_FOUND and OUT_OF_SCOPE when there is none to show (then show `notice`).' }
         citations:
           type: array
           maxItems: 3
@@ -200,6 +202,27 @@ components:
               truncated: { type: boolean }
               sourceUrl: { type: [string, 'null'] }
         notice: { type: string }
+    AssistantKnowledge:
+      type: object
+      required: [usedChars, maxChars, trustedHosts, lessons]
+      properties:
+        usedChars: { type: integer, description: Characters of the lessons in use. }
+        maxChars: { type: integer, description: What fits in one question; lessons beyond it are held back. }
+        trustedHosts: { type: array, items: { type: string }, description: Official sources; their subdomains count too. }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [sectionTitle, documentTitle, documentId, publisher, sourceUrl, versionNo, publishedAt, withheld]
+            properties:
+              sectionTitle: { type: string }
+              documentTitle: { type: string }
+              documentId: { type: [integer, 'null'], description: The research document; null for the lessons that ship with BIONS. }
+              publisher: { type: [string, 'null'] }
+              sourceUrl: { type: [string, 'null'] }
+              versionNo: { type: integer }
+              publishedAt: { type: [string, 'null'], format: date-time }
+              withheld: { type: [string, 'null'], enum: [NO_TRUSTED_SOURCE, LIMIT_REACHED, null], description: Why the assistant does not use it; null when it does. }
     Error:
       type: object
       required: [error]
@@ -1291,6 +1314,7 @@ components:
               createdAt: { type: string, format: date-time }
               authors: { type: array, items: { $ref: '#/components/schemas/ResearchAuthor' } }
               tradingIdeas: { type: array, items: { $ref: '#/components/schemas/TradingIdea' } }
+              lessons: { type: array, items: { $ref: '#/components/schemas/AssistantLesson' } }
               events:
                 type: array
                 items:
@@ -1333,6 +1357,14 @@ components:
         investmentHorizon: { type: string, maxLength: 200 }
         riskStatement: { type: string, maxLength: 1000 }
 
+    AssistantLesson:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 800 }
+
     ResearchVersionRequest:
       type: object
       additionalProperties: false
@@ -1353,6 +1385,11 @@ components:
               role: { type: string, enum: [LEAD, CO_AUTHOR, REVIEWER] }
               conflictDisclosure: { type: string, maxLength: 1000 }
         tradingIdeas: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/TradingIdeaRequest' }, description: One per stock. }
+        lessons:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/AssistantLesson' }
+          description: Short texts the AI assistant answers from while the version is published. EDUCATION documents only.
 
     AccessGrant:
       type: object
@@ -4270,8 +4307,10 @@ paths:
       description: |
         Price predictions, buy/sell advice and single-stock movement questions are answered
         `OUT_OF_SCOPE` (the clear cases without calling Gemini); a question the material does not cover
-        is `NOT_FOUND`. Gemini names the lessons it used by number; the server writes the `citations`, and
-        an answer that names no lesson becomes `NOT_FOUND`.
+        is `NOT_FOUND`; a greeting or a thank-you is `CHAT`. Gemini names the lessons it used by number; the
+        server writes the `citations`, and an answer that names no lesson becomes `NOT_FOUND`. A second
+        Gemini call checks every reply: one with a fact outside those lessons, or with advice, is never
+        shown (`answer` is null).
         The server keeps no conversation: for a follow-up question send the last answered questions in
         `history`, oldest first. The question and the history are sent to Google's Gemini API; tell the
         user not to type personal data.
@@ -4286,7 +4325,7 @@ paths:
               additionalProperties: false
               required: [question]
               properties:
-                question: { type: string, minLength: 3, maxLength: 300, description: Trimmed. The maximum is EDUCATION_MAX_QUESTION_CHARS. }
+                question: { type: string, minLength: 2, maxLength: 300, description: Trimmed. The maximum is EDUCATION_MAX_QUESTION_CHARS. }
                 language: { type: string, enum: [id, en], default: id }
                 history:
                   type: array
@@ -4297,7 +4336,7 @@ paths:
                     additionalProperties: false
                     required: [question, answer]
                     properties:
-                      question: { type: string, minLength: 3, maxLength: 300 }
+                      question: { type: string, minLength: 2, maxLength: 300 }
                       answer: { type: string, minLength: 1, maxLength: 2000 }
             examples:
               settlement:
@@ -4322,6 +4361,14 @@ paths:
           description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no complete answer)
         '503':
           description: SERVICE_PAUSED (the AI switch is off) or AI_PROVIDER_ERROR (no API key, timeout or rate limit at Gemini)
+  /api/v1/staff/ai/knowledge:
+    get:
+      tags: [Staff, Education]
+      summary: What the education chatbot knows, and what is held back
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AssistantKnowledge' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER)' }
   /api/v1/research:
     get:
       tags: [Research]
@@ -4487,7 +4534,10 @@ paths:
     patch:
       tags: [Staff, Research]
       summary: Change a document's details or stocks
-      description: Fields left out stay as they are. A change of access class applies to every version at once.
+      description: |
+        Fields left out stay as they are. A change of access class applies to every version at once. While a
+        version with lessons for the assistant is IN_REVIEW, APPROVED or PUBLISHED, its source (title,
+        publisher, canonicalUrl, documentType) cannot change.
       parameters:
         - $ref: '#/components/parameters/DocumentId'
       requestBody:
@@ -4499,6 +4549,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER)' }
         '404': { description: RESEARCH_NOT_FOUND }
+        '409': { description: SOURCE_LOCKED }
 
   /api/v1/staff/research/documents/{documentId}/versions:
     post:
@@ -4517,7 +4568,7 @@ paths:
                 - { type: object, required: [fileId, authors] }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/StaffResearchDocument' } } } }
-        '400': { description: 'VALIDATION_FAILED, INVALID_AUTHORS, INVALID_IDEAS or UNKNOWN_SYMBOL' }
+        '400': { description: 'VALIDATION_FAILED, INVALID_AUTHORS, INVALID_IDEAS, LESSONS_NOT_ALLOWED or UNKNOWN_SYMBOL' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER)' }
         '404': { description: RESEARCH_NOT_FOUND or FILE_NOT_FOUND }
@@ -4536,7 +4587,7 @@ paths:
         content: { application/json: { schema: { $ref: '#/components/schemas/ResearchVersionRequest' } } }
       responses:
         '200': { description: Changed, content: { application/json: { schema: { $ref: '#/components/schemas/StaffResearchDocument' } } } }
-        '400': { description: 'VALIDATION_FAILED, INVALID_AUTHORS, INVALID_IDEAS or UNKNOWN_SYMBOL' }
+        '400': { description: 'VALIDATION_FAILED, INVALID_AUTHORS, INVALID_IDEAS, LESSONS_NOT_ALLOWED or UNKNOWN_SYMBOL' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER)' }
         '404': { description: 'RESEARCH_NOT_FOUND, VERSION_NOT_FOUND or FILE_NOT_FOUND' }
@@ -4552,7 +4603,8 @@ paths:
         version published before becomes SUPERSEDED), withdraw (PUBLISHED -> WITHDRAWN, reason needed; the
         document is withdrawn when no version is published any more).
         Four eyes: approve and requestChanges must come from another publisher than the one who submitted.
-        submit, approve and publish need a CLEAN file. A scheduled version is published by the worker
+        submit, approve and publish need a CLEAN file, and an official source (https, on a trusted host)
+        when the version has lessons for the assistant. A scheduled version is published by the worker
         in the approver's name when it is due.
       parameters:
         - $ref: '#/components/parameters/DocumentId'
@@ -4576,7 +4628,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'STAFF_ONLY, MFA_REQUIRED or ROLE_REQUIRED (RESEARCH_PUBLISHER), or SECOND_PERSON_REQUIRED (four eyes)' }
         '404': { description: RESEARCH_NOT_FOUND or VERSION_NOT_FOUND }
-        '409': { description: 'INVALID_WORKFLOW_STATE, FILE_NOT_CLEAN or NOT_YET_DUE' }
+        '409': { description: 'INVALID_WORKFLOW_STATE, FILE_NOT_CLEAN, SOURCE_NOT_TRUSTED or NOT_YET_DUE' }
 
   /api/v1/staff/research/documents/{documentId}/versions/{versionNo}/download:
     get:

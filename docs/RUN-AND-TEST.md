@@ -249,11 +249,13 @@ As `sim.budi`:
 
 1. Put your own key from Google AI Studio in `GEMINI_API_KEY` in `backend/.env`, then restart the API.
 2. As a customer, `POST /ai/education/questions` with `{ "question": "Apa itu satu lot?" }`: `ANSWERED`, with sources.
-3. Ask `"Apa itu saham syariah?"`: `NOT_FOUND`, because the lessons do not cover it. Ask `"Saham apa yang harus saya beli?"`: `OUT_OF_SCOPE`.
+3. Ask `"Apa itu saham syariah?"`: `NOT_FOUND`, because the lessons do not cover it. Ask `"Saham apa yang harus saya beli?"`: `OUT_OF_SCOPE`. Say `"Halo"`: `CHAT`, a short reply without sources.
 4. As staff, switch the `AI` service off and ask again: `503 SERVICE_PAUSED`. Switch it on again.
 5. On the web, start the frontend with `VITE_ENABLE_AI=true` and open the round button in the corner of any customer page: the same answers appear in the chat.
 6. In that chat, ask `Apa itu 1 lot?` and then `Kenapa begitu?`: the second answer is still about lots.
-7. More questions with the lesson each one should cite are in `backend/test/fixtures/education-seed-questions.json` and `education-evaluation.json`.
+7. Add knowledge as staff (needs uploads and the ClamAV scanner). As `sim.analis`, open **Riset** on the web, make an `EDUCATION` document with public access and a link to an official source (for example a page on `ojk.go.id`), start a version with the source PDF and one lesson about sharia stocks, and submit it. As `sim.editor`, approve and publish it. Ask step 3 again: `ANSWERED`, with your document as the source. Withdraw the version and ask once more: `NOT_FOUND`.
+8. **Riset > Pengetahuan asisten** lists every lesson, the ones held back and why. The lessons of `investing-basics.md` are held back until its `publisher` and `canonical_url` are filled in.
+9. More questions with the lesson each one should cite are in `backend/test/fixtures/education-seed-questions.json` and `education-evaluation.json`. Those for `INVESTING_BASICS` answer `NOT_FOUND` until then.
 
 ### Things that should be refused
 

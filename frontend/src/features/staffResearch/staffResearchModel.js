@@ -72,7 +72,7 @@ export function describeDownloadError(error, language) {
 export const describeCheckError = (error, language) => wordsIn(RESEARCH_MESSAGES, language)(known(`check.${error?.status}`) ? `check.${error.status}` : 'check.other');
 
 export const EMPTY_DOCUMENT_DRAFT = Object.freeze({ title: '', publisher: '', accessClass: null, licenseReference: '', documentType: null, canonicalUrl: '', symbols: '' });
-export const EMPTY_VERSION_DRAFT = Object.freeze({ fileId: '', reportingPeriod: '', authors: [] });
+export const EMPTY_VERSION_DRAFT = Object.freeze({ fileId: '', reportingPeriod: '', authors: [], lessons: [] });
 export const EMPTY_GRANT_DRAFT = Object.freeze({ userId: '', validFrom: '', validUntil: '' });
 export const EMPTY_AUTHOR_DRAFT = Object.freeze({ displayName: '', authorType: null, organization: '', credentialReference: '' });
 
@@ -84,7 +84,7 @@ export function changedFields(draft, document) {
   return Object.keys(was).filter((key) => String(draft[key] ?? '').trim() !== String(was[key] ?? '').trim());
 }
 /** The draft of the version form from a version the server sent. */
-export const draftOfVersion = (version) => ({ fileId: version.file ? String(version.file.fileId) : '', reportingPeriod: version.reportingPeriod ?? '', authors: version.authors.map((author) => ({ authorId: author.authorId, role: author.role, conflictDisclosure: author.conflictDisclosure })) });
+export const draftOfVersion = (version) => ({ fileId: version.file ? String(version.file.fileId) : '', reportingPeriod: version.reportingPeriod ?? '', authors: version.authors.map((author) => ({ authorId: author.authorId, role: author.role, conflictDisclosure: author.conflictDisclosure })), lessons: version.lessons });
 
 /** A short text that changes when what the publisher looked at changes (the statuses, the file states, the events and the grants): a confirmation opened on another stamp can not send. */
 export const documentStamp = (document) => JSON.stringify([document.documentId, document.status, document.accessClass, document.versions.map((version) => [version.versionNo, version.status, version.file?.fileId ?? null, version.file?.status ?? null, version.events.length])]);

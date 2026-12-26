@@ -138,9 +138,17 @@ function readIdeas(list, issues) {
   return out;
 }
 
+/** At most 20 lessons for the assistant, each with a title and a text. */
+function readLessons(list, issues) {
+  const lessons = Array.isArray(list) && list.length <= 20 ? list.map((lesson) => (isObject(lesson) && Object.keys(lesson).every((key) => ['title', 'body'].includes(key)) ? { title: plain(lesson.title, { max: 200, maxBytes: 500, required: true }).value, body: plain(lesson.body, { max: 800, required: true }).value } : {})) : [{}];
+  if (lessons.every((lesson) => lesson.title && lesson.body)) return lessons;
+  issues.push(issue('lessons', 'INVALID_VALUE', 'At most 20 lessons, each with a title (200 characters) and a text (800 characters).'));
+  return undefined;
+}
+
 function readVersion(body, { creating }) {
   if (!isObject(body)) return { response: validationError([issue(null, 'INVALID_TYPE', 'The body must be an object.')]) };
-  const issues = unknownKeys(body, ['fileId', 'reportingPeriod', 'authors', 'tradingIdeas']);
+  const issues = unknownKeys(body, ['fileId', 'reportingPeriod', 'authors', 'tradingIdeas', 'lessons']);
   const value = {};
   if (body.fileId !== undefined || creating) {
     if (!isSafeId(body.fileId)) issues.push(issue('fileId', 'INVALID_VALUE', 'fileId must be a positive whole number.'));
@@ -154,6 +162,7 @@ function readVersion(body, { creating }) {
   if (body.authors !== undefined || creating) value.authors = readAuthors(body.authors, issues);
   if (body.tradingIdeas !== undefined) value.tradingIdeas = readIdeas(body.tradingIdeas, issues);
   else if (creating) value.tradingIdeas = [];
+  if (body.lessons !== undefined) value.lessons = readLessons(body.lessons, issues);
   if (!creating && Object.keys(body).length === 0) issues.push(issue(null, 'TOO_SMALL', 'Send at least one field to change.'));
   return issues.length > 0 ? { response: validationError(issues) } : { value };
 }

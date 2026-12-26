@@ -10,6 +10,8 @@
  *
  * - Four eyes: the person who approves (or asks for changes) must not be the one who submitted.
  * - A version can only be submitted, approved and published while its file is CLEAN (scanned).
+ * - A version may carry lessons: short texts the AI assistant answers from once the version is
+ *   published. Those need an EDUCATION document with a link to an official source.
  * - Customers see PUBLISHED and SUPERSEDED versions of documents they may read; never drafts or
  *   withdrawn versions.
  */
@@ -32,6 +34,9 @@ export const READABLE_STATES = ['PUBLISHED', 'SUPERSEDED'];
 export const MAX_SYMBOLS = 10;
 export const MAX_AUTHORS = 10;
 export const MAX_IDEAS = 10;
+export const MAX_LESSONS = 20;
+/** As long as the excerpt a customer sees under an answer, so the whole lesson can be checked there. */
+export const MAX_LESSON_CHARS = 800;
 
 /** Is an access grant active at `now`? (valid_from <= now < valid_until, not revoked) */
 export function grantActive(grant, now) {
@@ -57,15 +62,18 @@ export function mayRead({ accessClass, role, hasGrant }) {
  * The next state for a workflow action, or the reason it is not allowed.
  * @param {string} action one of WORKFLOW_ACTIONS
  * @param {{ status: string, actorUserId: number, submittedBy: number | null, fileStatus: string | null,
- *           scheduledPublishAt: string | null, now: Date }} state
+ *           scheduledPublishAt: string | null, now: Date, lessonsWithoutSource?: boolean }} state
  * @returns {{ problem: { status: number, code: string, message: string } } | { newStatus: string, eventType: string }}
  */
-export function planTransition(action, { status, actorUserId, submittedBy, fileStatus, scheduledPublishAt, now }) {
+export function planTransition(action, { status, actorUserId, submittedBy, fileStatus, scheduledPublishAt, now, lessonsWithoutSource = false }) {
   const notAllowed = (allowed) => ({
     problem: { status: 409, code: 'INVALID_WORKFLOW_STATE', message: `This step needs a version in ${allowed.join(' or ')}; it is ${status}.` },
   });
   const fileNotClean = {
     problem: { status: 409, code: 'FILE_NOT_CLEAN', message: 'The PDF of this version has not passed the virus scan.' },
+  };
+  const noSource = {
+    problem: { status: 409, code: 'SOURCE_NOT_TRUSTED', message: 'Lessons for the assistant need an EDUCATION document with a link to an official source.' },
   };
   const secondPerson = {
     problem: { status: 403, code: 'SECOND_PERSON_REQUIRED', message: 'Another research publisher must review a version you submitted.' },
@@ -75,6 +83,7 @@ export function planTransition(action, { status, actorUserId, submittedBy, fileS
     case 'submit':
       if (!EDITABLE_STATES.includes(status)) return notAllowed(EDITABLE_STATES);
       if (fileStatus !== 'CLEAN') return fileNotClean;
+      if (lessonsWithoutSource) return noSource;
       return { newStatus: 'IN_REVIEW', eventType: 'SUBMITTED' };
     case 'requestChanges':
       if (status !== 'IN_REVIEW') return notAllowed(['IN_REVIEW']);
@@ -84,10 +93,12 @@ export function planTransition(action, { status, actorUserId, submittedBy, fileS
       if (status !== 'IN_REVIEW') return notAllowed(['IN_REVIEW']);
       if (submittedBy === actorUserId) return secondPerson;
       if (fileStatus !== 'CLEAN') return fileNotClean;
+      if (lessonsWithoutSource) return noSource;
       return { newStatus: 'APPROVED', eventType: 'APPROVED' };
     case 'publish':
       if (status !== 'APPROVED') return notAllowed(['APPROVED']);
       if (fileStatus !== 'CLEAN') return fileNotClean;
+      if (lessonsWithoutSource) return noSource;
       if (scheduledPublishAt && Date.parse(scheduledPublishAt) > now.getTime()) {
         return { problem: { status: 409, code: 'NOT_YET_DUE', message: `This version is scheduled for ${scheduledPublishAt}.` } };
       }

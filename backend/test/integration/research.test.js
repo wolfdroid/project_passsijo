@@ -7,6 +7,7 @@
  *     research are refused before anything is stored
  *   - the research workflow with four eyes, scheduled publishing, superseding and withdrawing
  *   - who can read: ENTITLED needs an active grant, INTERNAL is staff only
+ *   - lessons for the assistant: an official source, a second person, and used only while published
  *
  * Needs PASSSIJO_TEST (see oracleTestApp.js) and ClamAV (README: "ClamAV"). Without CLAMAV_HOST
  * the tests that need a scanner are skipped.
@@ -337,6 +338,44 @@ describeOracle('Slice D2 uploads and research on Oracle', () => {
         'RESEARCH_VERSION_WITHDRAWN',
       ]),
     );
+  });
+
+  scannerTest('lessons for the assistant: official source, locked after submission, used only while published', async () => {
+    const authors = [{ authorId, role: 'LEAD', conflictDisclosure: 'Tidak ada.' }];
+    const title = `Pelajaran uji ${Date.now()}`;
+    const newDocument = (documentType) =>
+      analyst.api
+        .post('/api/v1/staff/research/documents', { title, publisher: 'OJK', accessClass: 'PUBLIC', licenseReference: 'SIM-LIC-TEST', documentType })
+        .expect(201);
+    const lessons = [{ title: 'Reksa dana syariah', body: 'Dikelola menurut prinsip syariah.\nDiawasi.' }, { title: 'Kedua', body: 'Isi kedua.' }];
+
+    const company = (await newDocument('COMPANY')).body.documentId;
+    const fileId = await cleanResearchPdf(analyst, `lessons-${title}`);
+    const refused = await analyst.api.post(`/api/v1/staff/research/documents/${company}/versions`, { fileId, authors, lessons }).expect(400);
+    expect(refused.body.error.code).toBe('LESSONS_NOT_ALLOWED');
+
+    const documentId = (await newDocument('EDUCATION')).body.documentId;
+    const path = `/api/v1/staff/research/documents/${documentId}`;
+    const created = await analyst.api.post(`${path}/versions`, { fileId, authors, lessons }).expect(201);
+    expect(created.body.versions[0].lessons).toEqual(lessons);
+    const changed = await analyst.api.patch(`${path}/versions/1`, { lessons: lessons.slice(0, 1) }).expect(200);
+    expect(changed.body.versions[0].lessons).toEqual(lessons.slice(0, 1));
+
+    expect((await workflow(analyst, documentId, 1, { action: 'submit' }).expect(409)).body.error.code).toBe('SOURCE_NOT_TRUSTED');
+    await analyst.api.patch(path, { canonicalUrl: 'https://www.ojk.go.id/id/syariah' }).expect(200);
+    await workflow(analyst, documentId, 1, { action: 'submit' }).expect(200);
+    expect((await analyst.api.patch(path, { publisher: 'Blog' }).expect(409)).body.error.code).toBe('SOURCE_LOCKED');
+    await analyst.api.patch(path, { symbols: ['BNSA'] }).expect(200);
+    await workflow(editor, documentId, 1, { action: 'approve' }).expect(200);
+
+    const known = async () => (await editor.api.get('/api/v1/staff/ai/knowledge').expect(200)).body.lessons.filter((lesson) => lesson.documentId === documentId);
+    expect(await known()).toEqual([]);
+    await workflow(editor, documentId, 1, { action: 'publish' }).expect(200);
+    expect(await known()).toEqual([
+      expect.objectContaining({ sectionTitle: 'Reksa dana syariah', documentTitle: title, publisher: 'OJK', sourceUrl: 'https://www.ojk.go.id/id/syariah', versionNo: 1, withheld: null }),
+    ]);
+    await workflow(editor, documentId, 1, { action: 'withdraw', reason: 'Sumber diperbarui oleh OJK.' }).expect(200);
+    expect(await known()).toEqual([]);
   });
 
   /** A published version of a new document, written by analyst and approved by editor. */

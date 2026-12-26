@@ -26,15 +26,15 @@ const read = (file) => readFileSync(join(root, file), 'utf8');
 const code = (file) => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const production = (file) => !/\.test\.jsx?$/.test(file);
 
-describe('the 15 Staff reads', () => {
+describe('the 16 Staff reads', () => {
   const SAMPLES = {
     opsStatus: '/staff/ops/status', serviceControls: '/staff/ops/service-controls', deadOutbox: '/staff/ops/outbox/dead', supportCases: '/staff/support/cases', supportCase: '/staff/support/cases/5',
     moderationQueue: '/staff/moderation/queue', moderationRevision: '/staff/moderation/revisions/5', moderationRestrictions: '/staff/moderation/users/5/restrictions', moderationAttachment: '/staff/moderation/revisions/5/attachments/6',
     researchDocuments: '/staff/research/documents', researchDocument: '/staff/research/documents/5', researchGrants: '/staff/research/documents/5/grants', researchAuthors: '/staff/research/authors',
-    researchReview: '/staff/research/documents/5/versions/6/download', researchUploadStatus: '/uploads/5',
+    researchReview: '/staff/research/documents/5/versions/6/download', researchUploadStatus: '/uploads/5', assistantKnowledge: '/staff/ai/knowledge',
   };
 
-  it('are exactly these fifteen, each with its own path shape, and only the two files are read as a file', () => {
+  it('are exactly these sixteen, each with its own path shape, and only the two files are read as a file', () => {
     expect(STAFF_READ_OPERATIONS.map((operation) => operation.name)).toEqual(Object.keys(SAMPLES));
     expect(STAFF_READ_OPERATIONS.filter((operation) => operation.binary === true).map((operation) => operation.name)).toEqual(['moderationAttachment', 'researchReview']);
     expect(Object.isFrozen(STAFF_READ_OPERATIONS)).toBe(true);
@@ -55,7 +55,7 @@ describe('the 15 Staff reads', () => {
       '/staff', '/staff/', '/staff/me', '/staff/audit', '/staff/audit-log', '/staff/roles', '/staff/users', '/staff/users/5', '/staff/ops', '/staff/ops/outbox', '/staff/ops/outbox/5/replay', '/staff/ops/service-controls/AI',
       '/staff/support/cases/5/messages', '/staff/support/cases/5/assign', '/staff/support/cases/0', '/staff/support/cases/01', '/staff/support/cases/-1', '/staff/moderation', '/staff/moderation/actions', '/staff/moderation/revisions/5/actions',
       '/staff/moderation/restrictions/5/revoke', '/staff/moderation/users/5', '/staff/research', '/staff/research/uploads', '/staff/research/documents/5/versions', '/staff/research/documents/5/versions/6', '/staff/research/documents/5/versions/6/workflow',
-      '/staff/research/documents/5/grants/6/revoke', '/staff/research/authors/5', '/uploads', '/uploads/0', '/uploads/5/extra', '/uploads/abc', '/orders', '/me', '/research/5', '/staff/../orders', '/staff/ops/status/', '//staff/ops/status', 'staff/ops/status',
+      '/staff/research/documents/5/grants/6/revoke', '/staff/research/authors/5', '/staff/ai', '/staff/ai/knowledge/1', '/uploads', '/uploads/0', '/uploads/5/extra', '/uploads/abc', '/orders', '/me', '/research/5', '/staff/../orders', '/staff/ops/status/', '//staff/ops/status', 'staff/ops/status',
       '/staff/research/documents/99999999999999999', '/staff/ops/status%2F..', null, 5,
     ]) expect(() => transport.get(path), String(path)).toThrow(expect.objectContaining({ code: 'INVALID_REQUEST' }));
     for (const options of [{ headers: { Authorization: 'x' } }, { body: '{}' }, { method: 'POST' }, { auth: 'none' }, { parseAs: 'blob' }, { query: { page: 1 } }]) expect(() => transport.get('/staff/ops/status', options), JSON.stringify(options)).toThrow(expect.objectContaining({ code: 'INVALID_REQUEST' }));
@@ -173,7 +173,7 @@ describe('the Staff pages and the grants that open them (independent of the app\
     const routes = code('src/app/routes.jsx');
     for (const page of ['moderation', 'support', 'research', 'serviceControls', 'serviceStatus']) expect(routes, page).toContain(`<RequireStaffGrant page="${page}" />`);
     const staffPaths = [...routes.matchAll(/path="((?:moderasi|dukungan|riset|kontrol-simulasi|status-layanan)[^"]*)"/g)].map((match) => match[1]);
-    expect(staffPaths.sort()).toEqual(['dukungan', 'dukungan/:caseId', 'kontrol-simulasi', 'moderasi', 'moderasi/pengguna/:userId', 'moderasi/revisi/:postRevisionId', 'riset', 'riset/:documentId', 'riset/baru', 'riset/penulis', 'status-layanan']);
+    expect(staffPaths.sort()).toEqual(['dukungan', 'dukungan/:caseId', 'kontrol-simulasi', 'moderasi', 'moderasi/pengguna/:userId', 'moderasi/revisi/:postRevisionId', 'riset', 'riset/:documentId', 'riset/baru', 'riset/pengetahuan', 'riset/penulis', 'status-layanan']);
   });
 });
 

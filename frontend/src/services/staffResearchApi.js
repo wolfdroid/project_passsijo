@@ -1,9 +1,9 @@
 import { AppError, ERROR_CODES } from './appError.js';
 import { isValidId } from '../utils/identifiers.js';
-import { DOCUMENT_STATUSES, normalizeAuthorList, normalizeGrantList, normalizeStaffDocument, normalizeStaffDocumentPage, normalizeStoredFile } from '../utils/staffResearchContract.js';
+import { DOCUMENT_STATUSES, normalizeAuthorList, normalizeGrantList, normalizeKnowledge, normalizeStaffDocument, normalizeStaffDocumentPage, normalizeStoredFile } from '../utils/staffResearchContract.js';
 
 /**
- * The six READS of Staff Research (Batch 21f) on the staff read transport (staffReadTransport.js): the list of documents, one document with every version, the grants of a document, the authors, the scan state of an upload and the review PDF.
+ * The seven READS of Staff Research (Batch 21f) on the staff read transport (staffReadTransport.js): the list of documents, one document with every version, the grants of a document, the authors, the scan state of an upload, the review PDF and what the assistant knows.
  * Each makes ONE GET, nothing is kept, nothing is polled (the scan state is read when the publisher asks). It does NOT use the customer Research reads (they never answer a draft, a workflow event or a grant). A failure of the transport is passed on as
  * its AppError (a 403 stays a 403 for the screen to word, a 404 too); an answer that is not what the contract promises is INVALID_RESPONSE and the text of the problem is never shown. Nothing a person wrote is put in an error.
  *
@@ -44,6 +44,10 @@ export function createStaffResearchApi(transport) {
     /** @param {{ signal?: AbortSignal }} [input] */
     listAuthors({ signal } = {}) {
       return read('/staff/research/authors', normalizeAuthorList, { signal });
+    },
+    /** @param {{ signal?: AbortSignal }} [input] */
+    getKnowledge({ signal } = {}) {
+      return read('/staff/ai/knowledge', normalizeKnowledge, { signal });
     },
     /** @param {{ fileId: number, signal?: AbortSignal }} input the scan state of an upload of THIS publisher (another person's file is 404) */
     getUpload({ fileId, signal } = {}) {

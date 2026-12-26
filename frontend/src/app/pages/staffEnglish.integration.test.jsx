@@ -66,7 +66,7 @@ const open = async (path, username = 'staf_semua_peran') => {
 describe('the staff console in English', () => {
   it.each([
     '/staff', '/staff/dukungan', '/staff/dukungan/901', '/staff/dukungan/902', '/staff/moderasi', '/staff/moderasi/revisi/212002', '/staff/moderasi/revisi/212001', '/staff/moderasi/pengguna/102', '/staff/moderasi/pengguna/9',
-    '/staff/riset', '/staff/riset/baru', '/staff/riset/penulis', '/staff/riset/106', '/staff/riset/103', ...['', '?tab=versi', '?tab=akses', '?tab=riwayat'].flatMap((tab) => [`/staff/riset/108${tab}`, `/staff/riset/103${tab}`]), '/staff/riset/112?tab=versi',
+    '/staff/riset', '/staff/riset/baru', '/staff/riset/penulis', '/staff/riset/pengetahuan', '/staff/riset/106', '/staff/riset/103', ...['', '?tab=versi', '?tab=akses', '?tab=riwayat'].flatMap((tab) => [`/staff/riset/108${tab}`, `/staff/riset/103${tab}`]), '/staff/riset/112?tab=versi',
     '/staff/status-layanan', '/staff/kontrol-simulasi', '/staff/log-audit', '/staff/peran-akses', '/staff/panduan', '/staff/pengaturan', '/staff/tidak-ada',
   ])('%s has no sentence of the app left in Indonesian', async (path) => {
     await open(path);

@@ -184,6 +184,7 @@ async function versionView(documentId, version) {
     createdAt: version.createdAt,
     authors: version.authors.map(readableAuthor),
     tradingIdeas: structuredClone(version.tradingIdeas),
+    lessons: structuredClone(version.lessons),
     events: version.events.map((event) => ({ eventType: event.eventType, actorUserId: event.actorUserId, actorUsername: usernameOf(event.actorUserId), occurredAt: event.occurredAt, reason: event.reason ?? null, supersedesVersionId: event.supersedesVersionId ?? null })),
   };
 }
@@ -234,12 +235,30 @@ export async function updateDocument(documentId, changes) {
     const unknown = symbolProblem(changes.symbols);
     if (unknown) return unknown;
   }
+  const moved = SOURCE_FIELDS.some((field) => changes[field] !== undefined && (changes[field] ?? null) !== (document[field] ?? null));
+  if (moved && meta.get(documentId).versions.some((version) => ['IN_REVIEW', 'APPROVED', 'PUBLISHED'].includes(version.status) && version.lessons.length > 0)) return error(409, 'SOURCE_LOCKED', "The assistant's lessons were reviewed with this source. Withdraw the version first.");
   for (const [key, value] of Object.entries(changes)) if (value !== undefined) document[key] = key === 'symbols' ? [...value] : value;
   committedWrites += 1;
   return { result: await documentView(documentId) };
 }
 
-function contentProblem({ authors: list, tradingIdeas }) {
+/** The official sites the backend accepts as the source of a lesson (education.rules.js), with their subdomains, over https. */
+export const TRUSTED_HOSTS = ['ojk.go.id', 'idx.co.id', 'ksei.co.id', 'idclear.co.id', 'bi.go.id', 'kemenkeu.go.id', 'lps.go.id'];
+function isTrustedSource(link) {
+  const url = URL.canParse(link) ? new URL(link) : null;
+  return url?.protocol === 'https:' && TRUSTED_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
+}
+const SOURCE_FIELDS = ['title', 'publisher', 'canonicalUrl', 'documentType'];
+
+/** What the assistant may use: the lessons of a PUBLISHED version of an EDUCATION document that every customer may read. */
+export const publishedLessons = () => researchForStaff().documents
+  .filter((document) => document.documentType === 'EDUCATION' && document.accessClass === 'PUBLIC')
+  .flatMap((document) => (meta.get(document.documentId)?.versions ?? []).filter((version) => version.status === 'PUBLISHED').flatMap((version) => version.lessons.map((lesson) => ({
+    sectionTitle: lesson.title, body: lesson.body, documentId: document.documentId, documentTitle: document.title, publisher: document.publisher, sourceUrl: document.canonicalUrl, versionNo: version.versionNo, publishedAt: version.publishedAt,
+  }))));
+
+function contentProblem({ authors: list, tradingIdeas, lessons }, document) {
+  if (lessons?.length && document.documentType !== 'EDUCATION') return error(400, 'LESSONS_NOT_ALLOWED', 'Only an EDUCATION document can have lessons for the assistant.');
   if (list) {
     const bad = (message) => error(400, 'INVALID_AUTHORS', message);
     if (list.length === 0) return bad('A version needs at least one author.');
@@ -262,17 +281,17 @@ function lockFile(userId, fileId) {
 }
 
 /** POST /staff/research/documents/{id}/versions */
-export async function createVersion({ staffUserId, documentId, fileId, reportingPeriod = null, authors: list, tradingIdeas = [] }) {
+export async function createVersion({ staffUserId, documentId, fileId, reportingPeriod = null, authors: list, tradingIdeas = [], lessons = [] }) {
   const record = meta.get(documentId);
   if (!record || !documentOf(documentId)) return error(404, 'RESEARCH_NOT_FOUND', 'Research document not found.');
   const open = record.versions.find((version) => OPEN_STATES.includes(version.status));
   if (open) return error(409, 'VERSION_IN_PROGRESS', `Version ${open.versionNo} is still ${open.status}; finish it first.`, { versionNo: open.versionNo, status: open.status });
-  const problem = contentProblem({ authors: list, tradingIdeas });
+  const problem = contentProblem({ authors: list, tradingIdeas, lessons }, documentOf(documentId));
   if (problem) return problem;
   const locked = lockFile(staffUserId, fileId);
   if (locked.error) return locked.error;
   const versionNo = Math.max(0, ...record.versions.map((version) => version.versionNo)) + 1;
-  record.versions.push({ versionNo, status: 'DRAFT', reportingPeriod, publishedAt: null, scheduledPublishAt: null, approvedByUserId: null, fileId, authors: structuredClone(list), tradingIdeas: structuredClone(tradingIdeas), createdAt: nowIso(), events: [{ eventType: 'DRAFT_CREATED', actorUserId: staffUserId, occurredAt: nowIso(), reason: null }] });
+  record.versions.push({ versionNo, status: 'DRAFT', reportingPeriod, publishedAt: null, scheduledPublishAt: null, approvedByUserId: null, fileId, authors: structuredClone(list), tradingIdeas: structuredClone(tradingIdeas), lessons: structuredClone(lessons), createdAt: nowIso(), events: [{ eventType: 'DRAFT_CREATED', actorUserId: staffUserId, occurredAt: nowIso(), reason: null }] });
   locked.file.usedBy = { documentId, versionNo };
   locked.file.owned = true;
   refresh(documentId);
@@ -292,7 +311,7 @@ export async function updateVersion({ staffUserId, documentId, versionNo, ...cha
   if (absent) return absent;
   const version = findVersion(documentId, versionNo);
   if (!EDITABLE_STATES.includes(version.status)) return error(409, 'INVALID_WORKFLOW_STATE', `Only a version in ${EDITABLE_STATES.join(' or ')} can be changed; it is ${version.status}.`);
-  const problem = contentProblem(changes);
+  const problem = contentProblem(changes, documentOf(documentId));
   if (problem) return problem;
   let locked = null;
   if (changes.fileId !== undefined && changes.fileId !== version.fileId) {
@@ -302,6 +321,7 @@ export async function updateVersion({ staffUserId, documentId, versionNo, ...cha
   if (changes.reportingPeriod !== undefined) version.reportingPeriod = changes.reportingPeriod;
   if (changes.authors) version.authors = structuredClone(changes.authors);
   if (changes.tradingIdeas) version.tradingIdeas = structuredClone(changes.tradingIdeas);
+  if (changes.lessons) version.lessons = structuredClone(changes.lessons);
   if (locked) {
     const old = files.get(version.fileId);
     if (old) old.usedBy = null; // the old file is free again (the backend only counts versions that point to it)
@@ -325,6 +345,8 @@ export async function transition({ staffUserId, documentId, versionNo, action, r
   const submittedBy = lastSubmitter(version);
   const wrongState = (allowed) => error(409, 'INVALID_WORKFLOW_STATE', `This step needs a version in ${allowed.join(' or ')}; it is ${version.status}.`);
   const notClean = error(409, 'FILE_NOT_CLEAN', 'The PDF of this version has not passed the virus scan.');
+  const document = documentOf(documentId);
+  const noSource = version.lessons.length > 0 && !(document.documentType === 'EDUCATION' && isTrustedSource(document.canonicalUrl)) ? error(409, 'SOURCE_NOT_TRUSTED', 'Lessons for the assistant need an EDUCATION document with a link to an official source.') : null;
   const second = error(403, 'SECOND_PERSON_REQUIRED', 'Another research publisher must review a version you submitted.');
   const now = directory.nowMs();
   let next;
@@ -333,6 +355,7 @@ export async function transition({ staffUserId, documentId, versionNo, action, r
     case 'submit':
       if (!EDITABLE_STATES.includes(version.status)) return wrongState(EDITABLE_STATES);
       if (!fileClean) return notClean;
+      if (noSource) return noSource;
       next = 'IN_REVIEW';
       eventType = 'SUBMITTED';
       break;
@@ -346,12 +369,14 @@ export async function transition({ staffUserId, documentId, versionNo, action, r
       if (version.status !== 'IN_REVIEW') return wrongState(['IN_REVIEW']);
       if (submittedBy === staffUserId) return second;
       if (!fileClean) return notClean;
+      if (noSource) return noSource;
       next = 'APPROVED';
       eventType = 'APPROVED';
       break;
     case 'publish':
       if (version.status !== 'APPROVED') return wrongState(['APPROVED']);
       if (!fileClean) return notClean;
+      if (noSource) return noSource;
       if (version.scheduledPublishAt && Date.parse(version.scheduledPublishAt) > now) return error(409, 'NOT_YET_DUE', `This version is scheduled for ${version.scheduledPublishAt}.`);
       next = 'PUBLISHED';
       eventType = 'PUBLISHED';
@@ -491,6 +516,7 @@ function seedFixtures() {
         fileId: file.fileId,
         authors: version.authors.map((author) => ({ authorId: author.authorId, role: author.role, conflictDisclosure: author.conflictDisclosure })),
         tradingIdeas: [],
+        lessons: [],
         createdAt: at,
         events: [ev('DRAFT_CREATED', PUBLISHER_A, at), ev('SUBMITTED', PUBLISHER_A, at), ev('APPROVED', PUBLISHER_B, at), ev('PUBLISHED', PUBLISHER_B, at), ...(version.status === 'SUPERSEDED' ? [ev('SUPERSEDED', PUBLISHER_B, at)] : [])],
       };
@@ -508,7 +534,7 @@ function seedFixtures() {
       stored.usedBy = { documentId, versionNo: 1 };
       stored.owned = true;
       files.set(stored.fileId, stored);
-      versions.push({ versionNo: 1, status: versionStatus, reportingPeriod: 'Kuartal IV 2026', publishedAt: withdrawnAt ? at : null, scheduledPublishAt: null, approvedByUserId: approvedBy, fileId: stored.fileId, authors: [LEAD(2)], tradingIdeas: [], createdAt: at, events: [ev('DRAFT_CREATED', PUBLISHER_A, at), ...events] });
+      versions.push({ versionNo: 1, status: versionStatus, reportingPeriod: 'Kuartal IV 2026', publishedAt: withdrawnAt ? at : null, scheduledPublishAt: null, approvedByUserId: approvedBy, fileId: stored.fileId, authors: [LEAD(2)], tradingIdeas: [], lessons: [], createdAt: at, events: [ev('DRAFT_CREATED', PUBLISHER_A, at), ...events] });
     }
     meta.set(documentId, { createdAt: at, versions });
   };

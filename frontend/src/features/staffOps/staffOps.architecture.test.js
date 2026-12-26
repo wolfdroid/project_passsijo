@@ -78,9 +78,9 @@ describe('the write boundary', () => {
     for (const file of feature.filter((name) => !HOOKS.includes(name))) expect(code(file), file).not.toMatch(/changeServiceControl|replayOutboxEvent|\.request\(|writeTransport/);
   });
 
-  it('the Staff read list has exactly the fifteen GETs of Ops (three), Support (two), Moderation (four) and Research (six), and the customer read transport refuses all of them', () => {
-    expect(STAFF_READ_OPERATIONS.map((operation) => operation.name)).toEqual(['opsStatus', 'serviceControls', 'deadOutbox', 'supportCases', 'supportCase', 'moderationQueue', 'moderationRevision', 'moderationRestrictions', 'moderationAttachment', 'researchDocuments', 'researchDocument', 'researchGrants', 'researchAuthors', 'researchReview', 'researchUploadStatus']);
-    for (const operation of STAFF_READ_OPERATIONS) expect(String(operation.pattern)).toMatch(/\\\/staff\\\/(ops|support|moderation|research)\\\/|\\\/uploads\\\//);
+  it('the Staff read list has exactly the sixteen GETs of Ops (three), Support (two), Moderation (four), Research (six) and the assistant (one), and the customer read transport refuses all of them', () => {
+    expect(STAFF_READ_OPERATIONS.map((operation) => operation.name)).toEqual(['opsStatus', 'serviceControls', 'deadOutbox', 'supportCases', 'supportCase', 'moderationQueue', 'moderationRevision', 'moderationRestrictions', 'moderationAttachment', 'researchDocuments', 'researchDocument', 'researchGrants', 'researchAuthors', 'researchReview', 'researchUploadStatus', 'assistantKnowledge']);
+    for (const operation of STAFF_READ_OPERATIONS) expect(String(operation.pattern)).toMatch(/\\\/staff\\\/(ops|support|moderation|research|ai)\\\/|\\\/uploads\\\//);
     for (const path of ['/staff/ops/status', '/staff/ops/service-controls', '/staff/ops/outbox/dead']) expect(() => getReadTransport().get(path), path).toThrow(expect.objectContaining({ code: 'INVALID_REQUEST' }));
   });
 });
