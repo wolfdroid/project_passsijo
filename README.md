@@ -28,11 +28,12 @@ This page takes you from an empty computer to a running app in about 30 minutes;
 Pick an admin password for the database (letters and numbers, at least 8 characters). Then:
 
 ```powershell
-docker run -d --name oracle-alp -p 1521:1521 -e ORACLE_PWD=<ADMIN_PASSWORD> -v oracle-alp-data:/opt/oracle/oradata container-registry.oracle.com/database/free:23.26.4.0-lite
+docker run -d --name oracle-alp -p 127.0.0.1:1521:1521 -e ORACLE_PWD=<ADMIN_PASSWORD> -v oracle-alp-data:/opt/oracle/oradata container-registry.oracle.com/database/free:23.26.4.0-lite
 ```
 
 - The first start downloads about 2.7 GB and sets up the database. Wait until `docker ps` shows `(healthy)` (a few minutes).
 - The volume `oracle-alp-data` keeps your data when the container stops.
+- `127.0.0.1:` lets only this computer reach the database; without it, anyone on the same Wi-Fi can try to sign in to it. A container made earlier with `-p 1521:1521`: run `docker rm -f oracle-alp`, then the command above again (the volume keeps the data).
 - **After a restart of your computer:** start Docker Desktop, then `docker start oracle-alp`.
 
 ## 3. Create the database user (once)

@@ -23,9 +23,11 @@ import { loginBodySchema, refreshBodySchema, registerBodySchema, verifyCodeBodyS
 export function createAuthRouter({ controller, authenticate, config }) {
   const router = Router();
   const limitSignIn = loginRateLimit(config.auth.loginRateLimitPer15Min);
+  // Its own counter, successes included: a successful request here creates an account.
+  const limitRegister = loginRateLimit(config.auth.loginRateLimitPer15Min, { skipSuccessfulRequests: false });
   const checkOrigin = requireAllowedOrigin(config.http.corsOrigins);
 
-  router.post('/auth/register', limitSignIn, validate({ body: registerBodySchema }), controller.register);
+  router.post('/auth/register', limitRegister, validate({ body: registerBodySchema }), controller.register);
   router.post('/auth/login', limitSignIn, validate({ body: loginBodySchema }), controller.login);
   router.post('/auth/login/verify', limitSignIn, validate({ body: verifyCodeBodySchema }), controller.verifyCode);
   router.post('/auth/refresh', checkOrigin, validate({ body: refreshBodySchema }), controller.refresh);
