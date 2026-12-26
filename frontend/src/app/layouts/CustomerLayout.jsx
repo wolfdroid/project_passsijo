@@ -105,9 +105,8 @@ export function CustomerLayout() {
           </div>
         </PantauanContext.Provider>
       </main>
-
-      <SiteFooter frameClass={FRAME} disclaimer={t('disclaimer')}>{isMock ? <MockDataBadge visible /> : null}</SiteFooter>
     </div>
+    <SiteFooter frameClass={FRAME} disclaimer={t('disclaimer')}>{isMock ? <MockDataBadge visible /> : null}</SiteFooter>
     </NotificationFeedContext.Provider>
   );
 }

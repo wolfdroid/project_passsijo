@@ -31,6 +31,7 @@ describe('PublicLayout', () => {
     expect(screen.getByText('Belum punya akun?')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Tidak terhubung ke bursa, broker, atau rekening bank.');
+    expect(screen.getByRole('contentinfo').closest('.min-h-screen')).toBeNull(); // after the full-height page, so it has the same place on short and long pages
   });
 
   it('the landing page leads to both the sign-in and the registration page', () => {
@@ -91,6 +92,7 @@ describe('CustomerLayout', () => {
       const { unmount } = renderApp(path.replace(/\/$/, ''), { user: CUSTOMER });
       expect(screen.queryByRole('note'), path).not.toBeInTheDocument();
       expect(screen.getByRole('contentinfo'), path).toHaveTextContent('simulasi dan tidak terhubung ke bursa, broker, atau rekening bank');
+      expect(screen.getByRole('contentinfo').closest('.min-h-screen'), path).toBeNull();
       unmount();
     }
   });

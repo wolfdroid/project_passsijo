@@ -18,7 +18,6 @@ const PILL = 'mo-tint focus-ring inline-flex min-h-11 items-center rounded-pill 
  * Layout of the pages a visitor sees before signing in (landing, sign in, register, verify device).
  * Prototype "Masuk": logo, "Belum punya akun? Daftar", content, disclaimer. The simulation strip is not drawn (2026-12-22, at the owner's request).
  * The landing page offers both ways in: "Masuk" and "Daftar".
- * Indonesian only: there is no language switch.
  */
 export function PublicLayout() {
   const { pathname } = useLocation();
@@ -41,6 +40,7 @@ export function PublicLayout() {
   const exit = useExit();
 
   return (
+    <>
     <div className="flex min-h-screen flex-col bg-bg">
       <a href="#konten-utama" className="focus-ring sr-only rounded-sm bg-panel px-4 py-2 font-bold focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50">
         {t('skip')}
@@ -108,7 +108,8 @@ export function PublicLayout() {
           <Outlet />
         </div>
       </main>
-      <SiteFooter frameClass="mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-20" disclaimer={t('public.disclaimer')} />
     </div>
+    <SiteFooter frameClass="mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-20" disclaimer={t('public.disclaimer')} />
+    </>
   );
 }

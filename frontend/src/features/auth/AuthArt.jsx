@@ -12,10 +12,10 @@ const OFFERS = [{ id: 'order', left: 'left-[10%]' }, { id: 'research', left: 'le
  * The picture has no words in it: they are text over it, in the chosen language, sized by the width of the panel (cqw) so they stay in their places.
  * The picture keeps its own proportions and sits at the top of its column, whatever the height of the card beside it: never stretched or cropped.
  */
-export function AuthIllustration() {
+function AuthIllustration() {
   const t = useT(AUTH_MESSAGES);
   return (
-    <div className="@container relative hidden text-on-bright lg:block lg:self-start">
+    <div className="@container relative hidden text-on-bright xl:block xl:self-start">
       <img src={`${BASE}assets/illustrations/masuk-panel-tanpa-teks.webp`} width={1200} height={1161} alt="" className="block aspect-[1200/1161] h-auto w-full rounded-[40px]" />
       <div className="absolute left-[7.7%] top-[9%] w-[45%]">
         <p className="text-[4.3cqw] font-bold leading-[1.25]">{t('hero.title')}</p>
@@ -33,16 +33,22 @@ export function AuthIllustration() {
   );
 }
 
-/** The card those pages share: an icon, the title of the page and one sentence, then the page's own content. */
-export function AuthCard({ id, icon, title, intro, children }) {
+/**
+ * The frame those pages share: the picture, and beside it a card as tall as the picture with an icon, the title of the page, one sentence and the page's own content.
+ * The picture needs 1280 px: below that it is lower than the registration form, so the card stands alone.
+ */
+export function AuthPage({ id, icon, title, intro, children }) {
   return (
-    <section aria-labelledby={id} className="mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-6 shadow-card sm:p-10 lg:mx-0 lg:flex lg:flex-col lg:justify-center">
-      <div className="flex items-center gap-4">
-        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-ink"><Icon name={icon} /></span>
-        <h1 id={id} className="min-w-0 text-display-sm font-bold text-ink">{title}</h1>
-      </div>
-      <p className="mt-4 text-body text-ink-2">{intro}</p>
-      {children}
-    </section>
+    <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,736fr)_minmax(0,478fr)] xl:gap-12">
+      <AuthIllustration />
+      <section aria-labelledby={id} className="mx-auto w-full max-w-[478px] rounded-[40px] border border-line bg-panel p-6 shadow-card sm:p-8 xl:flex xl:flex-col xl:justify-center">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-ink"><Icon name={icon} size={20} /></span>
+          <h1 id={id} className="min-w-0 text-section font-bold text-ink">{title}</h1>
+        </div>
+        <p className="mt-2 text-label text-ink-2">{intro}</p>
+        {children}
+      </section>
+    </div>
   );
 }

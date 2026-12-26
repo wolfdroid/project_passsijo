@@ -19,23 +19,22 @@ export function ProductOf({ className }) {
 }
 
 /**
- * The foot of the public and customer pages: BIONS, the disclaimer, and whose product it is, in three columns on a wide screen and under each other on a narrow one.
+ * The foot of the public and customer pages: BIONS, the disclaimer, and whose product it is, in one line on a wide screen and under each other on a narrow one.
+ * The layouts draw it AFTER their full-height page, so on every page, short or long, it is the same line at the end of the scroll.
  *
  * @param {object} props
  * @param {string} props.frameClass the width and padding of the page frame (the layout's)
  * @param {string} props.disclaimer
- * @param {React.ReactNode} [props.children] a note under the disclaimer
+ * @param {React.ReactNode} [props.children] a note beside the disclaimer
  */
 export function SiteFooter({ frameClass, disclaimer, children }) {
   return (
     <footer className="bg-teal-deep text-nav-ink">
-      <div className={cx(frameClass, 'grid items-center gap-x-12 gap-y-6 py-8 lg:grid-cols-[auto_minmax(0,1fr)_auto]')}>
-        <BrandLogo tone="white" className="h-9 w-auto" />
-        <div className="flex max-w-[640px] flex-col items-start gap-3 text-label">
-          <p>{disclaimer}</p>
-          {children}
-        </div>
-        <ProductOf />
+      <div className={cx(frameClass, 'flex flex-col items-start gap-4 py-6 text-caption lg:flex-row lg:items-center lg:gap-8')}>
+        <BrandLogo tone="white" className="h-9 w-auto shrink-0" />
+        <p className="flex-1">{disclaimer}</p>
+        {children}
+        <ProductOf className="shrink-0" />
       </div>
     </footer>
   );
