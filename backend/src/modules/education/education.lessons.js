@@ -1,10 +1,9 @@
 /**
  * The knowledge source: the Markdown files in backend/education-content/, read once at startup,
- * split into one chunk per "##" section and kept in memory.
+ * split into one lesson per "##" section and kept in memory. Every question gets all of them.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { rankChunks } from './education.rules.js';
 
 const CONTENT_DIR = new URL('../../../education-content/', import.meta.url);
 export const CONTENT_FILES = Object.freeze(['simulator-rules.md', 'investing-basics.md']);
@@ -26,7 +25,7 @@ export function parseFrontMatter(text) {
   return { meta, content: text.slice(match[0].length) };
 }
 
-/** The chunks of one file. Unfilled placeholders are left out, so they never reach a user. */
+/** The lessons of one file. Unfilled placeholders are left out, so they never reach a user. */
 export function parseDocument(raw) {
   const { meta, content } = parseFrontMatter(raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
   const clean = (value) => (value ?? '').replace(PLACEHOLDER, '').trim() || null;
@@ -42,23 +41,16 @@ export function parseDocument(raw) {
     .slice(1)
     .map((section) => {
       const [heading, ...rest] = section.split('\n');
-      const sectionTitle = heading.trim();
-      const body = rest.join('\n').replace(PLACEHOLDER, '').trim();
-      return { ...document, sectionTitle, body, searchText: `${sectionTitle} ${body}` };
+      return { ...document, sectionTitle: heading.trim(), body: rest.join('\n').replace(PLACEHOLDER, '').trim() };
     })
-    .filter((chunk) => chunk.body);
+    .filter((lesson) => lesson.body);
 }
 
-/**
- * Loads every content file. A missing or unreadable file stops the startup.
- * @returns {{ chunks: object[], search: (groups: string[][], options: object) => object[] }}
- */
-export function createEducationRetrieval({ logger, directory = CONTENT_DIR, files = CONTENT_FILES } = {}) {
-  const chunks = files.flatMap((name) => {
-    const path = fileURLToPath(new URL(name, directory));
-    const raw = readFileSync(path, 'utf8');
+/** The lessons of every content file. A missing or unreadable file stops the startup. */
+export function loadLessons({ logger } = {}) {
+  return CONTENT_FILES.flatMap((name) => {
+    const raw = readFileSync(fileURLToPath(new URL(name, CONTENT_DIR)), 'utf8');
     if (raw.match(PLACEHOLDER)) logger?.warn({ event: 'education_content_placeholder', file: name });
     return parseDocument(raw);
   });
-  return { chunks, search: (groups, options) => rankChunks(groups, chunks, options) };
 }

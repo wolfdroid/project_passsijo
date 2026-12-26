@@ -61,7 +61,7 @@ import { filesRepository } from './modules/files/files.repository.js';
 import { createFilesService } from './modules/files/files.service.js';
 import { researchRepository } from './modules/research/research.repository.js';
 import { createResearchService } from './modules/research/research.service.js';
-import { createEducationRetrieval } from './modules/education/education.retrieval.js';
+import { loadLessons } from './modules/education/education.lessons.js';
 import { createEducationService } from './modules/education/education.service.js';
 import { createFileStorage } from './shared/fileStorage.js';
 import { createClamdScanner } from './shared/virusScanner.js';
@@ -197,7 +197,7 @@ export function createServices({
     research,
     community,
     support,
-    education: createEducationService({ db, serviceControls, config, retrieval: createEducationRetrieval({ logger }), logger, fetchImpl }),
+    education: createEducationService({ db, serviceControls, config, lessons: loadLessons({ logger }), logger, fetchImpl }),
     auth: createAuthService({
       db,
       repository: repos.auth,

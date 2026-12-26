@@ -52,7 +52,7 @@ const LESSONS = [
 ];
 
 function reply(question, language) {
-  const answer = (status, text = null, citations = []) => ({ status, retrievalMethod: 'HYBRID_KEYWORD_GEMINI', answer: text, citations, notice: NOTICES[status][language] });
+  const answer = (status, text = null, citations = []) => ({ status, answer: text, citations, notice: NOTICES[status][language] });
   if (/rekomendasi|recommend|prediksi|predict|besok|tomorrow|harus (beli|jual)|should i (buy|sell)/i.test(question)) return answer('OUT_OF_SCOPE');
   const lesson = LESSONS.find(({ asks }) => asks.test(question));
   return lesson ? answer('ANSWERED', lesson[language], [{ rank: 1, ...lesson.source, truncated: false, sourceUrl: null }]) : answer('NOT_FOUND');
@@ -66,10 +66,11 @@ export const educationHandlers = [
       if (auth.response) return auth.response;
       const body = await request.json().catch(() => null);
       if (body === null) return errorResponse({ status: 400, code: 'MALFORMED_JSON', message: 'The request body is not valid JSON.' });
-      const { question, language = 'id', ...unknown } = body;
+      const { question, language = 'id', history = [], ...unknown } = body;
       const length = typeof question === 'string' ? question.trim().length : 0;
       if (length < 3 || length > 300) return validationError([fieldIssue('body', 'question', 'INVALID_LENGTH', 'question must have 3 to 300 characters.')]);
-      if (!['id', 'en'].includes(language) || Object.keys(unknown).length > 0) return validationError([fieldIssue('body', 'body', 'INVALID_VALUE', 'Send only question and language (id or en).')]);
+      if (!['id', 'en'].includes(language) || Object.keys(unknown).length > 0) return validationError([fieldIssue('body', 'body', 'INVALID_VALUE', 'Send only question, language (id or en) and history.')]);
+      if (!Array.isArray(history) || history.length > 3 || history.some((turn) => !turn?.question || !turn.answer || turn.answer.length > 2000)) return validationError([fieldIssue('body', 'history', 'INVALID_VALUE', 'history must have at most 3 questions with their answers.')]);
       return jsonResponse(reply(question, language));
     }),
   ),

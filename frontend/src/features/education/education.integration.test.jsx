@@ -55,7 +55,7 @@ async function askFor(text) {
   return user;
 }
 const body = (changes = {}) => ({
-  status: 'ANSWERED', retrievalMethod: 'HYBRID_KEYWORD_GEMINI', answer: 'Jawaban uji.', notice: 'Bukan saran investasi.',
+  status: 'ANSWERED', answer: 'Jawaban uji.', notice: 'Bukan saran investasi.',
   citations: [{ rank: 1, sourceCode: 'X', documentTitle: 'Dokumen', sectionTitle: 'Bagian', publisher: null, versionNo: '1.0', excerpt: 'Kutipan.', truncated: false, sourceUrl: null }], ...changes,
 });
 
@@ -63,7 +63,7 @@ describe('asking', () => {
   it('sends the trimmed question with the language, then shows the answer, its sources and the notice, and is ready for the next question', async () => {
     await askFor('  Apa itu 1 lot?  ');
     const card = await answered('Apa itu 1 lot?');
-    expect(bodies).toEqual([{ question: 'Apa itu 1 lot?', language: 'id' }]);
+    expect(bodies).toEqual([{ question: 'Apa itu 1 lot?', language: 'id', history: [] }]);
     expect(card).toHaveTextContent('Satu lot berisi 100 lembar saham.');
     expect(within(card).getByRole('heading', { name: 'Sumber jawaban' })).toBeInTheDocument();
     expect(card).toHaveTextContent('Aturan Simulator BIONS, versi 2.0');
@@ -82,6 +82,20 @@ describe('asking', () => {
     await user.click(screen.getByRole('link', { name: 'Pasar' }));
     await user.click(bubble());
     expect(screen.getAllByRole('article').map((turn) => turn.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['Apa itu 1 lot?', 'Apa itu diversifikasi?']));
+  });
+
+  it('sends the last three answers with a follow-up question, cut to what the server accepts, and leaves out questions without an answer', async () => {
+    const long = 'x'.repeat(2500);
+    const replies = [body({ answer: 'Pertama.' }), body({ answer: 'Kedua.' }), body({ status: 'NOT_FOUND', answer: null, citations: [] }), body({ answer: long }), body({ answer: 'Kelima.' }), body()];
+    server.use(http.post(PATH, () => HttpResponse.json(replies.shift())));
+    const user = await askFor('tanya 1');
+    await answered('tanya 1');
+    for (const question of ['tanya 2', 'tanya 3', 'tanya 4', 'tanya 5', 'tanya 6']) {
+      await user.type(input(), `${question}{Enter}`);
+      await answered(question);
+    }
+    expect(bodies[1].history).toEqual([{ question: 'tanya 1', answer: 'Pertama.' }]);
+    expect(bodies[5].history).toEqual([{ question: 'tanya 2', answer: 'Kedua.' }, { question: 'tanya 4', answer: long.slice(0, 2000) }, { question: 'tanya 5', answer: 'Kelima.' }]);
   });
 
   it('every sample question gets an answer, in both languages', async () => {

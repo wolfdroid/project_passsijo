@@ -1,7 +1,7 @@
 /**
  * Education chatbot (any signed-in user).
  *
- *   POST /api/v1/ai/education/questions   body: { "question": "...", "language": "id" | "en" }
+ *   POST /api/v1/ai/education/questions   body: { "question": "...", "language": "id" | "en", "history": [{ "question", "answer" }] }
  *        200 = ANSWERED, NOT_FOUND or OUT_OF_SCOPE; 429 TOO_MANY_QUESTIONS; 502/503 AI_PROVIDER_ERROR
  *        when Gemini fails; 503 SERVICE_PAUSED when staff switched the AI service off
  */

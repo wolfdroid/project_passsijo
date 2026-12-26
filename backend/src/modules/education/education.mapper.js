@@ -1,7 +1,6 @@
-/** Builds the response. Citations come only from the retrieved chunks, never from the model. */
+/** Builds the response. The model only names lessons by number; the text of a citation is always our own. */
 import { NOTICES } from './education.texts.js';
 
-export const RETRIEVAL_METHOD = 'HYBRID_KEYWORD_GEMINI';
 export const EXCERPT_MAX_CHARS = 800;
 
 /** Plain text of at most 800 characters, cut after a sentence or line when possible. */
@@ -17,25 +16,24 @@ export function toExcerpt(body, max = EXCERPT_MAX_CHARS) {
   return { excerpt: cut.trim(), truncated: true };
 }
 
-export function toCitation(chunk, index) {
+export function toCitation(lesson, index) {
   return {
     rank: index + 1,
-    sourceCode: chunk.sourceCode,
-    documentTitle: chunk.documentTitle,
-    sectionTitle: chunk.sectionTitle,
-    publisher: chunk.publisher,
-    versionNo: chunk.versionNo,
-    ...toExcerpt(chunk.body),
-    sourceUrl: chunk.canonicalUrl,
+    sourceCode: lesson.sourceCode,
+    documentTitle: lesson.documentTitle,
+    sectionTitle: lesson.sectionTitle,
+    publisher: lesson.publisher,
+    versionNo: lesson.versionNo,
+    ...toExcerpt(lesson.body),
+    sourceUrl: lesson.canonicalUrl,
   };
 }
 
-export function toResponse({ status, language, answer = null, chunks = [] }) {
+export function toResponse({ status, language, answer = null, lessons = [] }) {
   return {
     status,
-    retrievalMethod: RETRIEVAL_METHOD,
     answer,
-    citations: chunks.map(toCitation),
+    citations: lessons.map(toCitation),
     notice: NOTICES[status][language],
   };
 }
