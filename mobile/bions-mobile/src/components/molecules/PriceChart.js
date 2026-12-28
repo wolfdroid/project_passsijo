@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { texts } from '../../i18n/texts';
 import { space, useTheme } from '../../theme';
 import { chartLayout, indexAt } from '../../utils/chart';
-import { formatShortDate } from '../../utils/datetime';
+import { formatDateTimeWib, formatShortDate, formatTimeWib, jakartaDayKey } from '../../utils/datetime';
 import { formatInteger, formatPrice, fromCents, toCents } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
@@ -21,10 +21,10 @@ const LABEL_WIDTH = 60;
 const INFO_HEIGHT = 64;
 
 /**
- * Grafik harga harian seperti di web: lilin atau garis penutupan, batang volume di bawahnya, dan sumbu harga di kanan.
+ * Grafik harga harian atau per menit seperti di web: lilin atau garis penutupan, batang volume di bawahnya, dan sumbu harga di kanan.
  * Digambar dengan react-native-svg, tanpa library chart (MB-D12). Naik memakai warna untung dan lilin terbuka, turun
  * warna rugi dan lilin penuh, jadi arahnya tidak hanya dibedakan warna. Kurang dari 2 hari → pesan "Riwayat harga
- * belum tersedia" (frame S5), bukan kurva karangan.
+ * belum tersedia" (frame S5), bukan kurva karangan. Per menit tidak ada volume, jadi harganya memakai tempat itu juga.
  *
  * Sentuh/geser grafik → garis penanda + keterangan hari itu di bawah grafik. Pilihan disimpan per tanggal: tetap ada
  * saat jenis grafik, tema, atau bahasa berganti, dan hilang bila periodenya tidak memuat tanggal itu. Tanpa library
@@ -34,6 +34,7 @@ const INFO_HEIGHT = 64;
  * @param {ReturnType<typeof import('../../utils/market').chartPoints>|null} props.points
  * @param {'candle'|'line'} [props.kind='candle']
  * @param {string|null} [props.lastPrice] Harga terakhir dari quote: garis putus-putus, bukan harga salah satu hari.
+ * @param {boolean} [props.perMinute=false] Titiknya menit, bukan hari.
  * @param {boolean} props.isLoading
  * @param {any} props.error
  * @param {() => void} props.onRetry
@@ -44,6 +45,7 @@ export default function PriceChart({
   points,
   kind = 'candle',
   lastPrice = null,
+  perMinute = false,
   isLoading,
   error,
   onRetry,
@@ -68,21 +70,22 @@ export default function PriceChart({
       <View style={[styles.box, styles.empty]}>
         <Icon name="chart-line-up" size={28} color={colors.ink3} />
         <AppText variant="label" color={colors.ink2} align="center">
-          {texts.chartEmptyTitle}
+          {perMinute ? texts.chartEmptyTitleMinute : texts.chartEmptyTitle}
         </AppText>
         <AppText variant="caption" color={colors.ink3} align="center">
-          {texts.chartEmptyBody}
+          {perMinute ? texts.chartEmptyBodyMinute : texts.chartEmptyBody}
         </AppText>
       </View>
     );
   }
 
   const plotWidth = Math.max(0, width - LABEL_WIDTH);
+  const plotBottom = perMinute ? VOLUME_BOTTOM : PLOT_BOTTOM;
   const layout = chartLayout(points, {
     kind,
     width: plotWidth,
     top: PLOT_TOP,
-    bottom: PLOT_BOTTOM,
+    bottom: plotBottom,
     volumeHeight: VOLUME_HEIGHT,
     lastCents: toCents(lastPrice),
   });
@@ -100,7 +103,7 @@ export default function PriceChart({
     setSelectedDate(points[Math.min(points.length - 1, Math.max(0, from + delta))].date);
   };
 
-  const day = selectedIndex !== null ? describeDay(points[selectedIndex]) : null;
+  const day = selectedIndex !== null ? describeDay(points[selectedIndex], perMinute) : null;
 
   return (
     <View>
@@ -110,9 +113,9 @@ export default function PriceChart({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={accessibilityLabel}
-        accessibilityHint={texts.chartAdjustHint}
+        accessibilityHint={perMinute ? texts.chartAdjustHintMinute : texts.chartAdjustHint}
         accessibilityValue={
-          day ? { text: texts.chartDayLabel(day.date, day.close, day.high, day.low) } : { text: texts.chartHint }
+          day ? { text: texts.chartDayLabel(day.date, day.close, day.high, day.low) } : { text: perMinute ? texts.chartHintMinute : texts.chartHint }
         }
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => stepBy(event.nativeEvent.actionName === 'increment' ? 1 : -1)}
@@ -155,7 +158,7 @@ export default function PriceChart({
                     strokeDasharray="4 4"
                   />
                 ) : null}
-                {kind === 'line' ? <CloseLine layout={layout} marker={marker} /> : <Candles layout={layout} />}
+                {kind === 'line' ? <CloseLine layout={layout} marker={marker} bottom={plotBottom} /> : <Candles layout={layout} />}
                 {layout.items.map((item) =>
                   item.volumeHeight > 0 ? (
                     <Rect
@@ -179,24 +182,28 @@ export default function PriceChart({
                 </AppText>
               </View>
             ))}
-            <View style={[styles.axisLabel, { top: VOLUME_BOTTOM - VOLUME_HEIGHT }]} pointerEvents="none">
-              <AppText variant="caption" color={colors.ink2} align="right" maxScale={1.15} fit>
-                {texts.chartVolume}
-              </AppText>
-            </View>
+            {perMinute ? null : (
+              <View style={[styles.axisLabel, { top: VOLUME_BOTTOM - VOLUME_HEIGHT }]} pointerEvents="none">
+                <AppText variant="caption" color={colors.ink2} align="right" maxScale={1.15} fit>
+                  {texts.chartVolume}
+                </AppText>
+              </View>
+            )}
             <View style={[styles.dates, { width: plotWidth }]} pointerEvents="none">
               <AppText variant="caption" color={colors.ink2}>
-                {formatShortDate(points[0].date)}
+                {perMinute
+                  ? `${formatShortDate(jakartaDayKey(points[0].date))}, ${formatTimeWib(points[0].date)}`
+                  : formatShortDate(points[0].date)}
               </AppText>
               <AppText variant="caption" color={colors.ink2}>
-                {formatShortDate(points[points.length - 1].date)}
+                {(perMinute ? formatTimeWib : formatShortDate)(points[points.length - 1].date)}
               </AppText>
             </View>
           </>
         ) : null}
       </View>
       <Legend kind={kind} isUp={layout.isUp} hasLast={Boolean(lastPrice)} />
-      <DayInfo day={day} />
+      <DayInfo day={day} prompt={perMinute ? texts.chartTouchPromptMinute : texts.chartTouchPrompt} />
     </View>
   );
 }
@@ -227,10 +234,10 @@ function Legend({ kind, isUp, hasLast }) {
   );
 }
 
-/** Teks untuk satu hari; harga yang tidak ada bernilai null. */
-function describeDay(point) {
+/** Teks untuk satu hari atau menit; harga yang tidak ada bernilai null. */
+function describeDay(point, perMinute) {
   return {
-    date: `${formatShortDate(point.date)} ${point.date.slice(0, 4)}`,
+    date: perMinute ? formatDateTimeWib(point.date) : `${formatShortDate(point.date)} ${point.date.slice(0, 4)}`,
     open: formatPrice(point.open),
     high: formatPrice(point.high),
     low: formatPrice(point.low),
@@ -240,13 +247,13 @@ function describeDay(point) {
 }
 
 /** Keterangan hari terpilih, atau ajakan menyentuh grafik. */
-function DayInfo({ day }) {
+function DayInfo({ day, prompt }) {
   const { colors } = useTheme();
   if (!day) {
     return (
       <View style={styles.info}>
         <AppText variant="small" color={colors.ink3}>
-          {texts.chartTouchPrompt}
+          {prompt}
         </AppText>
       </View>
     );
@@ -295,7 +302,7 @@ function candlePath(item, width) {
   ].join('');
 }
 
-function CloseLine({ layout, marker }) {
+function CloseLine({ layout, marker, bottom }) {
   const { colors } = useTheme();
   const { items, isUp } = layout;
   const color = isUp ? colors.gain : colors.loss;
@@ -305,7 +312,7 @@ function CloseLine({ layout, marker }) {
   return (
     <>
       <Path
-        d={`${line}L${last.x} ${PLOT_BOTTOM}L${items[0].x} ${PLOT_BOTTOM}Z`}
+        d={`${line}L${last.x} ${bottom}L${items[0].x} ${bottom}Z`}
         fill={isUp ? colors.gainSoft : colors.lossSoft}
       />
       <Path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

@@ -36,6 +36,19 @@ export function useBars(instrumentId, periodKey, reloadKey) {
   );
 }
 
+/**
+ * Bar per menit dari hari bursa terakhir; hanya dimuat saat grafiknya dipilih.
+ * @param {number} instrumentId
+ * @param {boolean} enabled
+ * @param {number} reloadKey
+ */
+export function useMinuteBars(instrumentId, enabled, reloadKey) {
+  return useRequest((signal) => instrumentService.getMinuteBars(instrumentId, signal), `minutes:${instrumentId}`, {
+    enabled,
+    reloadKey,
+  });
+}
+
 /** Jam dan fase bursa hari ini. Dimuat ulang saat tanggal Jakarta berganti. */
 export function useTodaySession() {
   return useRequest((signal) => instrumentService.getTodaySession(signal), `session:${jakartaDate()}`, {

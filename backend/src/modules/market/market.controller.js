@@ -27,6 +27,11 @@ export function createMarketController({ marketService }) {
       res.json(await marketService.getBars(req.valid.params.instrumentId, req.valid.query));
     },
 
+    /** GET /instruments/:instrumentId/minute-bars */
+    async getMinuteBars(req, res) {
+      res.json(await marketService.getMinuteBars(req.valid.params.instrumentId));
+    },
+
     /** GET /market/indices/:indexId/bars?from=&to= */
     async getIndexBars(req, res) {
       res.json(await marketService.getIndexBars(req.valid.params.indexId, req.valid.query));

@@ -40,7 +40,7 @@ export const labelTexts = {
     UNKNOWN: 'Result not certain yet',
   },
   orderStatusUnrecognized: 'Status not known yet',
-  chartPeriods: { '1M': '1 mo', '3M': '3 mo', '6M': '6 mo', '1Y': '1 yr' },
+  chartPeriods: { '1M': '1 mo', '3M': '3 mo', '6M': '6 mo', '1Y': '1 yr', H1: '1 hr', H3: '3 hr', S1: '1 session' },
   tradingStatus: { TRADING: 'Trading', HALTED: 'Halted', SUSPENDED: 'Suspended', CLOSED: 'Market closed' },
   researchTypes: {
     TRADING_IDEA: 'Trading idea',

@@ -1,14 +1,15 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { EmptyState, ErrorState, Icon, LoadingState, MoneyText, Reveal } from '../../components/index.js';
 import { cx } from '../../utils/cx.js';
-import { formatBusinessDate } from '../../utils/dates.js';
+import { formatBusinessDate, formatTime } from '../../utils/dates.js';
 import { describeSectionError } from '../dashboard/dashboardModel.js';
 import { Card } from './Card.jsx';
 import { Fact } from './Fact.jsx';
 import { NUMBER_ID as NUMBER } from './format.js';
 import { Missing } from './Missing.jsx';
 import { PriceChange } from './PriceChange.jsx';
-import { buildChart, describeBar } from './chartModel.js';
+import { barKey, buildChart, describeBar } from './chartModel.js';
+import { CANDLE_SIZES } from './chartRanges.js';
 import { useLanguage, useT } from '../../i18n/index.js';
 import { MARKET_MESSAGES } from './messages.js';
 
@@ -36,7 +37,7 @@ function KindIcon({ kind }) {
 }
 
 /**
- * One choice out of a few (the chart type, the range): equally wide buttons on a track; a thumb slides under the chosen one (motion guide A14: no slide when the visitor asks for
+ * One choice out of a few (the chart type, the time per candle, the range): equally wide buttons on a track; a thumb slides under the chosen one (motion guide A14: no slide when the visitor asks for
  * reduced motion). The choice is said in words (aria-pressed) and by weight, not by the thumb alone.
  */
 function Switch({ label, options, value, onPick }) {
@@ -53,10 +54,10 @@ function Switch({ label, options, value, onPick }) {
           type="button"
           aria-pressed={option.id === value}
           onClick={() => onPick(option.id)}
-          className={cx('mo-tint focus-ring relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-pill px-3 text-label sm:px-4', option.id === value ? 'font-bold text-ink' : 'text-ink-2 hover:text-ink')}
+          className={cx('mo-tint focus-ring relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-pill px-3 text-label sm:px-4', option.id === value ? 'font-bold text-ink' : 'text-ink-2 hover:text-ink')}
         >
           {option.icon}
-          {option.text}
+          {option.icon ? <span className="max-sm:sr-only">{option.text}</span> : option.text}
         </button>
       ))}
     </div>
@@ -72,7 +73,7 @@ const SWATCH = {
 };
 
 /** What the marks of the chart mean: the mark itself and one word. Only the marks that are drawn. */
-function Legend({ kind, chart }) {
+function Legend({ kind, chart, perMinute }) {
   const t = useT(MARKET_MESSAGES);
   const marks = [...(kind === 'line' ? ['close'] : ['up', 'down']), chart.lastY !== null && 'last', chart.summary.inProgress && 'running'].filter(Boolean);
   return (
@@ -80,7 +81,7 @@ function Legend({ kind, chart }) {
       {marks.map((mark) => (
         <li key={mark} className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={cx('shrink-0', SWATCH[mark], mark === 'close' && (chart.lineUp ? 'bg-gain' : 'bg-loss'))} />
-          {t(`chart.mark.${mark}`)}
+          {t(mark === 'running' && perMinute ? 'chart.mark.running.minute' : `chart.mark.${mark}`)}
         </li>
       ))}
     </ul>
@@ -105,34 +106,35 @@ function CloseLine({ candles, up }) {
 }
 
 /** The same bars as a table: a real table, in a scroll region that can be reached with the keyboard. A day without a price says so; nothing is filled in. */
-function BarsTable({ symbol, bars, id, entering }) {
+function BarsTable({ symbol, bars, id, entering, perMinute }) {
   const t = useT(MARKET_MESSAGES);
+  const size = perMinute ? '.minute' : '';
   const language = useLanguage();
   const price = (value) => (value === null ? <Missing /> : <MoneyText value={value} symbol={false} isPrice />);
   return (
-    <div role="region" id={id} aria-label={t('bars.region', { symbol })} tabIndex={0} className={cx('focus-ring mt-4 max-h-80 overflow-auto rounded-sm', entering && 'mo-enter')}>
+    <div role="region" id={id} aria-label={t(`bars.region${size}`, { symbol })} tabIndex={0} className={cx('focus-ring mt-4 max-h-80 overflow-auto rounded-sm', entering && 'mo-enter')}>
       <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-label">
-        <caption className="sr-only">{t('bars.caption', { symbol })}</caption>
+        <caption className="sr-only">{t(`bars.caption${size}`, { symbol })}</caption>
         <thead className="sticky top-0 bg-bg text-ink-2">
           <tr>
-            <th scope="col" className="px-3 py-2 text-left font-normal">{t('bars.date')}</th>
+            <th scope="col" className="px-3 py-2 text-left font-normal">{t(`bars.date${size}`)}</th>
             <th scope="col" className="px-3 py-2 text-right font-normal">{t('bars.open')}</th>
             <th scope="col" className="px-3 py-2 text-right font-normal">{t('col.high')}</th>
             <th scope="col" className="px-3 py-2 text-right font-normal">{t('col.low')}</th>
             <th scope="col" className="px-3 py-2 text-right font-normal">{t('bars.close')}</th>
-            <th scope="col" className="px-3 py-2 text-right font-normal">{t('bars.volume')}</th>
+            {perMinute ? null : <th scope="col" className="px-3 py-2 text-right font-normal">{t('bars.volume')}</th>}
             <th scope="col" className="px-3 py-2 text-left font-normal">{t('bars.status')}</th>
           </tr>
         </thead>
         <tbody>
           {bars.map((bar) => (
-            <tr key={bar.sessionDate} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft">
-              <th scope="row" className="px-3 py-2 text-left font-normal text-ink">{formatBusinessDate(bar.sessionDate, { language })}</th>
+            <tr key={barKey(bar)} className="mo-tint border-b border-line last:border-b-0 hover:bg-primary-soft">
+              <th scope="row" className="px-3 py-2 text-left font-normal text-ink">{perMinute ? formatTime(bar.startsAt, { language }) : formatBusinessDate(bar.sessionDate, { language })}</th>
               <td className="px-3 py-2 text-right">{price(bar.open)}</td>
               <td className="px-3 py-2 text-right">{price(bar.high)}</td>
               <td className="px-3 py-2 text-right">{price(bar.low)}</td>
               <td className="px-3 py-2 text-right">{price(bar.close)}</td>
-              <td className="px-3 py-2 text-right">{NUMBER.format(bar.volume)}</td>
+              {perMinute ? null : <td className="px-3 py-2 text-right">{NUMBER.format(bar.volume)}</td>}
               <td className="px-3 py-2 text-left text-ink-2">{t(bar.close === null ? 'bars.noPrice' : bar.isFinal ? 'bars.final' : 'bars.running')}</td>
             </tr>
           ))}
@@ -143,12 +145,13 @@ function BarsTable({ symbol, bars, id, entering }) {
 }
 
 /**
- * The picture itself: candles over a volume strip, the price axis, the dates, the last price line, and a readout of one session (with `children`, the table toggle, beside it). It can be read by pointer (hover, or a finger: a touch keeps its session after the finger lifts) and
+ * The picture itself: candles over a volume strip (none for minutes: there is no volume per minute), the price axis, the dates, the last price line, and a readout of one session (with `children`, the table toggle, beside it). It can be read by pointer (hover, or a finger: a touch keeps its session after the finger lifts) and
  * by keyboard (the plot takes focus; Left and Right move between sessions, Home and End go to the first and the last, Escape clears). Drawn with SVG on a stretched viewBox
  * (so it resizes with its card) and HTML labels (so text never scales). The figures are all in text too (the summary, the readout, and the table under the toggle).
  */
 function Plot({ symbol, chart, range, kind, children }) {
   const t = useT(MARKET_MESSAGES);
+  const size = range.size === 'minute' ? '.minute' : '';
   const language = useLanguage();
   const long = t(`range.long.${range.id}`);
   const [active, setActive] = useState({ index: null, keyboard: false });
@@ -182,7 +185,7 @@ function Plot({ symbol, chart, range, kind, children }) {
           <div
             role="group"
             tabIndex={0}
-            aria-label={t('chart.plot', { symbol, range: long })}
+            aria-label={t(`chart.plot${size}`, { symbol, range: long })}
             aria-describedby={summaryId}
             onKeyDown={onKeyDown}
             onPointerDown={onPointerMove}
@@ -229,7 +232,7 @@ function Plot({ symbol, chart, range, kind, children }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
+        {chart.volumes.length > 0 ? <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
           <div aria-hidden="true" className="relative mt-3 h-[64px]">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
               {chart.volumes.map((volume) => (
@@ -248,7 +251,7 @@ function Plot({ symbol, chart, range, kind, children }) {
             </svg>
           </div>
           <div className="w-16" aria-hidden="true" />
-        </div>
+        </div> : null}
         <div aria-hidden="true" className="relative mt-2 h-5 text-label text-ink-2" style={{ marginRight: 'calc(4rem + 0.75rem)' }}>
           {chart.xLabels.map((label) => (
             <span
@@ -263,17 +266,17 @@ function Plot({ symbol, chart, range, kind, children }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6">
         <p aria-live={active.keyboard ? 'polite' : 'off'} className="flex min-h-18 flex-1 basis-64 items-center text-label text-ink-2 sm:min-h-14 xl:min-h-11">
-          {current ? describeBar(current, language) : t('chart.hint')}
+          {current ? describeBar(current, language) : t(`chart.hint${size}`)}
         </p>
         {children}
       </div>
-      <figcaption className="sr-only">{t('chart.caption', { symbol, count: chart.summary.sessions, range: long })}</figcaption>
+      <figcaption className="sr-only">{t(`chart.caption${size}`, { symbol, count: chart.summary.sessions, range: long })}</figcaption>
     </figure>
   );
 }
 
 /**
- * "Grafik harga harian" card (FigCraft "Detail saham"): the chart type switch (candles or a line of closing prices, top left) and the range switch on one row, a candlestick chart over a volume strip, the price axis on the right, the dates below, and four
+ * "Grafik harga harian" or "Grafik harga per menit" card (FigCraft "Detail saham"): the chart type switch (candles or a line of closing prices, top left), the time per candle (1 minute or 1 day) and the range switch, a candlestick chart over a volume strip, the price axis on the right, the dates below, and four
  * figures. A candle is hollow and green when the price rose in the session and filled and red when it fell (the legend shows both, with a word); a candle of a session that is still
  * running has a dashed outline. The dashed line across is the last price of the QUOTE (its own time is on the price card), not a price of any bar. The volume strip
  * has no unit: the contract does not say which. Drawn with SVG, no library (Recharts is not in the project: a decision recorded in docs/backend-dependencies.md MKT-18).
@@ -283,17 +286,20 @@ function Plot({ symbol, chart, range, kind, children }) {
  *
  * @param {object} props
  * @param {string} props.symbol
- * @param {{ status: 'loading' | 'error' | 'unavailable' | 'empty' | 'ready', data?: object[], error?: any, retry?: () => void, retrying?: boolean }} props.section the daily bars, oldest first
+ * @param {{ status: 'loading' | 'error' | 'unavailable' | 'empty' | 'ready', data?: object[], error?: any, retry?: () => void, retrying?: boolean }} props.section the bars of the chosen size, oldest first
  * @param {string | null} props.lastPrice last price of the quote of the SAME instrument
- * @param {{ id: string, long: string, options: { id: string, label: string }[], onChange: (id: string) => void }} props.range
+ * @param {{ size: 'minute' | 'day', onSize: (size: string) => void, id: string, options: { id: string }[], onChange: (id: string) => void }} props.range the ranges of the chosen size
  */
 export function StockChartPanel({ symbol, section, lastPrice, range }) {
   const t = useT(MARKET_MESSAGES);
   const language = useLanguage();
   const long = t(`range.long.${range.id}`);
+  const perMinute = range.size === 'minute';
+  const size = perMinute ? '.minute' : '';
   const [tableOpened, setTableOpened] = useState(null); // the range it was opened on (null = closed): only the opening is animated, not the same table with another range
   const body = useRef(null);
   const [held, setHeld] = useState(0); // the height of the last chart, kept while another range loads so the page below stays where it is
+  const hold = () => setHeld(body.current?.offsetHeight ?? 0);
   const [kind, setKind] = useState('candle');
   const tableId = useId();
   const bars = section.status === 'ready' ? section.data : null;
@@ -303,18 +309,18 @@ export function StockChartPanel({ symbol, section, lastPrice, range }) {
   return (
     <Card labelledBy="grafik-title" className="flex flex-col">
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="grafik-title" className="text-section text-ink">{t('chart.title')}</h2>
-        {chart ? <Legend kind={kind} chart={chart} /> : null}
+        <h2 id="grafik-title" className="text-section text-ink">{t(`chart.title${size}`)}</h2>
+        {chart ? <Legend kind={kind} chart={chart} perMinute={perMinute} /> : null}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <Switch label={t('chart.kind')} value={kind} onPick={setKind} options={KINDS.map((id) => ({ id, text: t(`chart.kind.${id}`), icon: <KindIcon kind={id} /> }))} />
+        <div className="flex flex-wrap gap-3">
+          <Switch label={t('chart.kind')} value={kind} onPick={setKind} options={KINDS.map((id) => ({ id, text: t(`chart.kind.${id}`), icon: <KindIcon kind={id} /> }))} />
+          <Switch label={t('chart.size')} value={range.size} onPick={(id) => { hold(); range.onSize(id); }} options={CANDLE_SIZES.map((id) => ({ id, text: t(`chart.size.${id}`) }))} />
+        </div>
         <Switch
           label={t('chart.range')}
           value={range.id}
-          onPick={(id) => {
-            setHeld(body.current?.offsetHeight ?? 0);
-            range.onChange(id);
-          }}
+          onPick={(id) => { hold(); range.onChange(id); }}
           options={range.options.map(({ id }) => ({ id, text: t(`range.${id}`) }))}
         />
       </div>
@@ -329,12 +335,13 @@ export function StockChartPanel({ symbol, section, lastPrice, range }) {
           <ErrorState embedded className="mt-6 min-h-[260px] justify-center" title={t('chart.unavailable')} message={t('chart.unavailableText')} onRetry={section.retry} retrying={section.retrying === true} />
         ) : null}
         {empty ? (
-          <EmptyState embedded className="mt-6 min-h-[260px] justify-center" title={t('chart.empty')} description={t('chart.emptyText', { range: long })} />
+          <EmptyState embedded className="mt-6 min-h-[260px] justify-center" title={t(`chart.empty${size}`)} description={t(`chart.emptyText${size}`, { range: long })} />
         ) : null}
 
         {chart ? (
           <>
-            <Plot key={`${range.id}:${chart.summary.from}:${chart.summary.to}`} symbol={symbol} chart={chart} range={range} kind={kind}>
+            {/* by day, not by minute: a new minute must not take the focus from the plot */}
+            <Plot key={`${range.id}:${chart.summary.from.slice(0, 10)}:${chart.summary.to.slice(0, 10)}`} symbol={symbol} chart={chart} range={range} kind={kind}>
               <button
                 type="button"
                 aria-expanded={tableOpened !== null}
@@ -346,15 +353,15 @@ export function StockChartPanel({ symbol, section, lastPrice, range }) {
                 <span className="mo-chevron"><Icon name="chevron-down" size={20} /></span>
               </button>
             </Plot>
-            {tableOpened !== null ? <BarsTable symbol={symbol} bars={bars} id={tableId} entering={tableOpened === range.id} /> : null}
+            {tableOpened !== null ? <BarsTable symbol={symbol} bars={bars} id={tableId} entering={tableOpened === range.id} perMinute={perMinute} /> : null}
 
-            <dl className="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5 *:first:col-span-2 sm:*:first:col-span-1 min-[87.5rem]:grid-cols-[1.618fr_1fr_1fr_1fr]">
+            <dl className={cx('m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5 *:first:col-span-2', perMinute ? 'sm:grid-cols-[1.618fr_1fr_1fr] sm:*:first:col-span-1' : 'sm:*:first:col-span-1 min-[87.5rem]:grid-cols-[1.618fr_1fr_1fr_1fr]')}>
               <Fact label={t('chart.changeOf', { range: long })}>
                 {chart.summary.change ? <PriceChange last={chart.rows.at(-1).close} previous={chart.rows[0].open} withAmount /> : <span className="text-ink-2">{t('notAvailable')}</span>}
               </Fact>
               <Fact label={t('col.high')}><MoneyText value={chart.summary.highest} symbol={false} isPrice /></Fact>
               <Fact label={t('col.low')}><MoneyText value={chart.summary.lowest} symbol={false} isPrice /></Fact>
-              <Fact label={t('chart.avgVolume')}>{NUMBER.format(chart.summary.averageVolume)}</Fact>
+              {perMinute ? null : <Fact label={t('chart.avgVolume')}>{NUMBER.format(chart.summary.averageVolume)}</Fact>}
             </dl>
           </>
         ) : null}

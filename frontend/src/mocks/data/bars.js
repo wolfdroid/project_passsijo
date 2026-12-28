@@ -94,5 +94,41 @@ const TICK_NUMBERS = Object.fromEntries(Object.entries(TICK_SIZES).map(([id, tic
 /** Bars per instrument id, oldest first. */
 export const barsByInstrument = deepFreeze(Object.fromEntries(instruments.map(({ instrumentId }) => [instrumentId, buildBars(instrumentId)])));
 
+/** The start of every trading minute of today up to the newest quote: 09.00–12.00 and from 13.30 WIB. */
+function minutesOfToday() {
+  const starts = [];
+  const at = (clock) => Date.parse(`${MOCK_TODAY}T${clock}:00Z`);
+  for (const [from, to] of [[at('02:00'), at('05:00')], [at('06:30'), Date.parse(QUOTE_OBSERVED_AT) + 1]]) for (let time = from; time < to; time += 60_000) starts.push(time);
+  return starts;
+}
+
+/** Today by minute (GET /api/v1/instruments/{id}/minute-bars). ASUMSI: an invented path that opens, tops, bottoms and closes where today's daily bar does. */
+function buildMinuteBars(instrumentId) {
+  const tick = TICK_NUMBERS[instrumentId];
+  const { open, high, low, close } = TODAY[instrumentId];
+  const starts = minutesOfToday();
+  const stops = [open, low, high, close];
+  const onStep = (price) => Math.min(high, Math.max(low, Math.round(price / tick) * tick));
+  const priceAt = (index) => {
+    const way = (index / starts.length) * (stops.length - 1);
+    const leg = Math.min(stops.length - 2, Math.floor(way));
+    const isStop = Number.isInteger(way);
+    return onStep(stops[leg] + (stops[leg + 1] - stops[leg]) * (way - leg) + (isStop ? 0 : Math.sin(index * 0.6) * tick * 0.9));
+  };
+  return starts.map((time, index) => {
+    const [first, last] = [priceAt(index), priceAt(index + 1)];
+    return {
+      startsAt: new Date(time).toISOString(),
+      open: money(first),
+      high: money(onStep(Math.max(first, last) + (index % 4 === 0 ? Number(tick) : 0))),
+      low: money(onStep(Math.min(first, last) - (index % 5 === 0 ? Number(tick) : 0))),
+      close: money(last),
+      isFinal: time + 60_000 <= Date.parse(MOCK_NOW),
+    };
+  });
+}
+
+export const minuteBarsByInstrument = deepFreeze(Object.fromEntries(instruments.map(({ instrumentId }) => [instrumentId, buildMinuteBars(instrumentId)])));
+
 /** The response timestamp of the bars route. */
 export const BARS_AS_OF = MOCK_NOW;

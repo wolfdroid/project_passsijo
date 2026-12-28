@@ -19,6 +19,17 @@ export const DEFAULT_PERIOD = CHART_PERIODS[0].key;
 /** Pilihan periode dengan label dalam bahasa yang dipakai. @returns {Array<{ key: string, label: string }>} */
 export const chartPeriods = () => CHART_PERIODS.map(({ key }) => ({ key, label: texts.chartPeriods[key] }));
 
+/** Rentang grafik 1 menit, sama dengan web: sekian menit terakhir yang punya harga, atau satu hari bursa penuh. */
+const MINUTE_RANGES = [
+  { key: 'H1', bars: 60 },
+  { key: 'H3', bars: 180 },
+  { key: 'S1', bars: Infinity },
+];
+export const DEFAULT_MINUTE_RANGE = MINUTE_RANGES[0].key;
+export const minuteRanges = () => MINUTE_RANGES.map(({ key }) => ({ key, label: texts.chartPeriods[key] }));
+/** Bagian akhir dari bar per menit untuk rentang ini. */
+export const lastMinutes = (bars, rangeKey) => bars.slice(-MINUTE_RANGES.find((item) => item.key === rangeKey).bars);
+
 /** Tanggal kalender Jakarta (YYYY-MM-DD) dari waktu milidetik. */
 export function jakartaDate(millis = Date.now()) {
   return new Date(millis + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -101,7 +112,7 @@ export function matchesSearch(item, term) {
 }
 
 /**
- * Titik grafik dari harga penutupan. Hari tanpa harga dilewati: kurva tidak dibuat dari data yang tidak ada.
+ * Titik grafik dari harga penutupan, per hari atau per menit (`date` = waktu UTC, tanpa volume). Hari tanpa harga dilewati: kurva tidak dibuat dari data yang tidak ada.
  * Harga lain (bisa null) dan volume ikut dibawa untuk lilin, batang volume, dan keterangan hari yang disentuh.
  * @returns {Array<{ date: string, cents: bigint, close: string, open: string|null, high: string|null, low: string|null,
  *   openCents: bigint|null, highCents: bigint|null, lowCents: bigint|null, volume: number|null }>}
@@ -109,7 +120,7 @@ export function matchesSearch(item, term) {
 export function chartPoints(bars) {
   return (bars ?? [])
     .map((bar) => ({
-      date: bar.sessionDate,
+      date: bar.startsAt ?? bar.sessionDate,
       close: bar.close,
       cents: toCents(bar.close),
       open: bar.open ?? null,

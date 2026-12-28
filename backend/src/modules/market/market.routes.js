@@ -5,6 +5,7 @@
  *   GET /api/v1/instruments/:instrumentId          one instrument with its current trading rules
  *   GET /api/v1/instruments/:instrumentId/quote    newest synthetic quote, with a stale flag
  *   GET /api/v1/instruments/:instrumentId/bars     daily bars between two dates (at most 366 days)
+ *   GET /api/v1/instruments/:instrumentId/minute-bars  one-minute bars of the newest day with prices
  *   GET /api/v1/market/sessions/today              today's trading day and intraday phases
  *   GET /api/v1/market/indices                     newest level of each index, with a stale flag
  *   GET /api/v1/market/indices/:indexId/bars       daily levels of one index (at most 366 days)
@@ -39,6 +40,7 @@ export function createMarketRouter({ controller, authenticate }) {
   router.get('/instruments/:instrumentId', authenticate, validate({ params: instrumentParams }), controller.getInstrument);
   router.get('/instruments/:instrumentId/quote', authenticate, validate({ params: instrumentParams }), controller.getQuote);
   router.get('/instruments/:instrumentId/bars', authenticate, validate({ params: instrumentParams, query: barsQuery }), controller.getBars);
+  router.get('/instruments/:instrumentId/minute-bars', authenticate, validate({ params: instrumentParams }), controller.getMinuteBars);
   router.get('/market/sessions/today', authenticate, controller.getTodaySession);
   router.get('/market/indices', authenticate, controller.listIndices);
   router.get('/market/indices/:indexId/bars', authenticate, validate({ params: indexParams, query: barsQuery }), controller.getIndexBars);

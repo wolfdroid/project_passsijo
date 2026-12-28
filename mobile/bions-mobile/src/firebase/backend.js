@@ -170,6 +170,10 @@ function readBars(ctx) {
   const { instrumentId, symbol } = instrument;
   return { instrumentId, symbol, synthetic: true, from, to, data: market.barsOf(instrumentId, from, to, ctx.now) };
 }
+function readMinuteBars(ctx) {
+  const { instrumentId, symbol } = requireInstrument(ctx);
+  return { instrumentId, symbol, synthetic: true, ...market.minuteBarsOf(instrumentId, ctx.now) };
+}
 const requireInstrument = (ctx) => market.findInstrument(ctx.params.instrumentId) ?? fail(404, 'INSTRUMENT_NOT_FOUND');
 const notSupported = () => fail(409, 'FIREBASE_NOT_SUPPORTED');
 
@@ -215,6 +219,7 @@ const ROUTES = [
   ['GET', '/instruments/:instrumentId', (ctx) => market.instrumentDetail(requireInstrument(ctx).instrumentId)],
   ['GET', '/instruments/:instrumentId/quote', (ctx) => market.quoteOf(requireInstrument(ctx).instrumentId, ctx.now)],
   ['GET', '/instruments/:instrumentId/bars', readBars],
+  ['GET', '/instruments/:instrumentId/minute-bars', readMinuteBars],
   ['GET', '/market/sessions/today', (ctx) => market.sessionOn(jakartaDate(ctx.now))],
 
   ['GET', '/orders', async (ctx) => {

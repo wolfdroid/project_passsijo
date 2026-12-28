@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { readRequestContext, useRequestContext } from '../../hooks/requestContext.js';
+import { usePolling } from '../../hooks/usePolling.js';
 import { useReadResource } from '../../hooks/useReadResource.js';
 import { getDashboardApi, getMarketApi } from '../../services/readTransport.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { useLanguage } from '../../i18n/index.js';
 import { buildHero } from '../dashboard/dashboardModel.js';
-import { CHART_RANGES, DEFAULT_RANGE_ID, isDefaultRange, rangeById, rangeFrom } from './chartRanges.js';
+import { CHART_RANGES, DEFAULT_RANGE_ID, isDefaultRange, MINUTE_RANGES, rangeById, rangeFrom } from './chartRanges.js';
 import { sessionReference } from './sessionReference.js';
 import { useWatchedIds } from './pantauanContext.js';
 import { useWorkspaceAccount } from './useWorkspaceAccount.js';
@@ -13,6 +14,7 @@ import { isPriceOld } from '../../utils/priceChange.js';
 
 const authContextNow = () => `auth:${useAuthStore.getState().generation}`;
 const isMissing = (error) => error?.status === 404;
+const MINUTE = 60_000;
 
 /**
  * The state of the chart. The default range is the default read. A longer range needs the server's day from that read: while it loads the chart loads; when it failed or did not
@@ -31,6 +33,13 @@ function chartOf({ longer, base, ranged }) {
   return { status: 'loading' };
 }
 
+/** The state of the 1-minute chart: the end of the one answer. A failed refresh keeps the candles on screen. */
+function minuteChartOf(minutes, { bars }) {
+  if (minutes.hasLoaded) return { status: 'ready', data: minutes.data.slice(-bars), stale: minutes.isStale, retry: minutes.refresh };
+  if (minutes.error) return { status: 'error', error: minutes.error, retry: minutes.refresh, retrying: minutes.isLoading };
+  return { status: 'loading' };
+}
+
 /**
  * The data of Detail saham (Batch 10b), one independent read per endpoint of the contract:
  *
@@ -38,6 +47,7 @@ function chartOf({ longer, base, ranged }) {
  *                                     GET /instruments/{id}/quote            last price, time, freshness, trading status
  *                                     GET /instruments/{id}/bars           the last 30 days up to the SERVER's today: the 1 bln chart, the latest session, and the server's day
  *                                     GET /instruments/{id}/bars?from&to   the longer ranges, counted back from that server day (Batch 10c)
+ *   who, only in the 1-minute view    GET /instruments/{id}/minute-bars    the newest trading day by minute; read again every minute, with the quote
  *   who, only while the price is old  GET /market/sessions/today             do prices move right now
  *   who + account + run (+ id)        GET /accounts/{id}/positions?paperRunId  the position of this instrument
  *                                     GET /accounts/{id}/performance?paperRunId  its unrealised profit or loss
@@ -48,7 +58,7 @@ function chartOf({ longer, base, ranged }) {
  * range aborts the old read and clears its bars, and a late answer of another range or instrument is dropped. The chart does NOT depend on the quote: the default bars
  * read (no parameters) is answered on the server's clock and names its `to`, the server's day, which the longer ranges count back from; this device's clock is never used.
  * When that day is not known (the default read failed, or did not name it) the longer ranges say so (`unavailable`) and send nothing; 1 bln needs no date. A failed chart
- * is the chart's own: identity, price and position are not affected. No cache, no write; two timers: one marks the price stale when the server's age limit goes by while the page is open, one stops trusting the phase when it ends. Neither reads anything.
+ * is the chart's own: identity, price and position are not affected. No cache, no write; two timers: one marks the price stale when the server's age limit goes by while the page is open, one stops trusting the phase when it ends. Neither reads anything. The 1-minute view is the one that reads again by itself (usePolling: not in a hidden tab).
  *
  * @param {number} instrumentId a valid id (the route has checked it)
  */
@@ -68,6 +78,10 @@ export function useStockDetail(instrumentId) {
   const [rangeId, setRangeId] = useState(DEFAULT_RANGE_ID);
   const range = rangeById(rangeId);
 
+  const [size, setSize] = useState('day');
+  const [minuteRange, setMinuteRange] = useState(MINUTE_RANGES[0]);
+  const perMinute = size === 'minute';
+
   const instrument = useReadResource(({ signal }) => market.getInstrument({ instrumentId, signal }), { key: `market:instrument:${instrumentId}`, ...who });
   const quote = useReadResource(({ signal }) => market.getQuote({ instrumentId, signal }), { key: `market:quote:${instrumentId}`, ...who });
   // The default read: the 30 days up to the server's today, with the `to` it used. It is the 1 bln chart, the latest session, and the server's day for the longer ranges.
@@ -75,6 +89,8 @@ export function useStockDetail(instrumentId) {
   const serverToday = base.hasLoaded ? base.data.to : null;
   const longer = !isDefaultRange(range);
   const ranged = useReadResource(({ signal }) => market.getBars({ instrumentId, from: rangeFrom(range, serverToday), to: serverToday, signal }), { key: `market:bars:${instrumentId}:${rangeId}`, enabled: longer && serverToday !== null, ...who });
+  const minutes = useReadResource(({ signal }) => market.getMinuteBars({ instrumentId, signal }), { key: `market:minutes:${instrumentId}`, enabled: perMinute, ...who });
+  usePolling(() => Promise.all([minutes.refresh(), quote.refresh()]), { intervalMs: MINUTE, enabled: perMinute, immediate: false, key: String(instrumentId), context: authContext });
   // shortcut: a computer that sleeps stops this timer; compare with the server's clock if the price must be exact after that (the server checks every order again either way).
   const [expired, setExpired] = useState(null); // the very quote whose time ran out: a new one starts fresh
   useEffect(() => {
@@ -133,7 +149,7 @@ export function useStockDetail(instrumentId) {
         };
       }
     }
-    const chart = chartOf({ longer, base, ranged });
+    const chart = perMinute ? minuteChartOf(minutes, minuteRange) : chartOf({ longer, base, ranged });
 
     // What the quote and the latest session may say together (sessionReference.js). The "today" is the SERVER's (the `to` of the default read), never the quote's day or this device's.
     const reference = base.hasLoaded ? sessionReference(quoteData, base.data.bars, base.data.to) : { change: null, previousClose: null, today: null };
@@ -146,8 +162,14 @@ export function useStockDetail(instrumentId) {
       chart,
       reference,
       watched: watchedIds ? watchedIds.has(instrumentId) : null,
-      range: { id: rangeId, long: range.long, options: CHART_RANGES, onChange: setRangeId },
+      range: {
+        size,
+        onSize: setSize,
+        ...(perMinute
+          ? { id: minuteRange.id, options: MINUTE_RANGES, onChange: (id) => setMinuteRange(MINUTE_RANGES.find((item) => item.id === id)) }
+          : { id: rangeId, long: range.long, options: CHART_RANGES, onChange: setRangeId }),
+      },
       refreshHoldings: () => { positions.refresh(); performance.refresh(); }, // after an order was accepted: the shares that can be sold changed
     };
-  }, [instrument, quote, isQuoteOld, expired, phase, ended, base, ranged, longer, range, rangeId, watchedIds, positions, performance, instrumentId, ready, language, workspace.accountsStatus, workspace.accountId, workspace.account, workspace.run]);
+  }, [instrument, quote, isQuoteOld, expired, phase, ended, base, ranged, longer, range, rangeId, size, setSize, perMinute, minutes, minuteRange, setMinuteRange, watchedIds, positions, performance, instrumentId, ready, language, workspace.accountsStatus, workspace.accountId, workspace.account, workspace.run]);
 }

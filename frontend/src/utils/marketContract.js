@@ -136,6 +136,45 @@ export function normalizeMarketPhase(body) {
 }
 
 const MAX_BARS = 400; // the contract allows 366 days in one request
+const MAX_MINUTES = 24 * 60; // one day
+
+/** Open, high, low and close of one bar: all money that do not contradict each other, or all null. */
+function pricesOf(bar) {
+  const prices = ['open', 'high', 'low', 'close'].map((name) => {
+    const value = bar[name];
+    if (value === null || value === undefined) return null;
+    if (!isCanonicalMoney(value)) fail(`${name} must be money`);
+    return value;
+  });
+  const missing = prices.filter((price) => price === null).length;
+  if (missing !== 0 && missing !== 4) fail('a bar with some prices missing');
+  if (missing === 0) {
+    const [o, h, l, c] = prices.map(moneyToMinor);
+    if (l > h || l > o || l > c || h < o || h < c) fail('the prices of a bar contradict each other');
+  }
+  const [open, high, low, close] = prices;
+  return { open, high, low, close };
+}
+
+/**
+ * GET /instruments/{id}/minute-bars -> the one-minute bars of the newest trading day, oldest first. Every bar has its four prices (a minute without a price has no bar); no volume.
+ * An empty list is an answer too: the stock has no price yet.
+ */
+export function normalizeMinuteBars(body) {
+  const data = object(body, 'minute bars');
+  if (!Array.isArray(data.data)) fail('data must be a list');
+  if (data.data.length > MAX_MINUTES) fail('too many bars');
+  const bars = data.data.map((item) => {
+    const bar = object(item, 'bar');
+    if (typeof bar.startsAt !== 'string' || parseUtcInstant(bar.startsAt) === null) fail('startsAt must be a UTC instant');
+    const prices = pricesOf(bar);
+    if (prices.close === null) fail('a minute without a price');
+    if (typeof bar.isFinal !== 'boolean') fail('isFinal must be true or false');
+    return { startsAt: bar.startsAt, ...prices, isFinal: bar.isFinal };
+  });
+  for (let index = 1; index < bars.length; index += 1) if (parseUtcInstant(bars[index].startsAt) <= parseUtcInstant(bars[index - 1].startsAt)) fail('the minutes are not in order');
+  return { instrumentId: id(data.instrumentId, 'instrumentId'), bars };
+}
 
 /**
  * GET /instruments/{id}/bars -> the daily bars, oldest first (the server orders them; an answer that is not strictly ascending by date is sorted, and a date listed
@@ -155,19 +194,7 @@ export function normalizeBars(body) {
   const bars = data.data.map((item) => {
     const bar = object(item, 'bar');
     if (typeof bar.sessionDate !== 'string' || !isValidBusinessDate(bar.sessionDate)) fail('sessionDate must be a business date');
-    const prices = ['open', 'high', 'low', 'close'].map((name) => {
-      const value = bar[name];
-      if (value === null || value === undefined) return null;
-      if (!isCanonicalMoney(value)) fail(`${name} must be money`);
-      return value;
-    });
-    const missing = prices.filter((price) => price === null).length;
-    if (missing !== 0 && missing !== 4) fail('a bar with some prices missing');
-    const [open, high, low, close] = prices;
-    if (missing === 0) {
-      const [o, h, l, c] = prices.map(moneyToMinor);
-      if (l > h || l > o || l > c || h < o || h < c) fail('the prices of a bar contradict each other');
-    }
+    const { open, high, low, close } = pricesOf(bar);
     const previousClose = bar.previousClose === null || bar.previousClose === undefined ? null : bar.previousClose;
     if (previousClose !== null && !isCanonicalMoney(previousClose)) fail('previousClose must be money');
     const [lowerLimit, upperLimit] = ['lowerLimit', 'upperLimit'].map((name) => {

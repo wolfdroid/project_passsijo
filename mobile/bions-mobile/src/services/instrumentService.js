@@ -10,6 +10,7 @@ import { request } from './apiClient';
  *   tradingStatus: 'TRADING'|'HALTED'|'SUSPENDED'|'CLOSED', isStale: boolean, maxQuoteAgeSeconds: number }} Quote
  * @typedef {{ sessionDate: string, open: string|null, high: string|null, low: string|null, close: string|null,
  *   previousClose: string|null, lowerLimit: string|null, upperLimit: string|null, volume: number, isFinal: boolean }} Bar
+ * @typedef {{ startsAt: string, open: string, high: string, low: string, close: string, isFinal: boolean }} MinuteBar
  * @typedef {{ phaseCode: 'PRE_OPENING'|'SESSION_1'|'BREAK'|'SESSION_2'|'PRE_CLOSING'|'POST_TRADING', startsAt: string,
  *   endsAt: string, acceptsOrders: boolean, allowsMatching: boolean }} MarketPhase
  * @typedef {{ sessionDate: string, isTradingDay: boolean, opensAt: string|null, closesAt: string|null,
@@ -48,6 +49,12 @@ export function getQuote(instrumentId, signal) {
 export async function getBars(instrumentId, { from, to }, signal) {
   const query = new URLSearchParams({ from, to });
   const body = await request(`/instruments/${instrumentId}/bars?${query.toString()}`, { signal });
+  return body?.data ?? [];
+}
+
+/** @returns {Promise<MinuteBar[]>} Bar per menit dari hari bursa terakhir yang punya harga, terlama dulu; tanpa volume. */
+export async function getMinuteBars(instrumentId, signal) {
+  const body = await request(`/instruments/${instrumentId}/minute-bars`, { signal });
   return body?.data ?? [];
 }
 

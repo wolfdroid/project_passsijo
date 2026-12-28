@@ -27,10 +27,11 @@ import request from 'supertest';
 import { returningId } from '../../src/db/oracle.js';
 import { ledgerRepository } from '../../src/modules/ledger/ledger.repository.js';
 import { outboxRepository } from '../../src/modules/ops/outbox.repository.js';
+import { marketRepository } from '../../src/modules/market/market.repository.js';
 import { marketDataRepository } from '../../src/modules/market/marketData.repository.js';
 import { simpleReturnPercent } from '../../src/modules/portfolio/valuation.rules.js';
 import { createFixedClock } from '../../src/shared/clock.js';
-import { addSeconds, sqlTimestampParam, toDbTimestamp } from '../../src/shared/time.js';
+import { addSeconds, jakartaDayRange, sqlTimestampParam, toDbTimestamp } from '../../src/shared/time.js';
 import { createWorkerJobs, runJobsOnce } from '../../src/workerJobs.js';
 import { apiClient, createOracleTestApp, demoPassword, describeOracle, newCustomer, openPaperAccount } from '../helpers/oracleTestApp.js';
 import { signIn, startSignIn } from '../helpers/signIn.js';
@@ -709,6 +710,25 @@ describeOracle('Hard cases on Oracle (slices B3 and B4)', () => {
     expect(Number(bar.low)).toBeLessThanOrEqual(Number(bar.close));
     expect(Number(bar.close)).toBeLessThanOrEqual(Number(bar.high));
     expect(bar.volume).toBeGreaterThan(0); // the fills of this test file traded BNSA today
+    // The minute bars of that day are the stored quotes, folded per minute. (Read for this day itself: earlier runs left quotes on later days.)
+    const { start, end } = jakartaDayRange(clock.now());
+    const range = { from: toDbTimestamp(start), to: toDbTimestamp(end) };
+    const quotes = await sql(
+      `SELECT TO_CHAR(observed_at, 'YYYY-MM-DD"T"HH24:MI') AS minute, TO_CHAR(last_price, 'FM999999990.00') AS price FROM bns_market_quote
+        WHERE instrument_id = :instrumentId AND dataset_id = :datasetId AND observed_at >= ${sqlTimestampParam('fromAt')} AND observed_at < ${sqlTimestampParam('toAt')}
+        ORDER BY observed_at, source_sequence NULLS FIRST, quote_id`,
+      { instrumentId: BNSA, datasetId: Number(DATASET), fromAt: range.from, toAt: range.to },
+    );
+    const folded = [...Map.groupBy(quotes, (q) => q.MINUTE)].map(([minute, inside]) => {
+      const prices = inside.map((q) => q.PRICE);
+      const ascending = prices.toSorted((a, b) => Number(a) - Number(b));
+      return { startsAt: `${minute}:00.000Z`, open: prices[0], high: ascending.at(-1), low: ascending[0], close: prices.at(-1) };
+    });
+    expect(folded.length).toBeGreaterThan(0);
+    expect(await db.withConnection((c) => marketRepository.listMinuteBars(c, { instrumentId: BNSA, datasetId: Number(DATASET), ...range }))).toEqual(folded);
+    const minutes = (await (await as(trader)).get(`/api/v1/instruments/${BNSA}/minute-bars`).expect(200)).body;
+    expect(minutes.sessionDate >= day.sessionDate).toBe(true);
+    expect(minutes.data.length).toBeGreaterThan(0);
     const notFinal = await sql(
       `SELECT COUNT(*) AS n FROM bns_market_daily_bar WHERE dataset_id = :ds AND session_id = :sessionId AND is_final = 0`,
       { ds: Number(DATASET), sessionId: day.sessionId },

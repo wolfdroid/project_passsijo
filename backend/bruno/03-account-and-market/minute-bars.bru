@@ -1,0 +1,20 @@
+meta {
+  name: Minute bars
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/v1/instruments/{{instrumentId}}/minute-bars
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("one bar per minute, oldest first, on one trading day", function () {
+    expect(res.getStatus()).to.equal(200);
+    const { data, sessionDate } = res.getBody();
+    if (data.length > 0) expect(sessionDate).to.match(/^\d{4}-\d{2}-\d{2}$/);
+    for (let i = 1; i < data.length; i += 1) expect(data[i].startsAt > data[i - 1].startsAt).to.equal(true);
+  });
+}

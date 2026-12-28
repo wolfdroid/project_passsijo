@@ -9,7 +9,7 @@ import { StockChartPanel } from './StockChartPanel.jsx';
 afterEach(() => vi.restoreAllMocks());
 
 const OPTIONS = [{ id: '1m', label: '1 bln', long: '1 bulan' }, { id: '3m', label: '3 bln', long: '3 bulan' }, { id: '6m', label: '6 bln', long: '6 bulan' }, { id: '1y', label: '1 thn', long: '1 tahun' }];
-const rangeOf = (id = '1m', onChange = vi.fn()) => ({ id, long: OPTIONS.find((option) => option.id === id).long, options: OPTIONS, onChange });
+const rangeOf = (id = '1m', onChange = vi.fn()) => ({ size: 'day', onSize: vi.fn(), id, long: OPTIONS.find((option) => option.id === id).long, options: OPTIONS, onChange });
 const ready = (data = BARS_A) => ({ status: 'ready', data });
 const show = ({ section = ready(), lastPrice = '5500.00', range = rangeOf() } = {}) => render(<StockChartPanel symbol="BNSA" section={section} lastPrice={lastPrice} range={range} />);
 const legend = () => within(screen.getByRole('list', { name: 'Arti tanda grafik' })).getAllByRole('listitem').map((item) => item.textContent);
@@ -73,6 +73,41 @@ describe('the range switch', () => {
       expect(within(screen.getByRole('group', { name: 'Rentang grafik' })).getAllByRole('button')).toHaveLength(4);
       unmount();
     }
+  });
+});
+
+describe('the 1-minute view', () => {
+  const minute = (at, open, high, low, close, isFinal = true) => ({ startsAt: `2026-12-10T${at}:00.000Z`, open, high, low, close, isFinal });
+  const MINUTES = [minute('07:04', '5475.00', '5500.00', '5475.00', '5500.00'), minute('07:05', '5500.00', '5500.00', '5450.00', '5475.00', false)];
+  const range = (over = {}) => ({ size: 'minute', onSize: vi.fn(), id: 'h1', options: [{ id: 'h1' }, { id: 'h3' }, { id: 'session' }], onChange: vi.fn(), ...over });
+
+  it('says so in the title, the ranges and the running mark, and shows no volume anywhere (there is none per minute)', async () => {
+    const user = userEvent.setup();
+    const { container } = show({ section: ready(MINUTES), range: range() });
+    const panel = screen.getByRole('region', { name: 'Grafik harga per menit' });
+    expect(container.querySelectorAll('svg[preserveAspectRatio] g')).toHaveLength(2);
+    expect(container.querySelectorAll('svg[preserveAspectRatio]')).toHaveLength(1); // candles only
+    expect(within(screen.getByRole('group', { name: 'Rentang grafik' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 jam', '3 jam', '1 sesi']);
+    expect(legend()).toEqual(['Naik', 'Turun', 'Harga terakhir', 'Menit berjalan']);
+    await user.click(screen.getByRole('button', { name: 'Tabel data' }));
+    expect(within(screen.getByRole('table')).getAllByRole('row')[1]).toHaveTextContent(/^14\.04 WIB/);
+    expect(panel.textContent).not.toMatch(/volume/i);
+  });
+
+  it('a new minute keeps the plot focused; the size switch asks for the other size', async () => {
+    const user = userEvent.setup();
+    const props = { symbol: 'BNSA', lastPrice: '5475.00', range: range() };
+    const { rerender } = render(<StockChartPanel {...props} section={ready(MINUTES.slice(0, 1))} />);
+    plot().focus();
+    rerender(<StockChartPanel {...props} section={ready(MINUTES)} />);
+    expect(plot()).toHaveFocus();
+    await user.click(within(screen.getByRole('group', { name: 'Waktu per lilin' })).getByRole('button', { name: '1 hari' }));
+    expect(props.range.onSize).toHaveBeenCalledWith('day');
+  });
+
+  it('without any price it says so and draws nothing', () => {
+    show({ section: ready([]), range: range() });
+    expect(screen.getByText('Harga per menit belum tersedia')).toBeInTheDocument();
   });
 });
 
@@ -203,10 +238,10 @@ describe('reading one session by pointer and by keyboard', () => {
     expect(screen.getByText(/pakai tombol panah/)).toBeInTheDocument();
   });
 
-  it('Tab order: the chart type buttons, the range buttons, the plot, then the table toggle; nothing in the SVG is focusable', async () => {
+  it('Tab order: the chart type buttons, the candle size buttons, the range buttons, the plot, then the table toggle; nothing in the SVG is focusable', async () => {
     const user = userEvent.setup();
     const { container } = show();
-    for (let step = 0; step < 6; step += 1) await user.tab();
+    for (let step = 0; step < 8; step += 1) await user.tab();
     await user.tab();
     expect(plot()).toHaveFocus();
     await user.tab();
@@ -246,8 +281,8 @@ describe('the chart type switch (candles or a line)', () => {
     const line = within(kindGroup()).getByRole('button', { name: 'Garis' });
     expect(candle).toHaveAttribute('aria-pressed', 'true');
     expect(line).toHaveAttribute('aria-pressed', 'false');
-    expect(kindGroup().parentElement).toContainElement(screen.getByRole('group', { name: 'Rentang grafik' }));
     expect(kindGroup().parentElement.firstElementChild).toBe(kindGroup()); // the left end of the row
+    expect(kindGroup().parentElement.parentElement).toContainElement(screen.getByRole('group', { name: 'Rentang grafik' }));
   });
 
   it('the line view draws one line of the closing prices instead of the candles, and the legend says so', async () => {

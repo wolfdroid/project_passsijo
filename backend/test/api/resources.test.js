@@ -100,6 +100,21 @@ describe('market data', () => {
     expect((await request(app).get('/api/v1/instruments/77/bars').set(auth).expect(404)).body.error.code).toBe('INSTRUMENT_NOT_FOUND');
   });
 
+  test('minute bars: only the newest day with a price; the running minute is not final; a stock without a price has none', async () => {
+    const { app } = await buildTestApp(); // 03:00:10 UTC on 2026-12-02
+    const auth = await signIn(app, 'budi');
+    const res = await request(app).get('/api/v1/instruments/1/minute-bars').set(auth).expect(200);
+    expect(res.body).toMatchObject({ instrumentId: 1, symbol: 'BNSA', synthetic: true, sessionDate: '2026-12-02' });
+    expect(res.body.data).toEqual([
+      { startsAt: '2026-12-02T02:59:00.000Z', open: '5000.00', high: '5050.00', low: '5000.00', close: '5025.00', isFinal: true },
+      { startsAt: '2026-12-02T03:00:00.000Z', open: '5025.00', high: '5025.00', low: '5025.00', close: '5025.00', isFinal: false },
+    ]);
+    expect((await request(app).get('/api/v1/instruments/2/minute-bars').set(auth).expect(200)).body).toMatchObject({ sessionDate: null, data: [] });
+    expect((await request(app).get('/api/v1/instruments/77/minute-bars').set(auth).expect(404)).body.error.code).toBe('INSTRUMENT_NOT_FOUND');
+    await request(app).get('/api/v1/instruments/abc/minute-bars').set(auth).expect(400);
+    await request(app).get('/api/v1/instruments/1/minute-bars').expect(401);
+  });
+
   test('indices show their newest level and say when it is older than the stock prices', async () => {
     const { app } = await buildTestApp();
     const res = await request(app).get('/api/v1/market/indices').set(await signIn(app, 'budi')).expect(200);

@@ -47,6 +47,11 @@ export function createStore() {
         { instrumentId: 1, sessionDate: '2026-12-01', open: '5000.00', high: '5050.00', low: '4975.00', close: '5025.00', previousClose: '5000.00', lowerLimit: '4000.00', upperLimit: '6250.00', volume: 1200, turnover: '6030000.00', isFinal: true, revisionNo: 1, availableAt: '2026-12-01T01:45:00.000Z' },
         { instrumentId: 1, sessionDate: '2026-12-02', open: '5025.00', high: '5025.00', low: '5025.00', close: '5025.00', previousClose: '5025.00', lowerLimit: '4025.00', upperLimit: '6275.00', volume: 0, turnover: '0.00', isFinal: false, revisionNo: 1, availableAt: '2026-12-02T01:45:00.000Z' },
       ],
+      minuteBars: [
+        { instrumentId: 1, startsAt: '2026-12-01T08:00:00.000Z', open: '5000.00', high: '5000.00', low: '5000.00', close: '5000.00' },
+        { instrumentId: 1, startsAt: '2026-12-02T02:59:00.000Z', open: '5000.00', high: '5050.00', low: '5000.00', close: '5025.00' },
+        { instrumentId: 1, startsAt: '2026-12-02T03:00:00.000Z', open: '5025.00', high: '5025.00', low: '5025.00', close: '5025.00' },
+      ],
       indexBars: [
         { indexId: 1, sessionDate: '2026-02-27', open: '7180.0000', high: '7210.0000', low: '7170.0000', close: '7200.0000', previousClose: '7180.0000', revisionNo: 1, availableAt: '2026-02-27T09:30:00.000Z' },
         { indexId: 1, sessionDate: '2026-03-02', open: '7200.0000', high: '7250.0000', low: '7190.0000', close: '7231.8000', previousClose: '7200.0000', revisionNo: 1, availableAt: '2026-03-02T09:30:00.000Z' },
@@ -438,6 +443,9 @@ export function createFakeRepositories(store) {
     findActiveSimulationPolicy: async () => d().policy,
     async listDailyBars(_c, { instrumentId, from, to }) {
       return d().dailyBars.filter((b) => b.instrumentId === instrumentId && b.sessionDate >= from && b.sessionDate <= to).map(({ instrumentId: _i, ...bar }) => bar);
+    },
+    async listMinuteBars(_c, { instrumentId, from, to }) {
+      return d().minuteBars.filter((b) => b.instrumentId === instrumentId && b.startsAt >= from && b.startsAt < to).map(({ instrumentId: _i, ...bar }) => bar);
     },
     async listIndexLevels() {
       const dates = d().dailyBars.map((b) => b.sessionDate).sort();

@@ -1,6 +1,6 @@
 import { account, accounts, findAccount } from './accounts.js';
 import { ACCOUNT_ID, ACTIVE_RUN_ID, ARCHIVED_RUN_ID, MOCK_NOW, MOCK_TODAY } from './anchor.js';
-import { BARS_AS_OF, TRADING_DAYS, barsByInstrument } from './bars.js';
+import { BARS_AS_OF, TRADING_DAYS, barsByInstrument, minuteBarsByInstrument } from './bars.js';
 import { feed, replies, topics } from './community.js';
 import { UNAVAILABLE_FILE_DOCUMENT_ID, documents } from './documents.js';
 import { cashByRun, freshCash } from './cash.js';
@@ -32,6 +32,7 @@ export {
   accounts,
   activeRun,
   barsByInstrument,
+  minuteBarsByInstrument,
   cashByRun,
   findAccount,
   findInstrument,

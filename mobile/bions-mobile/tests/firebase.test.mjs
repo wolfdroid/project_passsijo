@@ -250,6 +250,9 @@ test('pasar: harga tetap untuk waktu yang sama, di dalam batas dan pada fraksi',
     });
     assert.equal(bars.at(-1).close, (await instruments.getQuote(id)).lastPrice);
   }
+  const minutes = await instruments.getMinuteBars(1);
+  assert.equal(minutes.at(-1).close, (await instruments.getQuote(1)).lastPrice);
+  minutes.forEach((bar, index) => assert.ok(index === 0 || (bar.startsAt > minutes[index - 1].startsAt && bar.open === minutes[index - 1].close)));
   assert.equal(market.sessionOn('2026-12-25').isTradingDay, false);
   setNow(Date.parse('2026-12-26T10:00:00+07:00'));
   assert.equal((await instruments.getQuote(1)).observedAt, '2026-12-24T08:50:00.000Z');
