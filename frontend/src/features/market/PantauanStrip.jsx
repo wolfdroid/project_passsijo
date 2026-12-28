@@ -20,7 +20,7 @@ function Items({ data, copy = false }) {
             <span className="text-ink-2">{item.last === null ? <Missing /> : <MoneyText value={item.last} symbol={false} />}</span>
             {item.observedAt && item.last !== null ? <span className="sr-only">{t('per')} <Timestamp value={item.observedAt} /></span> : null}
             <span className="sr-only">{t('change.none')}</span>
-            {item.stale ? <span className="text-caption text-warning">{t('stale')}</span> : null}
+            {item.stale && !item.suspended ? <span className="text-caption text-warning">{t('stale')}</span> : null}
             {item.suspended ? <span className="text-caption text-ink-2">{item.suspended}</span> : null}
           </MarketLink>
         </li>
@@ -63,7 +63,7 @@ function RunningList({ data }) {
         </div>
       </div>
       {runs ? (
-        <span className="mo-run-copy"><IconButton icon={paused ? 'play' : 'pause'} size={20} label={t(paused ? 'pantauan.run' : 'pantauan.pause')} onClick={() => setPaused(!paused)} /></span>
+        <span className="mo-run-copy max-md:-mr-3"><IconButton icon={paused ? 'play' : 'pause'} size={20} label={t(paused ? 'pantauan.run' : 'pantauan.pause')} onClick={() => setPaused(!paused)} /></span>
       ) : null}
     </div>
   );
@@ -76,7 +76,7 @@ function RunningList({ data }) {
  *   loading   three placeholder bars; "Memuat pantauan…" is read out (the strip keeps its height)
  *   error     a safe sentence and one "Coba lagi" (the server's own text is never shown)
  *   empty     "Belum ada saham di pantauan." (nothing is invented to fill it)
- *   ready     each instrument as a link to ITS detail, with the price of ITS OWN quote and "Data lama" when that quote is stale
+ *   ready     each instrument as a link to ITS detail, with the price of ITS OWN quote and "Data lama" when that quote is stale (a suspended one only says that it is suspended)
  *
  * The change is "—" with "Perubahan belum tersedia" for a screen reader: an item of the watchlist has no previous close, and a change is never taken from anywhere else (the
  * rules of utils/priceChange.js and features/market/sessionReference.js). The list is `relative` on purpose: the screen-reader-only texts inside are absolutely positioned, and a

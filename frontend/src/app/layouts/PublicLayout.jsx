@@ -48,13 +48,13 @@ export function PublicLayout() {
         {t('skip')}
       </a>
       <header className="bg-panel">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 md:px-6 xl:px-20">
-          {/* on a phone the note gets its own line, so the buttons stay next to the logo */}
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:gap-y-2 sm:py-3 md:px-6 xl:px-20">
+          {/* on a phone the note gets its own line under the buttons */}
           <div className="contents sm:-my-1.5 sm:flex sm:shrink-0 sm:flex-col sm:items-start">
             <Link to="/" aria-label={t('public.home')} className="focus-ring inline-flex min-h-11 items-center rounded-sm">
               <BrandLogo />
             </Link>
-            <SimulationNote className="order-last -mt-3 basis-full sm:order-none sm:-mt-1.5 sm:basis-auto" />
+            <SimulationNote className="order-last basis-full sm:order-none sm:-mt-1.5 sm:basis-auto" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
           <ChoiceGroup

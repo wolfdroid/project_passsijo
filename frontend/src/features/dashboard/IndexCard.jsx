@@ -28,7 +28,7 @@ function Content({ index }) {
       {index.close === null ? (
         <p className="mt-7 text-body text-ink-2">{t('index.noLevel')}</p>
       ) : (
-        <div className="mt-7 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="mt-6">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-page font-bold text-ink">{formatIndexValue(index.close)}</span>
             {index.change === null ? (
@@ -41,7 +41,7 @@ function Content({ index }) {
               </span>
             )}
           </p>
-          {closeDate ? <p className="text-label text-ink-2">{t('index.close', { date: closeDate })}</p> : null}
+          {closeDate ? <p className="mt-1 text-label text-ink-2">{t('index.close', { date: closeDate })}</p> : null}
         </div>
       )}
 
@@ -62,16 +62,16 @@ const MOVES = [['advancers', 'text-gain'], ['decliners', 'text-loss'], ['unchang
 function Summary({ summary }) {
   const t = useT(DASHBOARD_MESSAGES);
   return (
-    <div className="mt-6 border-t border-line pt-5 md:border-t-0 md:pt-0">
+    <div className="mt-6 flex grow flex-col border-t border-line pt-5 md:border-t-0 md:pt-0">
       <dl className="grid grid-cols-3 gap-2 text-center">
         {MOVES.map(([name, tone]) => (
-          <div key={name} className="flex flex-col-reverse rounded-md bg-bg px-1 py-3">
+          <div key={name} className="flex flex-col rounded-md bg-bg px-1 py-3">
             <dt className="text-caption text-ink-2">{t(`summary.${name}`)}</dt>
-            <dd className={cx('text-sub font-bold', tone)}>{COUNT.format(summary[name])}</dd>
+            <dd className={cx('order-first text-sub font-bold', tone)}>{COUNT.format(summary[name])}</dd>
           </div>
         ))}
       </dl>
-      <dl className="mt-4 flex flex-col gap-2 text-label">
+      <dl className="mt-2 grid grow auto-rows-fr divide-y divide-line text-label *:content-center *:py-2">
         <DetailRow label={t('summary.value')}><MoneyText value={summary.value} isPrice /></DetailRow>
         <DetailRow label={t('summary.volume')}>{t('summary.shares', { count: COUNT.format(summary.volume) })}</DetailRow>
         <DetailRow label={t('summary.frequency')}>{t('summary.trades', { count: COUNT.format(summary.frequency) })}</DetailRow>
@@ -97,7 +97,8 @@ export function IndexCard({ section, history, summary }) {
       <SectionView section={section} loadingLabel={t('index.loading')} emptyTitle={t('index.empty')} placeholderClass="min-h-[120px]" skeleton={{ shape: 'text', rows: 2 }}>
         {(index) => <Content index={index} />}
       </SectionView>
-      <div className="grid grow md:grid-cols-golden md:gap-x-8">
+      {/* golden columns, but the narrow one never less than the longest amount beside its label */}
+      <div className="grid grow md:grid-cols-[minmax(0,1.618fr)_minmax(16rem,1fr)] md:gap-x-8">
         {section.data === null || history.status === 'empty' ? null : <SectionView section={history} loadingLabel={t('index.historyLoading')} placeholderClass="min-h-[240px]" skeleton={{ shape: 'chart' }}>{(closes) => <IndexHistory closes={closes} />}</SectionView>}
         {summary.status === 'empty' ? null : <SectionView section={summary} loadingLabel={t('summary.loading')} placeholderClass="min-h-[180px]" skeleton={{ shape: 'text', rows: 3 }}>{(data) => <Summary summary={data} />}</SectionView>}
       </div>

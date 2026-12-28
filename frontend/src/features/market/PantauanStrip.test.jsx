@@ -40,12 +40,13 @@ describe('the Pantauan strip draws the state of its one read', () => {
   });
 
   it('a stale quote says "Data lama"; a suspended instrument says so; a missing price is a dash with "Belum tersedia", never zero', () => {
-    show(ready([item({ stale: true }), item({ id: 2, symbol: 'BMDK', last: null, observedAt: null }), item({ id: 3, symbol: 'TLNK', suspended: 'Dihentikan' })]));
+    show(ready([item({ stale: true }), item({ id: 2, symbol: 'BMDK', last: null, observedAt: null }), item({ id: 3, symbol: 'TLNK', stale: true, suspended: 'Dihentikan' })]));
     const [a, b, c] = within(strip()).getAllByRole('link', { name: /BNSA|BMDK|TLNK|PNGN/ });
     expect(within(a).getByText('Data lama')).toBeInTheDocument();
     expect(within(b).getByText('Belum tersedia')).toBeInTheDocument();
     expect(b.textContent).not.toMatch(/0,00/);
     expect(within(c).getByText('Dihentikan')).toBeInTheDocument();
+    expect(within(c).queryByText('Data lama')).not.toBeInTheDocument();
   });
 
   it('instruments beyond the ones drawn are counted, not hidden silently', () => {

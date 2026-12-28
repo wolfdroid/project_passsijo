@@ -16,7 +16,8 @@ export function OrdersHero({ account = null }) {
       <div className="relative z-10 flex min-h-[200px] flex-col justify-center gap-4 px-6 py-8 sm:px-12 lg:min-h-[280px] lg:py-0">
         <div>
           <h1 id="order-title" className="text-page font-bold text-ink">{t('hero.title')}</h1>
-          <p className="mt-1 text-body text-ink-2">{t('hero.intro')}</p>
+          {/* the picture takes up to 56% */}
+          <p className="mt-1 text-body text-ink-2 md:max-w-[44%]">{t('hero.intro')}</p>
         </div>
         {account ? (
           <div role="group" aria-label={t('hero.account')} className="w-fit max-w-full rounded-md border border-ink-3 bg-panel px-4 py-2">

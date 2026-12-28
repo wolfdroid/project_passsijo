@@ -44,7 +44,8 @@ export function RunCard({ section, runAction = null }) {
         {section.status !== 'ready' ? (
           <CardState section={section} loadingLabel={t('run.loading')} skeleton={{ shape: 'facts', rows: 3 }} unavailableText={t('run.unavailable')} title={t('run.error')} />
         ) : (
-          <dl className="mt-6 flex flex-col gap-3 text-body lg:grid lg:grid-cols-3 lg:gap-6">
+          // as many columns as amounts of this width fit: three across the page, one or two beside Mutasi kas
+          <dl className="mt-6 flex flex-col gap-3 text-body lg:grid lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] lg:gap-x-6 lg:gap-y-4">
             <Row label={t('run.active')}>{run.active ?? <Missing />}</Row>
             <Row label={run.capitalLabel ?? t('capital')}><MoneyText value={run.netContributions} /></Row>
             <Row label={t('run.previous')}>{run.previous === undefined ? <Missing /> : run.previous === null ? <span className="text-ink-2">{t('run.none')}</span> : run.previous}</Row>

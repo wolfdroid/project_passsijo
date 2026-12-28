@@ -59,13 +59,13 @@ export function CustomerLayout() {
         {t('skip')}
       </a>
       <header ref={boxRef} onBlur={onBlur} className="relative bg-panel">
-        <div className={`${FRAME} flex flex-wrap items-center gap-x-4 gap-y-2 py-3 xl:flex-nowrap`}>
-          {/* the negative margins keep the header at 4.25rem; on a phone the note gets its own line (5rem), so the buttons stay next to the logo; at xl it takes two, so the menu keeps its room */}
+        <div className={`${FRAME} flex flex-wrap items-center gap-x-4 gap-y-1 py-2 sm:gap-y-2 sm:py-3 xl:flex-nowrap`}>
+          {/* the negative margins keep the header at 4.25rem; on a phone the note gets its own line under the buttons (5rem); at xl it takes two, so the menu keeps its room */}
           <div className="contents sm:-my-1.5 sm:flex sm:shrink-0 sm:flex-col sm:items-start">
             <Link to="/app" aria-label={t('home')} className="focus-ring inline-flex min-h-11 items-center rounded-sm">
               <BrandLogo />
             </Link>
-            <SimulationNote className="order-last -mt-3 basis-full sm:order-none sm:-mt-1.5 sm:basis-auto xl:max-w-44 xl:leading-tight 2xl:max-w-none 2xl:leading-normal" />
+            <SimulationNote className="order-last basis-full sm:order-none sm:-mt-1.5 sm:basis-auto xl:max-w-44 xl:leading-tight 2xl:max-w-none 2xl:leading-normal" />
           </div>
 
           <div className="ml-auto flex items-center gap-3 xl:order-3 xl:ml-0">

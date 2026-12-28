@@ -29,11 +29,13 @@ export function OrderHeaderCard({ order, cancelAction = null }) {
   return (
     <section aria-labelledby="order-identitas" className="min-w-0 rounded-card bg-panel p-5 sm:px-8 sm:py-7">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 max-sm:w-full">
+          <div className="flex items-center gap-3">
             <StockLogo symbol={order.symbol} />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-sm:grow">
             <h2 id="order-identitas" tabIndex={-1} className="text-page font-bold text-ink outline-none">{['BUY', 'SELL'].includes(order.side) ? t(`side.${order.side}`) : order.side} {order.symbol}</h2>
             <StatusBadge key={order.id} tone={status.tone} changeValue={`${order.status}:${order.filledQuantity}`} className="text-label">{status.label}</StatusBadge>
+            </div>
             <BalanceToggle />
           </div>
           <p className="mt-2 text-label text-ink-2">
