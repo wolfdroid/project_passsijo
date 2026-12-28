@@ -5,6 +5,7 @@ import { formatPriceTimeWib } from '../../utils/datetime';
 import { formatPrice } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Badge from '../atoms/Badge';
+import ChangeMark from '../atoms/ChangeMark';
 import Icon from '../atoms/Icon';
 import Loading from '../atoms/Loading';
 import Skeleton from '../atoms/Skeleton';
@@ -54,9 +55,12 @@ export default function StockSummary({ session, symbol, name, lastPrice, change,
           <Skeleton width={176} height={32} />
         </Loading>
       ) : (
-        <AppText variant="page" fit>
-          {formatPrice(lastPrice) ?? texts.notAvailable}
-        </AppText>
+        <View>
+          <ChangeMark key={symbol} value={lastPrice} paused={isOld} />
+          <AppText variant="page" fit>
+            {formatPrice(lastPrice) ?? texts.notAvailable}
+          </AppText>
+        </View>
       )}
       <View style={styles.changeRow}>
         {isLoading ? (

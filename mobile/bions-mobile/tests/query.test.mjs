@@ -98,10 +98,21 @@ test('offline: a read waits, says so, keeps the last data, and runs once when th
   assert.equal(waiting.error.code, 'OFFLINE');
   assert.equal(waiting.isLoading, false);
   assert.deepEqual([waiting.data, waiting.updatedAt], [old.data, 5]);
+  assert.equal(waiting.isSwitching, false);
   onlineManager.setOnline(true);
   await tick();
   assert.equal(calls, 1);
   assert.equal(readResult(observer.getCurrentResult(), held, true).error, null);
+});
+
+test('another page or filter: the old list stays, marked as switching, until the new one is there', async () => {
+  const observer = watch(read(async () => 'page 2'));
+  const old = { data: 'page 1', updatedAt: 5 };
+  const waiting = readResult(observer.getCurrentResult(), old, true);
+  assert.deepEqual([waiting.data, waiting.isSwitching], ['page 1', true]);
+  assert.equal(readResult(observer.getCurrentResult(), { data: null, updatedAt: null }, true).isSwitching, false); // first load
+  await tick();
+  assert.equal(readResult(observer.getCurrentResult(), old, true).isSwitching, false);
 });
 
 test('offline: what is stored on the phone can still be read', async () => {

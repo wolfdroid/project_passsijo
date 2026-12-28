@@ -83,6 +83,8 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 20f | Buka saham dari Pasar, lalu asisten dari tombolnya; tekan kembali | Layar membesar dari tempat yang disentuh; saat kembali halaman lama langsung terlihat, tanpa kedip putih (juga di tema gelap) | |
 | 20g | Dengan jaringan lambat, buka saham dan Portofolio | Kerangka abu-abu memudar menjadi isinya; "Belum tersedia" tidak muncul selama masih memuat | |
 | 20h | Matikan animasi di pengaturan aksesibilitas HP, ulangi 20f | Semua langsung berpindah tanpa gerakan | |
+| 20i | Pantau lima saham atau lebih, buka Beranda; hentikan pitanya, geser, lalu tekan sebuah saham | Pita berjalan sendiri, berhenti dengan tombolnya, melanjutkan setelah digeser, dan membuka saham yang ditekan | |
+| 20j | Ganti tema di layar Masuk dan di Pengaturan | Tema baru terbuka dalam lingkaran dari titik yang ditekan | |
 | 21 | Pengaturan → saklar notifikasi | Saklar terkunci tidak bisa diubah; perubahan tersimpan | |
 | 22 | Pengaturan → Perangkat → cabut perangkat lain | Konfirmasi, lalu perangkat hilang dari daftar | |
 | 22a | (Backend asli) Masuk juga di web. Di HP: Pengaturan → Ganti sandi, sekali dengan sandi saat ini yang salah, lalu yang benar | Yang salah ditolak di kolomnya dan Anda tetap masuk; setelah berhasil, web keluar dan HP tetap masuk | |

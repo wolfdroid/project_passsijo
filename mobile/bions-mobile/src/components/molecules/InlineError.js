@@ -3,6 +3,7 @@ import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import { errorMessage } from '../../utils/errors';
 import AppText from '../atoms/AppText';
+import Appear from '../atoms/Appear';
 import Button from '../atoms/Button';
 import Icon from '../atoms/Icon';
 
@@ -20,7 +21,7 @@ import Icon from '../atoms/Icon';
 export default function InlineError({ title, error, onRetry, body }) {
   const { colors, styles } = useTheme(makeStyles);
   return (
-    <View style={styles.box} accessibilityRole="alert">
+    <Appear style={styles.box} accessibilityRole="alert">
       <View style={styles.titleRow}>
         <Icon name="warning-circle" size={24} color={colors.loss} />
         <View style={styles.flex}>
@@ -36,7 +37,7 @@ export default function InlineError({ title, error, onRetry, body }) {
         </AppText>
       ) : null}
       <Button title={texts.retry} variant="secondary" onPress={onRetry} />
-    </View>
+    </Appear>
   );
 }
 

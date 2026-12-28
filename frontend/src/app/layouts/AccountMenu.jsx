@@ -7,6 +7,7 @@ import { useOwnProfile } from '../../features/profile/useOwnProfile.js';
 import { LANGUAGE_NAMES, LANGUAGES, useT } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
+import { chooseLanguage } from '../usePreferenceEffects.js';
 import { ACCOUNT_MENU } from '../navigation.js';
 import { SHELL_MESSAGES } from './messages.js';
 import { UserAvatar } from './UserAvatar.jsx';
@@ -39,6 +40,7 @@ export function AccountMenu() {
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event) => {
+      if (event.target === document.documentElement) return; // a press while a new theme or language comes in (motion.css) lands there
       if (containerRef.current && !containerRef.current.contains(event.target) && !pending) setOpen(false);
     };
     const onKeyDown = (event) => {
@@ -105,7 +107,7 @@ export function AccountMenu() {
             <ChoiceGroup
               legend={t('language')}
               value={language}
-              onChange={(value) => setPreferences({ language: value })}
+              onChange={chooseLanguage}
               options={LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value], lang: value }))}
             />
           </section>

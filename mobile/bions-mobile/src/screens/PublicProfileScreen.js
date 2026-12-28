@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import AppText from '../components/atoms/AppText';
 import Button from '../components/atoms/Button';
+import Dimmed from '../components/atoms/Dimmed';
 import Card from '../components/atoms/Card';
 import Loading from '../components/atoms/Loading';
 import Skeleton from '../components/atoms/Skeleton';
@@ -196,16 +197,18 @@ export default function PublicProfileScreen({ navigation, route }) {
           const post = actions.apply(item);
           const open = () => navigation.navigate('PostDetail', { postId: post.postId });
           return (
-            <PostCard
-              post={post}
-              onOpen={open}
-              onLike={() => actions.toggleLike(post)}
-              likeBusy={actions.isLikeBusy(post.postId)}
-              onReply={open}
-              onReport={() => setReportTarget({ postId: post.postId, revisionNo: post.revisionNo })}
-              symbolAction={links.symbolAction}
-              onOpenResearch={links.openResearch}
-            />
+            <Dimmed isBusy={posts.isSwitching}>
+              <PostCard
+                post={post}
+                onOpen={open}
+                onLike={() => actions.toggleLike(post)}
+                likeBusy={actions.isLikeBusy(post.postId)}
+                onReply={open}
+                onReport={() => setReportTarget({ postId: post.postId, revisionNo: post.revisionNo })}
+                symbolAction={links.symbolAction}
+                onOpenResearch={links.openResearch}
+              />
+            </Dimmed>
           );
         }}
         ItemSeparatorComponent={PostGap}

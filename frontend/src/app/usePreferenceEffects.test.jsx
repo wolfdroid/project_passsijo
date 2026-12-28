@@ -1,7 +1,7 @@
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePreferencesStore } from '../stores/usePreferencesStore.js';
-import { resolveTheme, usePreferenceEffects } from './usePreferenceEffects.js';
+import { chooseLanguage, resolveTheme, usePreferenceEffects } from './usePreferenceEffects.js';
 
 const html = document.documentElement;
 
@@ -59,6 +59,28 @@ describe('usePreferenceEffects', () => {
       expect(document.startViewTransition).toHaveBeenCalledTimes(1);
       expect(html.dataset.theme).toBe('light');
       unmount();
+    } finally {
+      delete document.startViewTransition;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a language that was chosen fades in; with reduced motion, or in a browser that can not do it, it is there at once', () => {
+    const device = fakeDevice(true);
+    renderHook(() => usePreferenceEffects());
+    act(() => chooseLanguage('en'));
+    expect(html.lang).toBe('en');
+    document.startViewTransition = vi.fn((paint) => paint());
+    try {
+      act(() => chooseLanguage('id'));
+      expect(document.startViewTransition).toHaveBeenCalledTimes(1);
+      expect(html.dataset.blend).toBe('words');
+      expect(html.lang).toBe('id');
+
+      act(() => device.turn(false));
+      act(() => chooseLanguage('en'));
+      expect(document.startViewTransition).toHaveBeenCalledTimes(1);
+      expect(html.lang).toBe('en');
     } finally {
       delete document.startViewTransition;
       vi.unstubAllGlobals();

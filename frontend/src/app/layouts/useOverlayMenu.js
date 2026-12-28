@@ -19,6 +19,7 @@ export function useOverlayMenu(pageKey, held = false) {
   useEffect(() => {
     if (!open || held) return undefined;
     const onPointerDown = (event) => {
+      if (event.target === document.documentElement) return; // a press while a new theme or language comes in (motion.css) lands there
       if (!boxRef.current?.contains(event.target)) setOpen(false);
     };
     const onKeyDown = (event) => {

@@ -4,6 +4,7 @@ import { ChoiceGroup, Icon, IconButton, SimulationNote } from '../../components/
 import { LANGUAGES, useT } from '../../i18n/index.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
+import { chooseLanguage } from '../usePreferenceEffects.js';
 import { visibleStaffNav } from '../../utils/staffPermissions.js';
 import { STAFF_FOOTER_NAV, STAFF_NAV_GROUPS } from '../navigation.js';
 import { usePageEntrance } from '../usePageEntrance.js';
@@ -56,7 +57,6 @@ export function StaffLayout() {
   const { open: menuOpen, close, toggle: toggleMenu, boxRef, buttonRef, onBlur } = useOverlayMenu(page.key, pending);
   const t = useT(SHELL_MESSAGES);
   const language = usePreferencesStore((state) => state.language);
-  const setPreferences = usePreferencesStore((state) => state.setPreferences);
   const user = useAuthStore((state) => state.user);
   const groups = visibleStaffNav(STAFF_NAV_GROUPS, user); // only what the grants of the session open (Batch 21b); the server still decides
   const help = visibleStaffNav([{ titleKey: '', items: STAFF_FOOTER_NAV }], user).flatMap((group) => group.items);
@@ -161,7 +161,7 @@ export function StaffLayout() {
               hideLegend
               legend={t('language')}
               value={language}
-              onChange={(value) => setPreferences({ language: value })}
+              onChange={chooseLanguage}
               options={LANGUAGES.map((value) => ({ value, label: value.toUpperCase(), lang: value }))}
               className="w-28"
             />

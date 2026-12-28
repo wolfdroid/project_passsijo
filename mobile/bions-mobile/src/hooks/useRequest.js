@@ -23,7 +23,7 @@ import { useAuthStore } from '../store/useAuthStore';
  *   isOneTime: jangan pakai hasil dari kunjungan sebelumnya (mis. estimasi order). mayReuse: data yang jarang berubah;
  *   yang berumur di bawah 30 detik tidak dimuat lagi.
  * @returns {{ data: T | null, error: any, isLoading: boolean, refetch: () => void, updatedAt: number | null,
- *   refreshQuietly: () => void, failures: number }} `refreshQuietly` memuat ulang tanpa menyalakan `isLoading`;
+ *   isSwitching: boolean, refreshQuietly: () => void, failures: number }} `refreshQuietly` memuat ulang tanpa menyalakan `isLoading`;
  *   `failures` jumlah kegagalan berturut-turut.
  */
 export function useRequest(

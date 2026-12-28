@@ -4,6 +4,7 @@ import { radius, space, useTheme } from '../../theme';
 import { formatPriceTimeWib } from '../../utils/datetime';
 import { formatPrice } from '../../utils/money';
 import AppText from '../atoms/AppText';
+import ChangeMark from '../atoms/ChangeMark';
 import Loading from '../atoms/Loading';
 import Skeleton from '../atoms/Skeleton';
 
@@ -32,7 +33,10 @@ export default function LastPriceBox({ lastPrice, observedAt, isLoading, isOld }
             <Skeleton width={88} height={24} />
           </Loading>
         ) : (
-          <AppText variant="bodyStrong">{formatPrice(lastPrice, { cents: false }) ?? texts.notAvailable}</AppText>
+          <View>
+            <ChangeMark value={lastPrice} paused={isOld} />
+            <AppText variant="bodyStrong">{formatPrice(lastPrice, { cents: false }) ?? texts.notAvailable}</AppText>
+          </View>
         )}
       </View>
       {time ? (

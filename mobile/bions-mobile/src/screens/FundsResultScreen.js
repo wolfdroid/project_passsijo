@@ -180,6 +180,7 @@ export default function FundsResultScreen({ navigation, route }) {
         title={isBlocked ? texts.transferBlockedTitle : texts.transferConfirmingTitle}
         body={isBlocked ? texts.transferBlockedBody : texts.transferConfirmingBody}
         badge={<ToneBadge tone="confirming" label={texts.confirmingBadge} />}
+        isWaiting={canConfirm && misses < POLL_LIMIT}
       />
     );
     actions = (

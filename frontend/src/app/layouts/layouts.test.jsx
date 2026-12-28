@@ -142,6 +142,8 @@ describe('CustomerLayout', () => {
     expect(screen.getByRole('banner')).not.toContainElement(document.activeElement);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(button);
+    fireEvent.pointerDown(document.documentElement); // a press while a new language fades in
+    expect(button).toHaveAttribute('aria-expanded', 'true');
     fireEvent.pointerDown(screen.getByRole('main')); // a tap, also in a browser that moves no focus for it (Safari)
     expect(button).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(button);

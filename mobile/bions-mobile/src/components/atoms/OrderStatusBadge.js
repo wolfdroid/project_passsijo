@@ -17,12 +17,19 @@ const TONES = {
  *
  * @param {object} props
  * @param {string} props.status Status order dari server, mis. "PARTIALLY_FILLED".
+ * @param {string} [props.changeValue=status] Yang ditandai saat berganti, bila bukan hanya statusnya.
  * @returns {JSX.Element}
  */
-export default function OrderStatusBadge({ status }) {
+export default function OrderStatusBadge({ status, changeValue = status }) {
   useLanguage();
   const info = orderStatusInfo(status);
   return (
-    <Badge label={info.label} tone={TONES[info.tone]} icon={info.icon} accessibilityLabel={`Status: ${info.label}`} />
+    <Badge
+      label={info.label}
+      tone={TONES[info.tone]}
+      icon={info.icon}
+      changeValue={changeValue}
+      accessibilityLabel={`Status: ${info.label}`}
+    />
   );
 }

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { texts } from '../../i18n/texts';
 import { usePreferencesStore } from '../../store/usePreferencesStore';
 import { minTouchSize, radius, space, useTheme } from '../../theme';
+import { TIME } from '../../theme/motion';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 import BottomSheet from './BottomSheet';
@@ -16,6 +18,7 @@ import RadioRow from './RadioRow';
  */
 export default function DisplaySwitcher() {
   const { colors, styles } = useTheme(makeStyles);
+  const isReduced = useReduceMotion();
   const [isThemeOpen, setThemeOpen] = useState(false);
   const theme = usePreferencesStore((s) => s.theme);
   const languageCode = usePreferencesStore((s) => s.languageCode);
@@ -69,8 +72,9 @@ export default function DisplaySwitcher() {
               label={item.label}
               selected={item.key === theme}
               onPress={() => {
-                saveDisplay({ theme: item.key });
                 setThemeOpen(false);
+                // Lembarnya memudar dulu; di baliknya lingkaran tema baru (ThemeCircle) tidak terlihat.
+                setTimeout(() => saveDisplay({ theme: item.key }), isReduced ? 0 : TIME.panel);
               }}
             />
           ))}

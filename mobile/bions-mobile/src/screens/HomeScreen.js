@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import AppBar from '../components/molecules/AppBar';
 import Disclaimer from '../components/molecules/Disclaimer';
 import EquityCard from '../components/molecules/EquityCard';
@@ -47,6 +48,7 @@ const STRIP_LIMIT = 8;
  */
 export default function HomeScreen({ navigation }) {
   const { colors } = useTheme();
+  const isFocused = useIsFocused();
   const userId = useAuthStore((s) => s.user?.userId ?? null);
   const accountStatus = useAccountStore((s) => s.status);
   const accountId = useAccountStore((s) => s.activeAccountId);
@@ -118,6 +120,7 @@ export default function HomeScreen({ navigation }) {
         changeOf={(item) => dayChange(item.quote, latestDays.data?.[item.instrumentId], session.data)}
         onSelect={openStock}
         onManage={() => goToInvest({ tab: 'market', list: 'watchlist' })}
+        isActive={isFocused}
       />
       <View style={styles.sections}>
         <PageHero title={texts.homeHeader} surface="surfaceLime" account={shownAccount} />

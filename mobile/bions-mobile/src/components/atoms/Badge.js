@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, space, useTheme } from '../../theme';
 import AppText from './AppText';
+import ChangeMark from './ChangeMark';
 import Icon from './Icon';
 
 /** Nada label (StatusBadge di web): latar lembut dengan teks senada, terbaca di tema terang dan gelap. */
@@ -30,15 +31,17 @@ const makeTones = (colors) => ({
  * @param {keyof ReturnType<typeof makeTones>} [props.tone='neutral'] Warna latar dan teks.
  * @param {string} [props.icon] Nama ikon 14 dp.
  * @param {boolean} [props.pill=false] Bentuk kapsul, untuk topik postingan.
+ * @param {string|number|null} [props.changeValue] Keadaan di balik teksnya: bila berganti, tanda di sampingnya memudar sekali.
  * @param {string} [props.accessibilityLabel]
  * @returns {JSX.Element}
  */
-export default function Badge({ label, tone = 'neutral', icon, pill = false, accessibilityLabel }) {
+export default function Badge({ label, tone = 'neutral', icon, pill = false, changeValue = null, accessibilityLabel }) {
   const { colors } = useTheme();
   const tones = makeTones(colors);
   const { bg, fg } = tones[tone] ?? tones.neutral;
   return (
     <View style={[styles.badge, pill && styles.pill, { backgroundColor: bg }]} accessibilityLabel={accessibilityLabel}>
+      <ChangeMark value={changeValue} />
       {icon ? <Icon name={icon} size={14} color={fg} /> : null}
       <View style={styles.label}>
         <AppText variant="caption" color={fg}>

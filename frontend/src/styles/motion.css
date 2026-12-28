@@ -79,9 +79,11 @@
 .mo-join::after { background: var(--color-primary); transform: scaleY(0); }
 .mo-join[data-done]::after { transform: scaleY(1); }
 
-/* The theme opens as a circle over the old one (app/usePreferenceEffects.js): no fade of the browser's own, and a press is never lost to it. */
+/* The theme opens as a circle over the old one (app/usePreferenceEffects.js): no fade of the browser's own. A press before it is over lands on <html>, so it does nothing; the menus know this. */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+/* Another language: the two pictures are added up, so whatever is the same in both keeps its full strength and only the words fade. */
+:root[data-blend='words']::view-transition-old(root), :root[data-blend='words']::view-transition-new(root) { mix-blend-mode: plus-lighter; }
 
 /* L02: the line under the current page in the main navigation. The links have different widths, so each has its own line (M07). */
 .mo-nav-link { position: relative; }
@@ -238,6 +240,8 @@
 
   :root:not([data-motion='reduce'])::view-transition-old(root) { animation: none; }
   :root:not([data-motion='reduce'])::view-transition-new(root) { animation: mo-open var(--mo-accent) var(--mo-both); }
+  :root:not([data-motion='reduce'])[data-blend='words']::view-transition-old(root) { animation: mo-ghost var(--mo-accent) var(--mo-both) both; }
+  :root:not([data-motion='reduce'])[data-blend='words']::view-transition-new(root) { animation: mo-fade var(--mo-accent) var(--mo-both) both; }
 
   :root:not([data-motion='reduce']) .mo-accent { animation: mo-mark var(--mo-accent) var(--mo-out); }
 

@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ThemeCircle from './src/components/atoms/ThemeCircle';
 import ErrorBoundary from './src/components/molecules/ErrorBoundary';
 import RootNavigator from './src/navigation/RootNavigator';
 import { AppQueryProvider } from './src/query/AppQueryProvider';
@@ -33,6 +34,7 @@ function ThemedApp() {
       >
         <RootNavigator />
       </NavigationContainer>
+      <ThemeCircle />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </>
   );

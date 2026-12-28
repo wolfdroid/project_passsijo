@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, space, useTheme } from '../../theme';
 import AppText from '../atoms/AppText';
+import ChangeMark from '../atoms/ChangeMark';
 import Icon from '../atoms/Icon';
+import PendingDots from '../atoms/PendingDots';
 
 const makeTones = (colors) => ({
   success: { bg: colors.primarySoft, fg: colors.primaryInk, icon: 'check-circle' },
@@ -21,9 +23,10 @@ const makeTones = (colors) => ({
  * @param {boolean} [props.announce=true] false untuk layar tinjau: bukan hasil, tidak perlu diumumkan.
  * @param {boolean} [props.centered=false] Rata tengah (layar hasil dana, gaya struk).
  * @param {string|null} [props.figure] Angka utama besar di bawah judul, mis. "+Rp5.000.000,00".
+ * @param {boolean} [props.isWaiting=false] Hasilnya sedang diperiksa sendiri: titik-titik di samping judul.
  * @returns {JSX.Element}
  */
-export default function ResultHero({ tone, title, body, badge, announce = true, centered = false, figure = null }) {
+export default function ResultHero({ tone, title, body, badge, announce = true, centered = false, figure = null, isWaiting = false }) {
   const { colors } = useTheme();
   const style = makeTones(colors)[tone];
   const align = centered ? 'center' : 'left';
@@ -37,9 +40,15 @@ export default function ResultHero({ tone, title, body, badge, announce = true, 
         accessible
         accessibilityRole={announce ? 'alert' : 'header'}
       >
-        <AppText variant="title" align={align}>
-          {title}
-        </AppText>
+        <View style={[styles.titleRow, centered && styles.titleCentered]}>
+          <View style={styles.title}>
+            <ChangeMark value={tone === 'success' ? 'done' : 'waiting'} />
+            <AppText variant="title" align={align}>
+              {title}
+            </AppText>
+          </View>
+          {isWaiting ? <PendingDots /> : null}
+        </View>
         {figure ? (
           <AppText variant="figure" align={align} fit>
             {figure}
@@ -89,6 +98,18 @@ const styles = StyleSheet.create({
   text: {
     alignSelf: 'stretch',
     gap: space.s8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.s12,
+  },
+  titleCentered: {
+    justifyContent: 'center',
+  },
+  title: {
+    flexShrink: 1,
   },
   badge: {
     alignSelf: 'flex-start',
