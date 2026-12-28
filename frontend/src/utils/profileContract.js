@@ -255,6 +255,6 @@ export function checkProfileInput({ handle: rawHandle, displayName: rawName, bio
   else if (!HANDLE_NEW.test(body.handle)) errors.handle = say('handle.format', { min: HANDLE_MIN, max: HANDLE_MAX });
   if (body.displayName === '') errors.displayName = say('name.empty');
   else if ([...body.displayName].length > DISPLAY_NAME_MAX || utf8ByteLength(body.displayName) > DISPLAY_NAME_MAX_BYTES) errors.displayName = say('name.long', { max: DISPLAY_NAME_MAX });
-  if (body.bio !== null && body.bio.length > BIO_MAX) errors.bio = say('bio.long', { max: BIO_MAX });
+  if (body.bio !== null && [...body.bio].length > BIO_MAX) errors.bio = say('bio.long', { max: BIO_MAX });
   return { body, errors };
 }

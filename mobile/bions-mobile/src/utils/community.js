@@ -1,8 +1,10 @@
 import { texts } from '../i18n/texts';
 import { formatDateTimeWib, formatDateWib } from './datetime';
+import { utf8Length } from './onboarding';
 
-/** Batas karakter isi postingan/balasan di app (frame C2b/C4: "62 / 1.000 karakter"). API membolehkan 3.000. */
-export const POST_MAX_CHARS = 1000;
+/** Batas isi postingan dan balasan, sama dengan server dan web. Frame C2b/C4 menulis 1.000; pemilik memilih 3.000 (28 Des 2026). */
+export const POST_MAX_CHARS = 3000;
+const POST_MAX_BYTES = 4000;
 /** Batas pengungkapan kepentingan (PostRequest.conflictDisclosure maxLength 500). */
 export const DISCLOSURE_MAX_CHARS = 500;
 /** Maksimal saham yang ditautkan (PostRequest.symbols maxItems 5). */
@@ -142,6 +144,8 @@ export const REPORT_REASONS = [
   { key: 'privacy', code: 'OTHER', detail: 'Membagikan data pribadi' },
   { key: 'misleading', code: 'MISLEADING' },
   { key: 'manipulation', code: 'MANIPULATION' },
+  { key: 'insider', code: 'SUSPECTED_INSIDER_INFORMATION' },
+  { key: 'impersonation', code: 'IMPERSONATION' },
 ];
 
 /**
@@ -163,8 +167,9 @@ export function postModerationState(post) {
 export function checkCompose({ body, disclosure }) {
   const issues = {};
   const bodyLength = countChars(body.trim());
+  const isBodyLong = bodyLength > POST_MAX_CHARS || utf8Length(body.trim()) > POST_MAX_BYTES;
   if (bodyLength === 0) issues.body = texts.composeBodyRequired;
-  else if (bodyLength > POST_MAX_CHARS) issues.body = texts.composeBodyTooLong(POST_MAX_CHARS);
+  else if (isBodyLong) issues.body = texts.composeBodyTooLong(POST_MAX_CHARS);
   const disclosureLength = countChars(disclosure.trim());
   if (disclosureLength === 0) issues.disclosure = texts.composeDisclosureRequired;
   else if (disclosureLength > DISCLOSURE_MAX_CHARS) issues.disclosure = texts.composeBodyTooLong(DISCLOSURE_MAX_CHARS);
@@ -176,15 +181,26 @@ const HANDLE = /^[a-z0-9_]{3,30}$/;
 const RESERVED = ['bions', 'bni', 'admin', 'official', 'resmi', 'moderator', 'support', 'staff', 'system', 'sistem'];
 
 /**
- * @param {{ handle: string, displayName: string }} input handle sudah huruf kecil.
- * @returns {{ handle?: string, displayName?: string }}
+ * Isian nama komunitas seperti yang disimpan server: tanpa "@" di depan, huruf kecil.
+ * @param {string} text
  */
-export function checkProfile({ handle, displayName }) {
+export const tidyHandle = (text) => text.trim().replace(/^@/, '').toLowerCase();
+
+const NAME_MAX = 80;
+const BIO_MAX = 500;
+
+/**
+ * Batas nama juga dihitung server dalam byte: 21 emoji sudah lebih dari 80 byte.
+ * @param {{ handle: string, displayName: string, bio?: string }} input handle dari tidyHandle.
+ * @returns {{ handle?: string, displayName?: string, bio?: string }}
+ */
+export function checkProfile({ handle, displayName, bio = '' }) {
   const issues = {};
   if (!HANDLE.test(handle)) issues.handle = texts.profileHandleRule;
   else if (RESERVED.some((word) => handle.includes(word))) issues.handle = texts.profileHandleReserved;
   const name = displayName.trim();
   if (!name) issues.displayName = texts.profileNameRequired;
-  else if (countChars(name) > 80) issues.displayName = texts.composeBodyTooLong(80);
+  else if (countChars(name) > NAME_MAX || utf8Length(name) > NAME_MAX) issues.displayName = texts.composeBodyTooLong(NAME_MAX);
+  if (countChars(bio.trim()) > BIO_MAX) issues.bio = texts.composeBodyTooLong(BIO_MAX);
   return issues;
 }

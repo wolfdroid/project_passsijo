@@ -45,10 +45,12 @@ const price = (value) => formatPrice(value, { cents: false }) ?? value;
  *
  * @param {{ code: string, tick?: string, below?: string, above?: string, lower?: string, upper?: string,
  *   value?: string, buyingPower?: string, max?: string, priceStep?: string, lowerLimit?: string, upperLimit?: string } | null} issue
+ * @param {boolean} [hidden=false] Saldo disembunyikan: pesannya tanpa angka daya beli, seperti di web.
  * @returns {string|null}
  */
-export function orderIssueMessage(issue) {
+export function orderIssueMessage(issue, hidden = false) {
   if (!issue) return null;
+  if (hidden && issue.code === 'INSUFFICIENT_BUYING_POWER') return texts.errors.INSUFFICIENT_BUYING_POWER;
   switch (issue.code) {
     case 'PRICE_REQUIRED':
       return texts.issuePriceRequired;
@@ -96,13 +98,14 @@ export function orderIssueMessage(issue) {
  * atau pesan umum.
  *
  * @param {{ code?: string, status?: number, details?: any, requestId?: string }} error
+ * @param {boolean} [hidden=false] Saldo disembunyikan.
  * @returns {string}
  */
-export function orderErrorMessage(error) {
+export function orderErrorMessage(error, hidden = false) {
   const details = Array.isArray(error?.details) ? error.details : error?.details ? [error.details] : [];
-  const issues = details.filter((item) => item?.issue).map((item) => orderIssueMessage({ ...item, code: item.issue }));
+  const issues = details.filter((item) => item?.issue).map((item) => orderIssueMessage({ ...item, code: item.issue }, hidden));
   if (issues.length > 0) return issues.join('\n');
-  if (error?.code === 'INSUFFICIENT_BUYING_POWER' && details[0]?.required && details[0]?.available) {
+  if (!hidden && error?.code === 'INSUFFICIENT_BUYING_POWER' && details[0]?.required && details[0]?.available) {
     return texts.issueHoldOverPower(formatRupiah(details[0].required), formatRupiah(details[0].available));
   }
   if (error?.code === 'INSUFFICIENT_SHARES' && Number.isInteger(details[0]?.available)) {
@@ -127,9 +130,10 @@ export function isOrderRefusal(error) {
 /**
  * Pesan untuk isian jumlah dana virtual (utils/transferValidation).
  * @param {{ code: string, available?: string } | null} issue
+ * @param {boolean} [hidden=false] Saldo disembunyikan.
  * @returns {string|null}
  */
-export function transferIssueMessage(issue) {
+export function transferIssueMessage(issue, hidden = false) {
   if (!issue) return null;
   switch (issue.code) {
     case 'AMOUNT_REQUIRED':
@@ -137,7 +141,7 @@ export function transferIssueMessage(issue) {
     case 'AMOUNT_ZERO':
       return texts.issueAmountZero;
     case 'INSUFFICIENT_FUNDS':
-      return issue.available
+      return issue.available && !hidden
         ? texts.issueWithdrawable(formatRupiah(issue.available))
         : texts.errors.INSUFFICIENT_FUNDS;
     default:
@@ -150,16 +154,17 @@ export function transferIssueMessage(issue) {
  * (TOP_UP_LIMIT_REACHED: dailyLimit, usedToday; INSUFFICIENT_FUNDS: available).
  *
  * @param {{ code?: string, status?: number, details?: any, requestId?: string }} error
+ * @param {boolean} [hidden=false] Saldo disembunyikan.
  * @returns {string}
  */
-export function transferErrorMessage(error) {
+export function transferErrorMessage(error, hidden = false) {
   const details = (Array.isArray(error?.details) ? error.details[0] : error?.details) ?? {};
   if (error?.code === 'TOP_UP_LIMIT_REACHED' && details.dailyLimit) {
     const used = formatRupiah(details.usedToday ?? '0.00');
     return texts.issueTopUpLimit(formatRupiah(details.dailyLimit), used);
   }
   if (error?.code === 'INSUFFICIENT_FUNDS')
-    return transferIssueMessage({ code: 'INSUFFICIENT_FUNDS', available: details.available });
+    return transferIssueMessage({ code: 'INSUFFICIENT_FUNDS', available: details.available }, hidden);
   if (error?.code === 'SERVICE_PAUSED') return texts.issueFundsPaused;
   return errorMessage(error);
 }

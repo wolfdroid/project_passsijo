@@ -1,13 +1,17 @@
 import { texts } from '../i18n/texts';
 import { formatDateWib } from './datetime';
+import { utf8Length } from './onboarding';
 
-/** Kategori kasus baru (POST /support/cases). AI tidak ditawarkan karena fitur AI tidak ada di app. */
-export const SUPPORT_CATEGORIES = ['TRADING', 'FUNDING', 'ACCOUNT', 'TECHNICAL', 'COMMUNITY', 'OTHER'];
+/** Kategori kasus baru (POST /support/cases), sama dengan di web. */
+export const SUPPORT_CATEGORIES = ['TRADING', 'FUNDING', 'ACCOUNT', 'TECHNICAL', 'AI', 'COMMUNITY', 'OTHER'];
 
 /** Batas isian sesuai OpenAPI. */
 export const SUBJECT_MIN = 5;
 export const SUBJECT_MAX = 400;
 export const MESSAGE_MAX = 4000;
+
+/** Server menghitung batasnya dalam karakter dan byte (emoji 4 byte). Byte tidak pernah lebih sedikit, jadi cukup byte. */
+export const isTooLong = (text, max) => utf8Length(text.trim()) > max;
 
 /**
  * Status kasus untuk pelanggan (frame A8). Tanpa penanda "sudah dibaca" di API, jadi kasus yang sudah dibalas
@@ -51,10 +55,9 @@ export function checkNewCase({ subject, category, message }) {
   const issues = {};
   const subjectLength = Array.from(subject.trim()).length;
   if (subjectLength < SUBJECT_MIN) issues.subject = texts.supportSubjectShort(SUBJECT_MIN);
-  else if (subjectLength > SUBJECT_MAX) issues.subject = texts.composeBodyTooLong(SUBJECT_MAX);
+  else if (isTooLong(subject, SUBJECT_MAX)) issues.subject = texts.composeBodyTooLong(SUBJECT_MAX);
   if (!category) issues.category = texts.supportCategoryRequired;
-  const messageLength = Array.from(message.trim()).length;
-  if (messageLength === 0) issues.message = texts.composeBodyRequired;
-  else if (messageLength > MESSAGE_MAX) issues.message = texts.composeBodyTooLong(MESSAGE_MAX);
+  if (!message.trim()) issues.message = texts.composeBodyRequired;
+  else if (isTooLong(message, MESSAGE_MAX)) issues.message = texts.composeBodyTooLong(MESSAGE_MAX);
   return issues;
 }

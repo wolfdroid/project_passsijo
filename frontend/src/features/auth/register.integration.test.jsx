@@ -183,10 +183,10 @@ describe('validation before anything is sent', () => {
     expect(submitButton()).toBeEnabled();
   });
 
-  it('a wrong username or email shows its rule in a bubble while typing, an error once left, and changes nothing the user typed', async () => {
+  it('a wrong username or email shows its rule in a bubble while typing, an error once left; capitals and outer spaces are tidied as typed', async () => {
     const user = userEvent.setup();
     await openRegister();
-    await user.type(username(), 'Budi.Sim');
+    await user.type(username(), 'Budi-Sim ');
     const tip = screen.getByText('3–50 karakter: huruf kecil, angka, titik, atau garis bawah. Contoh: raka.d');
     expect(username()).toHaveAttribute('aria-invalid', 'true');
     expect(username().getAttribute('aria-describedby')).toBe(tip.closest('[role=status]').id);
@@ -194,9 +194,10 @@ describe('validation before anything is sent', () => {
     expect(screen.queryByText(/^3–50 karakter/)).not.toBeInTheDocument(); // the bubble left with the focus
     expect(screen.getByText(/hanya berisi huruf kecil, angka, titik, atau garis bawah/)).toBeInTheDocument();
     expect(screen.getByText(/alamat email yang lengkap/)).toBeInTheDocument(); // the email's bubble
-    expect(username()).toHaveValue('Budi.Sim');
+    expect(username()).toHaveValue('budi-sim');
     await user.clear(username());
-    await user.type(username(), 'budi.sim');
+    await user.type(username(), 'Budi.Sim');
+    expect(username()).toHaveValue('budi.sim');
     expect(screen.queryByText(/hanya berisi huruf kecil/)).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
     expect(registerRequests()).toHaveLength(0);

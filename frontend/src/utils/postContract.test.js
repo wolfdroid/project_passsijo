@@ -50,6 +50,7 @@ describe('the form of a post', () => {
   it('a limit counts characters and bytes', () => {
     expect(checkPostInput(typed({ body: 'a'.repeat(3000) })).errors).toEqual({});
     expect(checkPostInput(typed({ body: 'a'.repeat(3001) })).errors.body).toMatch(/terlalu panjang/);
+    expect(checkPostInput(typed({ conflictDisclosure: '😀'.repeat(500) })).errors).toEqual({}); // 500 characters for the server too
     expect(checkPostInput(typed({ body: '😀'.repeat(1001) })).errors.body).toMatch(/terlalu panjang/); // 2,002 characters, 4,004 bytes
   });
 

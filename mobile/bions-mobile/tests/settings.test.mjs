@@ -52,6 +52,8 @@ test('new case check: subject ≥ 5, topic, message', () => {
   assert.deepEqual(s.checkNewCase({ subject: 'Order belum terisi', category: 'TRADING', message: 'Kenapa?' }), {});
   const issues = s.checkNewCase({ subject: 'Hai', category: null, message: ' ' });
   assert.ok(issues.subject && issues.category && issues.message);
+  const emoji = s.checkNewCase({ subject: '😀'.repeat(101), category: 'AI', message: '😀'.repeat(1001) });
+  assert.deepEqual(Object.keys(emoji), ['subject', 'message'], 'the server counts bytes too');
 });
 
 test('support calls: list paging, create body, message body', async () => {
@@ -123,6 +125,10 @@ test('register check mirrors /auth/register rules', () => {
     o.checkRegister({ username: 'tester01', email: 't@example.com', password: 'Kalimat panjang ke-1' }),
     {},
   );
+  assert.equal(o.tidyUsername(' Budi.S '), 'budi.s', 'the same as the server makes of it');
+  const refused = { code: 'VALIDATION_FAILED', details: [{ field: 'email', issue: 'INVALID_FORMAT' }] };
+  assert.deepEqual(Object.keys(o.refusedFields(refused)), ['email']);
+  assert.deepEqual(o.refusedFields({ code: 'VALIDATION_FAILED', details: [{ field: null }] }), {});
   const issues = o.checkRegister({ username: 'T!', email: 'bukan-email', password: 'pendek' });
   assert.ok(issues.username && issues.email && issues.password);
   const unmet = (password) => o.passwordRules(password).filter((rule) => !rule.isMet).map((rule) => rule.id);

@@ -2,33 +2,26 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { displayStorage } from '../services/secureStorage';
-import { useAuthStore } from './useAuthStore';
-import { usePreferencesStore } from './usePreferencesStore';
 
 /**
  * Keadaan tampilan yang hanya milik HP ini (panduan v1.3 §4.3 dan §9.1). Tidak pernah dikirim ke server.
  *
- * - `balanceVisible`: saldo sedang dibuka, untuk Beranda, Portofolio, Order, dan Detail saham. Hanya di memori:
- *   selalu mulai tertutup, dan hanya pengguna yang membukanya (tombol mata atau ketuk dua kali di kartu saldo). Tertutup lagi saat
- *   app tidak aktif (hooks/usePrivacyGuard), saat keluar atau berganti pengguna, dan saat pengaturan "Sembunyikan
- *   saldo" dinyalakan. Jawaban server yang datang belakangan tidak pernah membuka saldo.
+ * - `isCovered`: app sedang tidak aktif, jadi saldo ditutup sementara (hooks/usePrivacyGuard). Hanya di memori. Pilihan
+ *   pengguna sendiri (tombol mata) disimpan di akun: usePreferencesStore `hideBalances`.
  * - `prefs.compactRows`: baris daftar lebih rapat. Diingat di HP, juga setelah keluar.
  * - `prefs.orderNotices`: beri tahu di HP saat order terisi atau berakhir (store/orderNotices). Diingat di HP.
  *
- * Ambil satu nilai per selector, mis. `useUiStore((s) => s.balanceVisible)`.
+ * Ambil satu nilai per selector, mis. `useUiStore((s) => s.isCovered)`.
  */
 export const useUiStore = create(
   persist(immer((set) => ({
-    balanceVisible: false,
+    isCovered: false,
     prefs: { compactRows: false, orderNotices: false },
 
-    toggleBalance: () =>
+    /** @param {boolean} isCovered */
+    setCovered: (isCovered) =>
       set((state) => {
-        state.balanceVisible = !state.balanceVisible;
-      }),
-    hideBalance: () =>
-      set((state) => {
-        state.balanceVisible = false;
+        state.isCovered = isCovered;
       }),
     /** @param {boolean} compactRows */
     setCompactRows: (compactRows) =>
@@ -50,13 +43,3 @@ export const useUiStore = create(
     }),
   }),
 );
-
-const { hideBalance } = useUiStore.getState();
-
-useAuthStore.subscribe((state, previous) => {
-  if (state.status !== previous.status || state.user?.userId !== previous.user?.userId) hideBalance();
-});
-
-usePreferencesStore.subscribe((state, previous) => {
-  if (state.hideBalances && !previous.hideBalances) hideBalance();
-});

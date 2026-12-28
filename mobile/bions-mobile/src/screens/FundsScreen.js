@@ -14,6 +14,7 @@ import Screen from '../components/molecules/Screen';
 import SegmentedControl from '../components/molecules/SegmentedControl';
 import StaleNotice from '../components/molecules/StaleNotice';
 import TransferHistory from '../components/molecules/TransferHistory';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { usePendingTransfer, useTransfers } from '../hooks/useFundsData';
 import { useCash } from '../hooks/useOrderData';
@@ -22,7 +23,7 @@ import { useAccountStore } from '../store/useAccountStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { cardMargin, space, useLanguage } from '../theme';
 import { transferIssueMessage } from '../utils/errors';
-import { formatRupiah, toCents } from '../utils/money';
+import { formatRupiah, HIDDEN_MONEY, toCents } from '../utils/money';
 import { onlyDigits } from '../utils/orderValidation';
 import { AMOUNT_MAX_DIGITS, cashAfter, checkTransfer, QUICK_AMOUNTS } from '../utils/transferValidation';
 
@@ -48,6 +49,7 @@ export default function FundsScreen({ navigation, route }) {
   const cash = useCash(accountId, reloadKey);
   const history = useTransfers(accountId, reloadKey);
   const pending = usePendingTransfer(userId, reloadKey);
+  const { hidden, eye } = useBalanceVisibility();
 
   const [amountDigits, setAmountDigits] = useState('');
   const [touched, setTouched] = useState(false);
@@ -81,7 +83,7 @@ export default function FundsScreen({ navigation, route }) {
   else if (showIssue) blockedReason = texts.fixAmountReason;
   else if (!check.isValid) blockedReason = texts.fillAmountReason;
 
-  const header = <AppHeader title={texts.fundsTitle} onBack={() => navigation.goBack()} />;
+  const header = <AppHeader title={texts.fundsTitle} onBack={() => navigation.goBack()} rightAction={eye} />;
   const footer = (
     <BottomActionBar reason={blockedReason}>
       <Button
@@ -128,12 +130,12 @@ export default function FundsScreen({ navigation, route }) {
           />
           <AmountField
             label={texts.amountLabel}
-            aside={!isTopUp && withdrawable ? texts.withdrawableAside(formatRupiah(withdrawable)) : null}
+            aside={!isTopUp && withdrawable ? texts.withdrawableAside(hidden ? HIDDEN_MONEY : formatRupiah(withdrawable)) : null}
             value={amountDigits}
             onChangeText={changeAmount}
             presets={presets}
             presetsLabel={texts.quickAmountsLabel}
-            error={showIssue ? transferIssueMessage(check.issue) : null}
+            error={showIssue ? transferIssueMessage(check.issue, hidden) : null}
           />
         </Card>
 
@@ -146,12 +148,13 @@ export default function FundsScreen({ navigation, route }) {
             afterLabel={texts.cashAfterLabel(direction)}
             after={after}
             isLoading={!cash.data}
+            hidden={hidden}
           />
         )}
         {cash.data && cash.error ? (
           <StaleNotice updatedAt={cash.updatedAt} error={cash.error} onRetry={cash.refetch} />
         ) : null}
-        <TransferHistory query={history} />
+        <TransferHistory query={history} hidden={hidden} />
       </View>
     </Screen>
   );

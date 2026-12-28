@@ -22,6 +22,7 @@ const priceDisplay = (digits) => (digits ? formatPrice(`${digits}.00`, { cents: 
  * @param {number} props.lotSize
  * @param {string|null} props.lastPrice Harga terakhir (string uang server).
  * @param {string|null} props.maxLots Lot terbanyak untuk "Maks", atau null.
+ * @param {boolean} [props.hidden=false] Saldo disembunyikan: "Maks" untuk Beli tanpa angkanya, karena berasal dari daya beli.
  * @param {string|null} props.tickText Kelipatan harga terformat, mis. "25".
  * @param {string|null} props.range Rentang harga yang berlaku, dari texts.priceRangeFor().
  * @param {string|null} props.priceError
@@ -39,6 +40,7 @@ export default function OrderEntryCard({
   lotSize,
   lastPrice,
   maxLots,
+  hidden = false,
   tickText,
   range,
   priceError,
@@ -55,13 +57,14 @@ export default function OrderEntryCard({
   const priceAside = versusLast?.sign ? texts.limitVsLast(versusLast.percent) : null;
 
   const lots = lotsDigits ? Number(lotsDigits) : 0;
+  const isMaxHidden = hidden && side === 'BUY';
   const lotPresets = LOT_PRESETS.map((value) => ({ key: value, label: value, value }));
   if (maxLots && !LOT_PRESETS.includes(maxLots)) {
-    lotPresets.push({ key: 'max', label: texts.maxLotsChip(formatInteger(Number(maxLots))), value: maxLots });
+    lotPresets.push({ key: 'max', label: texts.maxLotsChip(isMaxHidden ? '' : formatInteger(Number(maxLots))).trim(), value: maxLots });
   }
 
   let lotsHelp = texts.lotsHelpEmpty(lotSize);
-  if (maxLots) {
+  if (maxLots && !isMaxHidden) {
     const shown = formatInteger(Number(maxLots));
     lotsHelp = side === 'SELL' ? texts.sellMaxHelp(shown) : texts.buyMaxHelp(shown);
   }

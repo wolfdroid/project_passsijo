@@ -18,6 +18,7 @@ import DetailCard, { DetailRow } from './DetailCard';
  * @param {number} props.quantity Lembar.
  * @param {number} props.lotSize
  * @param {string|null} [props.held] Dana (Beli) atau saham (Jual) yang ditahan, sudah diformat.
+ * @param {boolean} [props.hidden=false] Dana yang ditahan disembunyikan bersama saldo.
  * @param {string|null} [props.sentAt] Jam kirim, sudah diformat.
  * @param {string|null} [props.checking] Keterangan pemeriksaan; null bila hasil sudah pasti.
  * @returns {JSX.Element}
@@ -31,6 +32,7 @@ export default function OrderResultDetails({
   quantity,
   lotSize,
   held = null,
+  hidden = false,
   sentAt = null,
   checking = null,
 }) {
@@ -50,7 +52,7 @@ export default function OrderResultDetails({
       </DetailCard>
       <DetailCard title={texts.statusSection}>
         {held ? (
-          <DetailRow label={side === 'SELL' ? texts.sharesHeld : texts.heldShort} value={held} strong />
+          <DetailRow label={side === 'SELL' ? texts.sharesHeld : texts.heldShort} value={held} hidden={hidden && side !== 'SELL'} strong />
         ) : null}
         <DetailRow label={texts.sentAt} value={sentAt} />
         {checking ? <DetailRow label={texts.checking} value={checking} /> : null}

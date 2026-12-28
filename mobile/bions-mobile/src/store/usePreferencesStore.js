@@ -6,10 +6,11 @@ import { displayStorage } from '../services/secureStorage';
 import { useAuthStore } from './useAuthStore';
 
 /**
- * Preferensi pengguna dari server (GET/PUT /me/preferences), jadi ikut ke HP lain. Web belum membacanya: tema dan
- * bahasa di web masih disimpan per browser (frontend/docs/decisions/0006-theme-and-language.md). Isinya
- * tema, bahasa, ukuran teks, dan "Sembunyikan saldo". Keadaan saldo di layar saat ini ada di useUiStore; gagal
- * memuat preferensi tidak pernah membuka saldo.
+ * Preferensi pengguna dari server (GET/PUT /me/preferences), jadi ikut ke HP lain dan ke web
+ * (frontend/src/app/usePreferenceSync). Isinya tema, bahasa, ukuran teks, dan "Sembunyikan saldo".
+ *
+ * `hideBalances` adalah pilihan yang sama dengan tombol mata di web: yang dipilih terakhir berlaku lagi setelah masuk
+ * ulang. Sampai pilihan itu terbaca (`isHideKnown`), saldo tetap tertutup; baca lewat `selectHidesBalances`.
  *
  * Tampilan (tema, bahasa, ukuran teks) langsung berganti saat dipilih, lalu disimpan; bila server menolak, kembali ke
  * nilai semula. Salinannya diingat di HP dan tetap dipakai setelah keluar. Pilihan di layar Masuk belum punya akun:
@@ -24,7 +25,10 @@ const VALID = {
   textScale: (value) => typeof value === 'number' && value >= 0.85 && value <= 1.5,
 };
 const DISPLAY_KEYS = Object.keys(DISPLAY_DEFAULTS);
-const session = { status: 'idle', hideBalances: false, error: null };
+const session = { status: 'idle', hideBalances: false, isHideKnown: false, isHideUnsaved: false, error: null };
+
+/** Saldo tertutup karena pilihan pengguna, atau karena pilihannya belum terbaca. */
+export const selectHidesBalances = (state) => state.hideBalances || !state.isHideKnown;
 
 /** Hanya nilai tampilan yang dikenal; yang lain (atau rusak) diabaikan. */
 function readDisplayValues(source) {
@@ -36,6 +40,9 @@ function readDisplayValues(source) {
 let controller = null;
 /** Naik setiap pengguna mengganti tampilan: jawaban GET yang lebih lama tidak boleh menimpanya. */
 let displayChanges = 0;
+/** Sama, untuk tombol mata; juga naik saat keluar, supaya pilihan yang masih antre tidak terkirim ke akun berikutnya. */
+let hideChanges = 0;
+let lastHideSave = Promise.resolve();
 
 export const usePreferencesStore = create(persist((set, get) => {
   /** Bahasa diganti sebelum `set`, supaya layar yang digambar ulang membaca teks yang baru. */
@@ -61,11 +68,17 @@ export const usePreferencesStore = create(persist((set, get) => {
       const current = new AbortController();
       controller = current;
       const startedAt = displayChanges;
+      const hideStartedAt = hideChanges;
+      const wasHideUnsaved = get().isHideUnsaved;
       set({ status: 'loading', error: null });
       try {
         const preferences = await meService.getPreferences(current.signal);
         if (current !== controller) return;
-        set({ status: 'ready', hideBalances: Boolean(preferences.hideBalances), error: null });
+        set({ status: 'ready', error: null });
+        if (get().isHideUnsaved) get().saveHideBalances(get().hideBalances).catch(() => {}); // gagal tadi, atau masih dikirim
+        else if (!wasHideUnsaved && hideStartedAt === hideChanges) {
+          set({ hideBalances: Boolean(preferences.hideBalances), isHideKnown: true });
+        }
         if (startedAt !== displayChanges) return;
         const { unsaved } = get();
         show({ ...readDisplayValues(preferences), ...unsaved });
@@ -106,19 +119,30 @@ export const usePreferencesStore = create(persist((set, get) => {
     },
 
     /**
-     * Simpan ke server lalu pakai nilai dari jawaban server (bukan optimistic).
+     * Tutup atau buka saldo (tombol mata dan Pengaturan). Berlaku saat itu juga, lalu disimpan ke akun; bila gagal,
+     * pilihannya tetap dipakai dan dikirim lagi saat preferensi dimuat berikutnya. Dikirim satu per satu dan hanya
+     * pilihan terakhir, karena dua permintaan yang berbarengan bisa sampai terbalik.
+     *
      * @param {boolean} hideBalances
      * @throws {import('../services/apiClient').ApiError}
      */
-    saveHideBalances: async (hideBalances) => {
-      const saved = await meService.updatePreferences({ hideBalances });
-      set({ status: 'ready', hideBalances: Boolean(saved.hideBalances), error: null });
+    saveHideBalances: (hideBalances) => {
+      hideChanges += 1;
+      const mine = hideChanges;
+      set({ hideBalances, isHideKnown: true, isHideUnsaved: true });
+      lastHideSave = lastHideSave.catch(() => {}).then(async () => {
+        if (mine !== hideChanges) return;
+        const saved = await meService.updatePreferences({ hideBalances });
+        if (mine === hideChanges) set({ hideBalances: Boolean(saved.hideBalances), isHideUnsaved: false });
+      });
+      return lastHideSave;
     },
 
     /** Saat keluar: data akun dilupakan, tampilan tetap (layar Masuk memakai bahasa dan tema yang sama). */
     reset: () => {
       controller?.abort();
       controller = null;
+      hideChanges += 1;
       set(session);
     },
   };
@@ -131,5 +155,6 @@ export const usePreferencesStore = create(persist((set, get) => {
 }));
 
 useAuthStore.subscribe((state, previous) => {
-  if (previous.status === 'signedIn' && state.status !== 'signedIn') usePreferencesStore.getState().reset();
+  if (previous.status !== 'signedIn') return;
+  if (state.status !== 'signedIn' || state.user?.userId !== previous.user?.userId) usePreferencesStore.getState().reset();
 });

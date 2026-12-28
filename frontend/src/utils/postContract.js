@@ -127,7 +127,8 @@ function checkTexts(input, fields, language) {
     const text = input[field].normalize('NFC').replace(/\r\n?/g, '\n').trim();
     body[field] = text || null;
     if (text === '' && REQUIRED.includes(field)) errors[field] = say(`required.${field}`);
-    else if (text.length > max || utf8ByteLength(text) > maxBytes) errors[field] = say('tooLong', { label: fieldLabel(field, language), max });
+    else if ([...text].length > max || utf8ByteLength(text) > maxBytes) // the server counts an emoji as one character
+      errors[field] = say('tooLong', { label: fieldLabel(field, language), max });
   }
   return { body, errors };
 }

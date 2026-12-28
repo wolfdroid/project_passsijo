@@ -57,5 +57,7 @@ export const labelTexts = {
     privacy: 'Shares personal data',
     misleading: 'Misleading information',
     manipulation: 'Urges others to pump a stock',
+    insider: 'Suspected insider information',
+    impersonation: 'Impersonation',
   },
 };

@@ -17,6 +17,7 @@ import Screen from '../components/molecules/Screen';
 import StaleNotice from '../components/molecules/StaleNotice';
 import Toast from '../components/molecules/Toast';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useOrderDetail } from '../hooks/useInvestData';
 import { texts } from '../i18n/texts';
@@ -57,6 +58,7 @@ export default function OrderDetailScreen({ navigation, route }) {
   const { colors } = useTheme();
   const orderId = parseId(route.params?.orderId);
   const focusTick = useFocusReload();
+  const { hidden, eye } = useBalanceVisibility();
   const [checkTick, setCheckTick] = useState(0);
   const detail = useOrderDetail(orderId, focusTick + checkTick);
   const order = detail.data;
@@ -129,7 +131,7 @@ export default function OrderDetailScreen({ navigation, route }) {
     }
   }
 
-  const header = <AppHeader title={texts.orderDetailTitle} onBack={() => navigation.goBack()} />;
+  const header = <AppHeader title={texts.orderDetailTitle} onBack={() => navigation.goBack()} rightAction={eye} />;
 
   if (!order) {
     let body;
@@ -186,6 +188,7 @@ export default function OrderDetailScreen({ navigation, route }) {
       label: hold.isReleased ? heldLabel : stillLabel,
       value: hold.isReleased ? texts.holdReleased : amount || null,
       isReleased: hold.isReleased,
+      isMoney: hold.kind !== 'shares' && !hold.isReleased,
     };
   }
 
@@ -273,6 +276,7 @@ export default function OrderDetailScreen({ navigation, route }) {
         fees={fees}
         held={held}
         timeline={timeline}
+        hidden={hidden}
       />
 
       <BottomSheet

@@ -114,24 +114,30 @@ Since 28 December 2026 the app sets Android's own protection (`FLAG_SECURE`, thr
 
 | Where | Protected |
 | --- | --- |
-| Beranda, Portofolio, Order and "Posisi Anda" on the stock page | While the balance is open (the eye) |
-| Transfer, its review and its result; order ticket, order review, order result and order detail | Always, because they show cash without the eye |
+| Beranda, Portofolio, Order and the stock page | While the page is open and the balance is shown (the eye) |
+| Transfer, its review and its result; order ticket, order review, order result and order detail | Always, because they show the amounts of the transfer or order itself |
 | All other screens | No |
 
 **The price:** on a protected screen nobody can take a screenshot or record a video on the phone. For a demo of ordering, record the emulator's window on the computer.
 
 Checked on the emulator (Android 17). Without the protection, the switcher showed the full balance. With it, the switcher's page was empty on Beranda, the transfer screen and the order review. On the other three cash screens Android reported the protection as on. Portofolio uses the same switch as Beranda and was not looked at separately. With the balance hidden, the switcher shows the page as before, and a screenshot of a stock page works.
 
+### The eye button
+
+Since 28 December 2026 the eye is one choice, saved in the account (`PUT /me/preferences`), the same on the phone and the web. It stays as chosen on every page, after leaving the app and after signing in again. Before, the phone closed the balance each time, as guide v1.3 §4.3 and §9.1 ask; the owner chose the web's behaviour. Until the choice is known, for example without a connection, the balance is hidden.
+
+With the balance hidden, the transfer and order pages hide cash, buying power, fees and past amounts too. What is being typed and the terms of the order stay readable.
+
 ## Open
 
-- In Expo Go, a quick look at the switcher or the notification panel does not close the balance; really leaving the app does. The code expects Android to report the lost focus. Not looked at in the APK.
-- iPhone: the switcher was never looked at, and the protection above is for Android only.
+- iPhone: the app covers the balance while it is not in front, but this was never looked at, and the protection above is for Android only.
 - A real phone and an iPhone, including tapping an order notification.
 - There is no lint for the phone app.
 - The features that only the web has, listed in [00-gaps.md](00-gaps.md#mobile).
 
 ## Log
 
+- **28 Dec 2026, bug check:** the eye button above; registration (small letters, agreement tick, the server's refusal shown at its field); posts up to 3,000 characters; two more report reasons; limits counted as the server counts them; a pasted "1.000.000,00" no longer becomes a hundred times larger. 318 logic and 62 screen tests pass, and the main steps were seen on the emulator with the real backend.
 - **28 Dec 2026, later:** the changes above, and the release APK on the emulator. 315 logic and 51 screen tests pass.
 - **28 Dec 2026:** "Posisi Anda" on the stock page now follows the eye too, so its value and profit start hidden. Tested by a screen test, not looked at on a phone.
 - **28 Dec 2026:** the app switcher fixed and seen on the emulator, with the real backend. 248 unit and 36 screen tests pass.

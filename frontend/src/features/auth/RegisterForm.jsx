@@ -1,7 +1,7 @@
 import { Fragment, useId, useRef, useState } from 'react';
 import { Button, FormField, InlineNotice, ModalFrame, TextInput } from '../../components/index.js';
 import { useLanguage, useT } from '../../i18n/index.js';
-import { emailProblem, passwordProblem, usernameProblem } from '../../utils/registerContract.js';
+import { emailProblem, passwordProblem, tidyUsername, usernameProblem } from '../../utils/registerContract.js';
 import { AUTH_MESSAGES } from './messages.js';
 import { PasswordChecklist } from './PasswordChecklist.jsx';
 import { PasswordField } from './PasswordField.jsx';
@@ -142,7 +142,7 @@ export function RegisterForm({ onSubmit, onRegistered, onGoToLogin }) {
                 autoCorrect="off"
                 spellCheck={false}
                 value={username}
-                onChange={edit(setUsername, 'username')}
+                onChange={edit((text) => setUsername(tidyUsername(text)), 'username')}
                 {...focusOf('username')}
               />
               {usernameWrong && focused === 'username' ? <FieldTip id={`${id}-username-tip`}>{copy.usernameHint}</FieldTip> : null}

@@ -8,6 +8,7 @@ import BottomActionBar from '../components/molecules/BottomActionBar';
 import OrderResultDetails from '../components/molecules/OrderResultDetails';
 import ResultHero, { ToneBadge } from '../components/molecules/ResultHero';
 import Screen from '../components/molecules/Screen';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useHardwareBack } from '../hooks/useHardwareBack';
 import { texts } from '../i18n/texts';
 import { leaveFlow } from '../navigation/leaveFlow';
@@ -46,6 +47,7 @@ export default function OrderResultScreen({ navigation, route }) {
   const [isBusy, setBusy] = useState(false);
   const running = useRef(null);
   const reloadAccount = useAccountStore((s) => s.load);
+  const { hidden, eye } = useBalanceVisibility();
 
   const isUncertain = state.result === 'uncertain' || state.result === 'blocked';
 
@@ -100,7 +102,7 @@ export default function OrderResultScreen({ navigation, route }) {
 
   /** Kiriman ulang atau pemeriksaan ini gagal; order yang pertama tetap belum pasti dan tetap diperiksa. */
   const showStillUnsure = (error) => {
-    Alert.alert(texts.confirmingBadge, orderErrorMessage(error));
+    Alert.alert(texts.confirmingBadge, orderErrorMessage(error, hidden));
     setMisses((count) => count + 1);
   };
 
@@ -171,7 +173,7 @@ export default function OrderResultScreen({ navigation, route }) {
       />
     );
   } else if (state.result === 'rejected') {
-    const body = state.error?.code === 'PAPER_RUN_CLOSED' ? texts.runClosedNote : orderErrorMessage(state.error);
+    const body = state.error?.code === 'PAPER_RUN_CLOSED' ? texts.runClosedNote : orderErrorMessage(state.error, hidden);
     hero = (
       <ResultHero
         tone="failed"
@@ -244,7 +246,9 @@ export default function OrderResultScreen({ navigation, route }) {
 
   return (
     <Screen
-      header={<AppHeader title={texts.resultTitle} onBack={backToStock} backIcon="x" backLabel={texts.close} />}
+      header={
+        <AppHeader title={texts.resultTitle} onBack={backToStock} backIcon="x" backLabel={texts.close} rightAction={held && !isSell ? eye : undefined} />
+      }
       fullWidth
       noBottomInset
       footer={
@@ -263,6 +267,7 @@ export default function OrderResultScreen({ navigation, route }) {
         quantity={quantity}
         lotSize={lotSize}
         held={held}
+        hidden={hidden}
         sentAt={sentIso ? formatTimeWib(sentIso) : null}
         checking={isUncertain ? (misses >= POLL_LIMIT ? texts.checkingManual : texts.checkingAuto) : null}
       />

@@ -94,7 +94,7 @@ export default function RootNavigator() {
             <Stack.Screen name="SupportCase" component={SupportCaseScreen} />
             <Stack.Screen name="Assistant" component={AssistantScreen} />
           </Stack.Group>
-          {/* Saldo atau dana yang ditahan di layar-layar ini selalu terlihat, tanpa tombol mata. */}
+          {/* Jumlah yang sedang diisi atau dikirim di layar-layar ini tetap terlihat walau saldo disembunyikan. */}
           <Stack.Group screenLayout={({ children }) => <ShieldedScreen>{children}</ShieldedScreen>}>
             <Stack.Screen name="OrderForm" component={OrderFormScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="ReviewOrder" component={ReviewOrderScreen} />
@@ -124,6 +124,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} options={{ title: texts.appName }} />
           <Stack.Screen name="VerifyCode" component={VerifyCodeScreen} options={{ title: texts.verifyHeader }} />
           <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="LegalText" component={LegalTextScreen} />
         </>
       )}
     </Stack.Navigator>

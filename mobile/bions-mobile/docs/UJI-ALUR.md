@@ -31,9 +31,11 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 1 | Login user demo | Perangkat baru meminta kode; kode ada di Mailpit | |
 | 1a | Di layar Masuk, tekan ikon mata di kolom password | Password terlihat; tekan lagi untuk menutupnya | |
 | 2 | Masukkan kode | Masuk ke Beranda; label Simulasi terlihat | |
-| 3 | Beranda: pita Pantauan, total ekuitas, posisi saham, order terbaru, riset, komunitas | Saldo mulai tertutup; tombol mata membuka angka dari server, juga di Portofolio | |
-| 3a | Buka saldo, pindah ke app lain, lalu kembali | Saldo tertutup di Beranda dan Portofolio sampai tombol mata ditekan lagi | |
-| 3a2 | Android: buka saldo, tekan tombol pengalih aplikasi. Ulangi di Dana, isian order, tinjau order, hasil order, dan detail order | Gambar app di pengalih kosong; tangkapan layar ditolak. Dengan saldo tertutup, halaman terlihat seperti biasa | |
+| 3 | Beranda: pita Pantauan, total ekuitas, posisi saham, order terbaru, riset, komunitas | Saldo mengikuti pilihan terakhir di akun (HP atau web); tertutup sesaat sampai pilihan itu terbaca | |
+| 3a | Buka saldo, pindah layar, pindah ke app lain, lalu kembali | Saldo tetap terbuka. Panduan v1.3 §4.3 dan §9.1 meminta saldo tertutup lagi; pemilik memilih perilaku web (28 Des 2026) | |
+| 3a1 | Tutup saldo, keluar, lalu masuk lagi di HP dan di web | Saldo tertutup di keduanya sampai tombol mata ditekan | |
+| 3a2 | Android: buka saldo, tekan tombol pengalih aplikasi. Ulangi di Dana, isian order, tinjau order, hasil order, dan detail order | Gambar app di pengalih kosong; tangkapan layar ditolak. Dengan saldo tertutup, Beranda, Portofolio, dan daftar order terlihat seperti biasa; halaman dana dan order tetap kosong | |
+| 3a3 | Tutup saldo, lalu buka Dana, isian order, tinjau order, dan detail order | Kas, daya beli, riwayat dana, biaya, dan dana yang ditahan tertutup; jumlah yang diketik dan syarat order tetap terbaca | |
 | 3b | Ketuk kartu saldo satu kali, lalu dua kali cepat | Satu ketukan tidak membuka angka; dua ketukan membuka, dua lagi menutup | |
 | 3c | Tekan pintasan Pasar, Order, Dana, dan Dokumen di Beranda | Masing-masing membuka halamannya | |
 | 4 | Investasi → Pasar → pilih saham | Detail saham, grafik, aturan | |
@@ -74,7 +76,7 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 | 17 | Profil → Dokumen | Daftar dokumen; filter jalan; dokumen Siap bisa dibuka | |
 | 18 | Dokumen → Minta laporan bulan lalu | Status Menunggu lalu Siap (atau pesan periode belum selesai) | |
 | 19 | Profil → Bantuan → Kirim pertanyaan → kirim pesan | Pertanyaan baru terbuka; pesan muncul | |
-| 20 | Profil → Pengaturan → Sembunyikan saldo | Saldo Beranda dan Portofolio tertutup lagi setiap pindah layar; tetap tersimpan setelah login ulang | |
+| 20 | Profil → Pengaturan → Sembunyikan saldo | Sama dengan tombol mata: berlaku di semua layar dan di web, dan tetap setelah login ulang | |
 | 20a | Profil → Tampilan → Gelap, lalu English | Semua layar, bilah status, dan lembar langsung berganti; tetap sama setelah login ulang | |
 | 20b | Pengaturan → Ukuran teks → Terbesar | Teks membesar dan tidak terpotong | |
 | 20c | Matikan jaringan, lalu ganti tema | Kembali ke tema semula dengan pesan "Tampilan belum tersimpan, jadi dikembalikan" | |
@@ -97,7 +99,8 @@ Daftar ini dipakai saat menguji app di HP lewat Expo Go sebelum demo. Centang se
 
 | No | Langkah | Yang diharapkan | ✓ |
 | --- | --- | --- | --- |
-| 1 | Login → "Belum punya akun? Daftar" | Form daftar | |
+| 1 | Login → "Belum punya akun? Daftar" | Form daftar; tombol Daftar menyala setelah persetujuan dicentang; ketentuan dan kebijakan bisa dibaca | |
+| 1b | Ketik nama pengguna "Budi " (huruf besar dan spasi) | Menjadi "budi" saat diketik, sama dengan di web | |
 | 2 | Isi username, email, kata sandi sampai keempat syaratnya tercentang → Daftar | Kode dikirim ke Mailpit → layar kode | |
 | 3 | Beranda → "Buka akun simulasi" | Langkah 1 dari 3: persetujuan | |
 | 4 | Centang syarat layanan → Lanjut | Langkah 2: profil risiko, satu pertanyaan per layar | |

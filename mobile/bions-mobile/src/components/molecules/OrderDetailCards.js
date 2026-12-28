@@ -27,12 +27,13 @@ function settlementText(fill) {
  * @param {number} props.lotSize
  * @param {string|null} props.average Harga rata-rata terisi, atau null.
  * @param {string|null} props.fees Total biaya isian dari server, atau null.
- * @param {{ label: string, value: string|null, isReleased: boolean }|null} props.held Dana (Beli) atau saham (Jual) yang ditahan,
+ * @param {{ label: string, value: string|null, isReleased: boolean, isMoney: boolean }|null} props.held Dana (Beli) atau saham (Jual) yang ditahan,
  *   sudah diformat, atau "Tidak ada lagi".
  * @param {Array<{ key: string, icon: string, text: string, time: string }>} props.timeline
+ * @param {boolean} [props.hidden=false] Biaya dan dana yang ditahan disembunyikan bersama saldo.
  * @returns {JSX.Element}
  */
-export default function OrderDetailCards({ order, lotSize, average, fees, held, timeline }) {
+export default function OrderDetailCards({ order, lotSize, average, fees, held, timeline, hidden = false }) {
   const { colors } = useTheme();
   const fills = order.fills ?? [];
   // Status settle per fill hanya ada bila server mengirimnya.
@@ -48,8 +49,8 @@ export default function OrderDetailCards({ order, lotSize, average, fees, held, 
           value={texts.quantityValue(formatInteger(lots), formatInteger(order.quantity))}
         />
         {average ? <DetailRow label={texts.averageFill} value={formatPrice(average)} /> : null}
-        {fees ? <DetailRow label={texts.feesRecorded} value={formatRupiah(fees)} /> : null}
-        {held ? <DetailRow label={held.label} value={held.value} strong={!held.isReleased} divided /> : null}
+        {fees ? <DetailRow label={texts.feesRecorded} value={formatRupiah(fees)} hidden={hidden} /> : null}
+        {held ? <DetailRow label={held.label} value={held.value} hidden={hidden && held.isMoney} strong={!held.isReleased} divided /> : null}
       </DetailCard>
 
       {hasSettlement ? (

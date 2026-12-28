@@ -8,6 +8,7 @@ import DetailCard, { DetailRow } from '../components/molecules/DetailCard';
 import ResultHero, { ToneBadge } from '../components/molecules/ResultHero';
 import Screen from '../components/molecules/Screen';
 import { useCash } from '../hooks/useOrderData';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useHardwareBack } from '../hooks/useHardwareBack';
 import { texts } from '../i18n/texts';
 import { leaveFlow } from '../navigation/leaveFlow';
@@ -55,6 +56,7 @@ export default function FundsResultScreen({ navigation, route }) {
   const isUncertain = state.result === 'uncertain' || state.result === 'blocked';
   const canConfirm = isUncertain && Boolean(pending.idempotencyKey);
   const cash = useCash(isAccepted ? accountId : null, 0);
+  const { hidden, eye } = useBalanceVisibility();
 
   const apply = useCallback((outcome) => {
     if (outcome.kind === 'accepted') {
@@ -105,7 +107,7 @@ export default function FundsResultScreen({ navigation, route }) {
 
   /** Kiriman ulang atau pemeriksaan ini gagal; transfer yang pertama tetap belum pasti dan tetap diperiksa. */
   const showStillUnsure = (error) => {
-    Alert.alert(texts.confirmingBadge, transferErrorMessage(error));
+    Alert.alert(texts.confirmingBadge, transferErrorMessage(error, hidden));
     setMisses((count) => count + 1);
   };
 
@@ -155,7 +157,7 @@ export default function FundsResultScreen({ navigation, route }) {
       </>
     );
   } else if (state.result === 'rejected') {
-    const body = state.error?.code === 'PAPER_RUN_CLOSED' ? texts.runChangedNote : transferErrorMessage(state.error);
+    const body = state.error?.code === 'PAPER_RUN_CLOSED' ? texts.runChangedNote : transferErrorMessage(state.error, hidden);
     hero = (
       <ResultHero
         tone="failed"
@@ -198,7 +200,9 @@ export default function FundsResultScreen({ navigation, route }) {
 
   return (
     <Screen
-      header={<AppHeader title={texts.fundsTitle} onBack={backToFunds} backIcon="x" backLabel={texts.close} />}
+      header={
+        <AppHeader title={texts.fundsTitle} onBack={backToFunds} backIcon="x" backLabel={texts.close} rightAction={isAccepted ? eye : undefined} />
+      }
       fullWidth
       noBottomInset
       footer={
@@ -235,11 +239,13 @@ export default function FundsResultScreen({ navigation, route }) {
             <DetailRow
               label={texts.settledCash}
               value={formatRupiah(cash.data?.settledCash ?? null)}
+              hidden={hidden}
               pending={!cash.data && cash.isLoading}
             />
             <DetailRow
               label={texts.buyingPower}
               value={formatRupiah(cash.data?.buyingPower ?? null)}
+              hidden={hidden}
               pending={!cash.data && cash.isLoading}
             />
           </DetailCard>

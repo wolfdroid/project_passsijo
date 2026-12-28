@@ -10,6 +10,7 @@ import OrderEntryCard from '../components/molecules/OrderEntryCard';
 import OrderSummary from '../components/molecules/OrderSummary';
 import Screen from '../components/molecules/Screen';
 import SideSwitch from '../components/molecules/SideSwitch';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useCash, useSessionLimits, useTodayBar } from '../hooks/useOrderData';
 import { useInstrument, usePosition, useQuote, useTodaySession } from '../hooks/useStockData';
@@ -60,6 +61,7 @@ export default function OrderFormScreen({ navigation, route }) {
   const session = useTodaySession();
   const cash = useCash(accountId, reloadKey);
   const holding = usePosition(accountId, instrumentId, reloadKey);
+  const { hidden, eye } = useBalanceVisibility();
 
   const [priceDigits, setPriceDigits] = useState('');
   const [lotsDigits, setLotsDigits] = useState('');
@@ -151,6 +153,7 @@ export default function OrderFormScreen({ navigation, route }) {
       onBack={() => navigation.goBack()}
       backIcon="x"
       backLabel={texts.close}
+      rightAction={eye}
     />
   );
 
@@ -208,10 +211,11 @@ export default function OrderFormScreen({ navigation, route }) {
           lotSize={lotSize}
           lastPrice={lastPrice}
           maxLots={maxLotsDigits}
+          hidden={hidden}
           tickText={tickText}
           range={range}
           priceError={showPriceIssue ? orderIssueMessage(check.priceIssue) : null}
-          lotsError={showLotsIssue ? orderIssueMessage(check.lotsIssue) : null}
+          lotsError={showLotsIssue ? orderIssueMessage(check.lotsIssue, hidden) : null}
           onChangePrice={changePrice}
           onStepPrice={(direction) => changePrice(stepPrice(stock?.priceStepRules, priceDigits, direction))}
           onChangeLots={changeLots}
@@ -231,6 +235,7 @@ export default function OrderFormScreen({ navigation, route }) {
           buyingPower={cash.data?.buyingPower ?? null}
           isLoading={isSell ? holding.updatedAt == null && holding.isLoading : !cash.data && cash.isLoading}
           value={check.value}
+          hidden={hidden}
           isOverLimit={Boolean(check.lotsIssue && VALUE_ISSUES.includes(check.lotsIssue.code))}
         />
       </View>

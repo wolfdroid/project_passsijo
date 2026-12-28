@@ -2,10 +2,13 @@
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { act, renderHook } from '@testing-library/react-native';
 import { AppState, Platform } from 'react-native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useBalanceVisibility } from '../../src/hooks/useBalanceVisibility';
 import { usePrivacyGuard } from '../../src/hooks/usePrivacyGuard';
 import { useScreenShield } from '../../src/hooks/useScreenShield';
 import RootNavigator from '../../src/navigation/RootNavigator';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { usePreferencesStore } from '../../src/store/usePreferencesStore';
 import { useUiStore } from '../../src/store/useUiStore';
 import { renderInApp } from './support/renderInApp';
 
@@ -22,34 +25,69 @@ jest.mock('../../src/screens/OrderDetailScreen', () => () => null);
 jest.mock('../../src/screens/OrderResultScreen', () => () => null);
 jest.mock('../../src/screens/HelpScreen', () => () => null);
 const isBlocked = () => mockKeys.size > 0;
-const isVisible = () => useUiStore.getState().balanceVisible;
-const eye = () => act(() => useUiStore.getState().toggleBalance());
+const Stack = createNativeStackNavigator();
+const Money = () => void useBalanceVisibility() ?? null;
+/** Satu layar yang menampilkan uang dan satu yang tidak, dengan guard app di atasnya. */
+async function openMoney() {
+  const nav = createNavigationContainerRef();
+  await renderHook(() => usePrivacyGuard());
+  await renderInApp(
+    <NavigationContainer ref={nav}>
+      <Stack.Navigator>
+        <Stack.Screen name="Money" component={Money} />
+        <Stack.Screen name="Other">{() => null}</Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>,
+  );
+  return nav;
+}
+const choose = (hideBalances) => act(() => usePreferencesStore.setState({ hideBalances, isHideKnown: true }));
+const isCovered = () => useUiStore.getState().isCovered;
+const appState = (next) => act(() => listeners.forEach((listener) => listener(next)));
 const wait = (ms) => act(() => jest.advanceTimersByTime(ms));
 
 let listeners;
 beforeEach(() => {
   jest.useFakeTimers();
   mockKeys.clear();
-  listeners = {};
+  listeners = [];
   jest.replaceProperty(Platform, 'OS', 'android');
   jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
-    listeners[name] = listener;
+    if (name === 'change') listeners.push(listener);
     return { remove: () => {} };
   });
-  useUiStore.getState().hideBalance();
+  usePreferencesStore.getState().reset();
+  useUiStore.getState().setCovered(false);
 });
 afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
-test('the shield is up while the balance is open, and stays up while Android takes its picture', async () => {
-  await renderHook(() => usePrivacyGuard());
+test('the shield is up while the balance is open, also while the app is away; coming back shows the choice again', async () => {
+  const nav = await openMoney();
   expect(isBlocked()).toBe(false);
-  await eye();
+  await choose(false);
   expect(isBlocked()).toBe(true);
-  await act(() => listeners.blur());
-  expect(isVisible()).toBe(false);
+  await appState('background');
+  expect(isCovered()).toBe(true);
+  await wait(5000);
+  expect(isBlocked()).toBe(true);
+  await appState('active');
+  expect(isCovered()).toBe(false);
+  expect(usePreferencesStore.getState().hideBalances).toBe(false);
+
+  await act(() => nav.navigate('Other'));
+  await wait(5000);
+  expect(isBlocked()).toBe(false); // halaman tanpa uang tetap bisa dipotret
+  await act(() => nav.goBack());
+  expect(isBlocked()).toBe(true);
+});
+
+test('closing the balance lifts the shield only after Android could take its picture', async () => {
+  await openMoney();
+  await choose(false);
+  await choose(true);
   await wait(900);
   expect(isBlocked()).toBe(true);
   await wait(200);
@@ -57,20 +95,19 @@ test('the shield is up while the balance is open, and stays up while Android tak
 });
 
 test('opening the balance again at once keeps the shield', async () => {
-  await renderHook(() => usePrivacyGuard());
-  await eye();
-  await eye();
-  await eye();
+  await openMoney();
+  await choose(false);
+  await choose(true);
+  await choose(false);
   await wait(5000);
-  expect(isVisible()).toBe(true);
   expect(isBlocked()).toBe(true);
 });
 
 test('hiding the balance does not lift the shield of a screen that shows cash', async () => {
-  await renderHook(() => usePrivacyGuard());
+  await openMoney();
   const screen = await renderHook(({ focused }) => useScreenShield(focused), { initialProps: { focused: true } });
-  await eye();
-  await eye();
+  await choose(false);
+  await choose(true);
   await wait(5000);
   expect(isBlocked()).toBe(true);
   await screen.rerender({ focused: false });

@@ -81,8 +81,7 @@ export const accountTexts = {
   settingsCompactRows: 'Baris ringkas',
   settingsCompactRowsHelp: 'Daftar saham, order, dan portofolio lebih rapat, hanya di HP ini',
   settingsHideBalance: 'Sembunyikan saldo',
-  settingsHideBalanceHelp:
-    'Saldo di Beranda dan Portofolio tertutup lagi setiap kali Anda pindah layar',
+  settingsHideBalanceHelp: 'Sama dengan tombol mata, dan berlaku juga di web',
   settingsPrefsError: 'Pengaturan tampilan tidak dapat dimuat',
   settingsInApp: 'Notifikasi',
   settingsEmail: 'Email',
@@ -197,6 +196,7 @@ export const accountTexts = {
     orderExpiredBody: 'Order tidak terisi sampai sesi berakhir',
   },
   registerNote: 'Setelah daftar, kami kirim kode ke email untuk memastikan perangkat ini milik Anda',
+  registerAgree: 'Saya menyetujui Ketentuan layanan dan Kebijakan privasi',
   registerButton: 'Daftar',
   registerSending: 'Mendaftarkan…',
   registerFailed: 'Pendaftaran belum berhasil',
