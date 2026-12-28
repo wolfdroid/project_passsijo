@@ -767,7 +767,7 @@ describe('what the AI assistant knows', () => {
     expect(held).toHaveTextContent('Cara membaca grafik harga');
     expect(held).toHaveTextContent('Tidak ada alamat sumber resmi, jadi asisten tidak memakainya');
     expect(screen.getByRole('region', { name: 'Dipakai asisten' })).toHaveTextContent('Biaya transaksi');
-    expect(screen.getByRole('region', { name: 'Batas pengetahuan' })).toHaveTextContent(/60\.000.*tidak memberi prediksi harga.*ojk\.go\.id/);
+    expect(screen.getByRole('region', { name: 'Batas pengetahuan' })).toHaveTextContent(/120\.000.*tidak memberi prediksi harga.*ojk\.go\.id/);
     expect(gets('/staff/ai/knowledge')).toHaveLength(1);
   });
 

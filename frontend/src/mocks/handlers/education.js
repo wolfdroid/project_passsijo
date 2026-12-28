@@ -132,7 +132,7 @@ function knowledge() {
   const added = publishedLessons();
   return {
     usedChars: [...LESSONS.map(({ source }) => source.sectionTitle + source.excerpt), ...added.map(({ sectionTitle, body }) => sectionTitle + body)].join('').length,
-    maxChars: 60_000,
+    maxChars: 120_000,
     trustedHosts: TRUSTED_HOSTS,
     lessons: [...fixed, HELD_BACK, ...added.map((lesson) => ({ ...lesson, body: undefined, withheld: null }))],
   };

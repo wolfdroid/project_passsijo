@@ -84,6 +84,7 @@ It asks for the keys, sends you a test message, tries the AI key, and only then 
 
 - **Demo users** (`sim.…`) and test customers have made-up `@example.com` addresses. Their codes stay in the closed mailbox above.
 - **The AI assistant** answers 20 questions a day for one user and 300 for all together. To change that, add `EDUCATION_TOTAL_DAILY_LIMIT=…` to `/etc/bions/app.env` and run `release.sh`. An ADMIN can switch it off at once in the staff console.
+- **Its lessons** are the files in `backend/education-content/`, 234 lessons since 28 December 2026, and all of them go along with every question: about 29,000 tokens. The free plan of Google allowed 15 calls and 250,000 tokens a minute on that day, so about 7 questions a minute for the whole site. When Google is busy the server tries again twice; after that the user is asked to try later.
 - **The model** is `GEMINI_MODEL` in the same file. On 28 December 2026 the default, `gemini-helium`, was overloaded at Google (503 or no answer in 25 seconds), so this server uses `gemini-3.5-flash-lite`. It was tried with a few questions only, not with the full evaluation. To go back, delete the line, load the settings (above) and run `docker compose up -d`.
 - **To take a key away,** delete its line in `/etc/bions/app.env` (for e-mail put `SMTP_HOST=mailpit` and `SMTP_PORT=1025` back and delete the other `SMTP_…` lines), and run `release.sh`. Then delete the key at Google.
 
