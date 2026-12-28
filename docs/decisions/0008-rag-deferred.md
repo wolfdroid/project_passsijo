@@ -21,7 +21,7 @@ The team's guide is [`Passijo-AI-Development-Guide-v0.5.md`](../../backend/docs/
 | A separate `EDUCATION_GENERATION` switch and approval (7.1) | One switch and one approval | Without a search mode there is nothing left to show when the model is off. |
 | Shared environments, so also `TEST`, answer nothing without an approval (7.1) | Only `PAPER_PROD` | A model has to run somewhere before it is approved. |
 | A changed corpus needs a new evaluation (EDU-34) | Only a changed model, prompt or refusal rule does; the prompt version is a hash, so this cannot be skipped | Staff publish lessons with a second person's approval, and the assistant would stop after each one. |
-| A generation limit of 10 a day and a daily budget in money (7.2, 9) | 20 questions a day per user; each costs at most two calls of a fixed maximum size | There is no cap for the whole project yet. **Needed before real users.** |
+| A generation limit of 10 a day and a daily budget in money (7.2, 9) | 20 questions a day per user and 300 for all users together (since 28 December 2026); each costs at most two calls of a fixed maximum size | A cap in questions needs no price list. |
 | `429 TOO_MANY_REQUESTS` for both limits (9.1) | `TOO_MANY_QUESTIONS` for the daily limit | The app can say when to come back. |
 | A reviewer checks every claim against the source (11.2, 11.3) | The evaluation checks the status and the cited lesson only | The texts of the answers are not stored. The reviewer has to ask the questions in the app before approving. |
 

@@ -1,6 +1,6 @@
 # 0009. Production setup and targets
 
-- **Status:** Open. The AWS TEST server was decided on 27 December 2026, see below
+- **Status:** Open. The AWS TEST server was decided on 27 December 2026 and the demo server on a VPS on 28 December, see below
 - **Related:** D15, developer guide 19 and 20
 - **Owner:** Scope and release, with Backend
 
@@ -23,7 +23,17 @@ For a short, closed demo with made-up data, everything except the web pages runs
 - **Database connection without TLS:** it never leaves the host. A database on another machine needs TLS.
 - **How:** `infra/aws/` and the [runbook](../runbooks/aws-server.md).
 
-This is **not** the set-up for PAPER_PROD or real data. The list below is still open for that.
+## Decided: the demo server on a VPS
+
+The new AWS account was not activated in time, so on 28 December 2026 the owner rented one VPS (2 CPUs, 8 GB) for the demo. It runs the same parts as the AWS TEST server, from the same `infra/aws/compose.yml`.
+
+- **What differs:** Caddy serves the web pages and the API with one certificate, in place of CloudFront, S3, the load balancer and NGINX. The image is built on the server, so there is no registry.
+- **What it costs us:** the server has a public address, there is no web filter (WAF), the secrets are in a file that only root can read, the nightly backup is on the same disk, and there is no alarm.
+- **What makes that acceptable:** only 80, 443 and SSH by key are open, nobody outside the team can read a sign-in code, and there is no real customer data.
+- **Later the same day the owner chose to open it further:** real e-mail for everybody who registers, the AI assistant, and uploads with the virus scanner. Mail to the made-up addresses of the demo users, staff included, stays in the closed mailbox. From the moment real e-mail is on, anybody can register, so real e-mail addresses are in this database, without security patches for Oracle Free and without the decisions of [0010](0010-retention-privacy-open.md).
+- **How:** `infra/vps/` and the [runbook](../runbooks/vps-server.md).
+
+Neither server is the set-up for PAPER_PROD or real data. The list below is still open for that.
 
 ## To decide
 
