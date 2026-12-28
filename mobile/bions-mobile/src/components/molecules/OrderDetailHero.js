@@ -31,7 +31,7 @@ export default function OrderDetailHero({ side, symbol, status, meta, progress, 
             <AppText variant="title">{symbol}</AppText>
           </View>
         </View>
-        <OrderStatusBadge status={status} />
+        <OrderStatusBadge status={status} changeValue={`${status}:${progress.filledLots}`} />
       </View>
       <AppText variant="small" color={colors.ink3}>
         {meta}

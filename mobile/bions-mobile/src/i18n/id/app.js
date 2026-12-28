@@ -29,6 +29,8 @@ export const texts = {
   notAvailable: 'Belum tersedia',
   cancel: 'Batal',
   loading: 'Memeriksa sesi…',
+  introSkip: 'Lewati animasi',
+  introWaiting: 'Menunggu verifikasi',
   retry: 'Coba lagi',
   screenBrokenTitle: 'Layar ini tidak bisa ditampilkan',
   screenBrokenBody: 'Coba lagi membuka aplikasi dari awal',

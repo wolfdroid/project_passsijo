@@ -30,6 +30,8 @@ export const texts = {
   notAvailable: 'Not available yet',
   cancel: 'Cancel',
   loading: 'Checking your session…',
+  introSkip: 'Skip animation',
+  introWaiting: 'Waiting for the check',
   retry: 'Try again',
   screenBrokenTitle: 'This screen could not be shown',
   screenBrokenBody: 'Try again opens the app from the start',

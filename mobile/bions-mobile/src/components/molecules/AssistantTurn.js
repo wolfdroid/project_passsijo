@@ -3,6 +3,7 @@ import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import AppText from '../atoms/AppText';
 import Button from '../atoms/Button';
+import PendingDots from '../atoms/PendingDots';
 import Disclosure from './Disclosure';
 import Divider from './Divider';
 import Notice from './Notice';
@@ -30,8 +31,9 @@ export default function AssistantTurn({ turn: { question, answer, error } }) {
       </View>
       {error ? <Notice kind="error" title={problemOf(error)} /> : null}
       {!answer && !error ? (
-        <View accessibilityLiveRegion="polite">
+        <View style={styles.waiting} accessibilityLiveRegion="polite">
           <AppText color={colors.ink2}>{texts.assistantAsking}</AppText>
+          <PendingDots />
         </View>
       ) : null}
       {answer ? (
@@ -101,6 +103,12 @@ const makeStyles = (colors) =>
       paddingHorizontal: space.s16,
       borderRadius: radius.r12,
       backgroundColor: colors.primarySoft,
+    },
+    waiting: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: space.s12,
     },
     answer: {
       paddingBottom: space.s8,

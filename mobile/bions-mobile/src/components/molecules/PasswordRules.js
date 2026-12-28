@@ -3,6 +3,7 @@ import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import { PASSWORD_MIN, passwordRules } from '../../utils/onboarding';
 import AppText from '../atoms/AppText';
+import Appear from '../atoms/Appear';
 import Icon from '../atoms/Icon';
 
 /**
@@ -24,7 +25,13 @@ export default function PasswordRules({ password }) {
             accessible
             accessibilityLabel={`${label}, ${isMet ? texts.registerRuleMet : texts.registerRuleNotMet}`}
           >
-            {isMet ? <Icon name="check" size={16} color={colors.gain} /> : <View style={styles.ring} />}
+            {isMet ? (
+              <Appear way="fade">
+                <Icon name="check" size={16} color={colors.gain} />
+              </Appear>
+            ) : (
+              <View style={styles.ring} />
+            )}
             <AppText variant="small" color={isMet ? colors.ink : colors.ink2}>
               {label}
             </AppText>

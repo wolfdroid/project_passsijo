@@ -45,13 +45,16 @@ export function readOptions({ userId, key, fetcher, enabled, isLocal, isOneTime,
  * @param {{ data: any, updatedAt: number|null }} held Data terakhir yang berhasil dimuat hook ini, juga untuk
  *   parameter sebelumnya.
  * @param {boolean} isAsked Pemuatan ini diminta layar (bukan pembaruan diam-diam).
+ * `isSwitching`: yang tampil masih milik parameter sebelumnya (halaman atau pilihan lain) sementara yang baru dimuat.
  */
 export function readResult(query, held, isAsked) {
   const isPaused = query.fetchStatus === 'paused';
+  const isFetching = query.fetchStatus === 'fetching';
   return {
     data: held.data,
     updatedAt: held.updatedAt,
     error: isPaused ? OFFLINE : (query.error ?? null),
-    isLoading: query.fetchStatus === 'fetching' && (isAsked || query.data === undefined),
+    isLoading: isFetching && (isAsked || query.data === undefined),
+    isSwitching: isFetching && query.data === undefined && held.data !== null,
   };
 }

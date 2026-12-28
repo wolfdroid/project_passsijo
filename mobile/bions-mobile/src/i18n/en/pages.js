@@ -17,6 +17,8 @@ export const pageTexts = {
   heroHelp: 'Ask the BIONS team about your simulation account, orders or data',
 
   watchStripManage: 'Manage watchlist',
+  watchStripPause: 'Stop the moving watchlist',
+  watchStripRun: 'Start the moving watchlist',
   equityCompositionLabel: (cash, stocks) => `Composition: cash ${cash}, stocks ${stocks}`,
   equityNoSplit: 'The composition is not available yet',
   equityNetCapital: 'Net run capital',

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { radius, space, useTheme } from '../../theme';
 import AppText from '../atoms/AppText';
+import Appear from '../atoms/Appear';
 import Icon from '../atoms/Icon';
 
 const DURATION_MS = 3000;
@@ -25,14 +26,14 @@ export default function Toast({ message, onHide }) {
 
   if (!message) return null;
   return (
-    <View style={styles.toast} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <Appear key={message} style={styles.toast} accessibilityLiveRegion="polite" accessibilityRole="alert">
       <Icon name="check-circle" size={20} color={colors.panel} />
       <View style={styles.flex}>
         <AppText variant="small" color={colors.panel}>
           {message}
         </AppText>
       </View>
-    </View>
+    </Appear>
   );
 }
 

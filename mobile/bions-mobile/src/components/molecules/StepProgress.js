@@ -3,7 +3,7 @@ import Animated from 'react-native-reanimated';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { texts } from '../../i18n/texts';
 import { space, useTheme } from '../../theme';
-import { EASE, TIME } from '../../theme/motion';
+import { entrance, TIME } from '../../theme/motion';
 import AppText from '../atoms/AppText';
 
 /**
@@ -20,13 +20,7 @@ export default function StepProgress({ step, total }) {
   const isReduced = useReduceMotion();
   const label = texts.stepOf(step, total);
   const at = (done) => ({ transform: [{ translateX: `${(done / total - 1) * 100}%` }] });
-  const motion = {
-    animationName: { from: at(step - 1), to: at(step) },
-    animationDuration: TIME.accent,
-    animationDelay: TIME.panel, // setelah layarnya masuk
-    animationFillMode: 'backwards',
-    animationTimingFunction: EASE.out,
-  };
+  const motion = { ...entrance(at(step - 1), at(step), TIME.accent), animationDelay: TIME.panel }; // setelah layarnya masuk
   return (
     <View
       style={styles.wrapper}

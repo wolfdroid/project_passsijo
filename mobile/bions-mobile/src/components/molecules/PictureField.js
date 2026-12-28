@@ -3,6 +3,7 @@ import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import { uploadErrorMessage } from '../../utils/uploads';
 import AppText from '../atoms/AppText';
+import Appear from '../atoms/Appear';
 import Button from '../atoms/Button';
 
 const STATUS = {
@@ -47,7 +48,7 @@ export default function PictureField({ picture, error, disabled, unavailable }) 
           </AppText>
         </>
       ) : (
-        <View style={styles.chosen}>
+        <Appear style={styles.chosen}>
           <View style={styles.row}>
             <Image source={{ uri }} style={styles.preview} resizeMode="cover" accessibilityLabel={texts.pictureChosenAlt} />
             <View style={styles.status} accessibilityLiveRegion="polite">
@@ -76,7 +77,7 @@ export default function PictureField({ picture, error, disabled, unavailable }) 
             )}
             <Button variant="link" title={texts.pictureRemove} onPress={picture.remove} disabled={disabled} />
           </View>
-        </View>
+        </Appear>
       )}
       {error ? (
         <View accessibilityRole="alert">

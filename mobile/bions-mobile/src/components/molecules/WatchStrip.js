@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { minTouchSize, radius, screenMargin, space, useTheme } from '../../theme';
 import { formatPrice } from '../../utils/money';
@@ -7,10 +7,12 @@ import Icon from '../atoms/Icon';
 import Loading from '../atoms/Loading';
 import Skeleton from '../atoms/Skeleton';
 import StockLogo from '../atoms/StockLogo';
+import RunningLine from './RunningLine';
 
 /**
  * Pita "Pantauan" di atas Beranda, seperti di web: saham dari semua daftar pantauan dengan harga dan perubahan
- * hariannya, digeser ke samping. Kosong atau gagal dimuat cukup satu baris; daftar lengkap dan pencarian ada di Pasar.
+ * hariannya, berjalan sendiri bila tidak muat dan bisa digeser. Kosong atau gagal dimuat cukup satu baris; daftar
+ * lengkap dan pencarian ada di Pasar.
  *
  * @param {object} props
  * @param {ReturnType<typeof import('../../hooks/useHomeData').useWatchlists>} props.query
@@ -18,9 +20,10 @@ import StockLogo from '../atoms/StockLogo';
  * @param {(item: any) => { sign: 1|-1|0, percent: string }|null} props.changeOf
  * @param {(item: any) => void} props.onSelect
  * @param {() => void} props.onManage Ke daftar pantauan di Pasar.
+ * @param {boolean} [props.isActive] false saat Beranda tertutup layar lain: pitanya berhenti.
  * @returns {JSX.Element}
  */
-export default function WatchStrip({ query, items, changeOf, onSelect, onManage }) {
+export default function WatchStrip({ query, items, changeOf, onSelect, onManage, isActive }) {
   const { colors, styles } = useTheme(makeStyles);
   const isWaiting = query.updatedAt == null && !query.error;
   let content;
@@ -62,26 +65,23 @@ export default function WatchStrip({ query, items, changeOf, onSelect, onManage 
 
   return (
     <View style={styles.strip}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        accessibilityLabel={texts.watchlistTitle}
-      >
-        <AppText variant="small" color={colors.ink3}>
-          {texts.watchlistTitle}
-        </AppText>
-        {content}
-        <Pressable
-          onPress={onManage}
-          accessibilityRole="link"
-          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-        >
-          <AppText variant="label" underline>
-            {texts.watchStripManage}
+      <RunningLine label={texts.watchlistTitle} isActive={isActive}>
+        <View style={styles.content}>
+          <AppText variant="small" color={colors.ink3}>
+            {texts.watchlistTitle}
           </AppText>
-        </Pressable>
-      </ScrollView>
+          {content}
+          <Pressable
+            onPress={onManage}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          >
+            <AppText variant="label" underline>
+              {texts.watchStripManage}
+            </AppText>
+          </Pressable>
+        </View>
+      </RunningLine>
     </View>
   );
 }
@@ -111,6 +111,7 @@ const makeStyles = (colors) =>
       borderColor: colors.line,
     },
     content: {
+      flexDirection: 'row',
       alignItems: 'center',
       gap: space.s12,
       paddingHorizontal: screenMargin,

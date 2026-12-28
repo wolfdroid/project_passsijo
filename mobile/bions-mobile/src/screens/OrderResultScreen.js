@@ -189,6 +189,7 @@ export default function OrderResultScreen({ navigation, route }) {
         title={state.result === 'blocked' ? texts.blockedTitle : texts.confirmingTitle}
         body={state.result === 'blocked' ? texts.blockedBody : texts.confirmingBody}
         badge={<ToneBadge tone="confirming" label={texts.confirmingBadge} />}
+        isWaiting={misses < POLL_LIMIT}
       />
     );
   }

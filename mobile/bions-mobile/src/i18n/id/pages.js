@@ -18,6 +18,8 @@ export const pageTexts = {
 
   // Beranda.
   watchStripManage: 'Kelola pantauan',
+  watchStripPause: 'Hentikan gerakan pantauan',
+  watchStripRun: 'Jalankan pantauan',
   equityCompositionLabel: (cash, stocks) => `Komposisi: kas ${cash}, saham ${stocks}`,
   equityNoSplit: 'Komposisi belum tersedia',
   equityNetCapital: 'Modal bersih run',

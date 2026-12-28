@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import AppText from '../components/atoms/AppText';
+import Dimmed from '../components/atoms/Dimmed';
 import Loading from '../components/atoms/Loading';
 import Skeleton from '../components/atoms/Skeleton';
 import AppHeader from '../components/molecules/AppHeader';
@@ -178,15 +179,17 @@ export default function PostDetailScreen({ navigation, route }) {
         renderItem={({ item }) => {
           const reply = replyActions.apply(item);
           return (
-            <ListBoxRow>
-              <ReplyRow
-                reply={reply}
-                onLike={() => replyActions.toggleLike(reply)}
-                likeBusy={replyActions.isLikeBusy(reply.postId)}
-                onReport={() => setReportTarget({ postId: reply.postId, revisionNo: reply.revisionNo, isReply: true })}
-                onOpenAuthor={links.openAuthor}
-              />
-            </ListBoxRow>
+            <Dimmed isBusy={replies.isSwitching}>
+              <ListBoxRow>
+                <ReplyRow
+                  reply={reply}
+                  onLike={() => replyActions.toggleLike(reply)}
+                  likeBusy={replyActions.isLikeBusy(reply.postId)}
+                  onReport={() => setReportTarget({ postId: reply.postId, revisionNo: reply.revisionNo, isReply: true })}
+                  onOpenAuthor={links.openAuthor}
+                />
+              </ListBoxRow>
+            </Dimmed>
           );
         }}
         ItemSeparatorComponent={ListBoxLine}

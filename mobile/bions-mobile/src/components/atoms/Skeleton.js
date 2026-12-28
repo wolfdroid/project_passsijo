@@ -10,7 +10,7 @@ import { EASE, TIME } from '../../theme/motion';
  *
  * @param {object} props
  * @param {number|`${number}%`} props.width
- * @param {number} props.height
+ * @param {number|`${number}%`} props.height
  * @returns {JSX.Element}
  */
 export default function Skeleton({ width, height }) {

@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { minTouchSize, radius, space, useTheme } from '../../theme';
 import AppText from '../atoms/AppText';
+import PressFace from '../atoms/PressFace';
 
 /**
  * Satu pilihan radio.
@@ -19,7 +20,8 @@ export default function RadioRow({ label, selected, onPress, variant = 'plain', 
   const { colors, styles } = useTheme(makeStyles);
   const isCard = variant === 'card';
   return (
-    <Pressable
+    <PressFace
+      flat
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="radio"
@@ -38,7 +40,7 @@ export default function RadioRow({ label, selected, onPress, variant = 'plain', 
       <View style={styles.text}>
         <AppText color={disabled ? colors.ink3 : colors.ink}>{label}</AppText>
       </View>
-    </Pressable>
+    </PressFace>
   );
 }
 

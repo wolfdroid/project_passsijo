@@ -1,5 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { radius, space, useTheme } from '../../theme';
+import { TINT } from '../../theme/motion';
 import Icon from './Icon';
 
 /**
@@ -8,10 +11,11 @@ import Icon from './Icon';
  */
 export default function CheckBox({ checked }) {
   const { colors, styles } = useTheme(makeStyles);
+  const isReduced = useReduceMotion();
   return (
-    <View style={[styles.box, checked && styles.checked]}>
+    <Animated.View style={[styles.box, checked && styles.checked, !isReduced && TINT]}>
       {checked ? <Icon name="check" size={16} color={colors.panel} /> : null}
-    </View>
+    </Animated.View>
   );
 }
 

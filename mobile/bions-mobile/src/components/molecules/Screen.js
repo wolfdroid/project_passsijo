@@ -1,5 +1,5 @@
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cardMargin, space, useTheme } from '../../theme';
 import Card from '../atoms/Card';
 import AppHeader from './AppHeader';
@@ -40,9 +40,11 @@ export default function Screen({
   children,
 }) {
   const { styles } = useTheme(makeStyles);
-  const edges = noBottomInset ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom'];
+  // Bukan SafeAreaView: jaraknya diukur ulang selama layar membesar (GrowScreen), jadi isinya melompat di akhir gerakan.
+  const { top, right, bottom, left } = useSafeAreaInsets();
+  const edges = { paddingTop: top, paddingRight: right, paddingBottom: noBottomInset ? 0 : bottom, paddingLeft: left };
   return (
-    <SafeAreaView style={styles.frame} edges={edges}>
+    <View style={[styles.frame, edges]}>
       <SimulationBanner />
       <OfflineBar />
       {header ?? (title ? <AppHeader title={title} onBack={onBack} /> : null)}
@@ -68,7 +70,7 @@ export default function Screen({
         )}
         {footer ?? null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

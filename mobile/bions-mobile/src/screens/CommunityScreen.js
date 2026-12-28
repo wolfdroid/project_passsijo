@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import AppText from '../components/atoms/AppText';
 import Avatar from '../components/atoms/Avatar';
+import Dimmed from '../components/atoms/Dimmed';
 import Loading from '../components/atoms/Loading';
 import Skeleton from '../components/atoms/Skeleton';
 import EmptyState from '../components/molecules/EmptyState';
@@ -170,17 +171,19 @@ export default function CommunityScreen({ navigation, route }) {
         renderItem={({ item }) => {
           const post = actions.apply(item);
           return (
-            <PostCard
-              post={post}
-              onOpen={() => openPost(post)}
-              onOpenAuthor={links.openAuthor}
-              onLike={() => actions.toggleLike(post)}
-              likeBusy={actions.isLikeBusy(post.postId)}
-              onReply={() => openPost(post)}
-              onReport={() => setReportTarget({ postId: post.postId, revisionNo: post.revisionNo })}
-              symbolAction={links.symbolAction}
-              onOpenResearch={links.openResearch}
-            />
+            <Dimmed isBusy={feed.isSwitching}>
+              <PostCard
+                post={post}
+                onOpen={() => openPost(post)}
+                onOpenAuthor={links.openAuthor}
+                onLike={() => actions.toggleLike(post)}
+                likeBusy={actions.isLikeBusy(post.postId)}
+                onReply={() => openPost(post)}
+                onReport={() => setReportTarget({ postId: post.postId, revisionNo: post.revisionNo })}
+                symbolAction={links.symbolAction}
+                onOpenResearch={links.openResearch}
+              />
+            </Dimmed>
           );
         }}
         ItemSeparatorComponent={PostGap}
