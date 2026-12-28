@@ -2,37 +2,14 @@
  * BIONS's own lessons: the Markdown files in backend/education-content/, read once at startup, split
  * into one lesson per "##" section and kept in memory. Staff add more as research (research.routes.js).
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const CONTENT_DIR = new URL('../../../education-content/', import.meta.url);
-// One file per official page, because the source link belongs to the file. The order is what goes first when the room runs out.
-export const CONTENT_FILES = Object.freeze([
-  'simulator-rules.md',
-  'idx-saham.md',
-  'idx-reksa-dana.md',
-  'ojk-instrumen-pasar-modal.md',
-  'ojk-saham-dan-obligasi.md',
-  'ojk-pasar-perdana.md',
-  'ojk-rekening-saham.md',
-  'ojk-hak-dan-kewajiban.md',
-  'uu-perseroan-terbatas.md',
-  'ojk-bias-psikologi.md',
-  'ojk-diversifikasi.md',
-  'ojk-risiko-investasi.md',
-  'ojk-dasar-berinvestasi.md',
-  'ojk-investasi-ilegal.md',
-  'idx-perlindungan-investor.md',
-  'ojk-strategi-dan-analisis.md',
-  'idx-rasio-keuangan.md',
-  'ojk-saham-tidak-wajar.md',
-  'ojk-delisting.md',
-  'ojk-perhitungan-saham.md',
-  'idx-saham-syariah.md',
-  'idx-kriteria-saham-syariah.md',
-  'idx-transaksi-syariah.md',
-  'idx-short-selling.md',
-]);
+// One file per official page, because the source link belongs to the file. The simulator's own rules go first: they stay when the room runs out.
+const FIRST = 'simulator-rules.md';
+const OTHERS = readdirSync(CONTENT_DIR).filter((name) => name.endsWith('.md') && name !== FIRST).sort();
+export const CONTENT_FILES = Object.freeze([FIRST, ...OTHERS]);
 
 // "[...]" text the content team still has to fill in. A Markdown link "[text](url)" is not one.
 const PLACEHOLDER = /\[[^\]]*\](?!\()/g;

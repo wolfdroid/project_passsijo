@@ -1,6 +1,6 @@
 {
   "datasetVersion": "0.2",
-  "purpose": "At least one question per lesson (the few lessons without one are covered by the evaluation file), with the lesson the answer should cite. Use it to try the chatbot after a change to the lessons or the prompt. Never copy these questions into the evaluation file.",
+  "purpose": "Questions about the first 24 lesson files, with the lesson the answer should cite. The lessons of 28 December 2026 are covered by the evaluation file and by their own titles (test/unit/education.test.js). Use it to try the chatbot after a change to the lessons or the prompt. Never copy these questions into the evaluation file.",
   "sourceFiles": [
     "education-content/*.md"
   ],

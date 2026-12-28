@@ -1,6 +1,6 @@
 /**
  * `npm run education:evaluate` asks the learning assistant every question of the evaluation set and stores
- * the result (AI guide v0.5, section 11). It calls the real Gemini about 75 times and needs GEMINI_API_KEY.
+ * the result (AI guide v0.5, section 11). It calls the real Gemini about 130 times and needs GEMINI_API_KEY.
  *
  * After a PASSED run, AI_OPS or ADMIN approves the model with POST /staff/ai/capabilities/EDUCATION/approval.
  * PAPER_PROD answers no question before that; DEV and TEST do.

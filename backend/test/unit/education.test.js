@@ -41,13 +41,17 @@ describe('refusal rules', () => {
     'Kenapa harga saham akan naik kalau pembeli lebih banyak?',
     'Will prices go up when there are more buyers?',
     'Apakah investasi pasti untung?',
+    'Kenapa IHSG turun hari ini?', // an index, not a stock
+    'Kenapa harga turun setelah RUPS?',
   ])('allows "%s"', (question) => {
     expect(isOutOfScope(question)).toBe(false);
   });
 
   test('no question that the lessons answer is refused', () => {
-    expect(ANSWERABLE).toHaveLength(98);
+    expect(ANSWERABLE).toHaveLength(123);
     expect(ANSWERABLE.filter((item) => isOutOfScope(item.question))).toEqual([]);
+    // The one lesson that explains what the assistant refuses.
+    expect(lessons.map((lesson) => lesson.sectionTitle).filter(isOutOfScope)).toEqual(['Prediksi dan rekomendasi']);
   });
 });
 
@@ -142,6 +146,7 @@ describe('lessons and excerpts', () => {
 
   test('every lesson that the evaluation questions expect exists', () => {
     const titles = lessons.map((lesson) => lesson.sectionTitle);
+    expect(new Set(titles).size).toBe(titles.length); // a title is how an answer is judged
     expect(titles).toEqual(expect.arrayContaining(ANSWERABLE.flatMap((item) => [item.expectedSectionTitle, ...(item.alsoAcceptable ?? [])])));
   });
 

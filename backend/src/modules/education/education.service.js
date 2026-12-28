@@ -6,6 +6,7 @@
  * The chat is never logged or stored, and no user or account data is read.
  */
 import { createHash } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { AppError, conflict, serviceUnavailable } from '../../shared/errors.js';
 import { toDbTimestamp } from '../../shared/time.js';
@@ -20,6 +21,8 @@ const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models
 const MAX_OUTPUT_TOKENS = 4096;
 const THINKING_LEVEL = 'low';
 const MAX_SOURCES = 3;
+const BUSY_RETRIES = 2;
+const BUSY_WAIT_MS = 1000;
 
 // The same reply twice: what Gemini is told to send, and what is accepted from it.
 const STATUSES = ['ANSWERED', 'CHAT', 'NOT_FOUND', 'OUT_OF_SCOPE'];
@@ -82,7 +85,7 @@ export function createEducationService({ db, repository, serviceControls, resear
     let response;
     let payload;
     try {
-      response = await fetchImpl(`${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
+      const send = () => fetchImpl(`${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         // The key goes in a header, never in the URL.
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -99,6 +102,12 @@ export function createEducationService({ db, repository, serviceControls, resear
         }),
         signal,
       });
+      response = await send();
+      // Busy at Google, which often passes in a moment. The deadline of the question ends the waiting too.
+      for (let left = BUSY_RETRIES; response.status === 503 && left > 0; left -= 1) {
+        await setTimeout(BUSY_WAIT_MS, undefined, { signal });
+        response = await send();
+      }
       if (response.ok) payload = await response.json();
     } catch (error) {
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';

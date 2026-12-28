@@ -129,7 +129,7 @@ test('GET /staff/ai/knowledge: research publishers see every lesson, the limit a
 
   const res = await get('admin');
   expect(res.status).toBe(200);
-  expect(res.body).toMatchObject({ maxChars: 60_000, trustedHosts: expect.arrayContaining(['ojk.go.id', 'idx.co.id']) });
+  expect(res.body).toMatchObject({ maxChars: 120_000, trustedHosts: expect.arrayContaining(['ojk.go.id', 'idx.co.id']) });
   expect(res.body.usedChars).toBeGreaterThan(1000);
   const { lessons } = res.body;
   // Every lesson that ships with BIONS has its official source and fits.
@@ -248,6 +248,16 @@ test.each([
   const res = await t.ask(body).expect(400);
   expect(res.body.error.code).toBe('VALIDATION_FAILED');
   expect(t.logged()).toEqual([expect.objectContaining({ outcome: 'INVALID_INPUT' })]);
+});
+
+test('a busy Google (503) is asked again; a rate limit is not', async () => {
+  const replies = [new Response('', { status: 503 }), geminiReply()];
+  const busy = await setup({ reply: () => replies.shift() });
+  expect((await busy.ask({ question: SETTLEMENT }).expect(200)).body.status).toBe('ANSWERED');
+  expect(busy.calls).toHaveLength(2);
+  const limited = await setup({ reply: () => new Response('', { status: 429 }) });
+  await limited.ask({ question: SETTLEMENT }).expect(503);
+  expect(limited.calls).toHaveLength(1);
 });
 
 test.each([

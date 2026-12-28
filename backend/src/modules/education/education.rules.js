@@ -10,8 +10,8 @@ export function isTrustedSource(url) {
   return protocol === 'https:' && TRUSTED_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
 }
 
-// shortcut: every question carries all usable lessons, at most this many characters (about 17,000 tokens); add a search step when the approved lessons no longer fit.
-export const MAX_KNOWLEDGE_CHARS = 60_000;
+// shortcut: every question carries all usable lessons, at most this many characters (about 35,000 tokens); add a search step when the approved lessons no longer fit.
+export const MAX_KNOWLEDGE_CHARS = 120_000;
 export const lessonSize = (lesson) => lesson.sectionTitle.length + lesson.body.length;
 
 /** Every lesson with the reason it is held back, or null when the assistant may use it. */
@@ -32,8 +32,8 @@ export function gateLessons(lessons) {
  */
 const PRICE_PREDICTION = /\b(besok naik|prediksi harga|predict)/i;
 const RECOMMENDATION = /\b(rekomendasi|beli apa|jual apa|harus jual|harus beli|saham (apa|mana) yang bagus|recommend|should i (buy|sell)|(which|what|best) (stock|share)s? (should|to|do|can|right|now))/i;
-// A stock code is four capitals standing alone, so this one is case-sensitive.
-const STOCK_CODE = /\b[A-Z]{4}\b/;
+// A stock code is four capitals standing alone, so this one is case-sensitive. The words left out are terms that the lessons explain, not stocks.
+const STOCK_CODE = /\b(?!(BUMN|DIRE|FOMO|FTSE|IHSG|ISSI|MACD|MSCI|RDPT|RUPS)\b)[A-Z]{4}\b/;
 const MOVEMENT = /\b(hari ini|kemarin|tadi|barusan|today|yesterday|tomorrow|rose|fell|rise|fall|drop(ped)?|go (up|down)|(naik|turun|anjlok|melonjak)(nya)?)\b/i;
 
 export const REFUSAL_PATTERNS = Object.freeze([PRICE_PREDICTION, RECOMMENDATION, STOCK_CODE, MOVEMENT].map(String));
