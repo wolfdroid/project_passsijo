@@ -47,6 +47,12 @@ export const authRepository = {
     return mapUser(result.rows[0]);
   },
 
+  /** Locked, so that requests for one mailbox come one after another (their number is limited). */
+  async lockUserByEmail(connection, email) {
+    const result = await connection.execute(`SELECT ${USER_COLUMNS} FROM bns_app_users u WHERE u.email_normalized = :email FOR UPDATE`, { email });
+    return mapUser(result.rows[0]);
+  },
+
   /**
    * Creates a CUSTOMER-tier user (or the given role) and returns the new user id.
    * Throws 409 USERNAME_TAKEN / EMAIL_TAKEN when the unique constraints say so.
@@ -107,7 +113,17 @@ export const authRepository = {
     return result.rowsAffected > 0;
   },
 
-  /** After a password change: ends every ACTIVE session of the user but this one. Returns how many ended. */
+  /** A forgotten password: replaces it without the old one, and ends a lock. Returns false when the user may not do this (any more). */
+  async resetPassword(connection, { userId, newHash, now }) {
+    const result = await connection.execute(
+      `UPDATE bns_app_users SET password_hash = :newHash, password_changed_at = ${tsParam('now')}, failed_login_count = 0, locked_until = NULL
+        WHERE user_id = :userId AND status = 'ACTIVE' AND role = 'CUSTOMER'`,
+      { userId, newHash, now },
+    );
+    return result.rowsAffected > 0;
+  },
+
+  /** After a password change: ends every ACTIVE session of the user but this one (no `sessionId`: all of them). Returns how many ended. */
   revokeOtherSessions: (connection, { userId, sessionId, now }) =>
     staffUsersRepository.revokeAllSessions(connection, { userId, keepSessionId: sessionId, reason: 'PASSWORD_CHANGED', now }),
 

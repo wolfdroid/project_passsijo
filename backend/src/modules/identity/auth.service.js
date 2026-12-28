@@ -15,6 +15,8 @@
  *             stop working at once, because every request checks the session.
  * - changePassword: check the current password, store the new one, and end every other session and
  *             every sign-in that still waits for its code.
+ * - forgotPassword / resetPassword: a customer proves the mailbox with a code and sets a new password. All sessions end.
+ *             Staff cannot do this: the same mailbox gets their sign-in codes, so it alone would open the staff console.
  *
  * The service does not know about HTTP (no req/res). It gets plain values and returns plain values.
  */
@@ -30,14 +32,19 @@ import {
   maskEmail,
   MAX_CODE_ATTEMPTS,
   newChallenge,
+  newDeviceKey,
 } from './device.rules.js';
-import { renderPasswordChangedEmail, renderSignInCodeEmail, signInCodeMessageId } from './signInCode.js';
+import { renderPasswordChangedEmail, renderRecoveryCodeEmail, renderSignInCodeEmail, signInCodeMessageId } from './signInCode.js';
 
 // One message for every sign-in failure, so the response does not reveal whether a username
 // exists, the password was wrong, or the account is locked.
 const invalidCredentials = () => unauthorized('INVALID_CREDENTIALS', 'The username or password is not correct.');
 
 const CODE_WINDOW_SECONDS = 15 * 60;
+
+/** Anybody can ask for a code for a forgotten password, so one mailbox gets few of them. */
+// shortcut: that is 15 guesses at 6 digits an hour, and the owner gets a mail each time; add a daily limit if accounts ever hold real value.
+const RECOVERY_CODES_PER_HOUR = 3;
 
 /**
  * @param {object} deps
@@ -126,6 +133,53 @@ export function createAuthService({
       logger.error({ event: 'sign_in_code_not_sent', userId: user.userId, verificationId, errorCode: error.code ?? error.name });
       throw serviceUnavailable('CODE_NOT_SENT', 'The sign-in code could not be sent. Please try again in a moment.');
     }
+  }
+
+  /**
+   * Counts a wrong code, inside the caller's transaction. The last try ends the challenge and is audited.
+   * @returns {Promise<{ kind: 'WRONG', attemptsLeft: number, failed: boolean, userId: number }>}
+   */
+  async function wrongCode(connection, challenge, { requestId, now }) {
+    const wrong = afterWrongCode(challenge.attemptCount);
+    await deviceRepository.recordWrongCode(connection, { verificationId: challenge.verificationId, ...wrong });
+    if (wrong.failed) {
+      await auditRepository.addEvent(connection, {
+        actorUserId: null,
+        action: 'SIGN_IN_CODE_FAILED',
+        resourceType: 'device',
+        resourceKey: challenge.deviceId,
+        correlationId: requestId,
+        occurredAt: now,
+        metadata: { userId: challenge.userId, purpose: challenge.purpose, attempts: wrong.attemptCount },
+      });
+    }
+    return { kind: 'WRONG', ...wrong, userId: challenge.userId };
+  }
+
+  /** The answers for a code that was refused; `again` says what to do next. */
+  function refuseCode(outcome, again) {
+    switch (outcome.kind) {
+      case 'INVALID':
+        throw unauthorized('CODE_CHALLENGE_INVALID', `This attempt is not known. ${again}`);
+      case 'ENDED':
+        throw unauthorized('CODE_CHALLENGE_ENDED', `This code can no longer be used. ${again}`);
+      case 'EXPIRED':
+        throw unauthorized('CODE_EXPIRED', `The code has expired. ${again}`);
+      case 'WRONG':
+        logger.info({ event: 'sign_in_code_wrong', userId: outcome.userId, attemptsLeft: outcome.attemptsLeft });
+        if (outcome.failed) throw unauthorized('TOO_MANY_ATTEMPTS', `The code was wrong too many times. ${again}`);
+        throw new AppError(401, 'CODE_INVALID', 'The code is not correct.', { attemptsLeft: outcome.attemptsLeft });
+      default:
+    }
+  }
+
+  /** Tells the owner that the password changed, in case it was not them. Nobody waits for it. */
+  // shortcut: sent once, straight away. A notice that is tried again needs its own type in BNS_NOTIFICATION_TYPE.
+  function sendPasswordNotice(user) {
+    if (!mailer || !user.email) return;
+    mailer.send({ to: user.email, ...renderPasswordChangedEmail(user) }).catch((error) => {
+      logger.error({ event: 'password_notice_not_sent', userId: user.userId, errorCode: error.code ?? error.name });
+    });
   }
 
   return {
@@ -284,7 +338,8 @@ export function createAuthService({
       const outcome = await db.withTransaction(async (connection) => {
         const challenge = await deviceRepository.findChallenge(connection, hashChallengeId(challengeId));
         // A challenge from another device is treated like an unknown one: the code alone is not enough.
-        if (!challenge || !deviceKey || hashDeviceKey(deviceKey) !== challenge.deviceKeyHash) return { kind: 'INVALID' };
+        // A code for a forgotten password sets a password; it never signs anybody in.
+        if (!challenge || challenge.purpose === 'RECOVERY' || !deviceKey || hashDeviceKey(deviceKey) !== challenge.deviceKeyHash) return { kind: 'INVALID' };
         if (challenge.status !== 'PENDING') return { kind: 'ENDED' };
         if (new Date(challenge.expiresAt) <= now) {
           await deviceRepository.setChallengeStatus(connection, { verificationId: challenge.verificationId, status: 'EXPIRED' });
@@ -299,22 +354,7 @@ export function createAuthService({
           return { kind: 'DEVICE_REVOKED' };
         }
 
-        if (!codeMatches(challengeId, code, challenge.codeHash)) {
-          const wrong = afterWrongCode(challenge.attemptCount);
-          await deviceRepository.recordWrongCode(connection, { verificationId: challenge.verificationId, ...wrong });
-          if (wrong.failed) {
-            await auditRepository.addEvent(connection, {
-              actorUserId: null,
-              action: 'SIGN_IN_CODE_FAILED',
-              resourceType: 'device',
-              resourceKey: challenge.deviceId,
-              correlationId: requestId,
-              occurredAt: nowText,
-              metadata: { userId: challenge.userId, purpose: challenge.purpose, attempts: wrong.attemptCount },
-            });
-          }
-          return { kind: 'WRONG', ...wrong, userId: challenge.userId };
-        }
+        if (!codeMatches(challengeId, code, challenge.codeHash)) return wrongCode(connection, challenge, { requestId, now: nowText });
 
         const newDevice = challenge.deviceStatus !== 'TRUSTED';
         if (!(await deviceRepository.trustDevice(connection, { deviceId: challenge.deviceId, now: nowText }))) {
@@ -355,22 +395,10 @@ export function createAuthService({
         return { kind: 'SIGNED_IN', ...session, user, newDevice, deviceId: challenge.deviceId, clientType: challenge.clientType };
       });
 
-      switch (outcome.kind) {
-        case 'INVALID':
-          throw unauthorized('CODE_CHALLENGE_INVALID', 'This sign-in attempt is not known. Please sign in again.');
-        case 'ENDED':
-          throw unauthorized('CODE_CHALLENGE_ENDED', 'This sign-in code can no longer be used. Please sign in again.');
-        case 'EXPIRED':
-          throw unauthorized('CODE_EXPIRED', 'The sign-in code has expired. Please sign in again.');
-        case 'DEVICE_REVOKED':
-          throw forbidden('DEVICE_REVOKED', 'This device was removed from your account. Sign in again from a new device.');
-        case 'WRONG':
-          logger.info({ event: 'sign_in_code_wrong', userId: outcome.userId, attemptsLeft: outcome.attemptsLeft });
-          if (outcome.failed) throw unauthorized('TOO_MANY_ATTEMPTS', 'The code was wrong too many times. Please sign in again for a new code.');
-          throw new AppError(401, 'CODE_INVALID', 'The code is not correct.', { attemptsLeft: outcome.attemptsLeft });
-        default:
-          break;
+      if (outcome.kind === 'DEVICE_REVOKED') {
+        throw forbidden('DEVICE_REVOKED', 'This device was removed from your account. Sign in again from a new device.');
       }
+      refuseCode(outcome, 'Please sign in again.');
       logger.info({ event: 'login_succeeded', userId: outcome.user.userId, sessionId: outcome.sessionId, newDevice: outcome.newDevice });
       return {
         ...issueTokens({ userId: outcome.user.userId, role: outcome.user.role, ...outcome }),
@@ -495,14 +523,99 @@ export function createAuthService({
       });
       if (!outcome) throw wrongPassword(); // another request changed it a moment ago
       logger.info({ event: 'password_changed', userId, sessionId, sessionsEnded: outcome.sessionsEnded });
+      sendPasswordNotice(user);
+    },
 
-      // Tell the owner, in case it was not them. Nobody waits for it: the password is already changed.
-      // shortcut: sent once, straight away. A notice that is tried again needs its own type in BNS_NOTIFICATION_TYPE.
-      if (mailer && user.email) {
-        mailer.send({ to: user.email, ...renderPasswordChangedEmail(user) }).catch((error) => {
-          logger.error({ event: 'password_notice_not_sent', userId, errorCode: error.code ?? error.name });
+    /**
+     * Forgotten password, step 1: e-mails a code when the address belongs to an active customer. The answer is the same
+     * when it does not, or when this mailbox got its codes for this hour, and it does not wait for the mail server:
+     * otherwise a stranger could find out who has an account.
+     * @returns {Promise<{ challengeId: string, expiresAt: string }>}
+     */
+    async forgotPassword({ email }) {
+      if (!mailer) throw serviceUnavailable('CODE_NOT_SENT', 'E-mail is switched off, so no code can be sent.');
+      const now = clock.now();
+      const nowText = toDbTimestamp(now);
+      const challenge = newChallenge();
+      const expiresAt = toDbTimestamp(addSeconds(now, authConfig.codeTtlSeconds));
+
+      const sent = await db.withTransaction(async (connection) => {
+        const user = await repository.lockUserByEmail(connection, email);
+        if (!user || user.status !== 'ACTIVE' || user.role !== 'CUSTOMER') return null;
+        const since = toDbTimestamp(addSeconds(now, -60 * 60));
+        if ((await deviceRepository.countCodesSince(connection, { userId: user.userId, since, recovery: true })) >= RECOVERY_CODES_PER_HOUR) return null;
+        // The table wants a device. A stranger must not add one to somebody's list, so it is one that is there already;
+        // only an account that never signed in gets a first one, with a key nobody has.
+        const deviceId =
+          (await deviceRepository.newestDeviceId(connection, user.userId)) ??
+          (await deviceRepository.insertDevice(connection, { userId: user.userId, keyHash: hashDeviceKey(newDeviceKey()), clientType: 'WEB', label: null, now: nowText }));
+        const verificationId = await deviceRepository.insertChallenge(connection, {
+          deviceId,
+          userId: user.userId,
+          purpose: 'RECOVERY',
+          reference: challenge.reference,
+          codeHash: challenge.codeHash,
+          clientType: 'WEB',
+          expiresAt,
+          now: nowText,
         });
+        return { user, verificationId };
+      });
+
+      if (sent) {
+        const { user, verificationId } = sent;
+        const mail = renderRecoveryCodeEmail({ code: challenge.code, ttlSeconds: authConfig.codeTtlSeconds, username: user.username });
+        mailer.send({ to: user.email, ...mail, messageId: signInCodeMessageId(verificationId) }).then(
+          () => logger.info({ event: 'recovery_code_sent', userId: user.userId, verificationId }),
+          (error) => logger.error({ event: 'recovery_code_not_sent', userId: user.userId, verificationId, errorCode: error.code ?? error.name }),
+        );
       }
+      return { challengeId: challenge.challengeId, expiresAt };
+    },
+
+    /**
+     * Forgotten password, step 2: the code and a new password. Every session and every waiting code ends; nobody is signed in.
+     * Errors: 400 VALIDATION_FAILED; 401 as verifyCode.
+     */
+    async resetPassword({ challengeId, code, newPassword }, { requestId = 'no-request-id' } = {}) {
+      passwords.checkPolicy(newPassword, 'newPassword');
+      const newHash = await passwords.hash(newPassword);
+      const now = clock.now();
+      const nowText = toDbTimestamp(now);
+
+      const outcome = await db.withTransaction(async (connection) => {
+        const challenge = await deviceRepository.findChallenge(connection, hashChallengeId(challengeId));
+        if (!challenge || challenge.purpose !== 'RECOVERY') return { kind: 'INVALID' };
+        if (challenge.status !== 'PENDING') return { kind: 'ENDED' };
+        const { verificationId, userId } = challenge;
+        if (new Date(challenge.expiresAt) <= now) {
+          await deviceRepository.setChallengeStatus(connection, { verificationId, status: 'EXPIRED' });
+          return { kind: 'EXPIRED' };
+        }
+        if (!codeMatches(challengeId, code, challenge.codeHash)) return wrongCode(connection, challenge, { requestId, now: nowText });
+        if (!(await repository.resetPassword(connection, { userId, newHash, now: nowText }))) {
+          await deviceRepository.setChallengeStatus(connection, { verificationId, status: 'CANCELED' });
+          return { kind: 'ENDED' };
+        }
+        await deviceRepository.markVerified(connection, { verificationId, attemptCount: challenge.attemptCount + 1, now: nowText });
+        await deviceRepository.markEmailVerified(connection, { userId, now: nowText });
+        await deviceRepository.cancelPendingCodesOfUser(connection, { userId });
+        const sessionsEnded = await repository.revokeOtherSessions(connection, { userId, now: nowText });
+        await auditRepository.addEvent(connection, {
+          actorUserId: userId,
+          action: 'PASSWORD_CHANGED',
+          resourceType: 'app_user',
+          resourceKey: userId,
+          correlationId: requestId,
+          occurredAt: nowText,
+          metadata: { reason: 'FORGOTTEN', sessionsEnded },
+        });
+        return { kind: 'CHANGED', user: { userId, username: challenge.username, email: challenge.email }, sessionsEnded };
+      });
+
+      refuseCode(outcome, 'Please ask for a new code.');
+      logger.info({ event: 'password_reset', userId: outcome.user.userId, sessionsEnded: outcome.sessionsEnded });
+      sendPasswordNotice(outcome.user);
     },
 
     /** Ends the session, all its refresh tokens and the device's push token. Safe to call twice. */

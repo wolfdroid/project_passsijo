@@ -79,7 +79,7 @@ describe('question limits', () => {
 
   test('per user and per day in Jakarta: open again at 00:00 WIB', async () => {
     const clock = createFixedClock('2026-12-02T16:59:00.000Z'); // 23:59 WIB
-    const limited = createQuestionLimiter({ perDay: 1, atOnce: 2, clock });
+    const limited = createQuestionLimiter({ perDay: 1, perDayTotal: 9, atOnce: 2, clock });
     await expect(limited(1, work)).resolves.toBe('answer');
     await expect(limited(1, work)).rejects.toMatchObject({ status: 429, code: 'TOO_MANY_QUESTIONS', retryAfterSeconds: 60 });
     await expect(limited(2, work)).resolves.toBe('answer');
@@ -87,8 +87,18 @@ describe('question limits', () => {
     await expect(limited(1, work)).resolves.toBe('answer');
   });
 
+  test('all users together have a limit of their own', async () => {
+    const clock = createFixedClock('2026-12-02T16:59:00.000Z');
+    const limited = createQuestionLimiter({ perDay: 9, perDayTotal: 2, atOnce: 2, clock });
+    await limited(1, work);
+    await limited(2, work);
+    await expect(limited(3, work)).rejects.toMatchObject({ status: 429, code: 'TOO_MANY_QUESTIONS', retryAfterSeconds: 60 });
+    clock.advance(60_000);
+    await expect(limited(3, work)).resolves.toBe('answer');
+  });
+
   test('at the same time: a finished or failed question makes room again', async () => {
-    const limited = createQuestionLimiter({ perDay: 9, atOnce: 1, clock: createFixedClock('2026-12-02T03:00:00.000Z') });
+    const limited = createQuestionLimiter({ perDay: 9, perDayTotal: 9, atOnce: 1, clock: createFixedClock('2026-12-02T03:00:00.000Z') });
     let fail;
     const first = limited(1, () => new Promise((_resolve, reject) => { fail = reject; }));
     await expect(limited(1, work)).rejects.toMatchObject({ status: 429, code: 'TOO_MANY_REQUESTS' });

@@ -51,14 +51,11 @@ describe('"Lupa sandi?" (/forgot-password)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Lupa sandi?' })).toBeInTheDocument();
   });
 
-  it('says plainly that there is no reset yet, asks for nothing, and offers the three things that can be done now', async () => {
+  it('asks for the e-mail address and leads back to the sign-in page', async () => {
     const user = userEvent.setup();
     renderApp('/forgot-password');
-    expect(screen.getByText(/Mengatur ulang sandi lewat situs ini belum tersedia/)).toBeInTheDocument();
-    expect(main().queryAllByRole('textbox')).toHaveLength(0);
-    expect(main().queryAllByRole('button')).toHaveLength(0);
-    expect(within(main().getAllByRole('list').at(-1)).getAllByRole('listitem')).toHaveLength(3);
-    expect(main().getByRole('link', { name: 'Buat akun baru' })).toHaveAttribute('href', '/register');
+    expect(main().getAllByRole('textbox')).toHaveLength(1);
+    expect(main().getByRole('button', { name: 'Kirim kode' })).toBeDisabled();
     await user.click(main().getByRole('link', { name: 'Kembali ke halaman masuk' }));
     expect(currentLocation()).toBe('/login');
   });

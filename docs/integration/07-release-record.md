@@ -30,7 +30,7 @@ The checksums of the image and the web build are of this computer's files and ch
 | --- | --- | --- |
 | The phone app was never on a real phone or an iPhone | To be named | Before testers get an APK |
 | The terms text is a draft | To be named | Before real customers |
-| Nobody can get back in after "forgot password", and staff sign in with a code by e-mail | To be named | Before real customers |
+| Staff sign in with a code by e-mail, and only an ADMIN can help them after a forgotten password | To be named | Before real customers |
 | The backup is made by hand, is not encrypted and is on the same disk | To be named | Before real data |
 | The learning assistant sends questions to Google Gemini; the free tier uses them to improve products ([decision 0010](../decisions/0010-retention-privacy-open.md)) | To be named | Before real customers |
 | Known warnings in packages (backend tools 37, mobile 7) | To be named | Next SDK update |

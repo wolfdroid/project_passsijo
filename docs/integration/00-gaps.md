@@ -26,7 +26,7 @@ State words: **Fixed** (done and tested), **Decision** (someone must choose), **
 | B3 | `.env.example` opened the API to the whole network (`HOST=0.0.0.0`) | Fixed in the example and on this computer. Check it on other computers |
 | B4 | A portfolio was marked "old data" every evening and weekend, because the last price is always old then | Fixed: only while the market trades |
 | B5 | Three secrets in `backend/.env` were once committed to this public repo: `DB_PASSWORD`, `JWT_SECRET_HEX`, `DEV_DEMO_PASSWORD` | Fixed on 27 December 2026: replaced, and the old ones are refused. See [05](05-gateway-and-security.md#replace-the-leaked-secrets) |
-| B6 | No password recovery, and staff sign in with an e-mailed code instead of a passkey | Known (decision D05) |
+| B6 | No password recovery, and staff sign in with an e-mailed code instead of a passkey | Recovery for customers: fixed on 28 December 2026, with a code by e-mail. The passkey for staff: known (decision D05) |
 | B7 | 37 warnings from `npm audit` in development tools (9 high). None in what runs on the server | Known: no fix without breaking changes |
 | B8 | **A test run deleted files of DEV.** Both used the folder `backend/var/files`, and the clean-up job deletes every file its own database does not know. Six research PDFs were lost | Fixed: the tests have their own folder. On another computer the lost files come back with a rebuild and `npm run seed:dev` |
 

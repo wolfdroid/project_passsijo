@@ -15,7 +15,7 @@ Section 3 of the [Security Developer Guide v1.2](../BIONS-Security-Developer-Gui
 | V3 Web frontend | Good | An enforced Content Security Policy, no scripts from other sites, `SameSite=Strict` cookies, no page after signing out |
 | V4 API and web service | Good | One written contract, checked in CI. Size and rate limits. Errors show nothing internal |
 | V5 File handling | Good | Type, signature, size and quota are checked; a file stays closed until the virus scan is clean. Photo metadata, such as the place, is removed |
-| V6 Authentication | **Gap** | 15 characters or more, limited tries, a code for new devices and for all staff. Missing: a check against known stolen passwords, a way back in after "forgot password", and a phishing-resistant sign-in for staff |
+| V6 Authentication | **Gap** | 15 characters or more, limited tries, a code for new devices and for all staff. Missing: a check against known stolen passwords, and a phishing-resistant sign-in for staff |
 | V7 Session management | Good | 15 minutes and 7 days, enforced by the server. Each refresh token works once; using it twice ends the session. A new password ends all other sessions |
 | V8 Authorization | Good | Each person sees only their own records, tested with a second customer. Staff roles are read on every request. Known limit: a role taken away in the milliseconds before a save can still finish that one change; it is in the audit log |
 | V9 Self-contained tokens | Good | Algorithm, key, issuer, audience and end time are checked. Keys can be changed without signing everyone out |
@@ -53,7 +53,7 @@ Checked in the code, and with a release build on an emulator. **Not checked:** a
 | Refuse passwords that are known to be stolen or very common | **Not checked** | Gap |
 | Limit wrong tries | Per address and per account | None |
 | No e-mail as a second factor | A code by e-mail | **Gap.** Fine for a closed demo. Before real people use it, staff need a passkey or security key |
-| A way to get an account back | None; the page "Lupa sandi" says so | Gap; the owner decides how |
+| A way to get an account back | Customers: a code by e-mail, 10 minutes, 5 tries, 3 codes an hour. The answer never says if an address has an account. Staff: an ADMIN | None |
 
 ## AWS: the main choices
 

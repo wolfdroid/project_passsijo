@@ -1661,6 +1661,70 @@ paths:
         '403': { description: DEVICE_REVOKED, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/v1/auth/password/forgot:
+    post:
+      tags: [Auth]
+      summary: Ask for a code to set a new password
+      description: |
+        E-mails a six-digit code when the address belongs to an active customer. The answer is always the same, also
+        for an unknown address, a staff account (an admin helps them) or a mailbox that got 3 codes in the last hour.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: { email: budi@example.com }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 400 }
+      responses:
+        '202':
+          description: Accepted. If the address is known, a code is on its way.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, expiresAt]
+                properties:
+                  challengeId: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { description: 'CODE_NOT_SENT: e-mail is switched off on this server.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /api/v1/auth/password/reset:
+    post:
+      tags: [Auth]
+      summary: Set a new password with the e-mailed code
+      description: |
+        Ends every session and every waiting code of the user, ends an account lock and marks the e-mail address
+        verified. Nobody is signed in: sign in with the new password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challengeId, code, newPassword]
+              properties:
+                challengeId: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                newPassword: { type: string, description: The rules of the registration. }
+      responses:
+        '204': { description: The password was changed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: |
+            CODE_INVALID (error.details.attemptsLeft), TOO_MANY_ATTEMPTS, CODE_EXPIRED, CODE_CHALLENGE_ENDED
+            or CODE_CHALLENGE_INVALID. Except for CODE_INVALID, ask for a new code.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/v1/auth/refresh:
     post:
       tags: [Auth]
@@ -4557,7 +4621,7 @@ paths:
         '415':
           description: UNSUPPORTED_MEDIA_TYPE
         '429':
-          description: TOO_MANY_QUESTIONS (EDUCATION_DAILY_LIMIT per user, until 00:00 WIB) or TOO_MANY_REQUESTS (EDUCATION_CONCURRENT_LIMIT at the same time); see Retry-After
+          description: TOO_MANY_QUESTIONS (EDUCATION_DAILY_LIMIT per user or EDUCATION_TOTAL_DAILY_LIMIT for all, until 00:00 WIB) or TOO_MANY_REQUESTS (EDUCATION_CONCURRENT_LIMIT at the same time); see Retry-After
         '502':
           description: AI_PROVIDER_ERROR (Gemini refused the call, failed, or sent no complete answer)
         '503':

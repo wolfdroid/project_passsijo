@@ -98,6 +98,15 @@ export function createFakeRepositories(store) {
       const user = d().users.find((u) => u.userId === userId);
       return user ? { ...user } : null;
     },
+    async lockUserByEmail(_c, email) {
+      const user = d().users.find((u) => u.email === email);
+      return user ? { ...user } : null;
+    },
+    async resetPassword(_c, { userId, newHash }) {
+      const user = d().users.find((u) => u.userId === userId && u.status === 'ACTIVE' && u.role === 'CUSTOMER');
+      if (user) Object.assign(user, { passwordHash: newHash, failedLoginCount: 0, lockedUntil: null });
+      return Boolean(user);
+    },
     async createUser(_c, { username, email, passwordHash, role }) {
       if (d().users.some((u) => u.username === username)) throw conflict('USERNAME_TAKEN', 'This username is already used.');
       if (email && d().users.some((u) => u.email === email)) throw conflict('EMAIL_TAKEN', 'This e-mail address is already used.');
@@ -264,8 +273,11 @@ export function createFakeRepositories(store) {
       }
       return sessions.length;
     },
-    async countCodesSince(_c, { userId, since }) {
-      return d().verifications.filter((v) => v.userId === userId && !later(since, v.createdAt)).length;
+    async newestDeviceId(_c, userId) {
+      return d().devices.filter((x) => x.userId === userId).map((x) => x.deviceId).sort((a, b) => b - a)[0] ?? null;
+    },
+    async countCodesSince(_c, { userId, since, recovery = false }) {
+      return d().verifications.filter((v) => v.userId === userId && (v.purpose === 'RECOVERY') === recovery && !later(since, v.createdAt)).length;
     },
     async cancelPendingCodes(_c, { deviceId }) {
       for (const v of d().verifications) if (v.deviceId === deviceId && v.status === 'PENDING') v.status = 'CANCELED';

@@ -318,7 +318,7 @@ export const canIssueCode = (userId) => codesIssuedInWindow(userId) < CODES_PER_
  */
 export function createChallenge({ userId, purpose }) {
   if (findMockUserById(userId) === null) throw new RangeError(`Unknown mock user ${String(userId)}.`);
-  if (purpose !== 'NEW_DEVICE_SIGN_IN' && purpose !== 'STAFF_SIGN_IN') throw new RangeError('purpose must be NEW_DEVICE_SIGN_IN or STAFF_SIGN_IN.');
+  if (!['NEW_DEVICE_SIGN_IN', 'STAFF_SIGN_IN', 'RECOVERY'].includes(purpose)) throw new RangeError('purpose must be NEW_DEVICE_SIGN_IN, STAFF_SIGN_IN or RECOVERY.');
   for (const older of challenges.values()) if (older.userId === userId && older.status === 'PENDING') older.status = 'CANCELED';
   counters.challenge += 1;
   const nowMs = authClock.now();
@@ -333,7 +333,7 @@ export function createChallenge({ userId, purpose }) {
     attemptCount: 0,
   };
   challenges.set(challenge.challengeId, challenge);
-  codesIssued.set(userId, [...(codesIssued.get(userId) ?? []), nowMs]);
+  if (purpose !== 'RECOVERY') codesIssued.set(userId, [...(codesIssued.get(userId) ?? []), nowMs]); // counted apart, as in the backend
   return challengeView(challenge);
 }
 

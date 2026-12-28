@@ -1,11 +1,20 @@
 # The gateway: one HTTPS address for the web build and the API, the way a server will run it.
 # Used by the `web` service in compose.yml. On a server, set SITE_ADDRESS to the real name and
 # Caddy fetches a certificate by itself; for localhost it signs one with its own local authority.
+{
+	log {
+		# An error line holds the whole address, and an address can hold a receipt key.
+		exclude http.log.error
+	}
+}
+
 {$SITE_ADDRESS:localhost} {
 	root * /srv
 	encode
 	header {
 		X-Content-Type-Options nosniff
+		# A demo that looks like a broker must not turn up in a search engine.
+		X-Robots-Tag "noindex, nofollow"
 		# 0 on this computer: the API's own one-year value would push every http://localhost to HTTPS too.
 		>Strict-Transport-Security "max-age={$HSTS_SECONDS:0}"
 		-Server

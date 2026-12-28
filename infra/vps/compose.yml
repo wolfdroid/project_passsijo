@@ -1,0 +1,51 @@
+# What differs on a rented server (VPS) from infra/aws/compose.yml. The two files are always used together: COMPOSE_FILE in
+# /etc/bions/release.env names both, and paths here count from infra/aws. How to use it: docs/runbooks/vps-server.md.
+#
+# Only Caddy is reachable from outside, on 80 and 443. It fetches and renews the HTTPS certificate by itself.
+services:
+  oracle: { restart: unless-stopped }
+  mailpit: { restart: unless-stopped }
+  clamav: { restart: unless-stopped }
+
+  api: &backend
+    restart: unless-stopped
+    environment: &one-proxy
+      # Caddy alone.
+      TRUST_PROXY: "1"
+      # The demo users have made-up addresses. Their mail stays here, also once app.env names a real mail server.
+      TEST_MAILBOX_HOST: mailpit
+  worker: *backend
+  setup:
+    environment: *one-proxy
+
+  # Caddy takes its place.
+  nginx: { profiles: [aws] }
+
+  caddy:
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?the name people open, without https}
+      HSTS_SECONDS: "31536000"
+    volumes:
+      - ../Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${BIONS_DATA_DIR}/web:/srv:ro
+      - caddy-data:/data
+    networks: [default, front]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+
+networks:
+  # Without IPv6 here, every IPv6 visitor would have the same address, and share one sign-in limit. Not on the network of
+  # the other parts: Oracle listens on IPv4 only, and with IPv6 its database never reports to its own listener.
+  front:
+    enable_ipv6: true
+
+volumes:
+  # The certificate and its key.
+  caddy-data:

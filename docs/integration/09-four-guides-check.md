@@ -77,7 +77,7 @@ Found during the run itself: the first message of a new customer led nowhere on 
 
 1. **AWS:** account, budget, end date, domain, and who may open the demo.
 2. **Names:** one owner for each part and risk, and a reviewer who did not build it.
-3. **"Forgot password":** there is no way back in today.
+3. **"Forgot password":** solved on 28 December 2026 for customers, with a code by e-mail. Staff still need an ADMIN.
 4. **Staff sign-in:** a passkey or security key before real people use BIONS. A code by e-mail can be phished.
 5. **Data:** how long each kind is kept, and who approves reading or deleting it ([0010](../decisions/0010-retention-privacy-open.md)).
 6. **Terms:** the final text (this one says it is a draft), and if existing customers must accept a new version before they can trade.

@@ -1,5 +1,5 @@
 /**
- * The e-mail that carries a one-time sign-in code (slice E1), and the short notice after a password change.
+ * The e-mails that carry a one-time code (a sign-in, slice E1, or a forgotten password), and the short notice after a password change.
  *
  * The code is sent during the sign-in request, not through the outbox: the outbox would have to
  * store the code until the worker sends it, and the code must never be stored. If sending fails,
@@ -34,6 +34,28 @@ export function renderSignInCodeEmail({ code, purpose, ttlSeconds, username }) {
       'Jika Anda tidak sedang masuk, abaikan e-mail ini dan segera ganti kata sandi Anda.',
       '',
       `Your BIONS sign-in code is ${code}. It is valid for ${minutes} minutes. Never share it with anyone.`,
+      '',
+      '-- BIONS (aplikasi simulasi, bukan layanan efek sungguhan)',
+    ].join('\n'),
+  };
+}
+
+/** The code for a forgotten password. It names the user name, because people forget that too. */
+export function renderRecoveryCodeEmail({ code, ttlSeconds, username }) {
+  const minutes = MINUTES(ttlSeconds);
+  return {
+    subject: '[SIMULASI] Kode atur ulang sandi BIONS',
+    text: [
+      `Halo ${username},`,
+      '',
+      `Ada permintaan untuk mengatur ulang sandi akun BIONS Anda. Nama pengguna Anda: ${username}. Kode Anda:`,
+      '',
+      `    ${code}`,
+      '',
+      `Kode berlaku ${minutes} menit dan hanya bisa dipakai sekali. Jangan berikan kode ini kepada siapa pun, termasuk petugas BIONS.`,
+      'Jika bukan Anda yang memintanya, abaikan e-mail ini. Sandi Anda tidak berubah.',
+      '',
+      `Your code to reset your BIONS password is ${code} (user name: ${username}). It is valid for ${minutes} minutes. Not you? Ignore this e-mail.`,
       '',
       '-- BIONS (aplikasi simulasi, bukan layanan efek sungguhan)',
     ].join('\n'),

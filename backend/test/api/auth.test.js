@@ -307,3 +307,97 @@ describe('change my password', () => {
     expect(store.data.sessions).toHaveLength(1);
   });
 });
+
+describe('forgotten password', () => {
+  const NEW_PASSWORD = 'another-long-passphrase';
+  const forgot = (app, email = 'budi@bions.test') => request(app).post('/api/v1/auth/password/forgot').send({ email });
+  const reset = (app, body) => request(app).post('/api/v1/auth/password/reset').send({ newPassword: NEW_PASSWORD, ...body });
+  const errorCode = async (response) => (await response.expect(401)).body.error.code;
+  const recoveryMails = (mailer) => mailer.sent.filter((m) => m.subject === '[SIMULASI] Kode atur ulang sandi BIONS');
+
+  test('the e-mailed code sets a new password, ends a lock and every session, and works once', async () => {
+    const { app, store, mailer } = await buildTestApp();
+    const old = (await login(app, 'budi', { clientType: 'MOBILE' })).body;
+    const budi = store.data.users.find((u) => u.username === 'budi');
+    budi.lockedUntil = '2099-01-01T00:00:00.000Z';
+
+    const asked = await forgot(app, 'Budi@BIONS.test').expect(202);
+    expect(asked.headers['cache-control']).toBe('no-store');
+    const { challengeId } = asked.body;
+    const code = mailer.codeFor('budi');
+    const res = await reset(app, { challengeId, code }).expect(204);
+
+    expect(budi).toMatchObject({ lockedUntil: null, emailVerifiedAt: expect.any(String) });
+    await request(app).get('/api/v1/me').set(bearer(old.accessToken)).expect(401);
+    expect((await loginStep(app).expect(401)).body.error.code).toBe('INVALID_CREDENTIALS');
+    await signIn(app, { username: 'budi', password: NEW_PASSWORD });
+    expect(await errorCode(reset(app, { challengeId, code }))).toBe('CODE_CHALLENGE_ENDED');
+    expect(store.data.auditEvents.filter((e) => e.action === 'PASSWORD_CHANGED')).toEqual([
+      expect.objectContaining({ actorUserId: 1, resourceKey: 1, correlationId: res.headers['x-request-id'], metadata: { reason: 'FORGOTTEN', sessionsEnded: 1 } }),
+    ]);
+    expect(mailer.sent.filter((m) => m.subject === '[SIMULASI] Kata sandi BIONS diganti')).toEqual([expect.objectContaining({ to: 'budi@bions.test' })]);
+  });
+
+  test('an unknown address, staff and a blocked user get the same answer, and no mail', async () => {
+    const { app, store, mailer } = await buildTestApp();
+    store.data.users.find((u) => u.username === 'sari').status = 'SUSPENDED';
+    const known = (await forgot(app).expect(202)).body;
+    for (const email of ['nobody@bions.test', 'admin@bions.test', 'sari@bions.test']) {
+      const { body } = await forgot(app, email).expect(202);
+      expect(Object.keys(body)).toEqual(Object.keys(known));
+      expect(body.expiresAt).toBe(known.expiresAt);
+      expect(await errorCode(reset(app, { challengeId: body.challengeId, code: '000000' }))).toBe('CODE_CHALLENGE_INVALID');
+    }
+    expect(recoveryMails(mailer).map((m) => m.to)).toEqual(['budi@bions.test']);
+  });
+
+  test('five wrong codes end the attempt, and an old code expires', async () => {
+    const { app, mailer, clock } = await buildTestApp();
+    const { challengeId } = (await forgot(app).expect(202)).body;
+    const code = mailer.codeFor('budi');
+    const wrong = code === '000000' ? '000001' : '000000';
+    const first = await reset(app, { challengeId, code: wrong }).expect(401);
+    expect(first.body.error).toMatchObject({ code: 'CODE_INVALID', details: { attemptsLeft: 4 } });
+    for (let i = 0; i < 3; i += 1) expect(await errorCode(reset(app, { challengeId, code: wrong }))).toBe('CODE_INVALID');
+    expect(await errorCode(reset(app, { challengeId, code: wrong }))).toBe('TOO_MANY_ATTEMPTS');
+    expect(await errorCode(reset(app, { challengeId, code }))).toBe('CODE_CHALLENGE_ENDED');
+
+    const second = (await forgot(app).expect(202)).body;
+    clock.advance(601_000);
+    expect(await errorCode(reset(app, { challengeId: second.challengeId, code: mailer.codeFor('budi') }))).toBe('CODE_EXPIRED');
+    await login(app); // the old password still works
+  });
+
+  test('the two kinds of codes do not mix, and requests of a stranger do not use up the sign-in codes', async () => {
+    const { app, mailer } = await buildTestApp({ configOverrides: { SIGN_IN_CODES_PER_15_MIN: '1' } });
+    const deviceKey = testDeviceKey('a new phone');
+    const recovery = (await forgot(app).expect(202)).body;
+    const recoveryCode = mailer.codeFor('budi');
+    for (let i = 0; i < 4; i += 1) await forgot(app).expect(202);
+    expect(recoveryMails(mailer)).toHaveLength(3); // the limit of an hour
+
+    const signInStep = await startSignIn(app, { username: 'budi', password: DEMO_PASSWORD, deviceKey }).expect(202);
+    const verify = (body) => request(app).post('/api/v1/auth/login/verify').send({ deviceKey, ...body });
+    expect(await errorCode(verify({ challengeId: recovery.challengeId, code: recoveryCode }))).toBe('CODE_CHALLENGE_INVALID');
+    expect(await errorCode(reset(app, { challengeId: signInStep.body.challengeId, code: mailer.codeFor('budi') }))).toBe('CODE_CHALLENGE_INVALID');
+  });
+
+  test('the new password follows the rules, extra fields are refused, and requests are limited per address', async () => {
+    const { app, mailer } = await buildTestApp({ configOverrides: { LOGIN_RATE_LIMIT_PER_15_MIN: '3' } });
+    const { challengeId } = (await forgot(app).expect(202)).body;
+    const code = mailer.codeFor('budi');
+    const res = await reset(app, { challengeId, code, newPassword: 'short' }).expect(400);
+    expect(res.body.error.details).toEqual([expect.objectContaining({ field: 'newPassword', issue: 'TOO_SHORT' })]);
+    await request(app).post('/api/v1/auth/password/forgot').send({ email: 'budi@bions.test', username: 'budi' }).expect(400);
+    await forgot(app, 'nobody@bions.test').expect(202);
+    await forgot(app, 'nobody@bions.test').expect(429);
+    await reset(app, { challengeId, code }).expect(204); // the short password did not use the code up
+  });
+
+  test('a mail server that is down changes nothing in the answer; without e-mail nobody can ask', async () => {
+    const { app } = await buildTestApp({ mailer: { send: async () => { throw new Error('down'); } } });
+    await forgot(app).expect(202);
+    const off = await buildTestApp({ mailer: null });
+    for (const email of ['budi@bions.test', 'nobody@bions.test']) expect((await forgot(off.app, email).expect(503)).body.error.code).toBe('CODE_NOT_SENT');
+  });
+});

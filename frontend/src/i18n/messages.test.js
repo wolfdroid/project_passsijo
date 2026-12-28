@@ -13,7 +13,7 @@ const gaps = (text) => (typeof text === 'string' ? [...text.matchAll(/\{(\w+)\}/
 // Texts of one sentence that keep their full stop: they are a line or an item among texts of several sentences, a link follows them in the same paragraph, or (aff.text) they are sent to the server as they are.
 const RUNNING_TEXT = {
   '/src/app/layouts/messages.js': ['config.reload'],
-  '/src/features/auth/messages.js': ['stillIn', 'verify.newCode', 'forgot.retry.text', 'forgot.device.text', 'forgot.new.text', 'forgot.staff.new.text'],
+  '/src/features/auth/messages.js': ['stillIn', 'verify.newCode', 'forgot.retry.text', 'forgot.staff.new.text'],
   '/src/features/community/messages.js': ['detail.replyNote', 'aff.text.holds', 'aff.text.yes', 'aff.text.no'],
   '/src/features/profile/profileMessages.js': ['header.needProfile'],
   '/src/features/onboarding/messages.js': ['risk.onScreen'],

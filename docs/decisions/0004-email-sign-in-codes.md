@@ -19,6 +19,7 @@ The guide keeps a staff OTP step and a check for new devices. It lets us choose 
 
 - No authenticator app (TOTP), SMS or passkeys yet.
 - No recovery path for someone who lost access to their mailbox; support has to help.
+- **Forgotten password, since 28 December 2026:** a customer sets a new password with a code from their mailbox. Every session ends, and nobody is signed in by it. Staff cannot do this: the same mailbox gets their sign-in codes, so it alone would open the staff console. An ADMIN helps them.
 - A trusted device stays trusted until it is removed.
 - **Known gap (28 December 2026):** NIST SP 800-63B-4 does not accept a code by e-mail as a second factor, and it can be phished. That is fine for a closed demo. Before real people use BIONS, staff need a passkey or a security key ([more](../integration/10-security-standards.md#sign-in-nist-sp-800-63b-4)).
 

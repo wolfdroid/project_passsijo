@@ -116,6 +116,8 @@ const envSchema = z.object({
   // A real mail server's sign-in. Both or neither; never over an unencrypted connection.
   SMTP_USER: z.string().trim().optional().transform((value) => value || undefined),
   SMTP_PASSWORD: z.string().optional().transform((value) => value || undefined),
+  // Demo users have made-up addresses. With a real mail server above, their mail goes to this test mailbox (Mailpit) instead.
+  TEST_MAILBOX_HOST: z.string().trim().default(''),
   MAIL_FROM: z.string().trim().min(3).default('BIONS Simulasi <no-reply@bions.example>'),
 
   // Uploads (slice D2). Off by default, and only allowed with a virus scanner (ClamAV's clamd).
@@ -137,6 +139,7 @@ const envSchema = z.object({
   GEMINI_TIMEOUT_MS: int(1000, 120000, 25000),
   EDUCATION_MAX_QUESTION_CHARS: int(3, 2000, 300),
   EDUCATION_DAILY_LIMIT: int(1, 1000, 20),
+  EDUCATION_TOTAL_DAILY_LIMIT: int(1, 100_000, 300),
   EDUCATION_CONCURRENT_LIMIT: int(1, 20, 2),
 });
 
@@ -300,6 +303,7 @@ export function loadConfig(env) {
         auth: e.SMTP_USER ? Object.freeze({ user: e.SMTP_USER, pass: e.SMTP_PASSWORD }) : null,
       }),
       from: e.MAIL_FROM,
+      testMailboxHost: e.TEST_MAILBOX_HOST,
     }),
     uploads: Object.freeze({
       enabled: e.UPLOADS_ENABLED,
@@ -315,6 +319,7 @@ export function loadConfig(env) {
     education: Object.freeze({
       maxQuestionChars: e.EDUCATION_MAX_QUESTION_CHARS,
       dailyLimit: e.EDUCATION_DAILY_LIMIT,
+      totalDailyLimit: e.EDUCATION_TOTAL_DAILY_LIMIT,
       concurrentLimit: e.EDUCATION_CONCURRENT_LIMIT,
     }),
     // null when no scanner is configured: then the worker scans nothing and every upload stays quarantined.

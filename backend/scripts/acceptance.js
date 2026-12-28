@@ -9,7 +9,7 @@
  *   The sign-in cookies only pass there, because the API accepts them only from an origin in CORS_ORIGINS.
  * - An https address on this computer is the gateway of infra/compose.yml, so its page, file and cookie rules are
  *   checked too. Its certificate is signed here: name that authority in NODE_EXTRA_CA_CERTS (docs/integration/README.md).
- * - The AWS TEST address runs the same checks. Name its host in ACCEPTANCE_TEST_HOST as well, and forward the mailbox
+ * - The address of a demo server (VPS or AWS) runs the same checks. Name its host in ACCEPTANCE_TEST_HOST as well, and forward the mailbox
  *   of that server to this computer (MAILPIT_URL when it is not port 8025).
  * - Nobody can open an account on the web before an ADMIN approved the terms (staff page of the service switches), so
  *   S06 fails until then.
@@ -182,9 +182,13 @@ async function main() {
         equal([missing.status, missing.headers.get('cache-control')], [404, null], 'missing file');
         for (const path of ['/health/ready', '/docs', '/metrics']) equal((await get(path)).status, 404, path);
       } else {
-        // CloudFront: S3 says 403 or 404, and every other address opens the web app (infra/aws/page-rule.js).
+        // The VPS hides these with a 404, as the gateway does. CloudFront: S3 says 403 or 404, and every other address opens
+        // the web app (infra/aws/page-rule.js). Never an answer of the API.
         equal([403, 404].includes(missing.status), true, 'missing file');
-        for (const path of ['/health/ready', '/docs', '/metrics']) equal((await (await get(path)).text()) === html, true, `${path} opens the web app`);
+        for (const path of ['/health/ready', '/docs', '/metrics']) {
+          const inner = await get(path);
+          equal(inner.status === 404 || (await inner.text()) === html, true, `${path} is hidden`);
+        }
       }
       const isSafe = (line) => ['HttpOnly', 'Secure', 'SameSite='].every((flag) => line.includes(`; ${flag}`));
       equal([web.cookieLines.length > 0, web.cookieLines.filter((line) => !isSafe(line)).length], [true, 0], 'cookies without a flag');

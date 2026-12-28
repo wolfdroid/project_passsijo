@@ -107,6 +107,13 @@ export const deviceRepository = {
     return result.rows.map((row) => ({ ...mapDevice(row), pushRegistered: toCount(row.PUSH_COUNT) > 0 }));
   },
 
+  /** The newest device of a user in any state, or null. */
+  async newestDeviceId(connection, userId) {
+    const result = await connection.execute(`SELECT MAX(device_id) AS device_id FROM bns_device WHERE user_id = :userId`, { userId });
+    const value = result.rows[0]?.DEVICE_ID;
+    return value === null || value === undefined ? null : toId(value);
+  },
+
   async touchDevice(connection, { deviceId, now, label = null }) {
     await connection.execute(
       `UPDATE bns_device SET last_seen_at = ${tsParam('now')}, label = COALESCE(:label, label) WHERE device_id = :deviceId`,
@@ -167,11 +174,15 @@ export const deviceRepository = {
 
   // ── Sign-in code challenges ──────────────────────────────────────────────────────────────
 
-  /** Codes sent to a user since a time (all purposes), for the "codes per 15 minutes" limit. */
-  async countCodesSince(connection, { userId, since }) {
+  /**
+   * Codes sent to a user since a time, for the limits. Codes for a forgotten password count apart: anybody can ask for
+   * those, and that must not use up the sign-in codes of the owner.
+   */
+  async countCodesSince(connection, { userId, since, recovery = false }) {
     const result = await connection.execute(
       `SELECT COUNT(*) AS n FROM bns_device_verification
-        WHERE user_id = :userId AND method = 'OTP_EMAIL' AND created_at >= ${tsParam('since')}`,
+        WHERE user_id = :userId AND method = 'OTP_EMAIL' AND created_at >= ${tsParam('since')}
+          AND purpose ${recovery ? '=' : '<>'} 'RECOVERY'`,
       { userId, since },
     );
     return toCount(result.rows[0].N);
