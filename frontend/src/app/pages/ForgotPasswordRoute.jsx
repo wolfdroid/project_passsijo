@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { ForgotPasswordPage } from '../../features/auth/ForgotPasswordPage.jsx';
+import { askForResetCode, resetPassword } from '../../features/auth/forgotPasswordActions.js';
 import { SignedInRedirect } from './SignedInRedirect.jsx';
 
 const RouterLink = ({ to, className, children }) => <Link to={to} className={className}>{children}</Link>;
@@ -8,7 +9,7 @@ const RouterLink = ({ to, className, children }) => <Link to={to} className={cla
 export function ForgotPasswordRoute({ staff = false }) {
   return (
     <SignedInRedirect>
-      <ForgotPasswordPage Link={RouterLink} staff={staff} />
+      <ForgotPasswordPage Link={RouterLink} staff={staff} onAsk={askForResetCode} onReset={resetPassword} />
     </SignedInRedirect>
   );
 }

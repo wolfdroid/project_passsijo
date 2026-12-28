@@ -41,7 +41,7 @@ export const texts = {
   showPassword: 'Tampilkan sandi',
   hidePassword: 'Sembunyikan sandi',
   loginButton: 'Masuk',
-  noRecovery: 'Lupa sandi? Pemulihan akun belum tersedia di aplikasi ini.',
+  noRecovery: 'Lupa sandi? Atur ulang lewat situs web BIONS.',
 
   verifyHeader: 'Verifikasi',
   verifyTitle: 'Masukkan kode verifikasi',

@@ -42,7 +42,7 @@ export const texts = {
   showPassword: 'Show password',
   hidePassword: 'Hide password',
   loginButton: 'Sign in',
-  noRecovery: 'Forgot your password? Account recovery is not available in this app yet.',
+  noRecovery: 'Forgot your password? Reset it on the BIONS website.',
 
   verifyHeader: 'Verification',
   verifyTitle: 'Enter the verification code',

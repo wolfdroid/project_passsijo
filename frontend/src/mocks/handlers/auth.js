@@ -1,5 +1,6 @@
 import { HttpResponse, delay, http } from 'msw';
 import {
+  authClock,
   canIssueCode,
   cancelChallenge,
   clearRefreshCookie,
@@ -10,6 +11,7 @@ import {
   createSession,
   endOtherSessions,
   expireChallengeIfDue,
+  findMockUserByEmail,
   findMockUserByUsername,
   getBrowserDevice,
   getChallenge,
@@ -22,6 +24,7 @@ import {
   isEmailTaken,
   isRegistrationResponseLost,
   isMockSignInPhrase,
+  isoAfter,
   issueAccessToken,
   issueRefreshToken,
   markChallengeVerified,
@@ -39,6 +42,7 @@ import {
   toUserResponse,
   trustDevice,
   isUsernameTaken,
+  CODE_TTL_SECONDS,
   MAX_CODE_ATTEMPTS,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
@@ -56,6 +60,8 @@ import { withScenario } from '../scenarios.js';
  *   POST /api/v1/auth/refresh        200 TokenResponse | 400 | 401 REFRESH_TOKEN_INVALID / _REUSED / SESSION_EXPIRED
  *   POST /api/v1/auth/logout         204 | 401 AUTH_REQUIRED / TOKEN_INVALID / TOKEN_EXPIRED / SESSION_ENDED
  *   POST /api/v1/auth/password       204 | 400 | 401 (as logout) | 403 CURRENT_PASSWORD_WRONG
+ *   POST /api/v1/auth/password/forgot   202 (the same for every address) | 400 | 503
+ *   POST /api/v1/auth/password/reset    204 | 400 | 401 (as login/verify)
  *
  * The state (users, sessions, tokens, the cookie jar, challenges, locks, the clock) lives in src/mocks/auth. This file
  * only decides the answer. Not here: GET /me (a later sub-batch), the MOBILE client, and the Origin check
@@ -173,6 +179,30 @@ function checkVerifyBody(body) {
     problems.push(issue('deviceKey', 'INVALID_FORMAT', 'deviceKey is not in the expected format.'));
   }
   return { problems, challengeId, code };
+}
+
+function checkForgotBody(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return { problems: [issue(null, 'INVALID_TYPE', 'The body must be an object.')] };
+  const problems = unknownFields(body, ['email']);
+  return { email: textField(body, 'email', { min: 1, max: 400, pattern: EMAIL, trim: true, lower: true }, problems), problems };
+}
+
+function checkResetBody(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return { problems: [issue(null, 'INVALID_TYPE', 'The body must be an object.')] };
+  const problems = unknownFields(body, ['challengeId', 'code', 'newPassword']);
+  const challengeId = textField(body, 'challengeId', { min: 43, max: 43, pattern: DEVICE_KEY }, problems);
+  const code = textField(body, 'code', { min: 6, max: 6, pattern: CODE }, problems);
+  const newPassword = textField(body, 'newPassword', { min: 1, max: 200 }, problems);
+  if (problems.length === 0) checkPasswordPolicy('newPassword', newPassword, problems);
+  return { problems, challengeId, code, newPassword };
+}
+
+/** The answer for a code that is not the right one, as the backend gives it; null when it is right. `again` says what to do next. */
+function refuseCode(challengeId, code, again) {
+  if (codeMatches(code)) return null;
+  const wrong = recordWrongCode(challengeId);
+  if (wrong.failed) return challengeError('TOO_MANY_ATTEMPTS', `The code was wrong too many times. ${again}`);
+  return errorResponse({ status: 401, code: 'CODE_INVALID', message: 'The code is not correct.', details: { attemptsLeft: wrong.attemptsLeft } });
 }
 
 /** Browsers send no body: the cookie is the credential. A body with a token is the MOBILE form, which the mock does not serve. */
@@ -297,7 +327,7 @@ export const authHandlers = [
       // The backend's checks, in its order.
       const challenge = getChallenge(challengeId);
       // Unknown, or asked for by another device: the same answer, so a code alone is never enough.
-      if (challenge === null || challenge.deviceId !== getBrowserDevice()) {
+      if (challenge === null || challenge.purpose === 'RECOVERY' || challenge.deviceId !== getBrowserDevice()) {
         return challengeError('CODE_CHALLENGE_INVALID', 'This sign-in attempt is not known. Please sign in again.');
       }
       if (expireChallengeIfDue(challengeId)) return challengeError('CODE_EXPIRED', 'The sign-in code has expired. Please sign in again.');
@@ -313,11 +343,8 @@ export const authHandlers = [
         return deviceRevoked();
       }
 
-      if (!codeMatches(code)) {
-        const wrong = recordWrongCode(challengeId);
-        if (wrong.failed) return challengeError('TOO_MANY_ATTEMPTS', 'The code was wrong too many times. Please sign in again for a new code.');
-        return errorResponse({ status: 401, code: 'CODE_INVALID', message: 'The code is not correct.', details: { attemptsLeft: wrong.attemptsLeft } });
-      }
+      const refused = refuseCode(challengeId, code, 'Please sign in again.');
+      if (refused) return refused;
 
       // The right code: the challenge is used up, the device is trusted, the address is confirmed, the session starts
       // (for staff this is also their verification step).
@@ -408,6 +435,43 @@ export const authHandlers = [
 
       setOwnPassword(caller.userId, newPassword);
       endOtherSessions(caller.userId, caller.sessionId);
+      return new Response(null, { status: 204, headers: { 'X-Request-Id': nextRequestId(), ...NO_STORE } });
+    }),
+  ),
+  /** The code for a forgotten password: customers only, and the same answer for everybody else. ASUMSI: the limit of 3 codes an hour is not simulated. */
+  http.post(
+    apiPath('/auth/password/forgot'),
+    withScenario('auth', async ({ request }) => {
+      const read = await readJson(request);
+      if (read.response) return read.response;
+      const { problems, email } = checkForgotBody(read.body);
+      if (problems.length > 0) return validationFailed(problems);
+      const user = findMockUserByEmail(email);
+      const challengeId = user?.status === 'ACTIVE' && user.role === 'CUSTOMER' ? createChallenge({ userId: user.userId, purpose: 'RECOVERY' }).challengeId : 'mock-challenge-of-nobody'.padEnd(43, 'x');
+      return jsonResponse({ challengeId, expiresAt: isoAfter(authClock.now(), CODE_TTL_SECONDS) }, { status: 202, headers: NO_STORE });
+    }),
+  ),
+
+  /** That code and a new password: every session of the user ends, and nobody is signed in. */
+  http.post(
+    apiPath('/auth/password/reset'),
+    withScenario('auth', async ({ request }) => {
+      const read = await readJson(request);
+      if (read.response) return read.response;
+      const { problems, challengeId, code, newPassword } = checkResetBody(read.body);
+      if (problems.length > 0) return validationFailed(problems);
+      const again = 'Please ask for a new code.';
+      const challenge = getChallenge(challengeId);
+      if (challenge?.purpose !== 'RECOVERY') return challengeError('CODE_CHALLENGE_INVALID', `This attempt is not known. ${again}`);
+      if (expireChallengeIfDue(challengeId)) return challengeError('CODE_EXPIRED', `The code has expired. ${again}`);
+      if (getChallenge(challengeId).status !== 'PENDING') return challengeError('CODE_CHALLENGE_ENDED', `This code can no longer be used. ${again}`);
+      const refused = refuseCode(challengeId, code, again);
+      if (refused) return refused;
+      markChallengeVerified(challengeId);
+      markEmailVerified(challenge.userId);
+      recordSuccessfulLogin(challenge.userId); // ends a lock
+      setOwnPassword(challenge.userId, newPassword);
+      endOtherSessions(challenge.userId, null);
       return new Response(null, { status: 204, headers: { 'X-Request-Id': nextRequestId(), ...NO_STORE } });
     }),
   ),

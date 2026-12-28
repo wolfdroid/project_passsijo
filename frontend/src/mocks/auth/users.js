@@ -68,7 +68,8 @@ export function resetRegisteredUsers() {
 export const setMockUserStatus = (userId, status) => void statuses.set(userId, status);
 
 export const isUsernameTaken = (username) => everyUser().some((candidate) => candidate.username === username);
-export const isEmailTaken = (email) => everyUser().some((candidate) => typeof candidate.email === 'string' && candidate.email.toLowerCase() === email.toLowerCase());
+export const findMockUserByEmail = (email) => everyUser().find((candidate) => typeof candidate.email === 'string' && candidate.email.toLowerCase() === email.toLowerCase()) ?? null;
+export const isEmailTaken = (email) => findMockUserByEmail(email) !== null;
 
 /** @param {{ username: string, email: string, password: string }} input already validated by the handler (username and e-mail in lower case) */
 export function createRegisteredUser({ username, email, password }) {

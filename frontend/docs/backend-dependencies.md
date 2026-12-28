@@ -708,7 +708,7 @@ Ringkasnya (27 Desember 2026): setiap layar pelanggan di desain sudah punya hala
 |---|---|---|---|
 | CUS-01 | Dana virtual (`/app/funding`) | Sudah dibangun | `GET/POST /accounts/{id}/transfers` |
 | CUS-02 | Halaman depan publik (`/`) | Sudah dibangun | Tidak perlu |
-| CUS-03 | Lupa sandi (`/forgot-password`) | Halaman penjelasan saja, tanpa kolom | Tidak ada endpoint |
+| CUS-03 | Lupa sandi (`/forgot-password`) | Sudah dibangun (28 Desember). Staf: halaman penjelasan | `POST /auth/password/forgot` dan `/auth/password/reset` |
 | CUS-04 | Masuk lewat BIONS dan pindah mode (`A · 12`). Asisten belajar AI sudah dibangun: lihat DASH-11. | "Segera hadir", sesuai keputusan | Tidak ada |
 
 #### b. Disambungkan ke layar (27 Desember 2026)
@@ -734,7 +734,6 @@ Semua baris di bawah ini sebelumnya "Belum tersedia" atau hanya baca. Mock (MSW)
 
 | ID | Yang belum ada | Yang dibutuhkan |
 |---|---|---|
-| CUS-03 | Mengatur ulang sandi. `/forgot-password` menjelaskan langkah yang bisa dilakukan sekarang. | Endpoint di backend |
 | CUS-04 | Masuk lewat BIONS, akun asli dan pindah mode | Keputusan dan backend |
 | Staf | Memberi peran dan membuat akun staf | Endpoint di backend. Sekarang lewat perintah `npm run staff:create`. |
 
