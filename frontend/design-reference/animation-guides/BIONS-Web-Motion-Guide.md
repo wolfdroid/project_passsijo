@@ -10,6 +10,7 @@ A trader opens a stock, checks the price and reviews an order. The **button** re
 > - Dialogs, menus and detail pages grow from the point that was pressed (`src/hooks/pressPoint.js`). A page opened without a press grows from its centre.
 > - Buttons shrink to .94 while pressed and spring back.
 > - A theme change opens as a circle from the switch.
+> - A language change fades the new words in over the old ones; what is the same in both languages does not blink (2026-12-28).
 > - Placeholders fade out over the content that replaces them, also when the answer is empty.
 > - Risk questions slide in from the right going forward and from the left going back.
 >

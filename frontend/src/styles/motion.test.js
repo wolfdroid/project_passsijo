@@ -41,7 +41,7 @@ describe('motion.css: reduced motion is the baseline', () => {
   it('every transition and animation is inside the no-preference media query and yields to data-motion="reduce"', () => {
     for (const rule of moving) {
       expect(rule.around.some((outer) => outer.includes('(prefers-reduced-motion: no-preference)')), rule.selector).toBe(true);
-      expect(rule.selector, rule.selector).toMatch(/^:root:not\(\[data-motion='reduce'\]\)( |::view-transition-)/);
+      expect(rule.selector, rule.selector).toMatch(/^:root:not\(\[data-motion='reduce'\]\)(\[data-blend='words'\])?( |::view-transition-)/);
     }
   });
 

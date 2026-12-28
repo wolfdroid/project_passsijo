@@ -1,8 +1,26 @@
+import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
-import { textStyle, useTheme } from '../../theme';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { textStyle, useLanguage, useTheme } from '../../theme';
+import { TIME } from '../../theme/motion';
+
+/** Berapa kali tulisan ini diterjemahkan sejak tampil. Yang sama di kedua bahasa (uang, kode saham) tidak dihitung, jadi tidak berkedip. */
+function useTranslations(children) {
+  const language = useLanguage();
+  const words = String(children);
+  const last = useRef(words);
+  const [drawn, setDrawn] = useState({ language, count: 0 });
+  if (drawn.language !== language) setDrawn({ language, count: drawn.count + (words === last.current ? 0 : 1) });
+  useEffect(() => {
+    last.current = words;
+  });
+  return drawn.count;
+}
 
 /**
- * Teks dengan preset tipografi. Setiap Text memakai style sendiri (tanpa cascade).
+ * Teks dengan preset tipografi. Setiap Text memakai style sendiri (tanpa cascade). Saat bahasa diganti, tulisan yang baru
+ * memudar masuk. Jangan taruh AppText di dalam AppText: teks di dalam teks tidak bisa dianimasikan.
  *
  * @param {object} props
  * @param {keyof typeof import('../../theme/typography').typeScale} [props.variant='body'] Preset dari theme/typography.
@@ -31,8 +49,16 @@ export default function AppText({
   children,
 }) {
   const { colors, textScale } = useTheme();
+  const isReduced = useReduceMotion();
+  const count = useTranslations(children);
+  const isFading = count > 0 && !isReduced;
+  const Words = isFading ? Animated.Text : Text;
+  // `entering`, bukan animationName di style: yang itu sempat menggambar tulisan penuh satu frame sebelum memudar.
+  const fade = isFading ? { entering: FadeIn.duration(TIME.accent) } : undefined;
   return (
-    <Text
+    <Words
+      key={count}
+      {...fade}
       numberOfLines={fit ? 1 : numberOfLines}
       adjustsFontSizeToFit={fit}
       minimumFontScale={fit ? 0.7 : undefined}
@@ -49,6 +75,6 @@ export default function AppText({
       ]}
     >
       {children}
-    </Text>
+    </Words>
   );
 }
