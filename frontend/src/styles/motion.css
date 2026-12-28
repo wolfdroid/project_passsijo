@@ -37,12 +37,12 @@
 /* A05, M03, M05, P05: an empty mark beside a value that changed. Invisible unless it is fading. */
 .mo-accent { pointer-events: none; opacity: 0; }
 
-/* A14: a line that grows under the words of a link. */
+/* A14: a line that grows under the words of a link, inside their own line, so it never touches the text below. */
 .mo-link-text { position: relative; display: inline-block; }
 .mo-link-text::after {
   content: '';
   position: absolute;
-  bottom: -4px;
+  bottom: 0;
   left: 0;
   width: 100%;
   height: 2px;

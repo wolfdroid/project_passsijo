@@ -103,7 +103,7 @@ function Reaction({ type, post, pending, onReact, compact = false }) {
       onClick={() => onReact(post, mine ? null : type)}
       className={cx(
         'mo-control mo-tint focus-ring inline-flex min-h-11 items-center justify-center',
-        compact ? 'mo-tip size-11 rounded-pill hover:bg-bg' : 'min-w-0 flex-1 rounded-md px-2 text-label font-bold hover:bg-bg',
+        compact ? 'mo-tip size-11 rounded-pill hover:bg-bg' : 'flex-auto rounded-md px-1 text-label font-bold hover:bg-bg sm:px-2',
         mine ? 'text-primary-ink' : 'text-ink-2 hover:text-ink',
       )}
     >
@@ -267,13 +267,13 @@ export function PostCard({ post, variant = 'profile', pending, message, onReact,
         <div className={cx('pb-1', POST_PAD)}>
           <div className="flex items-stretch gap-1 border-t border-line py-1">
             {react ? (
-              <div role="group" aria-label={t('reactions')} className="flex min-w-0 flex-[2] gap-1">
+              <div role="group" aria-label={t('reactions')} className="flex flex-auto gap-1">
                 {REACTIONS.map((type) => <Reaction key={type} type={type} post={post} pending={pending} onReact={react} />)}
               </div>
             ) : null}
             {inList ? (
               toReplies({
-                className: 'mo-link mo-tint focus-ring inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-2 text-label font-bold text-ink-2 hover:bg-bg hover:text-ink',
+                className: 'mo-link mo-tint focus-ring inline-flex min-h-11 flex-auto items-center justify-center gap-2 rounded-md px-1 text-label font-bold text-ink-2 hover:bg-bg hover:text-ink sm:px-2',
                 children: (
                   <>
                     <span className="mo-icon"><Icon name="chat-bubble" size={20} /></span>

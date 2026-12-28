@@ -90,12 +90,12 @@ describe('the Beranda follows the FigCraft frame (prototype "Beranda · Nav atas
   it('the market of the day: stocks up, down and unchanged, with value, volume and trades; a day without prices has no summary', () => {
     const view = show();
     const index = card('Indeks komposit simulasi');
-    for (const [term, value] of [['Saham naik', '2'], ['Saham turun', '1'], ['Tetap', '1'], ['Nilai transaksi', 'Rp9.915.254.000,00'], ['Volume', '2.941.700 lembar'], ['Frekuensi', '1.131 kali']]) {
+    for (const [term, value] of [['Naik', '2'], ['Turun', '1'], ['Tetap', '1'], ['Nilai transaksi', 'Rp9.915.254.000,00'], ['Volume', '2.941.700 lembar'], ['Frekuensi', '1.131 kali']]) {
       expect(within(index).getByText(term).parentElement.querySelector('dd').textContent.replace(/\s/g, ' '), term).toContain(value);
     }
     view.unmount();
     show({ marketSummary: empty() });
-    expect(within(card('Indeks komposit simulasi')).queryByText('Saham naik')).not.toBeInTheDocument();
+    expect(within(card('Indeks komposit simulasi')).queryByText('Naik')).not.toBeInTheDocument();
   });
 
   it('the index card has no control that can not be used and no row that never has a value', () => {

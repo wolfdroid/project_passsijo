@@ -23,18 +23,19 @@ export function IndexHistory({ closes }) {
   return (
     <div className="mt-6 flex grow flex-col gap-4">
       {chart ? (
-        <figure className="m-0 flex grow flex-col gap-2 text-label text-ink-2">
+        <figure className="m-0 flex grow flex-col text-label text-ink-2">
           <figcaption className="sr-only">
             {t('index.chart', { from: date(chart.first.date), to: date(chart.last.date), first: formatIndexValue(chart.first.value), last: formatIndexValue(chart.last.value), high: formatIndexValue(chart.high), low: formatIndexValue(chart.low) })}
           </figcaption>
-          <div aria-hidden="true" className="grid min-h-32 grow grid-cols-[minmax(0,1fr)_auto] gap-x-3">
+          <div aria-hidden="true" className="grid grow grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(8rem,1fr)_auto] gap-x-3 gap-y-2">
             <div className="relative"><svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
               <path d={`${chart.line} L100 100 L0 100 Z`} fill={`var(--color-${color}-soft)`} opacity="0.7" />
               <path d={chart.line} fill="none" stroke={`var(--color-${color})`} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg></div>
-            <span className="flex flex-col justify-between text-right"><span>{formatIndexValue(chart.high)}</span><span>{formatIndexValue(chart.low)}</span></span>
+            {/* half a line past the chart, so each level stands beside its own height */}
+            <span className="-my-2.25 flex flex-col justify-between text-right"><span>{formatIndexValue(chart.high)}</span><span>{formatIndexValue(chart.low)}</span></span>
+            <p className="flex justify-between gap-4"><span>{date(chart.first.date)}</span><span>{date(chart.last.date)}</span></p>
           </div>
-          <p aria-hidden="true" className="flex justify-between gap-4"><span>{date(chart.first.date)}</span><span>{date(chart.last.date)}</span></p>
         </figure>
       ) : <p role="status" className="grid min-h-32 grow place-items-center text-body text-ink-2">{t('index.noHistory')}</p>}
       <ChoiceGroup hideLegend legend={t('index.range')} value={rangeId} onChange={setRangeId} options={CHART_RANGES.map(({ id }) => ({ value: id, label: t(`range.${id}`) }))} />
