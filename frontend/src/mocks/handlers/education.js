@@ -54,9 +54,9 @@ const LESSONS = [
   },
   {
     asks: /bisa dijual|can i sell/i,
-    id: 'Saham bisa dijual setelah settlement, yaitu pukul 08.00 WIB pada hari bursa kedua setelah pembelian. Contoh: pembelian hari Senin bisa dijual mulai hari Rabu.',
-    en: 'You can sell shares after settlement: 08:00 WIB on the second trading day after you bought them. Shares bought on Monday can be sold from Wednesday.',
-    source: { ...RULES, sectionTitle: 'Settlement T+2', excerpt: 'Settlement adalah penyelesaian transaksi. Di BIONS, settlement terjadi pukul 08.00 WIB pada hari bursa kedua setelah transaksi. Setelah pembelian terisi, saham sudah ada di portofolio, tetapi baru bisa dijual setelah settlement.' },
+    id: 'Saham langsung bisa dijual setelah order beli terisi, juga pada hari yang sama. Uang hasil penjualannya baru bisa dipakai setelah settlement, yaitu pukul 08.00 WIB pada hari bursa kedua.',
+    en: 'You can sell shares as soon as your buy order has filled, also on the same day. The money from the sale can be used after settlement: 08:00 WIB on the second trading day.',
+    source: { ...RULES, sectionTitle: 'Settlement T+2', excerpt: 'Settlement adalah penyelesaian transaksi. Di BIONS, settlement terjadi pukul 08.00 WIB pada hari bursa kedua setelah transaksi. Setelah pembelian terisi, saham langsung ada di portofolio dan bisa dijual pada hari yang sama, tanpa menunggu settlement.' },
   },
   {
     asks: /biaya|\bfees?\b/i,

@@ -29,6 +29,7 @@ From the check against the [four guides of version 1.2](09-four-guides-check.md)
 | Terms text, approved by an ADMIN | See below |
 | `POST /auth/password`: change the password. All other sessions end | A stolen password could not be replaced |
 | `POST /auth/password/forgot` and `/reset`: a customer sets a new password with a code by e-mail. All sessions end | Nobody could get back in |
+| Shares can be sold on the day they were bought ([0014](../decisions/0014-sell-on-the-day-you-buy.md)) | Users saw a stock they could not sell |
 | In production the server refuses to start with weak settings, and names them | A mistake in the settings must not reach people |
 | `db-check` fails when a rule that protects the ledger is missing or switched off | A database without them looks healthy |
 | `/health/worker` lists what needs attention: failing jobs, backlogs, wrong data | The alarm can read it |

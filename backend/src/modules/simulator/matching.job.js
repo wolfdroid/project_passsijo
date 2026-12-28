@@ -78,8 +78,8 @@ export function createMatchingJob({
       });
       const quantity = Math.min(remaining, offered);
 
-      if (order.side === 'SELL' && (!position || position.settledQuantity < quantity)) {
-        logger.error({ event: 'sell_without_settled_shares', orderId: order.orderId });
+      if (order.side === 'SELL' && (!position || position.totalQuantity < quantity)) {
+        logger.error({ event: 'sell_without_shares', orderId: order.orderId });
         return 'SKIPPED';
       }
       const money = fillAccounting({ side: order.side, quantity, priceMinor, feeRules: order.feeRules, position });
@@ -125,7 +125,7 @@ export function createMatchingJob({
       await executionRepository.setFillJournal(connection, { fillId, journalId });
 
       if (order.side === 'BUY') {
-        // Bought shares are owned now but settle (become sellable) only at T+2.
+        // Bought shares can be sold at once; they count as settled only at T+2.
         if (position) {
           await positionsRepository.updatePosition(connection, {
             positionId: position.positionId,
@@ -140,11 +140,11 @@ export function createMatchingJob({
         }
         await executionRepository.updateReservation(connection, { reservationId: reservation.reservationId, reservedCashMinor: newHoldMinor, reservedQuantity: 0 });
       } else {
-        // Sold shares leave both total and settled at once, so they can never be sold twice.
+        // Sold shares leave the total at once, so they can never be sold twice. Settled shares go first.
         await positionsRepository.updatePosition(connection, {
           positionId: position.positionId,
           totalQuantity: position.totalQuantity - quantity,
-          settledQuantity: position.settledQuantity - quantity,
+          settledQuantity: Math.max(position.settledQuantity - quantity, 0),
           costBasisMinor: position.costBasisMinor - money.allocatedMinor,
           realizedPnlMinor: position.realizedPnlMinor + money.pnlMinor,
           now: nowText,

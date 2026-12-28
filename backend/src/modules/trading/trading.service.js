@@ -9,7 +9,7 @@
  *  3. Check the order against that rule: lot multiple, price step, daily price limits, maximum value.
  *  4. Choose its session: today (PENDING_ACK) or a later trading day (QUEUED).
  *  5. BUY: hold value + estimated fees from buying power. SELL: lock the position (step 3) and hold
- *     settled shares. Not enough -> 409.
+ *     shares. Not enough -> 409.
  *  6. Write the order, its first events, the reservation and an outbox event, plus the request
  *     receipt (see idempotency.service.js). All or nothing.
  * The worker (slice B2) acknowledges, matches, expires and settles orders later.
@@ -151,9 +151,10 @@ export function createTradingService({
     const key = { paperRunId: run.paperRunId, instrumentId };
     const position = lock ? await repository.lockPosition(connection, key) : await repository.findPosition(connection, key);
     const held = position ? await repository.sumActiveSellReservations(connection, position.positionId) : 0;
-    const sellable = position ? position.settledQuantity - held : 0;
+    // Shares bought today may be sold today: they need not have settled (decision 0014).
+    const sellable = position ? position.totalQuantity - held : 0;
     if (quantity > sellable) {
-      throw conflict('INSUFFICIENT_SHARES', 'You do not have enough settled shares to sell.', { required: quantity, available: Math.max(sellable, 0) });
+      throw conflict('INSUFFICIENT_SHARES', 'You do not have enough shares to sell.', { required: quantity, available: Math.max(sellable, 0) });
     }
     const feesMinor = sumMinor(feeBreakdown(grossMinor, feeSchedule.rules.sell));
     if (feesMinor >= grossMinor) {

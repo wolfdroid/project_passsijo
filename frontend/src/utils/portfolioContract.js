@@ -162,7 +162,7 @@ export function normalizeCashActivity(body) {
   };
 }
 
-/** `GET /accounts/{id}/positions`. A quantity that cannot be right (settled above owned, sellable above settled) refuses the whole answer. */
+/** `GET /accounts/{id}/positions`. A quantity that cannot be right (settled or sellable above owned) refuses the whole answer. */
 export function normalizePortfolioPositions(body) {
   const data = object(body, 'positions');
   if (!Array.isArray(data.data)) fail('data must be a list.');
@@ -183,7 +183,7 @@ export function normalizePortfolioPositions(body) {
       const settled = position.settledQuantity === undefined ? null : whole(position.settledQuantity, 'settledQuantity');
       const sellable = position.sellableQuantity === undefined || position.sellableQuantity === null ? null : whole(position.sellableQuantity, 'sellableQuantity');
       if (settled !== null && settled > total) fail('Settled shares are above the owned shares.');
-      if (sellable !== null && sellable > (settled ?? total)) fail('Sellable shares are above the settled shares.');
+      if (sellable !== null && sellable > total) fail('Sellable shares are above the owned shares.'); // not settled yet is no reason: they can be sold on the day they were bought
       return {
         positionId,
         instrumentId,

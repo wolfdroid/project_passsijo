@@ -3,8 +3,9 @@
  *
  * Three different quantities matter (developer guide 9.2):
  * - totalQuantity:   shares owned, including bought shares that have not settled yet;
- * - settledQuantity: shares that have settled (T+2) and may be sold;
- * - sellableQuantity = settled - held by open SELL orders. Only these can be sold now.
+ * - settledQuantity: the owned shares whose purchase has settled (T+2). Only information: a sale
+ *   takes these first, and does not need them (decision 0014);
+ * - sellableQuantity = total - held by open SELL orders. Only these can be sold now.
  * averageCost is the cost basis (which includes buy fees) divided by the shares owned, rounded
  * half-up to the sen. Market value and profit/loss are in performance.service.js.
  */
@@ -30,7 +31,7 @@ export function createPositionsService({ db, repository, accountsRepository }) {
           paperRunId: run.paperRunId,
           data: positions.map((position) => ({
             ...position,
-            sellableQuantity: Math.max(position.settledQuantity - position.reservedForSell, 0),
+            sellableQuantity: Math.max(position.totalQuantity - position.reservedForSell, 0),
             averageCost: averageCost(position.costBasis, position.totalQuantity),
           })),
         };

@@ -70,13 +70,13 @@ describe('estimateOrder', () => {
   });
 
   test('SELL: the total is what comes in after the fees', async () => {
-    const t = setup({ position: { positionId: 4, settledQuantity: 300 }, sellHeld: 200 });
+    const t = setup({ position: { positionId: 4, totalQuantity: 300 }, sellHeld: 200 });
     expect(await estimate(t, { side: 'SELL' })).toMatchObject({ grossValue: '540000.00', estimatedFees: '1350.00', estimatedTotal: '538650.00' });
     await expect(estimate(t, { side: 'SELL', quantity: 200 })).rejects.toMatchObject({ code: 'INSUFFICIENT_SHARES', details: { required: 200, available: 100 } });
   });
 
   test('reads in one snapshot and locks, holds and writes nothing', async () => {
-    const t = setup({ position: { positionId: 4, settledQuantity: 300 } });
+    const t = setup({ position: { positionId: 4, totalQuantity: 300 } });
     await estimate(t, { side: 'SELL' });
     await estimate(t);
     expect(t.snapshot).toHaveBeenCalledTimes(2);

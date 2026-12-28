@@ -148,8 +148,8 @@ test('akun: syarat, saldo awal, beli, settle, jual', async () => {
   assert.equal(cash.settledCash, '10000000.00');
   assert.equal(cash.reservedForBuyOrders, '0.00');
   assert.equal(BigInt(cash.buyingPower.replace('.', '')), 1000000000n - BigInt(filled.fillSummary.netAmount.replace('.', '')));
-  assert.equal((await accounts.getPositions(run.accountId))[0].sellableQuantity, 0);
-  await rejects(orders.placeOrder(buy(run, { side: 'SELL', limitPrice: bar.lowerLimit }), 'key-2'), 'INSUFFICIENT_SHARES');
+  assert.equal((await accounts.getPositions(run.accountId))[0].sellableQuantity, 200, 'bisa dijual di hari yang sama');
+  await rejects(orders.placeOrder(buy(run, { side: 'SELL', quantity: 300, limitPrice: bar.lowerLimit }), 'key-2'), 'INSUFFICIENT_SHARES');
   const stored = await orders.getRequestOutcome('key-2', 'PLACE_ORDER');
   assert.equal(stored.outcome, 'REJECTED');
   assert.equal(stored.response.error.code, 'INSUFFICIENT_SHARES');

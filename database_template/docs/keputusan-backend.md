@@ -21,7 +21,7 @@ Dokumen ini mencatat keputusan yang menutup pertanyaan terbuka antara developer 
 ## Settlement
 
 - Hari jatuh tempo = hari bursa ke-N sesudah tanggal transaksi, menghitung hanya hari dengan `is_settlement_day = 1` (N = `instrument_rule.settlement_days`, saat ini 2). Tidak pernah menambah hari kalender.
-- Jam settlement diambil dari aturan simulator run: `simulation_policy.settlement_local_minute`. Aturan aktif `SIM-RULES-1.2`: **08:00 WIB** (01:00 UTC), sebelum pra-pembukaan, sehingga kas dan saham yang settle bisa dipakai sejak pembukaan hari itu.
+- Jam settlement diambil dari aturan simulator run: `simulation_policy.settlement_local_minute`. Aturan aktif `SIM-RULES-1.2`: **08:00 WIB** (01:00 UTC), sebelum pra-pembukaan, sehingga kas yang settle bisa dipakai sejak pembukaan hari itu. Saham bisa dijual sejak order belinya terisi, tanpa menunggu settlement (keputusan 0014).
 - Saat eksekusi, backend mengisi `trade_settlement.due_session_id` dan `due_at` (UTC). Worker settlement memilih baris `PENDING` dengan `due_at <= now`, termasuk yang terlambat setelah downtime, dan memposting satu jurnal per settlement secara idempoten.
 - Database menolak settlement sebelum `due_at` (`ck_bns_trade_settlement_due`), dan `bns_cek_validasi` memeriksa bahwa `due_at` jatuh di tanggal hari jatuh tempo.
 - Data contoh lama (run 1–4, aturan 1.0/1.1) settle pukul 17:00 WIB dan tetap begitu; aturan baru hanya berlaku untuk run baru.

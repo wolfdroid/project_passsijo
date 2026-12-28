@@ -40,7 +40,7 @@ const VALUE_ISSUES = ['ORDER_VALUE_TOO_LARGE', 'INSUFFICIENT_BUYING_POWER', 'INS
  * Tinjau memakai GET /orders/estimate; form ini tidak mengirim apa pun ke server.
  *
  * Params: { instrumentId, symbol, side?: 'BUY'|'SELL' }. Segmen Beli | Jual mengganti `side` lewat
- * setParams; harga dan lot yang sudah diisi tetap. Jual dibatasi `sellableQuantity` (saham yang sudah settle).
+ * setParams; harga dan lot yang sudah diisi tetap. Jual dibatasi `sellableQuantity` (saham yang dimiliki dan tidak ditahan).
  *
  * @returns {JSX.Element}
  */

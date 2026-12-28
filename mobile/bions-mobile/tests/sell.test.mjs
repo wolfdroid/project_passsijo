@@ -21,9 +21,9 @@ test('SELL: within sellable is valid and ignores buying power', () => {
   assert.equal(check.quantity, 1000);
 });
 
-test('SELL: nothing sellable gives the settle message; unknown sellable is left to the server', () => {
+test('SELL: nothing sellable names the hold of other orders; unknown sellable is left to the server', () => {
   const none = checkOrder({ ...base, side: 'SELL', lotsDigits: '1', sellableQuantity: 0 });
-  assert.match(orderIssueMessage(none.lotsIssue), /setelah settle/);
+  assert.match(orderIssueMessage(none.lotsIssue), /ditahan order jual lain/);
   assert.equal(checkOrder({ ...base, side: 'SELL', lotsDigits: '99', sellableQuantity: null }).isValid, true);
 });
 

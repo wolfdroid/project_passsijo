@@ -56,12 +56,12 @@ function mapOrder(row) {
 }
 
 const POSITION_SELECT = `
-  SELECT position_id, total_quantity, settled_quantity
+  SELECT position_id, total_quantity
     FROM bns_position
    WHERE paper_run_id = :paperRunId AND instrument_id = :instrumentId`;
 
 const mapPosition = (row) =>
-  row ? { positionId: toId(row.POSITION_ID), totalQuantity: toCount(row.TOTAL_QUANTITY), settledQuantity: toCount(row.SETTLED_QUANTITY) } : null;
+  row ? { positionId: toId(row.POSITION_ID), totalQuantity: toCount(row.TOTAL_QUANTITY) } : null;
 
 export const tradingRepository = {
   /**

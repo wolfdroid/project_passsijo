@@ -78,10 +78,10 @@ describe('success: every figure is the contract field it is mapped to (docs/batc
     expect(rows[0]).toHaveTextContent('naik +492.500,00');
     expect(rows[1]).toHaveTextContent('BMDK');
     expect(rows[1]).toHaveTextContent('2 lot');
-    expect(rows[1]).toHaveTextContent('0 lot'); // 200 shares owned, none settled yet: sellable is 0, not "unavailable"
+    expect(within(rows[1]).getAllByText('2 lot')).toHaveLength(2); // 200 shares owned, none settled yet, and all of them can be sold
     expect(card('Posisi saham')).toHaveTextContent(/Dihitung \d+ \w+ 2026/);
     expect(card('Posisi saham')).toHaveTextContent('dari harga terakhir yang tersedia');
-    expect(card('Posisi saham')).toHaveTextContent('sudah settle dikurangi yang ditahan');
+    expect(card('Posisi saham')).toHaveTextContent('yang dimiliki dikurangi yang ditahan');
     expect(card('Posisi saham').textContent).not.toMatch(/penutupan|T\+2/);
   });
 

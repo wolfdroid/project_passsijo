@@ -3,7 +3,7 @@ source_code: SIMULATOR_RULES
 title: "Aturan Simulator BIONS"
 publisher: "Tim BIONS (simulasi)"
 license_reference: "Internal: aturan simulator BIONS, versi 2.0 (diambil dari BIONS Developer Guide dan README backend)"
-version: "2.3"
+version: "2.4"
 canonical_url: null
 ---
 
@@ -75,7 +75,7 @@ Saat pesanan beli dibuat, nilai pesanan ditambah perkiraan biaya ditahan dari da
 
 Settlement adalah penyelesaian transaksi. Di BIONS, settlement terjadi pukul 08.00 WIB pada hari bursa kedua setelah transaksi. Contoh: pembelian hari Senin diselesaikan hari Rabu.
 
-- Setelah pembelian terisi, saham sudah ada di portofolio, tetapi baru bisa dijual setelah settlement.
+- Setelah pembelian terisi, saham langsung ada di portofolio dan bisa dijual pada hari yang sama, tanpa menunggu settlement. Yang tidak bisa dijual hanya saham yang sedang ditahan pesanan jual lain.
 - Setelah penjualan terisi, uang hasil penjualan baru bisa dipakai atau ditarik setelah settlement.
 
 ## Biaya transaksi

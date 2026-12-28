@@ -4,7 +4,7 @@
  * Picks every PENDING settlement whose `due_at` has passed (08:00 WIB on the due trading day under
  * SIM-RULES-1.2), including old ones the worker missed while it was down. Each one is ONE
  * transaction, after locking run -> cash -> position -> settlement:
- *   BUY:  Dr PAYABLE / Cr SETTLED_CASH, and the bought shares become settled (sellable).
+ *   BUY:  Dr PAYABLE / Cr SETTLED_CASH, and the bought shares that are still owned become settled.
  *   SELL: Dr SETTLED_CASH / Cr RECEIVABLE: the sale money becomes spendable.
  * The journal key "settlement:<id>:cash" is unique, so a settlement can never be posted twice.
  * The amount is taken from the fill's own trade journal, so settlement always matches the trade.
@@ -44,10 +44,12 @@ export function createSettlementJob({ db, executionRepository, positionsReposito
               lines: settlementLines({ side: item.side, amountMinor }),
             });
             if (item.side === 'BUY') {
+              // Counted from what still waits, not added: some of these shares may have been sold before today (decision 0014).
+              const waiting = await executionRepository.sumWaitingBuys(connection, { paperRunId: item.paperRunId, instrumentId: item.instrumentId, exceptSettlementId: item.settlementId });
               await positionsRepository.updatePosition(connection, {
                 positionId: position.positionId,
                 totalQuantity: position.totalQuantity,
-                settledQuantity: position.settledQuantity + item.quantity,
+                settledQuantity: Math.max(position.totalQuantity - waiting, 0),
                 costBasisMinor: position.costBasisMinor,
                 realizedPnlMinor: position.realizedPnlMinor,
                 now: nowText,

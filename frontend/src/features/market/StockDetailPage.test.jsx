@@ -183,7 +183,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     expect(within(mine).getByText('5.007,50')).toBeInTheDocument();
     expect(within(mine).getByText('+492.500,00')).toBeInTheDocument();
     expect(within(mine).getByText('Bisa dijual').nextSibling).toHaveTextContent('7 lot (700 lembar)');
-    expect(within(mine).getByText(/^Sebagian belum bisa dijual/)).toBeInTheDocument();
+    expect(within(mine).getByText(/^Sebagian sedang ditahan/)).toBeInTheDocument();
     expect(within(mine).queryByRole('button', { name: 'Jual' })).not.toBeInTheDocument();
   });
 
@@ -191,7 +191,7 @@ describe('Detail saham follows the FigCraft frame (prototype "Detail saham")', (
     show({ position: { status: 'ready', data: { shares: 150, sellableShares: null, averageCost: null, unrealizedProfitLoss: null } } });
     const mine = card('Posisi Anda');
     expect(within(mine).getByText('150 lembar')).toBeInTheDocument();
-    expect(within(mine).queryByText(/^Sebagian belum bisa dijual/)).not.toBeInTheDocument(); // not known is not "fewer"
+    expect(within(mine).queryByText(/^Sebagian sedang ditahan/)).not.toBeInTheDocument(); // not known is not "fewer"
     expect(mine.textContent).not.toMatch(/lot \(/);
     expect(within(mine).getAllByText('Belum tersedia').length).toBe(3); // sellable, cost, profit
   });

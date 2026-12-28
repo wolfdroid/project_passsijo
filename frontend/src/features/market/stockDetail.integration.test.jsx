@@ -299,7 +299,7 @@ describe('context safety', () => {
     expect(within(screen.getByRole('main')).queryByText('BNSA')).not.toBeInTheDocument(); // the page; the Pantauan strip may list A with A's OWN price: that is A's quote on A's link
     expect(within(screen.getByRole('main')).queryByText('5.500,00')).not.toBeInTheDocument();
     expect(within(card('Posisi Anda')).queryByText('10 lot (1.000 lembar)')).not.toBeInTheDocument();
-    expect(await within(card('Posisi Anda')).findByText('2 lot (200 lembar)')).toBeInTheDocument();
+    expect(await within(card('Posisi Anda')).findAllByText('2 lot (200 lembar)')).toHaveLength(2); // owned and sellable
   });
 
   it('the position follows the account and the run: account B (run 5) shows B\'s holding; the late answer of account A is dropped', async () => {

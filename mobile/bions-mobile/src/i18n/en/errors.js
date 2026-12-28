@@ -22,7 +22,7 @@ export const errorTexts = {
   issueValueOverMax: (value, max) => `The order value ${value} is over the limit of ${max} per order`,
   issueOverMax: (max) => `The order value is over the limit of ${max} per order`,
   issueValueOverPower: (value, power) => `The order value ${value} is more than your buying power of ${power}`,
-  issueNothingToSell: 'You have no shares to sell yet. Shares can be sold once they have settled.',
+  issueNothingToSell: 'You have no shares to sell yet. Shares held by another sell order do not count.',
   issueSellableLots: (lots) => `Only ${plural(lots, 'lot')} can be sold`,
   issueHoldOverPower: (required, available) =>
     `This order needs ${required} held, including fees. Your buying power is ${available}.`,
