@@ -33,16 +33,24 @@ export function smtpTransportOptions(smtp) {
   };
 }
 
+/** Domains that never have a real mailbox (RFC 2606): the demo users have such addresses. */
+const MADE_UP_ADDRESS = /[@.](example|test|invalid|localhost|example\.(com|net|org))$/i;
+
+/** The mail server for an address: the test mailbox, if there is one, for a made-up address; the real server for all others. */
+export function smtpFor(to, { smtp, testMailboxHost }) {
+  return testMailboxHost && MADE_UP_ADDRESS.test(to) ? { host: testMailboxHost, port: 1025, secure: false } : smtp;
+}
+
 /**
  * @param {object} options
  * @param {{ host: string, port: number, secure: boolean, requireTls?: boolean, auth?: object | null }} options.smtp
  * @param {string} options.from   e.g. "BIONS Simulasi <no-reply@bions.example>"
+ * @param {string} [options.testMailboxHost]   see smtpFor
  */
-export function createMailer({ smtp, from }) {
-  const transport = nodemailer.createTransport(smtpTransportOptions(smtp));
-
+export function createMailer({ smtp, from, testMailboxHost = '' }) {
   return {
     async send({ to, subject, text, messageId }) {
+      const transport = nodemailer.createTransport(smtpTransportOptions(smtpFor(to, { smtp, testMailboxHost })));
       const info = await transport.sendMail({ from, to, subject, text, messageId });
       return { messageId: info.messageId };
     },

@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import request from 'supertest';
 
-const CODE_LINE = /sign-in code is (\d{6})\./;
+const CODE_LINE = /^ {4}(\d{6})$/m;
 const mailers = new WeakMap();
 
 /** Remembers the fake mailer of a test app, so `signIn(app, ...)` can read its codes. */

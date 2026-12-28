@@ -12,6 +12,9 @@ const username = z
   .toLowerCase()
   .regex(/^[a-z0-9._]{3,50}$/, 'Use 3-50 characters: letters, numbers, dots or underscores.');
 
+// Where the codes go.
+const email = z.email().trim().toLowerCase().max(400);
+
 // The length rules for passwords are checked by the password service (they depend on config).
 const password = z.string().min(1).max(200);
 
@@ -25,7 +28,7 @@ export const registerBodySchema = z
     username,
     password,
     // Required since slice E1: sign-in codes are sent to this address.
-    email: z.email().trim().toLowerCase().max(400),
+    email,
   })
   .strict();
 
@@ -48,16 +51,23 @@ export const loginBodySchema = z
     }
   });
 
+const challengeId = z.string().regex(DEVICE_KEY_PATTERN, 'Send the challengeId from the answer before.');
+const code = z.string().regex(/^[0-9]{6}$/, 'The code has 6 digits.');
+
 export const verifyCodeBodySchema = z
   .object({
-    challengeId: z.string().regex(DEVICE_KEY_PATTERN, 'Send the challengeId from the sign-in answer.'),
-    code: z.string().regex(/^[0-9]{6}$/, 'The code has 6 digits.'),
+    challengeId,
+    code,
     // The same device key as in the login request (MOBILE); browsers send the cookie.
     deviceKey: deviceKey.optional(),
   })
   .strict();
 
 export const changePasswordBodySchema = z.object({ currentPassword: password, newPassword: password }).strict();
+
+export const forgotPasswordBodySchema = z.object({ email }).strict();
+
+export const resetPasswordBodySchema = z.object({ challengeId, code, newPassword: password }).strict();
 
 export const emptyBodySchema = z.object({}).strict();
 

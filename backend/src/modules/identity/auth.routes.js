@@ -7,13 +7,24 @@
  *   POST /api/v1/auth/refresh        public (needs a refresh token), origin-checked, rate-limited
  *   POST /api/v1/auth/logout         signed in, origin-checked
  *   POST /api/v1/auth/password       signed in, origin-checked, rate-limited; ends every other session
+ *   POST /api/v1/auth/password/forgot  public, rate-limited; e-mails a code to a customer, and answers the same for an unknown address
+ *   POST /api/v1/auth/password/reset   public, rate-limited; that code and the new password; ends every session
  *   GET  /api/v1/me                  signed in
  */
 import { Router } from 'express';
 import { validate } from '../../middleware/validate.js';
 import { loginRateLimit } from '../../middleware/rateLimit.js';
 import { requireAllowedOrigin } from '../../middleware/requireAllowedOrigin.js';
-import { changePasswordBodySchema, emptyBodySchema, loginBodySchema, refreshBodySchema, registerBodySchema, verifyCodeBodySchema } from './auth.schemas.js';
+import {
+  changePasswordBodySchema,
+  emptyBodySchema,
+  forgotPasswordBodySchema,
+  loginBodySchema,
+  refreshBodySchema,
+  registerBodySchema,
+  resetPasswordBodySchema,
+  verifyCodeBodySchema,
+} from './auth.schemas.js';
 import { REFRESH_COOKIE_NAME, readCookie } from './refreshCookie.js';
 
 /**
@@ -27,6 +38,8 @@ export function createAuthRouter({ controller, authenticate, config }) {
   const limitSignIn = loginRateLimit(config.auth.loginRateLimitPer15Min);
   // Its own counter, successes included: a successful request here creates an account.
   const limitRegister = loginRateLimit(config.auth.loginRateLimitPer15Min, { skipSuccessfulRequests: false });
+  // Every request counts: each one may send an e-mail.
+  const limitForgot = loginRateLimit(config.auth.loginRateLimitPer15Min, { skipSuccessfulRequests: false });
   // Refused tokens only. The web app asks at every page load, also when nobody is signed in: without a token
   // nothing is looked up, so that does not count (it would lock out a whole Wi-Fi).
   const limitRefresh = loginRateLimit(300, { skip: (req) => !req.body?.refreshToken && !readCookie(req, REFRESH_COOKIE_NAME) });
@@ -40,6 +53,8 @@ export function createAuthRouter({ controller, authenticate, config }) {
   router.post('/auth/refresh', checkOrigin, limitRefresh, validate({ body: refreshBodySchema }), controller.refresh);
   router.post('/auth/logout', checkOrigin, authenticate, validate({ body: emptyBodySchema }), controller.logout);
   router.post('/auth/password', checkOrigin, authenticate, limitPassword, validate({ body: changePasswordBodySchema }), controller.changePassword);
+  router.post('/auth/password/forgot', limitForgot, validate({ body: forgotPasswordBodySchema }), controller.forgotPassword);
+  router.post('/auth/password/reset', limitSignIn, validate({ body: resetPasswordBodySchema }), controller.resetPassword);
   router.get('/me', authenticate, controller.me);
 
   return router;

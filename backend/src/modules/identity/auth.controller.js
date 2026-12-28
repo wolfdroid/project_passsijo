@@ -103,6 +103,18 @@ export function createAuthController({ authService, config }) {
       res.status(204).end();
     },
 
+    /** POST /auth/password/forgot: the same answer whether or not the address belongs to an account. */
+    async forgotPassword(req, res) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(202).json(await authService.forgotPassword(req.valid.body));
+    },
+
+    /** POST /auth/password/reset: signs nobody in; the user signs in with the new password. */
+    async resetPassword(req, res) {
+      await authService.resetPassword(req.valid.body, { requestId: req.id });
+      res.status(204).end();
+    },
+
     /** GET /me */
     async me(req, res) {
       const profile = await authService.getProfile(req.auth.userId);

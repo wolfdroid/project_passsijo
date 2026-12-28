@@ -8,6 +8,7 @@ import { classifyMailError, EMAIL_SEND_LEASE_SECONDS, emailMessageId, emailRetry
 import { createEmailDeliveryService } from '../../src/modules/notification/email.service.js';
 import { preferenceMatrix } from '../../src/modules/notification/notification.rules.js';
 import { createFixedClock } from '../../src/shared/clock.js';
+import { smtpFor } from '../../src/shared/mailer.js';
 
 describe('rules', () => {
   test('SMTP 5xx and bad envelopes are permanent; 4xx and connection trouble are worth a retry', () => {
@@ -18,6 +19,15 @@ describe('rules', () => {
     expect(classifyMailError({ code: 'ECONNECTION' })).toBe('TRANSIENT');
     expect(classifyMailError({ code: 'ETIMEDOUT' })).toBe('TRANSIENT');
     expect(classifyMailError(new Error('surprise'))).toBe('TRANSIENT');
+  });
+
+  test('made-up addresses go to the test mailbox, all others to the real mail server', () => {
+    const smtp = { host: 'smtp.real', port: 465, secure: true };
+    const hosts = (testMailboxHost, addresses) => addresses.map((to) => smtpFor(to, { smtp, testMailboxHost }).host);
+    const madeUp = ['a@example.com', 'a@mail.example.org', 'a@bions.example', 'a@bions.test'];
+    expect(new Set(hosts('mailpit', madeUp))).toEqual(new Set(['mailpit']));
+    expect(new Set(hosts('mailpit', ['a@gmail.com', 'a@myexample.com', 'a@example.com.id', 'a@test.id']))).toEqual(new Set(['smtp.real']));
+    expect(new Set(hosts('', madeUp))).toEqual(new Set(['smtp.real']));
   });
 
   test('retries wait 1, 2, 4 … minutes, at most one hour; one Message-ID per notification', () => {

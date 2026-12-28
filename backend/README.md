@@ -787,6 +787,8 @@ E1 adds one table, `bns_push_registration`, and columns on `bns_device` (`client
 
 The tests read codes from a fake mailer (`test/helpers/signIn.js`). There is no switch to skip codes, not even in DEV or TEST, so the API refuses to start without `EMAIL_ENABLED=true`. In DEV the codes land in Mailpit (http://localhost:8025).
 
+**Forgotten password** (`auth.service.js`). `POST /auth/password/forgot` e-mails an ACTIVE customer a code (purpose `RECOVERY`), at most 3 an hour, counted apart from the sign-in codes: a stranger who asks for them cannot use up the codes the owner needs to sign in. The answer is always the same 202 and does not wait for the mail server, so it does not show who has an account. `POST /auth/password/reset` takes the code and the new password, and ends a lock, every session and every waiting code. A recovery code never signs anybody in, and a sign-in code never sets a password. The code hangs on the user's newest device row, because the table needs one; only a user without any device gets a new, `PENDING` one.
+
 **My devices** (`devices.service.js`). `GET /me/devices` lists my devices that are not removed, the current one marked. `PATCH /me/devices/{id}` renames one (control and invisible characters are removed). `POST /me/devices/{id}/revoke` removes one: in one transaction the device becomes `REVOKED`, its sessions end (`DEVICE_REVOKED`) with their refresh tokens, and its push token ends; audited as `DEVICE_REVOKED`. Someone else's device is `404 DEVICE_NOT_FOUND`.
 
 **Push tokens.** `PUT /me/push-registration` with `{ provider: "FCM", platform, token }` registers the token of the current device: the same token again only updates `lastSeenAt` (200); a new token replaces the old one (`REPLACED`, 201); a token that was active on another device moves here. Two partial unique indexes keep one `ACTIVE` row per device and per token. The token is stored with its SHA-256 and never returned (only its last 6 characters). It ends on logout, on `DELETE`, and when the device is removed. The worker's `push_delivery` job uses these tokens when `PUSH_ENABLED=true`, but its sender only writes a log line (see 6m).
@@ -870,6 +872,8 @@ These close items the developer guide asks for that earlier slices left out.
 
 **E-mail.**
 - A real mail server needs `SMTP_USER` and `SMTP_PASSWORD` (both or neither), and only over TLS: `SMTP_SECURE=true` on port 465 or `SMTP_REQUIRE_TLS=true` (STARTTLS) on 587. The settings refuse a password on a plain connection.
+- With a real mail server, set `TEST_MAILBOX_HOST` to a Mailpit: mail to made-up addresses (`@example.com`, `@….test`), such as those of the demo users, goes there and not out.
+- `node scripts/check-keys.js` tries the mail server and the Gemini key in the environment (`infra/vps/set-keys.sh` uses it).
 - When the server refuses the address itself (550, 551, 553 or a 5.1.x status), the address is marked not verified, so no more mail goes to it, and an `EMAIL_ADDRESS_BOUNCED` audit record is written. Other failures are retried as before.
 
 **Push notifications.** Off unless `PUSH_ENABLED=true` (refused in `PAPER_PROD`). When on, a notification whose type allows PUSH and whose switch is on is queued for the device's push tokens (at most 5) and the worker's `push_delivery` job sends it, retrying up to 5 times. A token the sender reports as invalid is ended. The sender only writes a log line (`push_logged_not_sent`): no FCM or APNs project is connected yet.
@@ -910,6 +914,8 @@ These close items the developer guide asks for that earlier slices left out.
 | `POST /api/v1/auth/register` | anyone | Create a customer |
 | `POST /api/v1/auth/login` | anyone | Sign in: 200 tokens, or 202 when a code was e-mailed (E1) |
 | `POST /api/v1/auth/login/verify` | anyone, same device | Finish the sign-in with the e-mailed code (E1) |
+| `POST /api/v1/auth/password/forgot` | anyone | E-mail a customer a code to set a new password. The answer is the same for an unknown address |
+| `POST /api/v1/auth/password/reset` | anyone with that code | Set the new password. Every session ends |
 | `POST /api/v1/auth/refresh` | holder of a refresh token | New token pair |
 | `POST /api/v1/auth/logout` | signed in | End the session (keeps another active session's refresh cookie) |
 | `GET /api/v1/me` | signed in | My profile and staff roles |
@@ -1043,7 +1049,7 @@ These close items the developer guide asks for that earlier slices left out.
 | `GET /api/v1/staff/role-grants?role=` | staff: SECURITY_OPS or ADMIN | Staff role grants in force now |
 | `GET /api/v1/staff/audit-events` | staff: COMPLIANCE, SECURITY_OPS or ADMIN | The audit log, newest first, with filters |
 | **Education chatbot** | | |
-| `POST /api/v1/ai/education/questions` | signed in, 20 per day (`EDUCATION_DAILY_LIMIT`), 2 at once (`EDUCATION_CONCURRENT_LIMIT`) | Ask about the approved lessons: Gemini writes the reply, a second Gemini call checks it, the server adds the sources |
+| `POST /api/v1/ai/education/questions` | signed in, 20 per day (`EDUCATION_DAILY_LIMIT`), 300 per day for all users together (`EDUCATION_TOTAL_DAILY_LIMIT`), 2 at once (`EDUCATION_CONCURRENT_LIMIT`) | Ask about the approved lessons: Gemini writes the reply, a second Gemini call checks it, the server adds the sources |
 | `GET /api/v1/staff/ai/knowledge` | staff: RESEARCH_PUBLISHER | Every lesson the assistant uses, the ones held back and why, and how much room is left |
 | `GET /api/v1/staff/ai/capabilities` | staff: AI_OPS or ADMIN | Is the assistant (`EDUCATION`) on, and is its model approved |
 | `PUT /api/v1/staff/ai/capabilities/EDUCATION` | staff: AI_OPS or ADMIN | Switch the assistant off or on, with a reason (audited) |

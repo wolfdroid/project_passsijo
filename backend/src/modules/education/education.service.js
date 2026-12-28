@@ -54,7 +54,7 @@ function providerError(status, reason) {
 export function createEducationService({ db, repository, serviceControls, researchRepository, auditRepository, config, clock, lessons: ownLessons, logger, fetchImpl = fetch }) {
   const environment = config.bionsEnv;
   const release = Object.freeze({ model: config.gemini.model, promptVersion: PROMPT_VERSION });
-  const limited = createQuestionLimiter({ perDay: config.education.dailyLimit, atOnce: config.education.concurrentLimit, clock });
+  const limited = createQuestionLimiter({ perDay: config.education.dailyLimit, perDayTotal: config.education.totalDailyLimit, atOnce: config.education.concurrentLimit, clock });
   const readState = async (connection) => ({
     code: 'EDUCATION',
     ...(await repository.findState(connection, { environment, now: toDbTimestamp(clock.now()), ...release })),

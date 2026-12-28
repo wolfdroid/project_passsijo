@@ -22,7 +22,7 @@ import { createStaffProvisioning } from '../../src/modules/identity/staffProvisi
 import { auditRepository } from '../../src/modules/ops/audit.repository.js';
 import { toDbTimestamp } from '../../src/shared/time.js';
 import { createOracleTestApp, demoPassword, describeOracle, newCustomer } from '../helpers/oracleTestApp.js';
-import { signIn as signInWithCode, startSignIn, testDeviceKey } from '../helpers/signIn.js';
+import { mailerOf, signIn as signInWithCode, startSignIn, testDeviceKey } from '../helpers/signIn.js';
 
 const provisionStaffUser = createStaffProvisioning({ auditRepository });
 
@@ -176,6 +176,36 @@ describeOracle('Oracle integration', () => {
       c.execute("SELECT actor_user_id, correlation_id, metadata_redacted FROM bns_audit_event WHERE action = 'PASSWORD_CHANGED' AND resource_key = :id", { id: String(userId) }),
     )).rows;
     expect(audit).toEqual([{ ACTOR_USER_ID: String(userId), CORRELATION_ID: changed.headers['x-request-id'], METADATA_REDACTED: JSON.stringify({ sessionsEnded: sessions.length - 1 }) }]);
+  });
+
+  test('a forgotten password: the e-mailed code sets a new one, also for a user who never signed in', async () => {
+    const customer = await newCustomer(app, { acceptTerms: false });
+    const { username, userId } = customer;
+    const forgot = (email) => request(app).post('/api/v1/auth/password/forgot').send({ email }).expect(202);
+    const reset = (body) => request(app).post('/api/v1/auth/password/reset').send(body);
+    const query = async (sql, binds) => (await db.withConnection((c) => c.execute(sql, binds))).rows;
+    const [{ EMAIL: email }] = await query('SELECT email_normalized AS email FROM bns_app_users WHERE user_id = :userId', { userId });
+
+    // Six at the same moment: three codes, no more.
+    const answers = await Promise.all(Array.from({ length: 6 }, () => forgot(email)));
+    const codes = await query("SELECT status FROM bns_device_verification WHERE user_id = :userId AND purpose = 'RECOVERY'", { userId });
+    expect(codes.map((row) => row.STATUS)).toEqual(['PENDING', 'PENDING', 'PENDING']);
+
+    const newPassword = randomBytes(15).toString('base64url');
+    const code = mailerOf(app).codeFor(username);
+    const results = await Promise.all(answers.map(({ body }) => reset({ challengeId: body.challengeId, code, newPassword })));
+    expect(results.filter((r) => r.status === 204)).toHaveLength(1);
+    expect(results.filter((r) => r.status >= 500)).toEqual([]);
+    expect(await query("SELECT 1 FROM bns_device_verification WHERE user_id = :userId AND status = 'PENDING'", { userId })).toEqual([]);
+    await request(app).get('/api/v1/me').set('Authorization', `Bearer ${customer.accessToken}`).expect(401);
+    await startSignIn(app, { username, password: customer.password }).expect(401);
+    await signInWithCode(app, { username, password: newPassword });
+
+    const fresh = `uji.baru.${randomBytes(5).toString('hex')}`;
+    await request(app).post('/api/v1/auth/register').send({ username: fresh, email: `${fresh}@example.com`, password: newPassword }).expect(201);
+    const { challengeId } = (await forgot(`${fresh}@example.com`)).body;
+    await reset({ challengeId, code: mailerOf(app).codeFor(fresh), newPassword: customer.password }).expect(204);
+    await signInWithCode(app, { username: fresh, password: customer.password });
   });
 
   test('market reads return exact prices and the calendar', async () => {
