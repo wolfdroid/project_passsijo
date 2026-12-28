@@ -8,6 +8,7 @@ import { OrdersLinkContext } from '../../features/orders/ordersLinks.js';
 import { useOrderDetail } from '../../features/orders/useOrderDetail.js';
 import { useT } from '../../i18n/index.js';
 import { parseRouteId } from '../../utils/identifiers.js';
+import { BalancePrivacy } from '../BalancePrivacy.jsx';
 import { ReturnLink } from '../ReturnLink.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
 
@@ -35,7 +36,7 @@ function Detail({ orderId }) {
 
   return (
     <OrdersLinkContext.Provider value={renderLink}>
-      <OrderDetailScreen section={section} cancelAction={cancelAction} />
+      <BalancePrivacy><OrderDetailScreen section={section} cancelAction={cancelAction} /></BalancePrivacy>
       {cancelAction ? <OrderCancelDialogs cancel={cancel} label={order.symbol} lotSize={order.lotSize} returnFocusId="order-identitas" onOpenOrders={() => navigate('/app/orders')} /> : null}
     </OrdersLinkContext.Provider>
   );

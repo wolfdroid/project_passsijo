@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import AppText from '../components/atoms/AppText';
-import Icon from '../components/atoms/Icon';
 import Loading from '../components/atoms/Loading';
-import PressFace from '../components/atoms/PressFace';
 import Skeleton from '../components/atoms/Skeleton';
+import BalanceToggle from '../components/molecules/BalanceToggle';
 import ChipGroup from '../components/molecules/ChipGroup';
 import EmptyState from '../components/molecules/EmptyState';
 import InfoNote from '../components/molecules/InfoNote';
@@ -20,7 +19,7 @@ import { texts } from '../i18n/texts';
 import { useAccountStore } from '../store/useAccountStore';
 import { useScrollToTop } from '../hooks/useScrollToTop';
 import { useShownAccount } from '../hooks/useShownAccount';
-import { assistantClearance, cardMargin, minTouchSize, space, useTheme } from '../theme';
+import { assistantClearance, cardMargin, space, useTheme } from '../theme';
 import { formatDayHeading } from '../utils/datetime';
 import { canStillChange, groupOrdersByDay, orderCounts } from '../utils/orders';
 
@@ -104,14 +103,7 @@ export default function OrdersTab({ navigation, filter, page, onChangeParams, re
             onChange={(key) => onChangeParams({ filter: key, orderPage: 1 })}
           />
         </View>
-        <PressFace
-          onPress={toggle}
-          hitSlop={(minTouchSize - 24) / 2}
-          accessibilityRole="button"
-          accessibilityLabel={hidden ? texts.showBalance : texts.hideBalance}
-        >
-          <Icon name={hidden ? 'eye-slash' : 'eye'} size={24} color={colors.ink2} />
-        </PressFace>
+        <BalanceToggle hidden={hidden} onToggle={toggle} />
       </View>
       {data && orders.error ? (
         <StaleNotice updatedAt={orders.updatedAt} error={orders.error} onRetry={orders.refetch} />

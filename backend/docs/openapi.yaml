@@ -299,7 +299,7 @@ components:
         challengeId: { type: string, description: 'Send it back with the code to POST /api/v1/auth/login/verify (43 characters).' }
         purpose: { type: string, enum: [NEW_DEVICE_SIGN_IN, STAFF_SIGN_IN] }
         method: { type: string, const: EMAIL }
-        sentTo: { type: string, description: 'The masked e-mail address, e.g. b*******@example.com.' }
+        sentTo: { type: string, description: 'The masked e-mail address, e.g. b***@e***.com.' }
         expiresAt: { type: string, format: date-time }
         attemptsLeft: { type: integer, example: 5 }
 

@@ -136,7 +136,7 @@ describe('login answered 202 and the code', () => {
     expect(rememberedPage()).toBe('/app/orders');
     expect(store()).toMatchObject({ status: 'verificationRequired', user: null, accessToken: null });
     expect(store().challenge).toMatchObject({ purpose: 'NEW_DEVICE_SIGN_IN', attemptsLeft: 5 });
-    expect(screen.getByText(/Kami mengirim kode 6 digit ke p\*+@example\.test/)).toBeInTheDocument();
+    expect(screen.getByText(/Kami mengirim kode 6 digit ke p\*{3}@e\*{3}\.test/)).toBeInTheDocument();
     expect(hits(mePath)).toHaveLength(0);
     expect(localStorage.length + sessionStorage.length).toBe(0);
     expect(screen.queryByRole('navigation', { name: 'Navigasi utama' })).not.toBeInTheDocument();

@@ -1,13 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
-import { minTouchSize, radius, space, useTheme } from '../../theme';
+import { radius, space, useTheme } from '../../theme';
 import { formatWhenWib } from '../../utils/datetime';
 import { moneySign } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Badge from '../atoms/Badge';
 import Icon from '../atoms/Icon';
 import MoneyText from '../atoms/MoneyText';
-import PressFace from '../atoms/PressFace';
+import BalanceToggle from './BalanceToggle';
 import DoubleTapArea from './DoubleTapArea';
 
 /**
@@ -35,15 +35,7 @@ export default function EquityFigure({ performance, hidden, onToggleHidden }) {
         <View style={styles.flex}>
           <AppText color={colors.navInk}>{texts.totalEquity}</AppText>
         </View>
-        <PressFace
-          onPress={onToggleHidden}
-          hitSlop={(minTouchSize - 24) / 2}
-          accessibilityRole="button"
-          accessibilityLabel={hidden ? texts.showBalance : texts.hideBalance}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <Icon name={hidden ? 'eye-slash' : 'eye'} size={24} color={colors.navInk} />
-        </PressFace>
+        <BalanceToggle hidden={hidden} onToggle={onToggleHidden} color={colors.navInk} />
       </View>
       <DoubleTapArea onDoubleTap={onToggleHidden} style={styles.figures}>
         <MoneyText
@@ -133,8 +125,5 @@ const makeStyles = (colors) =>
       paddingHorizontal: space.s12,
       borderRadius: radius.pill,
       backgroundColor: colors.navActive,
-    },
-    pressed: {
-      opacity: 0.6,
     },
   });

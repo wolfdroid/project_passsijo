@@ -8,8 +8,8 @@ import { usePreferencesStore } from './usePreferencesStore';
 /**
  * Keadaan tampilan yang hanya milik HP ini (panduan v1.3 §4.3 dan §9.1). Tidak pernah dikirim ke server.
  *
- * - `balanceVisible`: saldo sedang dibuka, untuk Beranda, Portofolio, dan Order. Hanya di memori: selalu mulai
- *   tertutup, dan hanya pengguna yang membukanya (tombol mata atau ketuk dua kali di kartu saldo). Tertutup lagi saat
+ * - `balanceVisible`: saldo sedang dibuka, untuk Beranda, Portofolio, Order, dan Detail saham. Hanya di memori:
+ *   selalu mulai tertutup, dan hanya pengguna yang membukanya (tombol mata atau ketuk dua kali di kartu saldo). Tertutup lagi saat
  *   app tidak aktif (hooks/usePrivacyGuard), saat keluar atau berganti pengguna, dan saat pengaturan "Sembunyikan
  *   saldo" dinyalakan. Jawaban server yang datang belakangan tidak pernah membuka saldo.
  * - `prefs.compactRows`: baris daftar lebih rapat. Diingat di HP, juga setelah keluar.

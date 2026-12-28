@@ -56,7 +56,7 @@ export function OrderSummaryCard({ order }) {
       )}
       <dl className="mt-6 divide-y divide-line text-label">
         <Row label={t('summary.type')}>{type ?? <Missing />}</Row>
-        <Row label={t('col.limit')}><MoneyText value={order.limitPrice} symbol={false} /></Row>
+        <Row label={t('col.limit')}><MoneyText value={order.limitPrice} symbol={false} isPrice /></Row>
         <Row label={t('col.quantity')}>{formatQuantityLong(order.quantity, order.lotSize, language) ?? <Missing />}</Row>
       </dl>
     </Card>

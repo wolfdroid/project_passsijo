@@ -11,9 +11,10 @@ import AppText from '../atoms/AppText';
  * @param {string} [props.linkLabel]
  * @param {() => void} [props.onPressLink]
  * @param {string} [props.meta] Teks kecil di kanan sebelum tautan (mis. "4 saham", frame I2).
+ * @param {import('react').ReactNode} [props.children] Tombol di kanan (mis. tombol mata).
  * @returns {JSX.Element}
  */
-export default function SectionHeader({ title, linkLabel, onPressLink, meta }) {
+export default function SectionHeader({ title, linkLabel, onPressLink, meta, children }) {
   const { colors } = useTheme();
   return (
     <View style={styles.wrapper}>
@@ -38,6 +39,7 @@ export default function SectionHeader({ title, linkLabel, onPressLink, meta }) {
           </AppText>
         </Pressable>
       ) : null}
+      {children}
     </View>
   );
 }

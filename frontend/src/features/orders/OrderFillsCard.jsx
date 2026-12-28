@@ -43,7 +43,7 @@ export function OrderFillsCard({ fills, lotSize, totals = null }) {
                     {fill.settlement ? <span className="mt-1 block text-label text-ink-2">{t(`fills.${fill.settlement.status}`, { date: formatBusinessDate(fill.settlement.date, { language }) })}</span> : null}
                   </th>
                   <td className="whitespace-nowrap px-2 py-4 sm:px-4 text-right text-ink-2">{formatQuantity(fill.quantity, lotSize, language) ?? <Missing />}</td>
-                  <td className="whitespace-nowrap px-2 py-4 sm:px-4 text-right text-ink-2"><MoneyText value={fill.price} symbol={false} /></td>
+                  <td className="whitespace-nowrap px-2 py-4 sm:px-4 text-right text-ink-2"><MoneyText value={fill.price} symbol={false} isPrice /></td>
                   <td className="whitespace-nowrap px-2 py-4 sm:px-4 text-right text-ink-2">
                     <MoneyText value={fill.value} symbol={false} />
                     <span className="mt-1 block whitespace-normal text-label">{t('fills.fees')} <MoneyText value={fill.fees} size="label" /></span>
@@ -57,7 +57,7 @@ export function OrderFillsCard({ fills, lotSize, totals = null }) {
       {totals ? (
         <>
           <dl className="mt-4 flex flex-col gap-3 text-label">
-            {totals.averagePrice === null ? null : <DetailRow label={t('fills.average')}><MoneyText value={totals.averagePrice} /></DetailRow>}
+            {totals.averagePrice === null ? null : <DetailRow label={t('fills.average')}><MoneyText value={totals.averagePrice} isPrice /></DetailRow>}
             <DetailRow label={t('fills.fees')}><MoneyText value={totals.fees} /></DetailRow>
             <DetailRow label={t(`fills.total.${totals.side}`)}><MoneyText value={totals.netAmount} className="font-bold" /></DetailRow>
           </dl>

@@ -137,7 +137,7 @@ export function normalizeTokenResponse(raw) {
 
 /**
  * The challenge of schema CodeRequired ("a code was e-mailed"). It is context for the code screen, kept in memory only.
- * `sentTo` is the masked address from the server (for example "b*******@example.com").
+ * `sentTo` is the masked address from the server (for example "b***@e***.com").
  */
 export function normalizeChallenge(raw) {
   if (!isObject(raw)) fail('the verification answer must be an object.');
