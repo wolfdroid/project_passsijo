@@ -11,7 +11,7 @@
 import { badRequest, notFound, serviceUnavailable } from '../../shared/errors.js';
 import { minorToMoney, moneyToMinor } from '../../shared/money.js';
 import { toOffset } from '../../shared/pagination.js';
-import { jakartaDate, toDbTimestamp } from '../../shared/time.js';
+import { addSeconds, jakartaDate, jakartaDayRange, toDbTimestamp } from '../../shared/time.js';
 import { loadTradingStatus } from './tradingStatus.js';
 
 const DEFAULT_BAR_DAYS = 30;
@@ -146,6 +146,30 @@ export function createMarketService({ db, repository, clock, marketConfig }) {
         if (!instrument) throw notFound('INSTRUMENT_NOT_FOUND', 'Instrument not found.');
         const data = await repository.listDailyBars(connection, { instrumentId, datasetId: marketConfig.datasetId, from: fromDate, to: toDate });
         return { instrumentId, symbol: instrument.symbol, synthetic: true, from: fromDate, to: toDate, data, asOf: now.toISOString() };
+      });
+    },
+
+    /**
+     * One-minute bars of the newest day that has a price, so there is something to show before the
+     * opening and on a holiday too. No volume: the quotes do not carry one. The minute that is still
+     * running is not final.
+     */
+    async getMinuteBars(instrumentId) {
+      const now = clock.now();
+      return db.withConnection(async (connection) => {
+        const instrument = await repository.findInstrument(connection, { instrumentId, now: toDbTimestamp(now) });
+        if (!instrument) throw notFound('INSTRUMENT_NOT_FOUND', 'Instrument not found.');
+        const answer = { instrumentId, symbol: instrument.symbol, synthetic: true, sessionDate: null, data: [], asOf: now.toISOString() };
+        const newest = await repository.findLatestQuote(connection, { instrumentId, datasetId: marketConfig.datasetId });
+        if (!newest) return answer;
+        const observedAt = new Date(newest.observedAt);
+        const { start, end } = jakartaDayRange(observedAt);
+        const bars = await repository.listMinuteBars(connection, { instrumentId, datasetId: marketConfig.datasetId, from: toDbTimestamp(start), to: toDbTimestamp(end) });
+        return {
+          ...answer,
+          sessionDate: jakartaDate(observedAt),
+          data: bars.map((bar) => ({ ...bar, isFinal: addSeconds(new Date(bar.startsAt), 60) <= now })),
+        };
       });
     },
 

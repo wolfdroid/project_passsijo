@@ -41,6 +41,10 @@ export const pageTexts = {
   withdrawable: 'Withdrawable',
 
   chartTitle: 'Daily price chart',
+  chartTitleMinute: 'Price chart by minute',
+  chartSizeLabel: 'Time per candle',
+  chartSizeMinute: '1 minute',
+  chartSizeDay: '1 day',
   chartKindLabel: 'Chart type',
   chartKindCandle: 'Candles',
   chartKindLine: 'Line',

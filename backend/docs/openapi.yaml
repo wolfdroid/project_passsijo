@@ -2196,6 +2196,45 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: INSTRUMENT_NOT_FOUND }
 
+  /api/v1/instruments/{instrumentId}/minute-bars:
+    get:
+      tags: [Market]
+      summary: One-minute price bars of the newest trading day
+      description: |
+        The newest Jakarta day on which the stock has a price (`sessionDate`; null, with an empty list,
+        when it has none), oldest minute first. Each bar is the first, highest, lowest and last stored
+        price of that minute. A minute without a price has no bar. There is no volume: it is only kept
+        per day. `isFinal` is false while the minute is still running.
+      parameters:
+        - $ref: '#/components/parameters/InstrumentId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  instrumentId: { type: integer }
+                  symbol: { type: string }
+                  synthetic: { type: boolean }
+                  sessionDate: { type: [string, 'null'], format: date }
+                  asOf: { type: string, format: date-time }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        startsAt: { type: string, format: date-time, description: The start of the minute. }
+                        open: { $ref: '#/components/schemas/Money' }
+                        high: { $ref: '#/components/schemas/Money' }
+                        low: { $ref: '#/components/schemas/Money' }
+                        close: { $ref: '#/components/schemas/Money' }
+                        isFinal: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: INSTRUMENT_NOT_FOUND }
+
   /api/v1/market/indices:
     get:
       tags: [Market]

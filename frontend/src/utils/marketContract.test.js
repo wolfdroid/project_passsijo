@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeQuote, normalizeWatchlists } from './marketContract.js';
+import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeMinuteBars, normalizeQuote, normalizeWatchlists } from './marketContract.js';
 
 const instrument = (over = {}) => ({ instrumentId: 1, symbol: 'BNSA', name: 'PT Bank Nusa Sentosa Tbk (SIM)', status: 'ACTIVE', assetType: 'EQUITY', currency: 'IDR', venueCode: 'SIMX', lotSize: 100, settlementDays: 2, ...over });
 const page = (over = {}) => ({ data: [instrument(), instrument({ instrumentId: 2, symbol: 'BMDK' })], page: 1, pageSize: 10, total: 2, ...over });
@@ -109,6 +109,29 @@ describe('normalizeQuote', () => {
 
 const bar = (over = {}) => ({ sessionDate: '2026-12-10', open: '5350.00', high: '5525.00', low: '5300.00', close: '5500.00', previousClose: '5350.00', lowerLimit: '4000.00', upperLimit: '6000.00', volume: 1248000, turnover: '1.00', isFinal: false, revisionNo: 1, availableAt: '2026-12-10T07:05:00Z', ...over });
 const bars = (list, over = {}) => ({ instrumentId: 1, symbol: 'BNSA', synthetic: true, from: '2026-12-01', to: '2026-12-10', asOf: '2026-12-10T07:06:00Z', data: list, ...over });
+
+describe('normalizeMinuteBars', () => {
+  const minute = (over = {}) => ({ startsAt: '2026-12-10T07:04:00.000Z', open: '5475.00', high: '5500.00', low: '5475.00', close: '5500.00', isFinal: true, ...over });
+  const answer = (list) => ({ instrumentId: 1, symbol: 'BNSA', synthetic: true, sessionDate: '2026-12-10', asOf: '2026-12-10T07:06:00Z', data: list });
+  const next = minute({ startsAt: '2026-12-10T07:05:00.000Z', isFinal: false });
+
+  it('keeps every minute as it came; no price yet is an empty list', () => {
+    expect(normalizeMinuteBars(answer([minute(), next]))).toEqual({ instrumentId: 1, bars: [minute(), next] });
+    expect(normalizeMinuteBars({ ...answer([]), sessionDate: null }).bars).toEqual([]);
+  });
+
+  it.each([
+    ['the wrong order', [next, minute()]],
+    ['the same minute twice', [minute(), minute()]],
+    ['no instant', [minute({ startsAt: '2026-12-10' })]],
+    ['a missing price', [minute({ open: null })]],
+    ['no price at all', [minute({ open: null, high: null, low: null, close: null })]],
+    ['a high below the close', [minute({ high: '5475.00' })]],
+    ['no isFinal', [minute({ isFinal: undefined })]],
+  ])('refuses %s', (_name, list) => {
+    expect(() => normalizeMinuteBars(answer(list))).toThrow(TypeError);
+  });
+});
 
 describe('normalizeBars', () => {
   it('keeps the checked fields of each bar, with the prices as exact money text, and drops what no screen needs', () => {

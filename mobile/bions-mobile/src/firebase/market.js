@@ -247,6 +247,24 @@ function barOf(instrumentId, date, now) {
   };
 }
 
+/** Hari bursa terakhir per menit; harga bergerak dari menit ke menit, jadi penutupan terakhir = harga di quoteOf. */
+export function minuteBarsOf(instrumentId, now) {
+  const { day } = latest(instrumentId, now);
+  const index = minuteIndex(day.date, now);
+  const total = matchingMinutes(day.date);
+  const data = [];
+  for (let minute = 0; minute <= Math.min(index, total - 1); minute += 1) {
+    const open = priceAt(instrumentId, day, minute);
+    const close = priceAt(instrumentId, day, Math.min(index, minute + 1));
+    const startsAt = minuteTime(day.date, minute);
+    data.push({
+      startsAt: iso(startsAt), open: money(open), high: money(Math.max(open, close)), low: money(Math.min(open, close)),
+      close: money(close), isFinal: startsAt + MINUTE <= now,
+    });
+  }
+  return { sessionDate: day.date, data };
+}
+
 export function barsOf(instrumentId, from, to, now) {
   const today = jakartaDate(now);
   const last = to < today ? to : today;

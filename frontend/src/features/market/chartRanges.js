@@ -9,13 +9,22 @@
  *
  * A range counts calendar days with both ends included: 30, 90, 180 and 365 days, so the longest is 364 days apart. The backend refuses a range 366 or more days apart
  * (and the contract says at most 366 days), so a range here is always inside the limit, whatever the device clock says, because the device clock is not involved.
- * The daily bars are the only interval there is.
+ *
+ * These are the ranges of the 1-day candles. The 1-minute candles have their own (MINUTE_RANGES): a part of the newest trading day, cut from one answer.
  */
 export const CHART_RANGES = Object.freeze([
   Object.freeze({ id: '1m', label: '1 bln', long: '1 bulan', days: 30 }),
   Object.freeze({ id: '3m', label: '3 bln', long: '3 bulan', days: 90 }),
   Object.freeze({ id: '6m', label: '6 bln', long: '6 bulan', days: 180 }),
   Object.freeze({ id: '1y', label: '1 thn', long: '1 tahun', days: 365 }),
+]);
+/** How much time one candle holds. */
+export const CANDLE_SIZES = Object.freeze(['minute', 'day']);
+/** The last `bars` minutes that have a price (so the lunch break leaves no hole); Infinity is the whole trading day. */
+export const MINUTE_RANGES = Object.freeze([
+  Object.freeze({ id: 'h1', bars: 60 }),
+  Object.freeze({ id: 'h3', bars: 180 }),
+  Object.freeze({ id: 'session', bars: Infinity }),
 ]);
 export const DEFAULT_RANGE_ID = '1m';
 export const MAX_RANGE_DAYS = 366; // the contract: at most 366 days per request (inclusive, so at most 365 days apart)

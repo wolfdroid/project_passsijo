@@ -10,6 +10,7 @@ test('wait: 5 s, doubled per failure up to 40 s, never shorter than Retry-After'
   assert.equal(refreshWait(1, 2), 10000);
   assert.equal(refreshWait(0, 60), 5000);
   assert.equal(refreshWait(1, 86400), 15 * 60 * 1000);
+  assert.deepEqual([0, 1, 5].map((n) => refreshWait(n, undefined, 60000)), [60000, 60000, 60000]);
 });
 
 test('an order is read again until it is finished; UNKNOWN and new statuses count as unfinished', () => {

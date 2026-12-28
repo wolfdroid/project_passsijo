@@ -205,6 +205,33 @@ export const marketRepository = {
   },
 
   /**
+   * One-minute bars of one instrument between two instants (`to` not included), oldest first, made
+   * from the stored quotes: the first, highest, lowest and last price of each minute. A minute
+   * without a quote has no bar.
+   */
+  async listMinuteBars(connection, { instrumentId, datasetId, from, to }) {
+    const result = await connection.execute(
+      `SELECT TO_CHAR(observed_at, 'YYYY-MM-DD"T"HH24:MI') AS bar_minute,
+              MIN(last_price) KEEP (DENSE_RANK FIRST ORDER BY observed_at, source_sequence NULLS FIRST, quote_id) AS open_price,
+              MAX(last_price) AS high_price, MIN(last_price) AS low_price,
+              MIN(last_price) KEEP (DENSE_RANK LAST ORDER BY observed_at, source_sequence NULLS FIRST, quote_id) AS close_price
+         FROM bns_market_quote
+        WHERE instrument_id = :instrumentId AND dataset_id = :datasetId
+          AND observed_at >= ${tsParam('fromAt')} AND observed_at < ${tsParam('toAt')}
+        GROUP BY TO_CHAR(observed_at, 'YYYY-MM-DD"T"HH24:MI')
+        ORDER BY bar_minute`,
+      { instrumentId, datasetId, fromAt: from, toAt: to },
+    );
+    return result.rows.map((row) => ({
+      startsAt: `${row.BAR_MINUTE}:00.000Z`,
+      open: price(row.OPEN_PRICE),
+      high: price(row.HIGH_PRICE),
+      low: price(row.LOW_PRICE),
+      close: price(row.CLOSE_PRICE),
+    }));
+  },
+
+  /**
    * Every index with its newest daily level in the dataset (null levels when it has none), plus
    * the newest session date that has an instrument bar, so the caller can tell a stale index.
    */

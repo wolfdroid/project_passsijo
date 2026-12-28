@@ -32,10 +32,11 @@ describe('Batch 10b/10c: Pasar and Detail saham draw state; the data layer is se
     }
   });
 
-  it('the read hooks read through the existing read transport and read hook only: no fetch, no HTTP client, no mock layer, no router, no storage, no timer, no write', () => {
+  it('the read hooks read through the existing read transport and read hook only: no fetch, no HTTP client, no mock layer, no router, no storage, no timer, no write; the one poll is the 1-minute chart, once a minute', () => {
     for (const file of market.filter((p) => DATA.includes(name(p)))) {
       // the two timers: one marks the price on screen old after the server's age limit, one the market phase ended; they read nothing
-      const text = read(rel(file)).replace('setTimeout(() => setExpired(quote.data)', '').replace('setTimeout(() => setEnded(phase.data)', '');
+      const text = read(rel(file)).replace('setTimeout(() => setExpired(quote.data)', '').replace('setTimeout(() => setEnded(phase.data)', '')
+        .replace("import { usePolling } from '../../hooks/usePolling.js'", '').replace('usePolling(() => Promise.all([minutes.refresh(), quote.refresh()]), { intervalMs: MINUTE, enabled: perMinute,', '');
       expect(readFileSync(file, 'utf8'), rel(file)).not.toMatch(/from\s+['"]react-router/);
       expect(text, rel(file)).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|createHttpClient|createAuthTransport|authServices|localStorage|sessionStorage|document\.cookie|navigator\.locks|BroadcastChannel|\bset(Timeout|Interval)\s*\(|usePolling|\.(post|put|patch|delete)\s*\(/);
       expect(importsOf(rel(file)).filter((i) => /mocks\/|authServices|httpClient|authTransport/.test(i)), rel(file)).toEqual([]);

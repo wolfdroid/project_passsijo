@@ -1,5 +1,5 @@
 import { http } from 'msw';
-import { BARS_AS_OF, MOCK_NOW, MOCK_TODAY, barsByInstrument, findInstrument, findQuote, indices } from '../data/index.js';
+import { BARS_AS_OF, MOCK_NOW, MOCK_TODAY, barsByInstrument, findInstrument, findQuote, indices, minuteBarsByInstrument } from '../data/index.js';
 import { apiPath, clone, errorResponse, fieldIssue, jsonResponse, notFound, parseId, validationError } from '../http.js';
 import { indexBars } from '../data/indices.js';
 import { marketSummary } from '../data/marketDay.js';
@@ -58,6 +58,7 @@ const tradingDay = {
 /**
  * GET /api/v1/instruments/{id}/quote -> Quote
  * GET /api/v1/instruments/{id}/bars?from&to -> { instrumentId, symbol, synthetic, from, to, asOf, data: [bar] }
+ * GET /api/v1/instruments/{id}/minute-bars -> { instrumentId, symbol, synthetic, sessionDate, asOf, data: [minute] }
  * GET /api/v1/market/indices -> { synthetic, newestMarketSessionDate, asOf, data: [index] }  (the newest level of each)
  * GET /api/v1/market/indices/{id}/bars?from&to -> { indexId, code, name, synthetic, from, to, asOf, data: [bar] }
  * GET /api/v1/market/summary -> the newest trading day of the whole market  (the demo has no other day: `sessionDate` is not read)
@@ -123,6 +124,20 @@ export const marketHandlers = [
         asOf: BARS_AS_OF,
         data: clone(bars),
       });
+    }),
+  ),
+
+  http.get(
+    apiPath('/instruments/:instrumentId/minute-bars'),
+    withScenario('market', ({ params, empty }) => {
+      const instrumentId = parseId(params.instrumentId);
+      if (instrumentId === null) {
+        return validationError([fieldIssue('params', 'instrumentId', 'INVALID_ID', 'instrumentId must be a positive whole number.')]);
+      }
+      const instrument = findInstrument(instrumentId);
+      if (!instrument) return notFound('INSTRUMENT_NOT_FOUND', 'The instrument was not found.');
+      const isEmpty = empty || !findQuote(instrumentId);
+      return jsonResponse({ instrumentId, symbol: instrument.symbol, synthetic: true, sessionDate: isEmpty ? null : MOCK_TODAY, asOf: BARS_AS_OF, data: isEmpty ? [] : clone(minuteBarsByInstrument[instrumentId]) });
     }),
   ),
 ];

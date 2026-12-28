@@ -1,6 +1,6 @@
 import { AppError, ERROR_CODES } from './appError.js';
 import { normalizeIndices } from '../utils/dashboardContract.js';
-import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeMarketPhase, normalizeQuote, normalizeWatchlists } from '../utils/marketContract.js';
+import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeMarketPhase, normalizeMinuteBars, normalizeQuote, normalizeWatchlists } from '../utils/marketContract.js';
 
 /**
  * Domain service of Pasar and Detail saham (Batch 10b; FE guide §8.2): one READ function per endpoint of the contract
@@ -10,13 +10,14 @@ import { normalizeBars, normalizeInstrument, normalizeInstrumentPage, normalizeM
  *   getInstrument     GET /instruments/{instrumentId}
  *   getQuote          GET /instruments/{instrumentId}/quote
  *   getBars           GET /instruments/{instrumentId}/bars[?from[&to]]   (Jakarta dates, both inclusive; none = the last 30 days up to today; at most 366 days)
+ *   getMinuteBars     GET /instruments/{instrumentId}/minute-bars        (one bar per minute of the newest trading day; no parameters)
  *   listWatchlists    GET /watchlists                                    (Batch 10d: the Pantauan strip; the lists come WITH their items and newest quotes)
  *   getIndices        GET /market/indices
  *   getMarketPhase    GET /market/sessions/today                         (do prices move right now, and until when that holds)
  *
  * Nothing here writes: the transport it receives offers `get` only. A failure is the transport's AppError; an answer that is not what the contract
  * promises is INVALID_RESPONSE, and a quote that answers for another instrument than the one asked is too (it would be shown under the wrong name).
- * Nothing is kept: no cache, no store. The bars (Batch 10c) are daily only: the contract has no interval parameter.
+ * Nothing is kept: no cache, no store.
  *
  * @param {{ get: (path: string, options?: object) => Promise<{ data: unknown }> }} transport the read transport (services/readTransport.js)
  */
@@ -56,6 +57,7 @@ export function createMarketApi(transport) {
       if (answer.instrumentId !== instrumentId) throw new TypeError('The answer is about another instrument.');
       return { bars: answer.bars, from: answer.from, to: answer.to };
     }, { signal, query: from === undefined ? undefined : to === undefined ? { from } : { from, to } }),
+    getMinuteBars: ({ instrumentId, signal }) => read(instrumentPath(instrumentId, '/minute-bars'), (body) => sameInstrument(instrumentId, normalizeMinuteBars)(body).bars, { signal }),
     listWatchlists: ({ signal } = {}) => read('/watchlists', normalizeWatchlists, { signal }),
     getIndices: ({ signal } = {}) => read('/market/indices', normalizeIndices, { signal }),
     getMarketPhase: ({ signal } = {}) => read('/market/sessions/today', normalizeMarketPhase, { signal }),

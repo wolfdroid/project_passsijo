@@ -44,6 +44,10 @@ export const pageTexts = {
 
   // Detail saham.
   chartTitle: 'Grafik harga harian',
+  chartTitleMinute: 'Grafik harga per menit',
+  chartSizeLabel: 'Waktu per lilin',
+  chartSizeMinute: '1 menit',
+  chartSizeDay: '1 hari',
   chartKindLabel: 'Jenis grafik',
   chartKindCandle: 'Lilin',
   chartKindLine: 'Garis',

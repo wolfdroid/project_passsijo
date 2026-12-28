@@ -20,12 +20,13 @@ import SegmentedControl from '../components/molecules/SegmentedControl';
 import StockSummary from '../components/molecules/StockSummary';
 import TodayStats from '../components/molecules/TodayStats';
 import Toast from '../components/molecules/Toast';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useWatchlists } from '../hooks/useHomeData';
 import { useNow } from '../hooks/useNow';
 import { useSessionLimits } from '../hooks/useOrderData';
-import { useBars, useInstrument, usePosition, useQuote, useTodaySession } from '../hooks/useStockData';
+import { useBars, useInstrument, useMinuteBars, usePosition, useQuote, useTodaySession } from '../hooks/useStockData';
 import { useWatchlistToggle } from '../hooks/useWatchlistToggle';
 import { texts } from '../i18n/texts';
 import { useAccountStore } from '../store/useAccountStore';
@@ -37,26 +38,31 @@ import {
   chartPoints,
   chartSummary,
   dayChange,
+  DEFAULT_MINUTE_RANGE,
   DEFAULT_PERIOD,
   formatDuration,
   isPriceDelayed,
   jakartaDate,
+  lastMinutes,
   latestPricedBar,
+  minuteRanges,
   sessionState,
   tradingRulesRows,
 } from '../utils/market';
 import { formatInteger, formatPrice } from '../utils/money';
 
+const MINUTE = 60_000;
+
 /**
  * Detail saham (frame I3/I3b, I3c, S4, S5), satu kartu per bagian dengan urutan seperti di web: harga, grafik harga
- * harian (lilin atau garis), harga hari ini dengan aturan perdagangan, posisi, lalu jalan ke Riset dan Komunitas. Data: GET /instruments/{id}, /quote, /bars,
+ * harian atau per menit (lilin atau garis), harga hari ini dengan aturan perdagangan, posisi, lalu jalan ke Riset dan Komunitas. Data: GET /instruments/{id}, /quote, /bars atau /minute-bars,
  * /market/sessions/today, posisi dari /positions + /performance, dan pantauan.
  * Perubahan harga dan statistik memakai hari bursa terakhir, jadi tetap ada saat libur atau sebelum buka.
  *
  * @returns {JSX.Element}
  */
 export default function StockDetailScreen({ navigation, route }) {
-  const { colors } = useTheme();
+  const { colors, layoutScale } = useTheme();
   const { instrumentId, symbol } = route.params;
   const accountId = useAccountStore((s) => s.activeAccountId);
   const paperRunId = useAccountStore((s) => s.activePaperRunId);
@@ -66,10 +72,16 @@ export default function StockDetailScreen({ navigation, route }) {
   const reloadKey = focusTick + pullTick;
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const [chartKind, setChartKind] = useState('candle');
+  const [candleSize, setCandleSize] = useState('day');
+  const [minuteRange, setMinuteRange] = useState(DEFAULT_MINUTE_RANGE);
+  const perMinute = candleSize === 'minute';
 
   const instrument = useInstrument(instrumentId);
   const quote = useQuote(instrumentId, reloadKey);
   const bars = useBars(instrumentId, period, reloadKey);
+  const minutes = useMinuteBars(instrumentId, perMinute, reloadKey);
+  useAutoRefresh(minutes, perMinute, MINUTE);
+  useAutoRefresh(quote, perMinute, MINUTE);
   const session = useTodaySession();
   const holding = usePosition(accountId, instrumentId, reloadKey);
   const balance = useBalanceVisibility();
@@ -103,9 +115,11 @@ export default function StockDetailScreen({ navigation, route }) {
   const canSell = holding.data?.position.sellableQuantity !== 0;
   const isSuspended = stock?.status === 'SUSPENDED' || lastQuote?.tradingStatus === 'SUSPENDED';
   const isHalted = lastQuote?.tradingStatus === 'HALTED';
-  const periods = chartPeriods();
-  const periodLabel = periods.find((item) => item.key === period)?.label ?? '';
-  const points = bars.data ? chartPoints(bars.data) : null;
+  const periods = perMinute ? minuteRanges() : chartPeriods();
+  const chosenPeriod = perMinute ? minuteRange : period;
+  const periodLabel = periods.find((item) => item.key === chosenPeriod)?.label ?? '';
+  const chart = perMinute ? minutes : bars;
+  const points = chart.data ? chartPoints(perMinute ? lastMinutes(chart.data, minuteRange) : chart.data) : null;
   const summary = chartSummary(points);
   const sessionNow = sessionState(session.data, useNow());
   const isRunning = sessionNow.kind === 'open';
@@ -225,27 +239,49 @@ export default function StockDetailScreen({ navigation, route }) {
 
         <Card>
           <View accessibilityRole="header">
-            <AppText variant="section">{texts.chartTitle}</AppText>
+            <AppText variant="section">{perMinute ? texts.chartTitleMinute : texts.chartTitle}</AppText>
           </View>
-          <SegmentedControl
-            label={texts.chartKindLabel}
-            items={[
-              { key: 'candle', label: texts.chartKindCandle },
-              { key: 'line', label: texts.chartKindLine },
-            ]}
-            value={chartKind}
-            onChange={setChartKind}
-          />
+          <View style={[styles.switches, layoutScale > 1.1 && styles.stacked]}>
+            <View style={layoutScale > 1.1 ? null : styles.switch}>
+              <SegmentedControl
+                label={texts.chartKindLabel}
+                items={[
+                  { key: 'candle', label: texts.chartKindCandle },
+                  { key: 'line', label: texts.chartKindLine },
+                ]}
+                value={chartKind}
+                onChange={setChartKind}
+              />
+            </View>
+            <View style={layoutScale > 1.1 ? null : styles.switch}>
+              <SegmentedControl
+                label={texts.chartSizeLabel}
+                items={[
+                  { key: 'minute', label: texts.chartSizeMinute },
+                  { key: 'day', label: texts.chartSizeDay },
+                ]}
+                value={candleSize}
+                onChange={setCandleSize}
+              />
+            </View>
+          </View>
           <PriceChart
             points={points}
             kind={chartKind}
             lastPrice={lastQuote?.lastPrice ?? null}
-            isLoading={bars.isLoading}
-            error={bars.error}
-            onRetry={bars.refetch}
+            perMinute={perMinute}
+            isLoading={chart.isLoading}
+            error={chart.error}
+            onRetry={chart.refetch}
             accessibilityLabel={texts.chartLabel(stock?.symbol ?? symbol, periodLabel)}
           />
-          <SegmentedControl label={texts.periodLabel} items={periods} value={period} onChange={setPeriod} />
+          <SegmentedControl
+            key={candleSize}
+            label={texts.periodLabel}
+            items={periods}
+            value={chosenPeriod}
+            onChange={perMinute ? setMinuteRange : setPeriod}
+          />
           {summary ? (
             <FactGrid
               facts={[
@@ -254,7 +290,7 @@ export default function StockDetailScreen({ navigation, route }) {
                   value: summary.change?.percent ?? null,
                   color: { 1: colors.gain, [-1]: colors.loss }[summary.change?.sign],
                 },
-                { label: texts.chartAverageVolume, value: formatInteger(summary.averageVolume) },
+                ...(perMinute ? [] : [{ label: texts.chartAverageVolume, value: formatInteger(summary.averageVolume) }]),
                 { label: texts.statHigh, value: formatPrice(summary.high) },
                 { label: texts.statLow, value: formatPrice(summary.low) },
               ]}
@@ -311,6 +347,16 @@ const styles = StyleSheet.create({
   },
   notice: {
     gap: space.s8,
+  },
+  switches: {
+    flexDirection: 'row',
+    gap: space.s8,
+  },
+  stacked: {
+    flexDirection: 'column',
+  },
+  switch: {
+    flex: 1,
   },
   note: {
     paddingHorizontal: space.s8,

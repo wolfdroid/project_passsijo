@@ -147,6 +147,6 @@ describe('the data service of Pasar and Detail saham', () => {
 
   it('offers reads only', () => {
     const api = createMarketApi({ get: vi.fn() });
-    expect(Object.keys(api).sort()).toEqual(['getBars', 'getIndices', 'getInstrument', 'getMarketPhase', 'getQuote', 'listInstruments', 'listWatchlists']);
+    expect(Object.keys(api).sort()).toEqual(['getBars', 'getIndices', 'getInstrument', 'getMarketPhase', 'getMinuteBars', 'getQuote', 'listInstruments', 'listWatchlists']);
   });
 });

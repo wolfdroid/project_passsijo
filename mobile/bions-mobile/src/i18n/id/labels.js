@@ -41,7 +41,7 @@ export const labelTexts = {
   },
   orderStatusUnrecognized: 'Status belum dikenal',
   /** Periode grafik (frame I3). */
-  chartPeriods: { '1M': '1 bln', '3M': '3 bln', '6M': '6 bln', '1Y': '1 thn' },
+  chartPeriods: { '1M': '1 bln', '3M': '3 bln', '6M': '6 bln', '1Y': '1 thn', H1: '1 jam', H3: '3 jam', S1: '1 sesi' },
   tradingStatus: {
     TRADING: 'Diperdagangkan',
     HALTED: 'Dihentikan sementara',

@@ -479,6 +479,7 @@ A quote older than the policy's `maxQuoteAgeSeconds` still counts, but sets `val
 
 **Market history.**
 - `GET /instruments/{id}/bars?from=&to=` returns daily bars: the newest revision per day, the last 30 days by default, at most 366 days.
+- `GET /instruments/{id}/minute-bars` returns the newest day with a price in one-minute bars, made from the stored quotes when asked. Nothing extra is stored, and there is no volume per minute.
 - Each bar has `isFinal`. The market feed marks every bar of a closed session final on its next tick.
 - `GET /market/indices` returns each index's newest level. `isStale` is true when that level is older than the newest market day.
 - `GET /market/indices/{indexId}/bars?from=&to=` returns an index's daily levels, with the same range rules as stock bars. The seed has 30 trading days per index up to 2 March 2026.
@@ -946,6 +947,7 @@ These close items the developer guide asks for that earlier slices left out.
 | **Slice B4** | | |
 | `GET /api/v1/accounts/{accountId}/performance` | owner | Equity, money paid in, realized and unrealized profit |
 | `GET /api/v1/instruments/{instrumentId}/bars?from=&to=` | signed in | Daily bars (at most 366 days) |
+| `GET /api/v1/instruments/{instrumentId}/minute-bars` | signed in | One-minute bars of the newest trading day |
 | `GET /api/v1/market/indices` | signed in | Newest index levels with a stale flag |
 | `GET /api/v1/staff/ops/status` | staff: TRADING_OPS, SECURITY_OPS or ADMIN | Backlogs, data checks, pool, and what needs attention |
 | `GET /health/live`, `/health/ready`, `/health/worker` (port 3101) | the worker process | Worker liveness, readiness, last tick and (C1) last data check |

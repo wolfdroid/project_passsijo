@@ -108,6 +108,53 @@ describe('the chart reads the bars of the contract', () => {
   });
 });
 
+describe('the 1-minute view', () => {
+  const minuteRequests = () => dataRequests().filter((request) => request.path === '/instruments/1/minute-bars');
+  const size = (chart, name) => within(within(chart).getByRole('group', { name: 'Waktu per lilin' })).getByRole('button', { name });
+
+  it('nothing is read by minute until it is chosen; then one read feeds the three ranges, and going back to 1 hari shows the daily chart again without a new read', async () => {
+    const user = userEvent.setup();
+    renderApp('/app/market/1', { user: CUSTOMER });
+    const chart = await panel();
+    await waitFor(() => expect(candles(chart)).toBe(22));
+    expect(minuteRequests()).toEqual([]);
+    await user.click(size(chart, '1 menit'));
+    expect(await screen.findByRole('region', { name: 'Grafik harga per menit' })).toBe(chart);
+    await waitFor(() => expect(candles(chart)).toBe(60));
+    await user.click(within(chart).getByRole('button', { name: '3 jam' }));
+    expect(candles(chart)).toBe(180);
+    await user.click(within(chart).getByRole('button', { name: '1 sesi' }));
+    expect(candles(chart)).toBe(216); // 180 before the break and 36 after it
+    expect(minuteRequests().map((request) => request.search)).toEqual(['']);
+    await user.click(size(chart, '1 hari'));
+    expect(candles(chart)).toBe(22);
+    expect(barsRequests(1)).toHaveLength(1);
+  });
+
+  it('while it is shown, the minutes and the price are read again every minute; a failed one keeps the candles', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderApp('/app/market/1', { user: CUSTOMER });
+      const chart = await panel();
+      await user.click(size(chart, '1 menit'));
+      await waitFor(() => expect(candles(chart)).toBe(60));
+      const quotes = () => dataRequests().filter((request) => request.path === '/instruments/1/quote').length;
+      const before = quotes();
+      server.use(http.get('*/api/v1/instruments/1/minute-bars', () => ERROR(503)));
+      await act(() => vi.advanceTimersByTimeAsync(60_500));
+      await waitFor(() => expect(minuteRequests()).toHaveLength(2));
+      expect(quotes()).toBe(before + 1);
+      expect(candles(chart)).toBe(60);
+      await user.click(size(chart, '1 hari'));
+      await act(() => vi.advanceTimersByTimeAsync(130_000));
+      expect(minuteRequests()).toHaveLength(2); // not shown, not read
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('empty, failing and retrying', () => {
   it('empty bars: "no history", the identity and the price are fine, and no flat line is drawn', async () => {
     server.use(http.get('*/api/v1/instruments/1/bars', () => HttpResponse.json(barsJson(1, []))));

@@ -107,6 +107,23 @@ describe('the candlestick chart model', () => {
     expect(text).toMatch(/Dibuka 4\.700,00, ditutup 5\.500,00 \(sesi terakhir masih berjalan\), tertinggi 5\.525,00, terendah 4\.650,00/);
   });
 
+  it('prices that lie close together get a finer axis, but never finer than the price step of the stock', () => {
+    const stepOf = (low, high) => { const { ticks } = buildChart([bar('2026-12-01', low, high, low, high)]).axis; return ticks[0] - ticks[1]; };
+    expect(stepOf('900.00', '910.00')).toBe(5); // step Rp5 at this price
+    expect(stepOf('150.00', '153.00')).toBe(1);
+    expect(stepOf('145.00', '200.00')).toBe(20);
+    expect(stepOf('5000.00', '5025.00')).toBe(25);
+  });
+
+  it('a whole session by minute: a few labels, the first with its day, no volume', () => {
+    const minutes = Array.from({ length: 320 }, (_, index) => ({ startsAt: new Date(Date.parse('2026-12-10T02:00:00Z') + index * 60_000).toISOString(), open: '900.00', high: '905.00', low: '900.00', close: '905.00', isFinal: true }));
+    const chart = buildChart(minutes);
+    expect(chart.xLabels.map((label) => label.text)).toEqual(['10 Des, 09.00', '10.47', '12.34', '14.19']);
+    expect(chart.volumes).toEqual([]);
+    expect(chart.summary.averageVolume).toBeNull();
+    expect(describeBar(minutes[0])).toBe('10 Des 2026, 09.00 WIB: dibuka 900,00, tertinggi 905,00, terendah 900,00, ditutup 905,00');
+  });
+
   it('a single flat bar does not divide by zero', () => {
     const chart = buildChart([bar('2026-12-10', '100.00', '100.00', '100.00', '100.00')]);
     expect(chart).not.toBeNull();

@@ -27,7 +27,7 @@ function readOperations() {
 }
 
 /** The ends that marketApi.js and portfolioApi.js put behind the id themselves (`/accounts/${id}${name}`), with what stands before them. */
-const TAILS = { '/quote': '/instruments/{}', '/bars': '/instruments/{}', '/performance': '/accounts/{}', '/cash': '/accounts/{}', '/cash/activity': '/accounts/{}', '/positions': '/accounts/{}' };
+const TAILS = { '/quote': '/instruments/{}', '/bars': '/instruments/{}', '/minute-bars': '/instruments/{}', '/performance': '/accounts/{}', '/cash': '/accounts/{}', '/cash/activity': '/accounts/{}', '/positions': '/accounts/{}' };
 
 /** The one assistant is named in the address; the contract has `{code}` there. */
 const withoutCode = (path) => path.replace('/capabilities/EDUCATION', '/capabilities/{}');
