@@ -1,26 +1,35 @@
-import { useCallback } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { usePreferencesStore } from '../store/usePreferencesStore';
+import { useIsFocused } from '@react-navigation/native';
+import { texts } from '../i18n/texts';
+import { selectHidesBalances, usePreferencesStore } from '../store/usePreferencesStore';
 import { useUiStore } from '../store/useUiStore';
+import { useLanguage } from '../theme';
+import { useScreenShield } from './useScreenShield';
+
+/** Menyimpan pilihan yang gagal diulang oleh usePreferencesStore.load(), jadi tidak perlu pesan di sini. */
+function toggle() {
+  const state = usePreferencesStore.getState();
+  state.saveHideBalances(!selectHidesBalances(state)).catch(() => {});
+}
 
 /**
- * Tampilan saldo untuk layar yang menampilkan kekayaan pengguna (Beranda, Portofolio, Order, Detail saham). Bila
- * pengaturan "Sembunyikan saldo" menyala, saldo ditutup lagi setiap kali layarnya ditinggalkan.
+ * Tampilan saldo untuk semua layar yang menampilkan uang pengguna. Pilihannya disimpan di akun, seperti di web, jadi
+ * tidak berubah saat pindah layar atau masuk ulang. Selama app tidak aktif saldo ditutup sementara; Android memotret app
+ * sebelum sempat digambar ulang, jadi di sana layarnya dilindungi selama saldonya terbuka. Layar tanpa uang tetap bisa
+ * dipotret.
  *
- * @returns {{ hidden: boolean, toggle: () => void }}
+ * @returns {{ hidden: boolean, toggle: () => void, eye: { icon: string, label: string, onPress: () => void } }}
+ *   `eye`: tombol mata untuk `rightAction` di AppHeader.
  */
 export function useBalanceVisibility() {
-  const isVisible = useUiStore((s) => s.balanceVisible);
-  const toggle = useUiStore((s) => s.toggleBalance);
-
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        if (usePreferencesStore.getState().hideBalances) useUiStore.getState().hideBalance();
-      },
-      [],
-    ),
-  );
-
-  return { hidden: !isVisible, toggle };
+  useLanguage();
+  const isChosen = usePreferencesStore(selectHidesBalances);
+  const isCovered = useUiStore((s) => s.isCovered);
+  const hidden = isChosen || isCovered;
+  useScreenShield(useIsFocused() && !isChosen);
+  const eye = {
+    icon: hidden ? 'eye-slash' : 'eye',
+    label: hidden ? texts.showBalance : texts.hideBalance,
+    onPress: toggle,
+  };
+  return { hidden, toggle, eye };
 }

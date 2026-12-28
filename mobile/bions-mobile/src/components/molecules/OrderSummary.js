@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { largeTextRow, radius, space, useTheme } from '../../theme';
-import { formatRupiah } from '../../utils/money';
+import { formatRupiah, HIDDEN_MONEY } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Skeleton from '../atoms/Skeleton';
 import OrderTypeField from './OrderTypeField';
@@ -18,9 +18,10 @@ import OrderTypeField from './OrderTypeField';
  * @param {boolean} props.isLoading Daya beli atau saham yang bisa dijual belum datang.
  * @param {string|null} props.value Nilai order = lembar × harga limit.
  * @param {boolean} props.isOverLimit Nilai melebihi daya beli atau batas: angka merah + pesan di isian Jumlah.
+ * @param {boolean} [props.hidden=false] Daya beli disembunyikan; nilai order yang sedang diisi tetap terbaca.
  * @returns {JSX.Element}
  */
-export default function OrderSummary({ side = 'BUY', buyingPower, sellableText, isLoading, value, isOverLimit }) {
+export default function OrderSummary({ side = 'BUY', buyingPower, sellableText, isLoading, value, isOverLimit, hidden = false }) {
   const { colors, styles } = useTheme(makeStyles);
   const isSell = side === 'SELL';
   return (
@@ -30,7 +31,12 @@ export default function OrderSummary({ side = 'BUY', buyingPower, sellableText, 
         {isSell ? (
           <Row label={texts.sellableLabel} value={sellableText ?? texts.notAvailable} isLoading={isLoading} />
         ) : (
-          <Row label={texts.buyingPower} value={formatRupiah(buyingPower) ?? texts.notAvailable} isLoading={isLoading} />
+          <Row
+            label={texts.buyingPower}
+            value={hidden ? HIDDEN_MONEY : (formatRupiah(buyingPower) ?? texts.notAvailable)}
+            spoken={hidden ? texts.balanceHidden : undefined}
+            isLoading={isLoading}
+          />
         )}
         <View style={styles.valueRow}>
           <Row
@@ -51,11 +57,11 @@ export default function OrderSummary({ side = 'BUY', buyingPower, sellableText, 
   );
 }
 
-function Row({ label, value, isLoading = false, strong = false, color }) {
+function Row({ label, value, spoken = value, isLoading = false, strong = false, color }) {
   const { colors, styles, layoutScale } = useTheme(makeStyles);
   const isLarge = layoutScale > 1.1;
   return (
-    <View style={[styles.row, isLarge && largeTextRow.row]} accessible accessibilityLabel={`${label}: ${isLoading ? texts.loadingShort : value}`}>
+    <View style={[styles.row, isLarge && largeTextRow.row]} accessible accessibilityLabel={`${label}: ${isLoading ? texts.loadingShort : spoken}`}>
       <View style={isLarge ? largeTextRow.label : styles.label}>
         <AppText color={colors.ink3}>{label}</AppText>
       </View>

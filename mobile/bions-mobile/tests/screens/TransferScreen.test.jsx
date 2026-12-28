@@ -10,6 +10,7 @@ import FundsScreen from '../../src/screens/FundsScreen';
 import { loadPendingTransfer } from '../../src/services/transferSubmission';
 import { useAccountStore } from '../../src/store/useAccountStore';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { usePreferencesStore } from '../../src/store/usePreferencesStore';
 import { watchAndroidBack } from './support/androidBack';
 import { fakeServer } from './support/fakeServer';
 import { renderInApp } from './support/renderInApp';
@@ -50,6 +51,7 @@ beforeEach(() => {
   AppState.currentState = 'active'; // app sedang dibuka; selain itu pengiriman ditahan (query/sendGuard)
   userId += 1; // catatan transfer yang belum pasti milik satu pengguna, jadi tidak terbawa ke tes berikutnya
   useAuthStore.setState({ status: 'signedIn', user: { userId } });
+  usePreferencesStore.setState({ hideBalances: false, isHideKnown: true });
   useAccountStore.setState({
     status: 'ready', activeAccountId: 1, activePaperRunId: 11, activeRunNumber: 1, accountLabel: 'Akun simulasi utama',
   });
@@ -81,6 +83,22 @@ test('jumlah di atas kas yang bisa ditarik ditolak di layar, tanpa permintaan ke
   expect(screen.queryByRole('button', SEND)).toBeNull();
   expect(server.sent).toHaveLength(0);
   expect(globalThis.fetch).toHaveBeenCalledTimes(before);
+});
+
+test('saldo disembunyikan: kas, riwayat, dan pesannya tanpa angka; jumlah yang diketik tetap terbaca', async () => {
+  usePreferencesStore.setState({ hideBalances: true });
+  fakeServer({ reads: { '/cash': cashOf('500000.00'), '/transfers': { data: [{ ...done, amount: '250000.00' }] } } });
+  const user = userEvent.setup();
+  await renderInApp(<FundsFlow />);
+  expect(await screen.findByText('Bisa ditarik Rp•••••••')).toBeOnTheScreen();
+  await user.type(screen.getByLabelText('Jumlah uang virtual'), '900000');
+
+  expect(screen.getByLabelText('Jumlah uang virtual')).toHaveDisplayValue('900.000');
+  expect(screen.getByText('Kas yang bisa ditarik tidak cukup untuk jumlah ini')).toBeOnTheScreen();
+  expect(screen.queryByText(/500\.000|250\.000/)).toBeNull();
+  expect(screen.queryByLabelText(/500\.000|250\.000/)).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Tampilkan saldo' }));
+  expect(screen.getByText('Bisa ditarik Rp500.000,00')).toBeOnTheScreen();
 });
 
 test('server sibuk: pesannya tampil, tombol tetap bisa dipakai, dan tidak ada catatan yang tertinggal', async () => {

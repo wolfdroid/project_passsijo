@@ -86,7 +86,7 @@ Tab aktif hanya **Beranda** dan **Investasi** (guide §6.1). Riset, Komunitas, d
 | 26 | Merapikan susunan tampilan | Semua layar | Selesai (23 Des), belum dites di HP. Sudah dicek di browser. |
 | 27 | Firebase sebagai backend sementara di mode dev | — | Selesai (23 Des). Data contoh, aturan, dan pembacaan sudah dicek ke proyek Firebase asli. |
 | 28 | Fungsi dari materi guide yang belum ada di app | Guide §12.8 | Selesai (23 Des) kecuali peta, belum dites di HP dan unggah gambar belum dites ke backend asli. Sudah dicek di browser memakai server tiruan. |
-| 29 | Tes layar dan konfigurasi build | Guide S7.02–S7.05 | Selesai (23 Des). APK belum pernah dibuat, karena butuh akun Expo pemilik (`docs/BUILD.md`). |
+| 29 | Tes layar dan konfigurasi build | Guide S7.02–S7.05 | Selesai (23 Des). APK `preview` pertama dibuat 28 Des di akun Expo pemilik; terpasang dan terbuka di emulator, belum dicoba di HP (`docs/BUILD.md`). |
 
 ## 6. Tahapan berikutnya
 
@@ -252,7 +252,7 @@ FlatList untuk daftar, tidak ada hex di luar `theme/`. Endpoint di bawah sudah a
    postingan yang masih ditinjau moderator ("Hanya Anda yang bisa melihat …").
 2. Kartu postingan: penulis, waktu relatif, "diedit", isi, chip saham (tap → Detail saham), Suka (n), Balas (n), Laporkan.
 3. C2: detail + balasan; balasan yang disembunyikan moderator tampil sebagai teks keterangan, bukan isinya.
-4. C2b/C4: tulis balasan/postingan, batas 1.000 karakter dengan penghitung, catatan privasi, tautkan saham.
+4. C2b/C4: tulis balasan/postingan, batas 3.000 karakter (sama dengan web, 28 Des 2026) dengan penghitung, catatan privasi, tautkan saham.
    POST memakai Idempotency-Key bila backend memintanya; tidak ada kirim ulang otomatis.
 5. C3: lembar alasan laporan (Spam atau iklan, Menjanjikan untung pasti, Menyerang pribadi …) → C3b toast.
 6. Tombol "Ikuti": endpoint `PUT|DELETE /profiles/{handle}/follow` **ternyata ada** (dicek ulang 18 Des); dipasang di Detail postingan.

@@ -5,7 +5,7 @@ import { normalizeUser } from './authContract.js';
  * and how its answer is read. No React, no network, no store.
  *
  *   request   { username, password, email }  (additionalProperties: false)
- *     username  ^[a-z0-9._]{3,50}$           (the server trims and lower-cases first; this client does NOT: it asks the user to type a valid name)
+ *     username  ^[a-z0-9._]{3,50}$           (the server trims and lower-cases first; the form does the same while the user types: tidyUsername)
  *     email     an e-mail address, at most 400 characters (the server trims and lower-cases)
  *     password  1..200 characters and at most 72 bytes (bcrypt); the MINIMUM LENGTH is the server's (PASSWORD_MIN_LENGTH, 15 by default),
  *               so this client does not repeat it (decision D-02): a too-short password is answered by the server
@@ -24,8 +24,11 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Bytes of a text in UTF-8 (the server's limit is in bytes). */
 export const byteLength = (text) => new TextEncoder().encode(text).length;
 
+/** A username while it is typed: small letters, no spaces at its ends. The same as the server makes of it, and as the phone app does. */
+export const tidyUsername = (text) => text.toLowerCase().trim();
+
 /**
- * What is wrong with a username as typed: `null` when it is fine, else 'required' | 'pattern'. Nothing is changed (no trim, no lower case).
+ * What is wrong with a username: `null` when it is fine, else 'required' | 'pattern'. Nothing is changed here (tidyUsername does that).
  * @param {unknown} value
  */
 export function usernameProblem(value) {

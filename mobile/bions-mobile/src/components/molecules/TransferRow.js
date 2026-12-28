@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
 import { formatTimeWib } from '../../utils/datetime';
-import { formatRupiah } from '../../utils/money';
+import { formatRupiah, HIDDEN_MONEY } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 
@@ -16,9 +16,10 @@ const STATUS_COLOR = { FAILED: 'loss', REQUESTED: 'warning' };
  *
  * @param {object} props
  * @param {import('../../services/transferService').Transfer} props.transfer
+ * @param {boolean} [props.hidden=false] Nominal disembunyikan bersama saldo, juga dari label pembaca layar.
  * @returns {JSX.Element}
  */
-export default function TransferRow({ transfer }) {
+export default function TransferRow({ transfer, hidden = false }) {
   const { colors, styles } = useTheme(makeStyles);
   const isTopUp = transfer.direction === 'TOP_UP';
   const isFailed = transfer.status === 'FAILED';
@@ -34,7 +35,7 @@ export default function TransferRow({ transfer }) {
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={[title, subtitle, amountText, status].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, subtitle, hidden ? texts.balanceHidden : amountText, status].filter(Boolean).join(', ')}
     >
       <View style={[styles.circle, isFailed && styles.circleFailed]}>
         <Icon name={isTopUp ? 'plus' : 'minus'} size={20} color={isFailed ? colors.loss : colors.primaryInk} />
@@ -43,7 +44,7 @@ export default function TransferRow({ transfer }) {
         <View style={styles.line}>
           <AppText>{title}</AppText>
           <AppText variant="bodyStrong" color={isFailed ? colors.ink3 : colors.ink} fit>
-            {amountText}
+            {hidden ? HIDDEN_MONEY : amountText}
           </AppText>
         </View>
         <View style={styles.line}>

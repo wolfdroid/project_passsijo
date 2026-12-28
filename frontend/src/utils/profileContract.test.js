@@ -106,6 +106,7 @@ describe('the profile form', () => {
 
   it('a bio has at most 500 characters', () => {
     expect(check({ bio: 'a'.repeat(500) }).errors).toEqual({});
+    expect(check({ bio: '😀'.repeat(500) }).errors).toEqual({}); // 500 characters for the server too
     expect(check({ bio: 'a'.repeat(501) }).errors.bio).toMatch(/terlalu panjang/);
   });
 });

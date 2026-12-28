@@ -26,6 +26,7 @@ import DetailCard, { DetailRow } from './DetailCard';
  * @param {boolean} [props.isLoading=false] Estimasi sedang dimuat (skeleton).
  * @param {string|null} [props.funds] Daya beli (Beli) atau saham bisa dijual (Jual) saat ini, sudah diformat.
  * @param {string|null} [props.remaining] Sisanya bila order ini diterima, sudah diformat.
+ * @param {boolean} [props.hidden=false] Daya beli dan sisanya disembunyikan; syarat order ini tetap terbaca.
  * @returns {JSX.Element}
  */
 export default function OrderReviewDetails({
@@ -38,6 +39,7 @@ export default function OrderReviewDetails({
   isLoading = false,
   funds = null,
   remaining = null,
+  hidden = false,
 }) {
   useLanguage();
   const isSell = side === 'SELL';
@@ -69,10 +71,11 @@ export default function OrderReviewDetails({
 
       <DetailCard title={texts.reviewMoneySection}>
         <DetailRow label={texts.feeEstimate} value={formatRupiah(estimate?.estimatedFees ?? null)} pending={pending} />
-        <DetailRow label={isSell ? texts.sellableLabel : texts.buyingPower} value={funds} divided />
+        <DetailRow label={isSell ? texts.sellableLabel : texts.buyingPower} value={funds} hidden={hidden && !isSell} divided />
         <DetailRow
           label={isSell ? texts.remainingSellable : texts.remainingBuyingPower}
           value={remaining}
+          hidden={hidden && !isSell}
           pending={pending}
         />
       </DetailCard>

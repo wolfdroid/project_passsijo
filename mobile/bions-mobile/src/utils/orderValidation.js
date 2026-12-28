@@ -15,13 +15,15 @@ export const PRICE_MAX_DIGITS = 9;
 export const LOTS_MAX_DIGITS = 7;
 
 /**
- * Sisakan angka saja (titik ribuan dan karakter lain dibuang). Hasil tetap string.
+ * Sisakan angka saja (titik ribuan dan karakter lain dibuang). Hasil tetap string. Sen yang ikut tertempel
+ * ("1.000.000,00") dibuang bersama komanya; kalau tidak, jumlahnya menjadi seratus kali lipat.
  * @param {string} text
  * @param {number} maxDigits
  * @returns {string}
  */
 export function onlyDigits(text, maxDigits) {
   return String(text ?? '')
+    .replace(/,\d{0,2}\s*$/, '')
     .replace(/\D/g, '')
     .replace(/^0+(?=\d)/, '')
     .slice(0, maxDigits);

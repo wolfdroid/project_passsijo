@@ -66,13 +66,14 @@ test('like label shows count and liked state, moderation states only for the aut
   assert.equal(u.postModerationState({ status: 'PUBLISHED' }), null);
 });
 
-test('compose check: body 1..1000 code points, disclosure required', () => {
+test('compose check: body 1..3000 code points and 4000 bytes, disclosure required', () => {
   assert.equal(u.countChars('😀😀'), 2, 'an emoji counts as one character, like the server');
   assert.deepEqual(u.checkCompose({ body: 'Halo', disclosure: 'Tidak memiliki saham' }), {});
   const empty = u.checkCompose({ body: '   ', disclosure: ' ' });
   assert.ok(empty.body && empty.disclosure);
-  assert.ok(u.checkCompose({ body: 'a'.repeat(1001), disclosure: 'x' }).body.includes('1.000'));
-  assert.deepEqual(u.checkCompose({ body: 'a'.repeat(1000), disclosure: 'x' }), {});
+  assert.ok(u.checkCompose({ body: 'a'.repeat(3001), disclosure: 'x' }).body.includes('3.000'));
+  assert.deepEqual(u.checkCompose({ body: 'a'.repeat(3000), disclosure: 'x' }), {});
+  assert.ok(u.checkCompose({ body: '😀'.repeat(1001), disclosure: 'x' }).body, '4004 bytes');
 });
 
 test('profile check mirrors server handle rules', () => {
@@ -82,6 +83,9 @@ test('profile check mirrors server handle rules', () => {
   assert.ok(u.checkProfile({ handle: 'admin_budi', displayName: 'Budi' }).handle.includes('resmi'));
   assert.ok(u.checkProfile({ handle: 'mybionsx', displayName: 'Budi' }).handle, 'reserved part anywhere');
   assert.ok(u.checkProfile({ handle: 'budi_1', displayName: '  ' }).displayName);
+  assert.ok(u.checkProfile({ handle: 'budi_1', displayName: '😀'.repeat(21) }).displayName, '84 bytes > 80');
+  assert.ok(u.checkProfile({ handle: 'budi_1', displayName: 'Budi', bio: 'a'.repeat(501) }).bio);
+  assert.equal(u.tidyHandle(' @Budi_1 '), 'budi_1');
 });
 
 test('report reasons map to API codes; private data goes as OTHER with detail', () => {
@@ -95,7 +99,7 @@ test('report reasons map to API codes; private data goes as OTHER with detail', 
     'IMPERSONATION',
     'OTHER',
   ];
-  for (const reason of u.REPORT_REASONS) assert.ok(codes.includes(reason.code), reason.code);
+  assert.deepEqual(new Set(u.REPORT_REASONS.map((reason) => reason.code)), new Set(codes), 'every reason the web has');
   const privacy = u.REPORT_REASONS.find((reason) => reason.key === 'privacy');
   assert.deepEqual([privacy.code, privacy.detail], ['OTHER', 'Membagikan data pribadi']);
 });

@@ -26,7 +26,9 @@ Karena package-nya berbeda, app-app itu bisa terpasang bersama. Yang mengaturnya
 
 ## 3. Variabel untuk EAS
 
-File `.env` tidak ikut terkirim ke EAS. Isi di expo.dev → proyek → Environment variables, untuk lingkungan `preview` atau `production`:
+Yang dikirim ke EAS hanya folder app ini, tanpa file `.env`. Yang mengaturnya `.easignore` di akar repo; **jangan dihapus**: tanpa file itu EAS mengemas seluruh folder repo, termasuk `LOCAL-CONTAINERS.md` dan semua `.env` di komputer Anda (diperiksa 28 Des 2026 dengan eas-cli 28.5.0).
+
+Isi variabelnya di expo.dev → proyek → Environment variables, untuk lingkungan `preview` atau `production`:
 
 | Profil | Variabel |
 | --- | --- |
@@ -47,13 +49,14 @@ npm run test:jest
 npx expo install --check
 npx expo-doctor
 npx eas-cli@28.5.0 login
-npx eas-cli@28.5.0 build:configure
+npx eas-cli@28.5.0 env:list preview
 npx eas-cli@28.5.0 build --platform android --profile preview
 ```
 
 - Versi EAS ditetapkan di `eas.json` (`cli.version`); versi lain ditolak. Ganti di kedua tempat sekaligus.
-- `build:configure` tidak bisa menulis ID proyek sendiri, karena ada `app.config.js`. Salin nilai yang ditampilkannya ke `app.json`: `expo.extra.eas.projectId`.
-- Perintah terakhir berjalan di server Expo dan memakai kuota build akun itu.
+- Proyeknya sudah dibuat di akun Expo pemilik (28 Des 2026); ID dan pemiliknya ada di `app.json`. Akun lain memakai `npx eas-cli@28.5.0 init` untuk membuat proyeknya sendiri.
+- Kunci tanda tangan Android disimpan di akun Expo itu. Pembaruan app harus memakai kunci yang sama, jadi jangan dihapus.
+- Perintah terakhir berjalan di server Expo dan memakai kuota build akun itu. Build pertama selesai dalam 20 menit; tautan unduhnya berlaku 14 hari.
 
 ### Di komputer sendiri (Gradle)
 

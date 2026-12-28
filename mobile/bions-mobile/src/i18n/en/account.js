@@ -80,8 +80,7 @@ export const accountTexts = {
   settingsCompactRows: 'Compact rows',
   settingsCompactRowsHelp: 'Stocks, orders and holdings closer together, on this phone only',
   settingsHideBalance: 'Hide balances',
-  settingsHideBalanceHelp:
-    'Balances on Home and Portfolio close again each time you leave the screen',
+  settingsHideBalanceHelp: 'The same as the eye button, and also used on the website',
   settingsPrefsError: 'The display settings could not be loaded',
   settingsInApp: 'Notifications',
   settingsEmail: 'Email',
@@ -192,6 +191,7 @@ export const accountTexts = {
     orderExpiredBody: 'The order was not filled before the session ended',
   },
   registerNote: 'After you sign up, we email you a code to make sure this device is yours',
+  registerAgree: 'I agree to the Terms of service and the Privacy policy',
   registerButton: 'Sign up',
   registerSending: 'Signing up…',
   registerFailed: 'The sign-up did not work',

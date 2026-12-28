@@ -63,5 +63,7 @@ export const labelTexts = {
     privacy: 'Membagikan data pribadi',
     misleading: 'Informasi menyesatkan',
     manipulation: 'Ajakan menggoreng saham',
+    insider: 'Dugaan informasi orang dalam',
+    impersonation: 'Meniru orang lain',
   },
 };

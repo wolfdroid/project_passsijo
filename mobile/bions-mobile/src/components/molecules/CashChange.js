@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { texts } from '../../i18n/texts';
 import { radius, space, useTheme } from '../../theme';
-import { formatRupiah } from '../../utils/money';
+import { formatRupiah, HIDDEN_MONEY } from '../../utils/money';
 import AppText from '../atoms/AppText';
 import Icon from '../atoms/Icon';
 import Skeleton from '../atoms/Skeleton';
@@ -15,28 +15,29 @@ import Skeleton from '../atoms/Skeleton';
  * @param {string} props.afterLabel
  * @param {string|null} props.after Null: belum ada jumlah, tampil "—".
  * @param {boolean} [props.isLoading=false]
+ * @param {boolean} [props.hidden=false] Saldo disembunyikan, juga dari label pembaca layar.
  * @returns {JSX.Element}
  */
-export default function CashChange({ beforeLabel, before, afterLabel, after, isLoading = false }) {
+export default function CashChange({ beforeLabel, before, afterLabel, after, isLoading = false, hidden = false }) {
   const { colors, styles, layoutScale } = useTheme(makeStyles);
   // Dengan teks besar, dua jumlah tidak muat sebaris tanpa terpotong, jadi disusun ke bawah.
   const stacked = layoutScale > 1.1;
   return (
     <View style={[styles.box, stacked && styles.stacked]}>
-      <Column label={beforeLabel} value={formatRupiah(before)} isLoading={isLoading} stacked={stacked} />
+      <Column label={beforeLabel} value={formatRupiah(before)} isLoading={isLoading} hidden={hidden} stacked={stacked} />
       {stacked ? null : <Icon name="caret-right" size={16} color={colors.ink3} />}
-      <Column label={afterLabel} value={formatRupiah(after)} isLoading={isLoading} stacked={stacked} />
+      <Column label={afterLabel} value={formatRupiah(after)} isLoading={isLoading} hidden={hidden && after !== null} stacked={stacked} />
     </View>
   );
 }
 
-function Column({ label, value, isLoading, stacked }) {
+function Column({ label, value, isLoading, hidden, stacked }) {
   const { colors, styles } = useTheme(makeStyles);
   return (
     <View
       style={[styles.column, !stacked && styles.half]}
       accessible
-      accessibilityLabel={`${label}: ${value ?? texts.notAvailable}`}
+      accessibilityLabel={`${label}: ${hidden ? texts.balanceHidden : (value ?? texts.notAvailable)}`}
     >
       <AppText variant="caption" color={colors.ink3}>
         {label}
@@ -45,7 +46,7 @@ function Column({ label, value, isLoading, stacked }) {
         <Skeleton width="90%" height={22} />
       ) : (
         <AppText variant="bodyStrong" fit>
-          {value ?? '—'}
+          {hidden ? HIDDEN_MONEY : (value ?? '—')}
         </AppText>
       )}
     </View>

@@ -18,9 +18,10 @@ import TransferRow from './TransferRow';
  * @param {object} props
  * @param {{ data: import('../../services/transferService').Transfer[] | null, error: any, isLoading: boolean,
  *   refetch: () => void }} props.query Hasil useTransfers.
+ * @param {boolean} [props.hidden=false] Nominal disembunyikan bersama saldo.
  * @returns {JSX.Element}
  */
-export default function TransferHistory({ query }) {
+export default function TransferHistory({ query, hidden = false }) {
   const { colors, styles } = useTheme(makeStyles);
   let body;
   if (!query.data && query.isLoading) {
@@ -45,7 +46,7 @@ export default function TransferHistory({ query }) {
           <AppText variant="label">{formatDayHeading(group.day, texts.historyToday)}</AppText>
         </View>
         {group.items.map((transfer) => (
-          <TransferRow key={transfer.transferId} transfer={transfer} />
+          <TransferRow key={transfer.transferId} transfer={transfer} hidden={hidden} />
         ))}
       </View>
     ));

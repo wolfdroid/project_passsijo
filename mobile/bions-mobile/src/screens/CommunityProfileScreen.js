@@ -10,7 +10,7 @@ import { texts } from '../i18n/texts';
 import { saveMyProfile } from '../services/communityService';
 import { useCommunityStore } from '../store/useCommunityStore';
 import { useTheme } from '../theme';
-import { checkProfile } from '../utils/community';
+import { checkProfile, tidyHandle } from '../utils/community';
 import { errorMessage } from '../utils/errors';
 
 /**
@@ -49,7 +49,7 @@ function ProfileForm({ navigation, route }) {
 
   async function save() {
     if (isSaving) return;
-    const input = { handle: handle.trim().toLowerCase(), displayName };
+    const input = { handle: tidyHandle(handle), displayName, bio };
     const found = checkProfile(input);
     setIssues(found);
     if (Object.keys(found).length) return;
@@ -101,6 +101,7 @@ function ProfileForm({ navigation, route }) {
         label={texts.profileBioLabel}
         value={bio}
         onChangeText={setBio}
+        error={issues.bio}
         editable={!isSaving}
       />
       <Button title={texts.profileSave} onPress={save} loading={isSaving} />

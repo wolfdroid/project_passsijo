@@ -8,6 +8,7 @@ import DetailCard, { DetailRow } from '../components/molecules/DetailCard';
 import Notice from '../components/molecules/Notice';
 import Screen from '../components/molecules/Screen';
 import TransferHero from '../components/molecules/TransferHero';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useGuardedSubmit } from '../hooks/useGuardedSubmit';
 import { useCash } from '../hooks/useOrderData';
@@ -40,6 +41,7 @@ export default function FundsReviewScreen({ navigation, route }) {
   const userId = useAuthStore((s) => s.user?.userId ?? null);
   const reloadKey = useFocusReload();
   const cash = useCash(accountId, reloadKey);
+  const { hidden, eye } = useBalanceVisibility();
   /** Run yang disetujui: bila run berganti, persetujuannya gugur dan harus dicentang lagi. */
   const [agreedRunId, setAgreedRunId] = useState(null);
 
@@ -68,7 +70,7 @@ export default function FundsReviewScreen({ navigation, route }) {
 
   return (
     <Screen
-      header={<AppHeader title={texts.reviewTransfer(direction)} onBack={() => navigation.goBack()} />}
+      header={<AppHeader title={texts.reviewTransfer(direction)} onBack={() => navigation.goBack()} rightAction={eye} />}
       fullWidth
       noBottomInset
       footer={
@@ -97,7 +99,7 @@ export default function FundsReviewScreen({ navigation, route }) {
       </View>
       {sendError ? (
         <View style={styles.padded}>
-          <Notice kind="error" title={texts.transferSendFailedTitle} body={transferErrorMessage(sendError)} />
+          <Notice kind="error" title={texts.transferSendFailedTitle} body={transferErrorMessage(sendError, hidden)} />
         </View>
       ) : null}
       <View style={styles.details}>
@@ -106,11 +108,13 @@ export default function FundsReviewScreen({ navigation, route }) {
           <DetailRow
             label={texts.cashNow}
             value={formatRupiah(cash.data?.settledCash ?? null)}
+            hidden={hidden}
             pending={!cash.data && cash.isLoading}
           />
           <DetailRow
             label={texts.cashAfterRow}
             value={formatRupiah(after)}
+            hidden={hidden}
             strong
             divided
             pending={!cash.data && cash.isLoading}

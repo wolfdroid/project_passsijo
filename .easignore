@@ -1,0 +1,26 @@
+# What `eas build` may send to Expo: only the phone app. Without this file it packs the whole repository folder, and it
+# does not know .git/info/exclude, so LOCAL-CONTAINERS.md and the .env files would go along.
+# This file replaces every .gitignore for eas, so the phone app's own rules are repeated below.
+# No slash at the end of a folder: eas compares the bare name, and `!/mobile/` would match nothing.
+/*
+!/mobile
+/mobile/*
+!/mobile/bions-mobile
+
+node_modules
+.expo
+/mobile/bions-mobile/android
+/mobile/bions-mobile/ios
+dist
+web-build
+coverage
+.env
+.env.*
+!.env.example
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+*.log

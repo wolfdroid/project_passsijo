@@ -15,6 +15,7 @@ import Screen from '../components/molecules/Screen';
 import SlideToConfirm from '../components/molecules/SlideToConfirm';
 import WhatNextSheet from '../components/molecules/WhatNextSheet';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useGuardedSubmit } from '../hooks/useGuardedSubmit';
 import { useNow } from '../hooks/useNow';
@@ -92,6 +93,7 @@ export default function ReviewOrderScreen({ navigation, route }) {
   const cash = useCash(isSell ? null : accountId, reloadKey);
   const holding = usePosition(isSell ? accountId : null, instrumentId, reloadKey);
   const buyingPower = cash.data?.buyingPower ?? null;
+  const { hidden } = useBalanceVisibility(); // tombol matanya ada di formulir
   const sellableQuantity = holding.updatedAt != null ? (holding.data?.position.sellableQuantity ?? 0) : null;
   let funds = null;
   if (!isSell) funds = formatRupiah(buyingPower);
@@ -198,13 +200,13 @@ export default function ReviewOrderScreen({ navigation, route }) {
 
       {sendError ? (
         <View style={styles.padded}>
-          <Notice kind="error" title={texts.sendFailedTitle} body={orderErrorMessage(sendError)} />
+          <Notice kind="error" title={texts.sendFailedTitle} body={orderErrorMessage(sendError, hidden)} />
         </View>
       ) : null}
 
       {isRefused ? (
         <View style={styles.padded}>
-          <Notice kind="error" title={texts.issuesTitle} body={orderErrorMessage(estimate.error)} />
+          <Notice kind="error" title={texts.issuesTitle} body={orderErrorMessage(estimate.error, hidden)} />
         </View>
       ) : null}
 
@@ -229,6 +231,7 @@ export default function ReviewOrderScreen({ navigation, route }) {
         isLoading={estimate.isLoading}
         funds={funds}
         remaining={remaining}
+        hidden={hidden}
       />
 
       <Divider kind="section" />

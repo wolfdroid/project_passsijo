@@ -17,7 +17,7 @@ import { texts } from '../i18n/texts';
 import { addMessage } from '../services/supportService';
 import { space, useTheme } from '../theme';
 import { errorMessage, isUncertainSend } from '../utils/errors';
-import { MESSAGE_MAX, supportStatus } from '../utils/support';
+import { isTooLong, MESSAGE_MAX, supportStatus } from '../utils/support';
 
 /**
  * Detail kasus bantuan: subjek, nomor kasus, status, percakapan, lalu kolom balas selama kasus masih berjalan.
@@ -55,10 +55,10 @@ export default function SupportCaseScreen({ navigation, route }) {
   }
 
   const status = supportStatus(item);
-  const length = Array.from(draft.trim()).length;
+  const isDraftLong = isTooLong(draft, MESSAGE_MAX);
 
   async function send() {
-    if (lock.current || length === 0 || length > MESSAGE_MAX) return;
+    if (lock.current || !draft.trim() || isDraftLong) return;
     lock.current = true;
     setSending(true);
     setFailure(null);
@@ -95,12 +95,12 @@ export default function SupportCaseScreen({ navigation, route }) {
         placeholder={texts.supportReplyPlaceholder}
         minHeight={48}
         editable={!isSending}
-        error={length > MESSAGE_MAX ? texts.composeBodyTooLong(MESSAGE_MAX) : null}
+        error={isDraftLong ? texts.composeBodyTooLong(MESSAGE_MAX) : null}
       />
       <Button
         title={texts.supportSend}
         onPress={send}
-        disabled={length === 0}
+        disabled={!draft.trim()}
         loading={isSending}
         loadingTitle={texts.composeSending}
       />

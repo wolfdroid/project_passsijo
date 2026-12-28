@@ -35,6 +35,9 @@ export function utf8Length(text) {
   return bytes;
 }
 
+/** Nama pengguna saat diketik: huruf kecil tanpa spasi di ujungnya, sama dengan yang disimpan server. */
+export const tidyUsername = (text) => text.toLowerCase().trim();
+
 /** @returns {string|undefined} Pesan bila sandi baru belum memenuhi syarat, untuk daftar dan ganti sandi. */
 function passwordIssue(password) {
   if (utf8Length(password) > PASSWORD_MAX_BYTES) return texts.registerPasswordLong;
@@ -53,6 +56,22 @@ export function checkRegister({ username, email, password }) {
   const weak = passwordIssue(password);
   if (weak) issues.password = weak;
   return issues;
+}
+
+/**
+ * Penolakan server (400) yang menyebut isiannya, mis. alamat email yang lolos pola longgar di atas.
+ * @param {{ code?: string, details?: Array<{ field?: string }> }} error
+ * @returns {{ username?: string, email?: string, password?: string }} Kosong bila isiannya tidak disebut.
+ */
+export function refusedFields(error) {
+  if (error?.code !== 'VALIDATION_FAILED' || !Array.isArray(error.details)) return {};
+  const rules = {
+    username: texts.registerUsernameRule,
+    email: texts.registerEmailRule,
+    password: texts.registerPasswordWeak,
+  };
+  const names = error.details.map((item) => item?.field).filter((field) => Object.hasOwn(rules, field ?? ''));
+  return Object.fromEntries(names.map((field) => [field, rules[field]]));
 }
 
 /**

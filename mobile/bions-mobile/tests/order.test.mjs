@@ -82,6 +82,8 @@ test('stepper moves by tick, snaps off-step prices, respects band edges', () => 
 
 test('input sanitising keeps strings of digits only', () => {
   assert.equal(onlyDigits('5.500', 9), '5500');
+  assert.equal(onlyDigits('1.000.000,00', 12), '1000000', 'a pasted amount does not become a hundred times larger');
+  assert.equal(onlyDigits('5.500,', 9), '5500');
   assert.equal(onlyDigits('007', 9), '7');
   assert.equal(onlyDigits('12a3', 9), '123');
   assert.equal(onlyDigits('1234567890', 9), '123456789');

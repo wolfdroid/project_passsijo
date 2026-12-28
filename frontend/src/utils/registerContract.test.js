@@ -1,18 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  PASSWORD_MAX_BYTES, byteLength, emailProblem, isRegistrationBody, normalizeRegisteredUser, passwordProblem, registrationProblems, usernameProblem,
+  PASSWORD_MAX_BYTES, byteLength, emailProblem, isRegistrationBody, normalizeRegisteredUser, passwordProblem, registrationProblems, tidyUsername, usernameProblem,
 } from './registerContract.js';
 
 const valid = { username: 'budi.sim_01', email: 'budi.sim@example.test', password: 'a-long-synthetic-test-phrase' };
 const user = { userId: 9, username: 'budi.sim_01', role: 'CUSTOMER', status: 'ACTIVE', email: 'budi.sim@example.test', emailVerified: false };
 
-describe('username (pattern ^[a-z0-9._]{3,50}$, nothing is normalized)', () => {
+describe('username (pattern ^[a-z0-9._]{3,50}$, nothing is changed by the check)', () => {
   it.each(['abc', 'a.b_c', 'budi.sim_01', 'x'.repeat(50), '0.0', '___'])('accepts %s', (name) => expect(usernameProblem(name)).toBeNull());
   it.each(['', 'ab', 'x'.repeat(51), 'Budi', 'budi sim', ' budi', 'budi ', 'budi-sim', 'budi@sim', 'bùdi', '../x'])('refuses %j', (name) => expect(usernameProblem(name)).not.toBeNull());
   it('does not trim or lower-case: an upper-case name stays an error', () => {
     expect(usernameProblem('Budi01')).toBe('pattern');
     expect(usernameProblem(' budi01')).toBe('pattern');
+    expect(tidyUsername(' Budi01 ')).toBe('budi01'); // the form does it while typing, as the server would
   });
   it('treats a non-text as missing', () => {
     for (const value of [undefined, null, 12, {}]) expect(usernameProblem(value)).toBe('required');

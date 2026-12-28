@@ -28,7 +28,12 @@
     "plugins": [
       "expo-secure-store",
       "expo-sharing",
-      ["expo-notifications", { "icon": "./assets/android-icon-monochrome.png" }],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png"
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -42,6 +47,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "4aeea58c-d7be-4197-9893-4953e3fc87b5"
+      }
+    },
+    "owner": "wolfdroid19"
   }
 }

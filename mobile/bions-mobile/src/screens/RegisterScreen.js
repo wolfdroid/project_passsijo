@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import AppText from '../components/atoms/AppText';
 import Button from '../components/atoms/Button';
 import Input from '../components/atoms/Input';
+import AgreeRow from '../components/molecules/AgreeRow';
+import LegalLinks from '../components/molecules/LegalLinks';
 import Notice from '../components/molecules/Notice';
 import PasswordRules from '../components/molecules/PasswordRules';
 import Screen from '../components/molecules/Screen';
@@ -12,7 +14,7 @@ import { register } from '../services/onboardingService';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTheme } from '../theme';
 import { errorMessage } from '../utils/errors';
-import { checkRegister } from '../utils/onboarding';
+import { checkRegister, refusedFields, tidyUsername } from '../utils/onboarding';
 
 /**
  * Daftar akun baru (Tahap 20, sebelum frame A3). Setelah server membuat pengguna, app langsung masuk dengan
@@ -26,6 +28,8 @@ export default function RegisterScreen({ navigation }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  /** Hanya untuk layar ini, seperti di web: persetujuan yang dicatat ada di langkah onboarding. */
+  const [isAgreed, setAgreed] = useState(false);
   const [issues, setIssues] = useState({});
   const [failure, setFailure] = useState(null);
   const [isSubmitting, setSubmitting] = useState(false);
@@ -36,8 +40,8 @@ export default function RegisterScreen({ navigation }) {
   useEffect(() => () => controller.current?.abort(), []);
 
   async function submit() {
-    if (isSubmitting) return;
-    const input = { username: username.trim().toLowerCase(), email: email.trim(), password };
+    if (isSubmitting || !isAgreed) return;
+    const input = { username, email: email.trim(), password };
     const found = checkRegister(input);
     setIssues(found);
     if (Object.keys(found).length) return;
@@ -59,7 +63,11 @@ export default function RegisterScreen({ navigation }) {
       if (error.name === 'AbortError') return;
       if (error.code === 'USERNAME_TAKEN') setIssues({ username: errorMessage(error, { includeReference: false }) });
       else if (error.code === 'EMAIL_TAKEN') setIssues({ email: errorMessage(error, { includeReference: false }) });
-      else setFailure(error);
+      else {
+        const refused = refusedFields(error);
+        if (Object.keys(refused).length) setIssues(refused);
+        else setFailure(error);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -72,7 +80,7 @@ export default function RegisterScreen({ navigation }) {
       <Input
         label={texts.username}
         value={username}
-        onChangeText={setUsername}
+        onChangeText={(text) => setUsername(tidyUsername(text))}
         editable={!isSubmitting && !registered.current}
         autoCapitalize="none"
         hint={texts.registerUsernameHelp}
@@ -101,9 +109,12 @@ export default function RegisterScreen({ navigation }) {
       <AppText variant="caption" color={colors.ink3}>
         {(isFirebaseBackend ? texts.firebase : texts).registerNote}
       </AppText>
+      <AgreeRow label={texts.registerAgree} checked={isAgreed} onChange={setAgreed} disabled={isSubmitting} />
+      <LegalLinks navigation={navigation} />
       <Button
         title={texts.registerButton}
         onPress={submit}
+        disabled={!isAgreed}
         loading={isSubmitting}
         loadingTitle={texts.registerSending}
       />
