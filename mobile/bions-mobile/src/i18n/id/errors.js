@@ -20,7 +20,7 @@ export const errorTexts = {
   issueValueOverMax: (value, max) => `Nilai order ${value} melebihi batas ${max} per order`,
   issueOverMax: (max) => `Nilai order melebihi batas ${max} per order`,
   issueValueOverPower: (value, power) => `Nilai order ${value} melebihi daya beli ${power}`,
-  issueNothingToSell: 'Belum ada saham yang bisa dijual. Saham baru bisa dijual setelah settle.',
+  issueNothingToSell: 'Belum ada saham yang bisa dijual. Saham yang ditahan order jual lain tidak dihitung.',
   issueSellableLots: (lots) => `Saham yang bisa dijual hanya ${lots} lot`,
   issueHoldOverPower: (required, available) =>
     `Dana yang perlu ditahan ${required}, termasuk biaya, melebihi daya beli ${available}`,

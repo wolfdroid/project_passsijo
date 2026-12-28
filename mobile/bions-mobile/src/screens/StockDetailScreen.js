@@ -20,6 +20,7 @@ import SegmentedControl from '../components/molecules/SegmentedControl';
 import StockSummary from '../components/molecules/StockSummary';
 import TodayStats from '../components/molecules/TodayStats';
 import Toast from '../components/molecules/Toast';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useFocusReload } from '../hooks/useFocusReload';
 import { useWatchlists } from '../hooks/useHomeData';
 import { useNow } from '../hooks/useNow';
@@ -71,6 +72,7 @@ export default function StockDetailScreen({ navigation, route }) {
   const bars = useBars(instrumentId, period, reloadKey);
   const session = useTodaySession();
   const holding = usePosition(accountId, instrumentId, reloadKey);
+  const balance = useBalanceVisibility();
   const watchlists = useWatchlists(reloadKey);
   const toggle = useWatchlistToggle(watchlists, instrumentId, (watchlistId) =>
     navigation.popTo('Main', { screen: 'Invest', params: { tab: 'market', list: 'watchlist', watchlistId } }),
@@ -278,7 +280,12 @@ export default function StockDetailScreen({ navigation, route }) {
         </TodayStats>
 
         {holding.data ? (
-          <PositionSummary position={holding.data.position} holding={holding.data.holding} />
+          <PositionSummary
+            position={holding.data.position}
+            holding={holding.data.holding}
+            hidden={balance.hidden}
+            onToggleHidden={balance.toggle}
+          />
         ) : null}
 
         <LearnTiles

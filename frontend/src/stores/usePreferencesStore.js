@@ -11,7 +11,7 @@ import { LANGUAGES } from '../i18n/translate.js';
  *   language       'id' | 'en'                   the language of the screens (src/i18n). Default 'id'. For a signed-in user
  *                                                the server keeps all four too (src/app/usePreferenceSync.js).
  *   compactLayout  boolean
- *   maskBalances   boolean                       hide the balances of Beranda and Portofolio
+ *   maskBalances   boolean                       hide the balances on every page with the eye button
  *
  * Nothing else is stored, so no token, profile, account, order or portfolio data can end up in the browser.
  * Data read back from storage is untrusted: every field is validated and anything invalid falls back to its default.

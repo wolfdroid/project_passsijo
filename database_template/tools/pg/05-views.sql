@@ -124,11 +124,11 @@ JOIN (SELECT o.paper_run_id, o.instrument_id, SUM(CASE WHEN o.side = 'BUY' THEN 
       GROUP BY o.paper_run_id, o.instrument_id) f ON f.paper_run_id = ps.paper_run_id AND f.instrument_id = ps.instrument_id
 WHERE f.lembar <> ps.total_quantity
 UNION ALL
-SELECT 'RESERVASI_JUAL_MELEBIHI_SETTLE', 'BNS_POSITION', CAST(ps.position_id AS VARCHAR(60)), 'Dicadangkan ' || CAST(r.lembar AS VARCHAR(60)) || ' dari ' || CAST(ps.settled_quantity AS VARCHAR(60)) || ' lembar settle'
+SELECT 'RESERVASI_JUAL_MELEBIHI_SAHAM', 'BNS_POSITION', CAST(ps.position_id AS VARCHAR(60)), 'Dicadangkan ' || CAST(r.lembar AS VARCHAR(60)) || ' dari ' || CAST(ps.total_quantity AS VARCHAR(60)) || ' lembar'
 FROM bns_position ps
 JOIN (SELECT position_id, SUM(reserved_quantity) AS lembar FROM bns_order_reservation
       WHERE status = 'ACTIVE' AND position_id IS NOT NULL GROUP BY position_id) r ON r.position_id = ps.position_id
-WHERE r.lembar > ps.settled_quantity
+WHERE r.lembar > ps.total_quantity
 UNION ALL
 -- Daya beli (pasal 9.1 panduan): kas settle - dana dicadangkan order beli - utang beli belum settle - penarikan yang masih diproses
 SELECT 'DAYA_BELI_NEGATIF', 'BNS_PAPER_RUN', CAST(x.paper_run_id AS VARCHAR(60)),

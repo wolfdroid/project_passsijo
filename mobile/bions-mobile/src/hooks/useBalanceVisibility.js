@@ -4,8 +4,8 @@ import { usePreferencesStore } from '../store/usePreferencesStore';
 import { useUiStore } from '../store/useUiStore';
 
 /**
- * Tampilan saldo untuk layar yang menampilkan kekayaan pengguna (Beranda, Portofolio, Order). Bila pengaturan
- * "Sembunyikan saldo" menyala, saldo ditutup lagi setiap kali layarnya ditinggalkan.
+ * Tampilan saldo untuk layar yang menampilkan kekayaan pengguna (Beranda, Portofolio, Order, Detail saham). Bila
+ * pengaturan "Sembunyikan saldo" menyala, saldo ditutup lagi setiap kali layarnya ditinggalkan.
  *
  * @returns {{ hidden: boolean, toggle: () => void }}
  */

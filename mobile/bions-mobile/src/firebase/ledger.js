@@ -144,7 +144,7 @@ function holdingsOf(user, now) {
   const holdings = new Map();
   let realized = 0n;
   for (const order of filledOrders(user)) {
-    const item = holdings.get(order.instrumentId) ?? { instrumentId: order.instrumentId, symbol: order.symbol, quantity: 0, settled: 0, soldPending: 0, cost: 0n, pending: [] };
+    const item = holdings.get(order.instrumentId) ?? { instrumentId: order.instrumentId, symbol: order.symbol, quantity: 0, settled: 0, cost: 0n, pending: [] };
     const settled = isSettled(order, now);
     if (order.side === 'BUY') {
       item.quantity += order.quantity;
@@ -156,7 +156,6 @@ function holdingsOf(user, now) {
       item.cost -= cost;
       item.quantity -= order.quantity;
       if (settled) item.settled -= order.quantity;
-      else item.soldPending += order.quantity;
     }
     if (!settled) item.pending.push({ side: order.side, quantity: order.quantity, grossValue: order.fill.value, dueAt: order.fill.dueAt });
     holdings.set(order.instrumentId, item);
@@ -165,7 +164,7 @@ function holdingsOf(user, now) {
     item.reserved = (user.orders ?? [])
       .filter((order) => OPEN.includes(order.status) && order.side === 'SELL' && order.instrumentId === item.instrumentId)
       .reduce((sum, order) => sum + order.quantity, 0);
-    item.sellable = Math.max(0, item.settled - item.soldPending - item.reserved);
+    item.sellable = Math.max(0, item.quantity - item.reserved);
   }
   return { holdings: [...holdings.values()].filter((item) => item.quantity > 0 || item.pending.length > 0), realized };
 }

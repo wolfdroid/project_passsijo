@@ -323,7 +323,7 @@ Relasi utama (seluruh 216 relasi ada di `docs/erd-v1.1/relationships.csv` dan di
 | Deployment ini hanya untuk akun simulasi | `ck_bns_investment_account_account_mode` (`account_mode IN ('PAPER')`) | Akun simulasi tidak boleh diubah menjadi akun uang sungguhan |
 | Username login unik | `uq_bns_app_users_username` | Satu identitas login per pengguna |
 | Reservasi menunjuk tepat satu sasaran | `ck_bns_order_reservation_target` | Order BELI mencadangkan kas, order JUAL mencadangkan saham; tidak boleh keduanya |
-| Saham settle ≤ total saham | `ck_bns_position_qty` | Saham yang belum settle tidak boleh dihitung bisa dijual |
+| Saham settle ≤ total saham | `ck_bns_position_qty` | Saham yang sudah settle tidak mungkin lebih banyak dari saham yang dimiliki |
 | Status order hanya dari daftar resmi | `ck_bns_trade_order_status` | Mencegah status liar seperti `DONE`; mengikuti 9 status v1.1 |
 | Kebijakan kas simulasi | `ck_bns_paper_run_cash_availability_policy` (`SETTLED_ONLY`) | Hasil jual tidak bisa dipakai membeli atau ditarik sebelum settlement |
 | Transfer gagal tidak punya jurnal | `ck_bns_paper_transfer_outcome` | Transfer gagal tidak boleh menggerakkan kas |
@@ -348,7 +348,7 @@ Lima aturan lintas tabel baru di `bns_cek_validasi` (total sekarang 22 aturan):
 | `EKSEKUSI_TANPA_JURNAL` | Ada eksekusi (fill) yang tidak punya jurnal TRADE |
 | `JURNAL_TANPA_SUMBER` | Jurnal POSTED bertipe TRADE, SETTLEMENT, atau TRANSFER yang tidak dipakai oleh eksekusi, settlement, atau transfer mana pun |
 | `POSISI_BEDA_EKSEKUSI` | Jumlah saham di posisi tidak sama dengan beli − jual dari eksekusi |
-| `RESERVASI_JUAL_MELEBIHI_SETTLE` | Saham yang ditahan order JUAL aktif lebih besar dari saham yang sudah settle |
+| `RESERVASI_JUAL_MELEBIHI_SAHAM` | Saham yang ditahan order JUAL aktif lebih besar dari saham yang dimiliki |
 | `DAYA_BELI_NEGATIF` | Kas settle dikurangi hold, utang beli, dan penarikan yang menunggu menjadi negatif |
 
 ## Peta fitur → tabel → query

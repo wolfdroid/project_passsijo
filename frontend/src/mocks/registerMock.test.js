@@ -106,7 +106,7 @@ describe('signing in after registering (the rest of the mock authentication find
     const asked = await login('budi.sim_01', PASSWORD);
     expect(asked.status).toBe(202);
     expect(asked.data).toMatchObject({ status: 'CODE_REQUIRED', purpose: 'NEW_DEVICE_SIGN_IN', method: 'EMAIL' });
-    expect(asked.data.sentTo).toMatch(/^b\*+@example\.test$/);
+    expect(asked.data.sentTo).toBe('b***@e***.test');
 
     const verified = await client.post('/auth/login/verify', { challengeId: asked.data.challengeId, code: MOCK_ONLY_VERIFICATION_CODE });
     expect(verified.status).toBe(200);

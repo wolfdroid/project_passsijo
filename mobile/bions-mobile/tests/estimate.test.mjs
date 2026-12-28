@@ -91,7 +91,7 @@ test('estimate 409 details map to messages', () => {
     orderErrorMessage({ status: 409, code: 'INSUFFICIENT_SHARES', details: { required: 500, available: 300 } }),
     'Saham yang bisa dijual hanya 3 lot',
   );
-  assert.match(orderErrorMessage({ status: 409, code: 'INSUFFICIENT_SHARES', details: { required: 100, available: 0 } }), /setelah settle/);
+  assert.match(orderErrorMessage({ status: 409, code: 'INSUFFICIENT_SHARES', details: { required: 100, available: 0 } }), /ditahan order jual lain/);
 });
 
 test('fillsValue: average fill price from fills when the server sends no filledValue', () => {

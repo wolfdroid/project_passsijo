@@ -272,6 +272,20 @@ export const executionRepository = {
     return result.rows[0]?.STATUS ?? null;
   },
 
+  /** Shares of one instrument bought in a run whose purchase has not settled, without one settlement. */
+  async sumWaitingBuys(connection, { paperRunId, instrumentId, exceptSettlementId }) {
+    const result = await connection.execute(
+      `SELECT NVL(SUM(f.quantity), 0) AS quantity
+         FROM bns_trade_settlement st
+         JOIN bns_execution_fill f ON f.fill_id = st.fill_id
+         JOIN bns_trade_order o ON o.order_id = f.order_id
+        WHERE o.paper_run_id = :paperRunId AND o.instrument_id = :instrumentId AND o.side = 'BUY'
+          AND st.status <> 'SETTLED' AND st.trade_settlement_id <> :exceptSettlementId`,
+      { paperRunId, instrumentId, exceptSettlementId },
+    );
+    return toCount(result.rows[0].QUANTITY);
+  },
+
   async markSettled(connection, { settlementId, journalId, now }) {
     await connection.execute(
       `UPDATE bns_trade_settlement

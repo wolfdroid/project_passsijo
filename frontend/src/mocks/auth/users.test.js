@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeProfile, normalizeUser } from '../../utils/authContract.js';
 import { user as businessUser } from '../data/index.js';
 import { DEVICE_STATUSES } from './constants.js';
-import { MOCK_USERS, findMockUserById, findMockUserByUsername, maskEmail, toProfileResponse, toUserResponse } from './users.js';
+import { MOCK_USERS, findMockUserById, findMockUserByUsername, toProfileResponse, toUserResponse } from './users.js';
 
 const byName = (name) => findMockUserByUsername(name);
 
@@ -120,17 +120,5 @@ describe('answers in the shape of the contract', () => {
 
   it('a non-staff profile never has staff roles', () => {
     expect(toProfileResponse({ ...byName('raka_demo'), staffRoles: [{ code: 'ADMIN', expiresAt: null }] }).staffRoles).toEqual([]);
-  });
-});
-
-describe('maskEmail (like the backend)', () => {
-  it.each([
-    ['budi.sim@example.com', 'b*******@example.com'],
-    ['raka.demo@example.test', 'r********@example.test'],
-    ['ab@example.test', 'a***@example.test'],
-    ['@example.test', '***'],
-    ['no-at-sign', '***'],
-  ])('%s -> %s', (email, expected) => {
-    expect(maskEmail(email)).toBe(expected);
   });
 });

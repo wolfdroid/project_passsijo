@@ -25,7 +25,7 @@ What is built so far:
 - A synthetic price feed: a daily bar (reference price and price limits) and a new quote every 5 seconds during trading sessions.
 - Order life cycle: queued orders are sent when their session opens, then acknowledged; DAY orders that did not fill expire after the close.
 - Matching: orders fill against the synthetic quotes (buy at the ask, sell at the bid), in parts when liquidity is short, with fees, a balanced journal and a position update.
-- T+2 settlement at 08:00 WIB on the due day: bought shares become sellable, sale money becomes spendable.
+- T+2 settlement at 08:00 WIB on the due day: purchases are paid, sale money becomes spendable.
 - An outbox dispatcher with leases and claim versions, and catch-up after a crash or restart.
 
 **Slice B3: hardening**
@@ -348,7 +348,7 @@ Money from sales that have not settled yet is shown, but cannot be spent or with
 2. The instrument must be active and not suspended.
 3. The quantity must be a multiple of the lot (100 shares).
 4. The price must sit on a valid price step (for example Rp25 above Rp5,000) and inside the daily limits around the reference price.
-5. **BUY:** value plus estimated buy fees is held from buying power. The fees come from the newest `SIM-FEE` version already in force when the order is placed: v1 (0.15% for a buy) until 31 December 2026, v2 (0.13%) from 1 January 2027. The order keeps that schedule for all its fills. **SELL:** settled, unheld shares are held.
+5. **BUY:** value plus estimated buy fees is held from buying power. The fees come from the newest `SIM-FEE` version already in force when the order is placed: v1 (0.15% for a buy) until 31 December 2026, v2 (0.13%) from 1 January 2027. The order keeps that schedule for all its fills. **SELL:** owned, unheld shares are held, also shares bought today ([0014](../docs/decisions/0014-sell-on-the-day-you-buy.md)).
 6. During trading phases the order is `PENDING_ACK`; outside them it is `QUEUED` for the next trading day.
 7. The order, its events, the hold, an outbox event and the request receipt are saved together.
 
@@ -398,7 +398,7 @@ Each fill also writes its fee lines, updates the position (average cost), lowers
 
 | Side | Debit | Credit | Effect |
 | --- | --- | --- | --- |
-| BUY | PAYABLE | SETTLED_CASH | Bought shares become sellable |
+| BUY | PAYABLE | SETTLED_CASH | The purchase is paid; bought shares still owned count as settled |
 | SELL | SETTLED_CASH | RECEIVABLE | Sale money can be spent or withdrawn |
 
 **Outbox.** Events are claimed in a short transaction with `FOR UPDATE SKIP LOCKED`, a lease (`OUTBOX_LEASE_SECONDS`) and a `claim_version`. The handler runs outside the transaction. The result is saved only when the `claim_version` still matches, so a worker whose lease ran out cannot overwrite the worker that took over. Failures wait 2, 4, 8 … up to 300 seconds; after `OUTBOX_MAX_ATTEMPTS` the event becomes `DEAD`. A claim counts as an attempt: when a worker stops during the last allowed attempt (lease over, no result), the event becomes `DEAD` with `LEASE_EXPIRED` instead of being claimed again forever.
@@ -781,7 +781,7 @@ E1 adds one table, `bns_push_registration`, and columns on `bns_device` (`client
 1. **Password.** Unchanged (see 6). A wrong password never reaches the code step.
 2. **Device.** In one transaction: find the device by its key, or add it as `PENDING`. A `REVOKED` device gets `403 DEVICE_REVOKED` (a browser also loses its cookie). A customer on a `TRUSTED` device gets the tokens at once (200).
 3. **Code.** Otherwise (a new device, or any staff sign-in): `403 VERIFICATION_UNAVAILABLE` without an e-mail address, `429 TOO_MANY_CODES` after `SIGN_IN_CODES_PER_15_MIN` (5) codes. An older pending code of the device is canceled. The challenge row stores the SHA-256 of a random challenge id and the SHA-256 of "challenge id : code", never the code.
-4. **E-mail.** After the commit the code is e-mailed at once (not through the outbox, which would have to store it). The subject never contains the code. If sending fails, the challenge is canceled and the answer is `503 CODE_NOT_SENT`. Otherwise `202` with `challengeId`, `purpose`, the masked address (`b*******@example.com`), `expiresAt` (`SIGN_IN_CODE_TTL_SECONDS`, 600) and `attemptsLeft: 5`.
+4. **E-mail.** After the commit the code is e-mailed at once (not through the outbox, which would have to store it). The subject never contains the code. If sending fails, the challenge is canceled and the answer is `503 CODE_NOT_SENT`. Otherwise `202` with `challengeId`, `purpose`, the masked address (`b***@e***.com`), `expiresAt` (`SIGN_IN_CODE_TTL_SECONDS`, 600) and `attemptsLeft: 5`.
 5. **Verify.** `POST /auth/login/verify` with `challengeId`, `code` and the same device key (body for MOBILE, cookie for WEB). The row is locked, so two tries at once run one after the other. A challenge of another device is `401 CODE_CHALLENGE_INVALID`; an old, used or canceled one `CODE_CHALLENGE_ENDED`; a late one `CODE_EXPIRED`. A wrong code is counted (`CODE_INVALID` with `attemptsLeft`); the fifth wrong code fails the challenge (`TOO_MANY_ATTEMPTS`, audited as `SIGN_IN_CODE_FAILED`). A right code, in one transaction: the challenge is `VERIFIED`, the device `TRUSTED`, the e-mail address verified (first time only), and the session starts with `mfa_verified_at`. A new device is audited (`DEVICE_TRUSTED`) and gets an outbox event `security.new_device`.
 6. **Notice.** The worker turns that event into `NEW_DEVICE_SIGN_IN` (category `SECURITY`, a required notice on `IN_APP`, `PUSH` and `EMAIL`; the `SECURITY` switches are locked on, so the e-mail copy cannot be turned off) with the link `/settings/devices`, so the owner hears about it even when someone else had the password and the mailbox.
 

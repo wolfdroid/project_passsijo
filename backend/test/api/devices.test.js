@@ -26,7 +26,7 @@ describe('new-device sign-in', () => {
       challengeId: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       purpose: 'NEW_DEVICE_SIGN_IN',
       method: 'EMAIL',
-      sentTo: 'b***@bions.test',
+      sentTo: 'b***@b***.test',
       expiresAt: '2026-12-02T03:10:10.000Z',
       attemptsLeft: 5,
     });

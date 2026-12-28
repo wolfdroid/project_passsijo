@@ -1,7 +1,7 @@
 /**
  * Slice B2 against real Oracle: the whole trading loop with the background worker.
  *
- *   buy -> fill -> (not sellable yet) -> T+2 settlement -> sell -> fill -> T+2 settlement -> withdraw
+ *   buy -> fill -> (sellable at once) -> T+2 settlement -> sell -> fill -> T+2 settlement -> withdraw
  *
  * plus partial fill + cancel, queued order activation, DAY expiry, no double fills or settlements,
  * the outbox lease/fencing rules, and balanced books at the end.
@@ -27,6 +27,7 @@ import { apiClient, createOracleTestApp, describeOracle, newCustomer, openPaperA
 import { signIn } from '../helpers/signIn.js';
 
 const BNSA = 1;
+const BMDK = 2;
 const SURY = 5;
 const DATASET = '2';
 
@@ -194,11 +195,17 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(Number(c.buyingPower)).toBeCloseTo(100000000 - Number(buyCost), 2);
   });
 
-  test('bought shares are owned but not sellable before settlement (TRADE-03, TRADE-04)', async () => {
-    expect(await position('BNSA')).toMatchObject({ totalQuantity: 100, settledQuantity: 0, sellableQuantity: 0 });
+  test('bought shares can be sold before settlement, but never twice (TRADE-03, decision 0014)', async () => {
+    const bought = await position('BNSA');
+    expect(bought).toMatchObject({ totalQuantity: 100, settledQuantity: 0, sellableQuantity: 100 });
     const bar = await limitsFor(BNSA, day.sessionId);
-    const sell = await place({ instrumentId: BNSA, side: 'SELL', quantity: 100, limitPrice: money(bar.lowerMinor) }).expect(409);
-    expect(sell.body.error.code).toBe('INSUFFICIENT_SHARES');
+    const sell = { instrumentId: BNSA, side: 'SELL', quantity: 100, limitPrice: money(bar.upperMinor) };
+    const { orderId } = (await place(sell).expect(201)).body;
+    expect(await position('BNSA')).toMatchObject({ reservedForSell: 100, sellableQuantity: 0 });
+    expect((await place(sell).expect(409)).body.error.code).toBe('INSUFFICIENT_SHARES');
+    // The database's own check accepts a hold on shares that have not settled.
+    expect(await rows(`SELECT aturan FROM bns_cek_validasi WHERE tabel = 'BNS_POSITION' AND kunci = :id`, { id: String(bought.positionId) })).toEqual([]);
+    await api.post(`/api/v1/orders/${orderId}/cancel`, {}).expect(200);
   });
 
   test('running the worker again does not fill twice (TRADE-05)', async () => {
@@ -240,6 +247,28 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(cents(after.unsettledBuyPayables) - cents(before.unsettledBuyPayables)).toBe(paid);
     expect(cents(after.buyingPower)).toBe(cents(before.buyingPower) - paid);
     expect(await position('SURY')).toMatchObject({ totalQuantity: partial.filledQuantity, settledQuantity: 0 });
+  });
+
+  /** Places an order that the next quote fills completely, and lets it fill. */
+  const fillNow = async (d, instrumentId, side, quantity) => {
+    const bar = await limitsFor(instrumentId, d.sessionId);
+    const { orderId } = (await place({ instrumentId, side, quantity, limitPrice: money(side === 'BUY' ? bar.upperMinor : bar.lowerMinor) }).expect(201)).body;
+    clock.advance(6000); // the next quote interval
+    await tick();
+    expect((await order(orderId)).status).toBe('FILLED');
+  };
+
+  test('shares are bought and sold on the same day; the sale money still waits for T+2 (decision 0014)', async () => {
+    const before = await cash();
+    await fillNow(day, BMDK, 'BUY', 300);
+    await fillNow(day, BMDK, 'SELL', 100);
+    expect(await position('BMDK')).toMatchObject({ totalQuantity: 200, settledQuantity: 0, sellableQuantity: 200 });
+    await fillNow(day, BMDK, 'SELL', 200);
+    expect(await position('BMDK')).toMatchObject({ totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, costBasis: '0.00' });
+    const after = await cash();
+    expect(Number(after.unsettledSellReceivables)).toBeGreaterThan(0);
+    // Only the purchase counts in the buying power until the sale settles.
+    expect(cents(before.buyingPower) - cents(after.buyingPower)).toBe(cents(after.unsettledBuyPayables) - cents(before.unsettledBuyPayables));
   });
 
   let expiringId;
@@ -305,6 +334,7 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(after.status).toBe('WORKING');
     expect(after.events.map((e) => e.eventType)).toEqual(['SUBMITTED', 'QUEUED', 'DISPATCHED', 'ACK']);
     await api.post(`/api/v1/orders/${after.orderId}/cancel`, {}).expect(200);
+    await fillNow(nextDay, BMDK, 'BUY', 200); // bought again after yesterday's shares were sold: settles a day later
   });
 
   test('T+2 settlement on the due trading day makes cash and shares settled (no double posting)', async () => {
@@ -331,9 +361,11 @@ describeOracle('Slice B2 worker on Oracle', () => {
     expect(await rows('SELECT journal_id FROM bns_ledger_journal WHERE paper_run_id = :runId AND event_key LIKE :key', { runId, key: `settlement:${settlement.TRADE_SETTLEMENT_ID}:%` })).toHaveLength(1);
     await expect(copyRow('bns_ledger_journal', 'journal_id', Number(settlement.SETTLEMENT_JOURNAL_ID))).rejects.toThrow(/ORA-00001/);
 
-    const c = await cash();
-    expect(c.unsettledBuyPayables).toBe('0.00');
     expect(await position('BNSA')).toMatchObject({ totalQuantity: 100, settledQuantity: 100, sellableQuantity: 100 });
+    // The first purchase of BMDK settled, but its shares were sold. Those owned now are the later purchase, which still waits.
+    const bmdk = await position('BMDK');
+    expect(bmdk).toMatchObject({ totalQuantity: 200, settledQuantity: 0, sellableQuantity: 200 });
+    expect((await cash()).unsettledBuyPayables).toBe(bmdk.costBasis);
   });
 
   test('T+2 skips weekends and holidays, by an independent count (TRADE-13)', async () => {
@@ -386,7 +418,8 @@ describeOracle('Slice B2 worker on Oracle', () => {
     await at(addSeconds(settlementDueAt({ sessionDate: due.sessionDate, settlementLocalMinute: 480 }), 1).toISOString());
     await tick();
     const c = await cash();
-    expect(c.unsettledSellReceivables).toBe('0.00');
+    expect(c).toMatchObject({ unsettledSellReceivables: '0.00', unsettledBuyPayables: '0.00' });
+    expect(await position('BMDK')).toMatchObject({ totalQuantity: 200, settledQuantity: 200 });
     const all = await api
       .post(`/api/v1/accounts/${accountId}/transfers`, { paperRunId: runId, direction: 'WITHDRAW', amount: c.withdrawableCash })
       .expect(201);

@@ -275,7 +275,7 @@ describe('long values on the way in (Batch 18e)', () => {
     await register(user, { mail: longMail });
     await waitFor(() => expect(location()).toBe('/login'));
     await signInOnLoginPage(user);
-    const sentence = await screen.findByText(/Kami mengirim kode 6 digit ke b\*+@subdomain\.example\.test/);
+    const sentence = await screen.findByText(/Kami mengirim kode 6 digit ke b\*{3}@s\*{3}\.example\.test/);
     expect(sentence.className).toMatch(/break-words/);
     await enterCode(user);
     await waitFor(() => expect(store().status).toBe('authenticated'));

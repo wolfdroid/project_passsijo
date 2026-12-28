@@ -17,7 +17,7 @@ const LESSONS = {
     rows: [
       [/1 lot|satu lot/, 'Ukuran lot', '1 lot = 100 lembar saham. Jumlah order selalu kelipatan 1 lot.'],
       [/antre/, 'Order di luar jam pasar', 'Order yang dikirim di luar jam terima order mengantre sampai sesi berikutnya dibuka. Setelah itu order terisi bila harga pasar mencapai harga limit Anda.'],
-      [/bisa dijual/, 'Penyelesaian T+2', 'Saham yang baru dibeli bisa dijual setelah penyelesaian, yaitu 2 hari bursa sesudah order terisi (T+2).'],
+      [/bisa dijual/, 'Penyelesaian T+2', 'Saham yang baru dibeli langsung bisa dijual setelah order terisi. Uang hasil jualnya bisa dipakai setelah penyelesaian, yaitu 2 hari bursa sesudahnya (T+2).'],
       [/biaya/, 'Biaya transaksi', 'Biaya simulasi 0,15% dari nilai transaksi, sama untuk beli dan jual. Perkiraannya tampil saat order ditinjau.'],
     ],
   },

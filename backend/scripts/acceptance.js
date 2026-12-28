@@ -82,10 +82,10 @@ async function expect(status, client, method, path, options) {
 
 const usedMails = new Set();
 
-/** The newest sign-in code for this address that has not been used yet. */
+/** The newest sign-in code for this address that has not been used yet. Other mail may arrive after it. */
 async function readCode(email) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const found = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`)).json();
+    const found = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email} "sign-in code is"`)}&limit=1`)).json();
     const id = found.messages[0]?.ID;
     if (id && !usedMails.has(id)) {
       usedMails.add(id);
@@ -246,7 +246,8 @@ async function main() {
     equal(lost, true, 'the reply was lost');
     const receipt = await expect(200, phone, 'GET', `/requests/${key}?operation=PLACE_ORDER`);
     equal([receipt.outcome, receipt.httpStatus], ['COMPLETED', 201], 'receipt');
-    equal((await expect(200, web, 'GET', `/orders/${receipt.response.orderId}`)).status, receipt.response.status, 'the order in the browser');
+    // Not its status: the market may have accepted the order since the receipt.
+    equal((await expect(200, web, 'GET', `/orders/${receipt.response.orderId}`)).orderId, receipt.response.orderId, 'the order in the browser');
     equal((await orders(web)).length, 2, 'orders after the lost reply');
     equal((await call(phone, 'GET', `/requests/${randomUUID()}?operation=PLACE_ORDER`)).body.error.code, 'REQUEST_NOT_FOUND', 'unknown key');
   });

@@ -114,8 +114,8 @@ Since 28 December 2026 the app sets Android's own protection (`FLAG_SECURE`, thr
 
 | Where | Protected |
 | --- | --- |
-| Beranda and Portofolio | While the balance is open (the eye) |
-| Transfer, its review and its result; order ticket and order review | Always, because they show cash without the eye |
+| Beranda, Portofolio, Order and "Posisi Anda" on the stock page | While the balance is open (the eye) |
+| Transfer, its review and its result; order ticket, order review, order result and order detail | Always, because they show cash without the eye |
 | All other screens | No |
 
 **The price:** on a protected screen nobody can take a screenshot or record a video on the phone. For a demo of ordering, record the emulator's window on the computer.
@@ -133,6 +133,7 @@ Checked on the emulator (Android 17). Without the protection, the switcher showe
 ## Log
 
 - **28 Dec 2026, later:** the changes above, and the release APK on the emulator. 315 logic and 51 screen tests pass.
+- **28 Dec 2026:** "Posisi Anda" on the stock page now follows the eye too, so its value and profit start hidden. Tested by a screen test, not looked at on a phone.
 - **28 Dec 2026:** the app switcher fixed and seen on the emulator, with the real backend. 248 unit and 36 screen tests pass.
 - **27 Dec 2026:** the app ran on the real backend next to the web; the device key problem was found and fixed.
 - **27 Dec 2026:** switching accounts tried on the emulator (Android 17). Found why `10.0.2.2` does not work there. No change in the app.

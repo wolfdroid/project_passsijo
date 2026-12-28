@@ -27,9 +27,9 @@ const activeRunPositions = [
     symbol: 'BMDK',
     name: 'PT Bank Mandala Kencana Tbk (SIM)',
     totalQuantity: 200, // the filled part of order 7
-    settledQuantity: 0, // settles on 14 Dec 2026 (T+2)
+    settledQuantity: 0, // settles on 14 Dec 2026 (T+2), but can be sold already
     reservedForSell: 0,
-    sellableQuantity: 0,
+    sellableQuantity: 200,
     costBasis: '248372.00',
     averageCost: '1241.86',
     realizedPnl: '0.00',

@@ -109,10 +109,4 @@ export function toProfileResponse(user) {
   return { ...toUserResponse(user), staffRoles: user.role === 'STAFF' ? structuredClone(staffGrantsOf(user)) : [] };
 }
 
-/** Hides most of an address, like the backend: "budi.sim@example.com" -> "b*******@example.com". */
-export function maskEmail(email) {
-  const at = email.lastIndexOf('@');
-  if (at < 1) return '***';
-  const name = email.slice(0, at);
-  return `${name[0]}${'*'.repeat(Math.max(name.length - 1, 3))}${email.slice(at)}`;
-}
+export { maskEmail } from '../../utils/credentialMask.js'; // the backend uses the same rule

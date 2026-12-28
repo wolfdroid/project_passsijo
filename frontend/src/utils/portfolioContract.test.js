@@ -88,7 +88,7 @@ describe('the positions answer', () => {
   });
   it.each([
     ['settled above owned', position({ settledQuantity: 1100 })],
-    ['sellable above settled', position({ sellableQuantity: 1100 })],
+    ['sellable above owned', position({ sellableQuantity: 1100 })],
     ['a fractional quantity', position({ totalQuantity: 10.5 })],
     ['a negative quantity', position({ totalQuantity: -10, settledQuantity: undefined, sellableQuantity: undefined })],
     ['an average cost with one decimal', position({ averageCost: '5007.5' })],
@@ -107,6 +107,10 @@ describe('the positions answer', () => {
 });
 
 describe('zero-share positions and quantities that contradict each other (12c)', () => {
+  it('shares that have not settled can be sellable: they were bought today', () => {
+    expect(normalizePortfolioPositions(positions([position({ settledQuantity: 0, reservedForSell: 0, sellableQuantity: 1000 })])).positions[0]).toMatchObject({ settledQuantity: 0, sellableQuantity: 1000 });
+  });
+
   const zero = position({ positionId: 2, instrumentId: 2, symbol: 'BMDK', totalQuantity: 0, settledQuantity: 0, reservedForSell: 0, sellableQuantity: 0, averageCost: null, costBasis: '0.00', realizedPnl: '12000.00' });
 
   it('a position of zero shares is a VALID answer and is carried as it is: zero shares, null average cost, nothing inferred from it', () => {
@@ -114,7 +118,7 @@ describe('zero-share positions and quantities that contradict each other (12c)',
     expect(answer.positions[1]).toEqual({ positionId: 2, instrumentId: 2, symbol: 'BMDK', name: 'PT Bank Nusa Sentosa Tbk (SIM)', totalQuantity: 0, settledQuantity: 0, sellableQuantity: 0, averageCost: null });
   });
 
-  it('a zero position never has sellable shares: sellable above settled, and settled above owned, are refused', () => {
+  it('a zero position never has sellable shares: sellable above owned, and settled above owned, are refused', () => {
     expect(() => normalizePortfolioPositions(positions([{ ...zero, sellableQuantity: 1 }]))).toThrow(/Sellable/);
     expect(() => normalizePortfolioPositions(positions([{ ...zero, settledQuantity: 1 }]))).toThrow(/Settled/);
   });

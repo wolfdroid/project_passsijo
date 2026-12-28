@@ -92,7 +92,7 @@ function assess(order, location, trading) {
     if (gross + fees > moneyToMinor(available)) return conflict('INSUFFICIENT_BUYING_POWER', 'The available virtual cash is not enough for this order.', { required: minorToMoney(gross + fees), available });
   } else {
     const available = trading.positions(order.accountId, order.paperRunId).find((item) => item.instrumentId === order.instrumentId)?.sellableQuantity ?? 0;
-    if (order.quantity > available) return conflict('INSUFFICIENT_SHARES', 'You do not have enough settled shares to sell.', { required: order.quantity, available });
+    if (order.quantity > available) return conflict('INSUFFICIENT_SHARES', 'You do not have enough shares to sell.', { required: order.quantity, available });
   }
   return {
     estimate: {

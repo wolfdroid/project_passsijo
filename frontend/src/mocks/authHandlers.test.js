@@ -105,7 +105,7 @@ describe('POST /auth/login: 202 when a code is needed', () => {
     expect(answer.data).toMatchObject({ status: 'CODE_REQUIRED', purpose: 'NEW_DEVICE_SIGN_IN', method: 'EMAIL', attemptsLeft: 5, expiresAt: '2026-12-14T08:10:00Z' });
     expect(answer.data.challengeId).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(answer.data.sentTo).toBe(auth.maskEmail('pengguna.baru@example.test'));
-    expect(answer.data.sentTo).toMatch(/^p\*+@example\.test$/);
+    expect(answer.data.sentTo).toBe('p***@e***.test');
     expect(JSON.stringify(answer.data)).not.toContain('pengguna.baru@example.test');
   });
 

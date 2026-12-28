@@ -78,13 +78,14 @@ export function afterWrongCode(attemptsUsed) {
 /**
  * Hides most of an e-mail address, so the sign-in answer says where the code went without
  * showing the whole address to a stranger who got past the first step. Example:
- * "budi.sim@example.com" becomes "b*******@example.com".
+ * "budi.sim@example.com" becomes "b***@e***.com". Always three stars, so the length stays
+ * hidden too; the same rule as the web and the phone app (utils/credentialMask.js).
  */
 export function maskEmail(email) {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';
-  const name = email.slice(0, at);
-  return `${name[0]}${'*'.repeat(Math.max(name.length - 1, 3))}${email.slice(at)}`;
+  const [host, ...rest] = email.slice(at + 1).split('.');
+  return [`${email[0]}***@${host.slice(0, 1)}***`, ...rest].join('.');
 }
 
 /** A device label as the user typed it, cleaned: no control characters, trimmed, at most 60 characters. */

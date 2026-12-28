@@ -83,7 +83,7 @@ describe('the holdings are the positions, valued by the performance and sized by
     const view = buildHoldings({ positions, performance: performance(), lotSizes });
     expect(view.priceNote).toMatch(/^Dihitung 10 Des 2026.*dari harga terakhir yang tersedia$/); // asOf of the read is the time of the REQUEST, so the note does not call it the price's time
     expect(view.priceNote).not.toMatch(/penutupan|Harga terakhir yang tersedia, per/);
-    expect(view.note).toMatch(/sudah settle dikurangi yang ditahan/);
+    expect(view.note).toMatch(/yang dimiliki dikurangi yang ditahan/);
     expect(view.note).not.toMatch(/T\+2|08\.00/);
   });
 

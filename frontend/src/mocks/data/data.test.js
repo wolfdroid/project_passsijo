@@ -401,10 +401,10 @@ describe('the ledger: cash, positions and performance agree with the orders (exa
     }
   });
 
-  it('every position: average cost x quantity = cost basis; sellable = settled - reserved', () => {
+  it('every position: average cost x quantity = cost basis; sellable = owned - reserved', () => {
     for (const position of positionsByRun[ACTIVE_RUN_ID]) {
       expect(m(position.averageCost) * BigInt(position.totalQuantity)).toBe(m(position.costBasis));
-      expect(position.sellableQuantity).toBe(position.settledQuantity - position.reservedForSell);
+      expect(position.sellableQuantity).toBe(position.totalQuantity - position.reservedForSell);
       expect(position.settledQuantity).toBeLessThanOrEqual(position.totalQuantity);
     }
   });

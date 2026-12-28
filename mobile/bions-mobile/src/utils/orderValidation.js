@@ -106,8 +106,8 @@ export function checkBuyOrder(input) {
 
 /**
  * Validasi sebagai derived state (guide §12.2): lot, fraksi harga, batas harga, nilai maksimum, lalu
- * daya beli (BUY) atau saham yang bisa dijual (SELL, `sellableQuantity` dari /positions: hanya saham
- * yang sudah settle). Biaya tidak dihitung di sini (tarif tidak boleh di-hardcode, guide §13.4),
+ * daya beli (BUY) atau saham yang bisa dijual (SELL, `sellableQuantity` dari /positions: saham
+ * yang dimiliki dan tidak ditahan). Biaya tidak dihitung di sini (tarif tidak boleh di-hardcode, guide §13.4),
  * jadi lolos daya beli di sini belum berarti lolos di server.
  *
  * @param {object} input

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as mockAuth from '../../mocks/auth/index.js';
 import { resetScenario, setScenario } from '../../mocks/scenarios.js';
 import { server } from '../../mocks/server.js';
+import { usePreferencesStore } from '../../stores/usePreferencesStore.js';
 import { resetAuthStoreForTests, useAuthStore } from '../../stores/useAuthStore.js';
 import { resetWorkspaceStoreForTests, useWorkspaceStore } from '../../stores/useWorkspaceStore.js';
 import { CUSTOMER, STAFF, SYSTEM_USER, sessionOf } from '../../test/authFixtures.js';
@@ -40,6 +41,8 @@ afterEach(() => {
   resetScenario();
   resetAuthStoreForTests();
   resetWorkspaceStoreForTests();
+  usePreferencesStore.getState().setPreferences({ maskBalances: false });
+  localStorage.clear();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -75,6 +78,9 @@ describe('what the order holds, its fills and its history (schema OrderDetail)',
     expect(within(fills).getByText('5.490,00')).toBeInTheDocument();
     expect(fills).toHaveTextContent('1.098.000,00Biaya Rp1.647,00');
     expect(fills).toHaveTextContent('Settle 14 Des 2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Sembunyikan saldo' }));
+    expect(card('Dana untuk order ini').textContent + fills.textContent).not.toMatch(/1\.652\.475|2\.754\.125|1\.098\.000|1\.647/); // every amount of the order
+    expect(within(fills).getByText('5.490,00')).toBeInTheDocument(); // the price per share stays
     expect(within(card('Riwayat kejadian')).getAllByRole('listitem').map((item) => item.lastChild.textContent)).toEqual(['Kejadian lain pada order', 'Terisi sebagian', 'Diterima pasar simulasi', 'Order dikirim']);
   });
 
@@ -326,7 +332,7 @@ describe('states of the detail', () => {
     setScenario({ name: 'slow', delayMs: 300, domains: ['orders'] });
     renderApp('/app/orders/7', { user: CUSTOMER });
     expect(screen.getByRole('heading', { level: 1, name: 'Detail order' })).toBeInTheDocument();
-    expect(await screen.findByText('Memuat detail order…')).toBeInTheDocument();
+    expect(screen.getByText('Memuat detail order…')).toBeInTheDocument();
     expect(await heading('Order 7')).toBeInTheDocument();
   });
 

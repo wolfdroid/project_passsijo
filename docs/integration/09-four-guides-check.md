@@ -95,6 +95,7 @@ Smaller: a check against known stolen passwords, a second person for the audienc
 
 | The guide | Here | Why |
 | --- | --- | --- |
+| Only settled shares can be sold (TRADE-03, TRADE-04) | Shares can be sold on the day they were bought | [Decision 0014](../decisions/0014-sell-on-the-day-you-buy.md) |
 | Load market data into Firebase (F01 to F05, F08) | Not done | Prices come from Oracle. Firebase is only the course version of the phone app. The owner should confirm this |
 | RDS for Oracle, with TLS | Oracle Free on the same server | [Decision 0009](../decisions/0009-production-topology-open.md) |
 | Add table changes to a filled database | The database is built again | [Decision 0001](../decisions/0001-schema-generator-not-flyway.md) |

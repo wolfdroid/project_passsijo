@@ -144,7 +144,7 @@ export function normalizePositions(body) {
       instrumentId: id(position.instrumentId, 'instrumentId'),
       symbol: text(position.symbol, 'symbol', { max: 40 }),
       totalQuantity: whole(position.totalQuantity, 'totalQuantity'),
-      // settledQuantity - reservedForSell, as the contract defines it (Batch 10b: Detail saham shows it). Absent stays null, never zero.
+      // totalQuantity - reservedForSell, as the contract defines it (Batch 10b: Detail saham shows it). Absent stays null, never zero.
       sellableQuantity: position.sellableQuantity === undefined || position.sellableQuantity === null ? null : whole(position.sellableQuantity, 'sellableQuantity'),
       averageCost: money(position.averageCost ?? null, 'averageCost', { nullable: true }),
       asOf: instant(position.asOf, 'asOf', { nullable: true }),

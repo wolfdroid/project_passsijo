@@ -299,7 +299,7 @@ components:
         challengeId: { type: string, description: 'Send it back with the code to POST /api/v1/auth/login/verify (43 characters).' }
         purpose: { type: string, enum: [NEW_DEVICE_SIGN_IN, STAFF_SIGN_IN] }
         method: { type: string, const: EMAIL }
-        sentTo: { type: string, description: 'The masked e-mail address, e.g. b*******@example.com.' }
+        sentTo: { type: string, description: 'The masked e-mail address, e.g. b***@e***.com.' }
         expiresAt: { type: string, format: date-time }
         attemptsLeft: { type: integer, example: 5 }
 
@@ -741,9 +741,9 @@ components:
         symbol: { type: string }
         name: { type: string }
         totalQuantity: { type: integer, description: 'Owned, including bought shares not settled yet.' }
-        settledQuantity: { type: integer }
+        settledQuantity: { type: integer, description: 'The owned shares whose purchase has settled (T+2). Shares that have not settled can be sold too.' }
         reservedForSell: { type: integer, description: Held by open SELL orders. }
-        sellableQuantity: { type: integer, description: settledQuantity - reservedForSell. }
+        sellableQuantity: { type: integer, description: totalQuantity - reservedForSell. }
         costBasis: { $ref: '#/components/schemas/Money' }
         averageCost: { type: [string, 'null'] }
         realizedPnl: { $ref: '#/components/schemas/Money' }
@@ -3119,7 +3119,7 @@ paths:
         Checked in one locked transaction: instrument active and not suspended; quantity a multiple of the lot;
         price on a valid price step and inside today's limits (400 VALIDATION_FAILED with INVALID_LOT_MULTIPLE,
         INVALID_PRICE_STEP or PRICE_OUTSIDE_LIMIT); BUY needs buying power for value + estimated fees
-        (409 INSUFFICIENT_BUYING_POWER); SELL needs settled shares not held by other orders (409 INSUFFICIENT_SHARES),
+        (409 INSUFFICIENT_BUYING_POWER); SELL needs owned shares not held by other orders (409 INSUFFICIENT_SHARES),
         and a SELL whose fees would be at least its value is refused (400 VALIDATION_FAILED with FEES_EXCEED_VALUE).
         During trading hours the order is PENDING_ACK; outside them it is QUEUED for the next trading day.
         The age of the price is not a reason to refuse: an order placed while no fresh quote arrives is accepted

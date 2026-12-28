@@ -113,10 +113,10 @@ describe('/app/orders, the order list, behind the route guard', () => {
 });
 
 describe('/app/orders/:orderId, the order detail', () => {
-  it('a valid id shows the detail from the data layer; every button is inert; nothing can cancel the order', async () => {
+  it('a valid id shows the detail from the data layer; every button but the eye is inert; nothing can cancel the order', async () => {
     renderApp('/app/orders/7', { user: CUSTOMER });
     expect(await screen.findByRole('heading', { level: 1, name: 'Order 7' })).toBeInTheDocument();
-    for (const button of main().getAllByRole('button')) expect(button).toBeDisabled();
+    for (const button of main().getAllByRole('button')) if (!/saldo$/.test(button.getAttribute('aria-label') ?? '')) expect(button).toBeDisabled();
     expect(screen.getByRole('main').querySelectorAll('input, form, select, [type="submit"]')).toHaveLength(0);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

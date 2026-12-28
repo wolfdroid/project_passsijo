@@ -1,4 +1,4 @@
-import { StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
+import { BalanceToggle, StatusBadge, StockLogo, Timestamp } from '../../components/index.js';
 import { formatOrderNumber, formatQuantity, remainingQuantity } from './orderFormat.js';
 import { describeOrderStatus } from './orderStatus.js';
 import { sentences, useLanguage, useT } from '../../i18n/index.js';
@@ -9,6 +9,7 @@ import { ORDERS_MESSAGES } from './messages.js';
 /**
  * Identity of the order (FigCraft "Detail order"): "Beli BNSA" with its status, when it was sent and until when it holds, and the place of "Batalkan sisa". Cancelling is Batch 15: the
  * button is drawn, disabled and explained, and nothing is sent. When the server reports another status or more shares filled, the figures change at once and ONE mark beside the status fades (motion guide P05). It only appears for an order that may still be open; a finished order has none (as in the prototype).
+ * The eye hides every amount of the order on this page; prices per share stay.
  *
  * @param {{ order: object }} props see OrderDetailPage
  */
@@ -33,6 +34,7 @@ export function OrderHeaderCard({ order, cancelAction = null }) {
             <StockLogo symbol={order.symbol} />
             <h2 id="order-identitas" tabIndex={-1} className="text-page font-bold text-ink outline-none">{['BUY', 'SELL'].includes(order.side) ? t(`side.${order.side}`) : order.side} {order.symbol}</h2>
             <StatusBadge key={order.id} tone={status.tone} changeValue={`${order.status}:${order.filledQuantity}`} className="text-label">{status.label}</StatusBadge>
+            <BalanceToggle />
           </div>
           <p className="mt-2 text-label text-ink-2">
             {t('header.sent', { number })} {order.submittedAt ? <Timestamp value={order.submittedAt} /> : t('notAvailable')}

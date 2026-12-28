@@ -64,8 +64,8 @@ describe('sign-in codes', () => {
   });
 
   test('the answer shows only a masked e-mail address', () => {
-    expect(maskEmail('budi.sim@example.com')).toBe('b*******@example.com');
-    expect(maskEmail('ab@x.test')).toBe('a***@x.test');
+    expect(maskEmail('budi.sim@example.com')).toBe('b***@e***.com');
+    expect(maskEmail('ab@mail.bni.co.id')).toBe('a***@m***.bni.co.id');
     expect(maskEmail('no-at-sign')).toBe('***');
   });
 
