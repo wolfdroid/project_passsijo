@@ -163,31 +163,30 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     expect(screen.getByRole('heading', { name: 'Before you use research' })).toBeInTheDocument();
   });
 
-  it('title, the demo customer\'s four documents newest first, each card made of server metadata (type, publisher, version, day, period, stocks, PDF) and NO summary; the guide and the AI card are information only', async () => {
+  it('title, the demo customer\'s seven documents newest first, each card made of server metadata (type, publisher, version, day, period, stocks, PDF) and NO summary; the guide and the AI card are information only', async () => {
     await openList('/app/research');
     expect(screen.getByText('Analisis dan materi belajar yang sudah diterbitkan tim riset BIONS')).toBeInTheDocument();
     const cards = rows();
-    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['Membaca order limit: kapan order Anda terisi', 'Settlement T+2: kapan saham dan uang berpindah', 'BNSA: kas naik, margin masih tipis', 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK']);
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['Membaca order limit: kapan order Anda terisi', 'Pekan 30 November–4 Desember: bank memimpin, TLNK jalan di tempat', 'Settlement T+2: kapan saham dan uang berpindah', 'BNSA: kas naik, margin masih tipis', 'TLNK: pelanggan bertambah, tagihan tidak', 'Membaca laporan keuangan dua bank: BNSA dan BMDK', 'PNGN dan harga gandum: siapa yang menanggung selisihnya']);
     expect(cards[0]).toHaveTextContent('Edukasi');
     expect(cards[0]).toHaveTextContent('Tim Riset BIONS');
     expect(cards[0]).toHaveTextContent('versi 2');
     expect(cards[0]).toHaveTextContent('1 lampiran PDF');
-    expect(cards[2]).toHaveTextContent('Khusus pelanggan yang punya akses');
-    expect(cards[2]).toHaveTextContent('periode Kuartal III 2026');
-    expect(cards[2]).toHaveTextContent('Saham: BNSA');
-    expect(cards[3]).toHaveTextContent('PDF belum tersedia');
+    expect(cards[3]).toHaveTextContent('Khusus pelanggan yang punya akses');
+    expect(cards[3]).toHaveTextContent('periode Kuartal III 2026');
+    expect(cards[3]).toHaveTextContent('Saham: BNSA');
     expect(within(cards[0]).getByRole('link', { name: /Baca riset: Membaca order limit/ })).toHaveAttribute('href', '/app/research/101');
-    expect(main()).toHaveTextContent('Menampilkan 1–4 dari 4 riset, halaman 1 dari 1');
+    expect(main()).toHaveTextContent('Menampilkan 1–7 dari 7 riset, halaman 1 dari 1');
     expect(screen.getByRole('region', { name: /Asisten belajar AI, segera hadir/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sebelum memakai riset' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: /Asisten belajar AI/ })).queryAllByRole('button')).toEqual([]);
     expect(researchRequests().map((request) => `${request.method} ${request.path}${request.search}`)).toEqual(['GET /research?page=1&pageSize=10']);
   });
 
-  it('a newly registered customer sees three documents (no ENTITLED 103, no INTERNAL 105); a customer without any (an empty scenario) sees the empty state', async () => {
+  it('a newly registered customer sees six documents (no ENTITLED 103, no INTERNAL 105); a customer without any (an empty scenario) sees the empty state', async () => {
     await openList('/app/research', registered('plain_reader'));
     expect(rows().map((card) => card.getAttribute('aria-label')).join('|')).not.toMatch(/BNSA: kas naik/);
-    expect(rows()).toHaveLength(3);
+    expect(rows()).toHaveLength(6);
   });
 
   it('loading is announced; a failing read is an error in words that never repeat the server\'s text, with a retry that recovers', async () => {
@@ -225,7 +224,7 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     expect(await screen.findByText('Tidak ada riset yang cocok dengan saringan ini')).toBeInTheDocument();
     expect(location()).toBe('/app/research?type=EDUCATION&symbol=BNSA');
     await user.click(screen.getAllByRole('button', { name: /Atur ulang/ })[0]);
-    await waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(rows()).toHaveLength(7));
     expect(location()).toBe('/app/research');
   });
 
@@ -267,14 +266,14 @@ describe('the list /app/research (FigCraft s25, metadata only)', () => {
     await openList('/app/research?page=9');
     expect(await screen.findByText('Halaman ini tidak berisi riset')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ke halaman pertama' }));
-    await waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(rows()).toHaveLength(7));
     const before = researchRequests().length;
     await act(async () => { await delay(150); });
     expect(researchRequests()).toHaveLength(before); // nothing arrives by itself
     server.use(http.get('*/api/v1/research', () => ERR(500, 'INTERNAL_ERROR'), { once: true }));
     await user.click(screen.getByRole('button', { name: 'Muat ulang daftar' }));
     expect(await screen.findByText('Pembaruan terakhir gagal. Daftar di bawah mungkin sudah tidak terbaru.')).toBeInTheDocument();
-    expect(rows()).toHaveLength(4);
+    expect(rows()).toHaveLength(7);
   });
 
   it('a STALE answer never replaces a newer page: page 2 is slow, the customer goes back to page 1, and page 2 arriving late changes nothing', async () => {
@@ -356,7 +355,12 @@ describe('the detail /app/research/:id (FigCraft s26, metadata first)', () => {
     expect(researchRequests().some((request) => request.path.includes('/versions/'))).toBe(false);
   });
 
-  it('a document with NO PDF (not available): the panel says so and offers nothing to press; the metadata is still there', async () => {
+  it('a document with NO PDF (not available): the list and the panel say so and offer nothing to press; the metadata is still there', async () => {
+    const sector = RESEARCH_DOCUMENTS.find((item) => item.documentId === 104);
+    seedResearchDocuments([{ ...sector, versions: [{ ...sector.versions[0], file: { available: false, sizeBytes: null } }] }]);
+    const list = await openList('/app/research');
+    expect(rows()[0]).toHaveTextContent('PDF belum tersedia');
+    list.unmount();
     await openDetail(104);
     const panel = screen.getByRole('region', { name: 'Lampiran' });
     expect(panel).toHaveTextContent('PDF untuk versi ini belum tersedia');
@@ -570,7 +574,7 @@ describe('session isolation: what one session read is never drawn for another', 
     expect(researchRequests().at(-1).authorization).toBe(`Bearer ${b.token}`);
   });
 
-  it('user switching on the list: A\'s four documents are replaced by B\'s three, with nothing of A (the ENTITLED one) for a moment', async () => {
+  it('user switching on the list: A\'s seven documents are replaced by B\'s six, with nothing of A (the ENTITLED one) for a moment', async () => {
     await openList('/app/research');
     expect(screen.getByText('BNSA: kas naik, margin masih tipis')).toBeInTheDocument();
     const b = registered('list_b');
@@ -579,7 +583,7 @@ describe('session isolation: what one session read is never drawn for another', 
       useAuthStore.getState().setSession(sessionOf(b.profile, { accessToken: b.token }));
     });
     expect(screen.queryByText('BNSA: kas naik, margin masih tipis')).not.toBeInTheDocument();
-    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(rows()).toHaveLength(6));
   });
 
   it('going from document 101 to 102 starts clean: the first title is not shown while the second loads; nothing is polled', async () => {

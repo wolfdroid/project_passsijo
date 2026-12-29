@@ -1,4 +1,5 @@
 import { RESEARCH_DOCUMENTS, RESEARCH_GRANTS } from './data/researchDocuments.js';
+import { RESEARCH_FILES } from './data/researchFiles.js';
 
 /**
  * The state of the mock RESEARCH (Batch 20b): the synthetic documents, who may read which, and the PDF bytes. It follows the OpenAPI (backend/docs/openapi.yaml, read only) and the readers' views of backend/src/modules/research (read only):
@@ -6,7 +7,7 @@ import { RESEARCH_DOCUMENTS, RESEARCH_GRANTS } from './data/researchDocuments.js
  *   - the list is newest publication first (by the current version's time, then the id), filtered by documentType and symbol, one page at a time;
  *   - a document has its versions newest first, `currentVersion` is the PUBLISHED one (with authors), a superseded version is still readable;
  *   - a version has `file.available` (the PDF passed its scan); the PDF of one that is not available is 409 FILE_NOT_AVAILABLE.
- * There is NO article text, no summary and no note per version: the contract has none. ASUMSI (not in the contract): the documents, the grants, the authors, the dates, and the bytes of the PDF (a tiny valid-looking file made from the ids).
+ * There is NO article text, no summary and no note per version: the contract has none. ASUMSI (not in the contract): the documents, the grants, the authors, the dates, and the PDFs (data/researchFiles/, loaded only when one is opened; a document without a file there gets a tiny valid-looking one made from its ids).
  *
  * Nothing the app does changes it: it is READ ONLY. The test hooks below (`seedResearchDocuments`, `grantResearchTo`, `withdrawResearch`, `setResearchDownloadFailure`) are imported by tests and by this layer only, never exposed on `window.bionsMock`.
  * Reset after every test (test/mockServer.js). This module imports no authentication: the handler decides who the caller is and passes the user id and role in.
@@ -16,10 +17,11 @@ let documents = clone(RESEARCH_DOCUMENTS);
 let grants = new Map(Object.entries(RESEARCH_GRANTS).map(([id, users]) => [Number(id), new Set(users)]));
 let withdrawn = new Set();
 let downloadFailures = new Map(); // "documentId:versionNo" -> 'unavailable'
-const hashes = new Map(); // memo of the SHA-256 of the made-up bytes
+const hashes = new Map(); // memo of the SHA-256 of the made-up and the uploaded bytes
+const pdfFiles = import.meta.glob('./data/researchFiles/*.pdf', { query: '?inline', import: 'default' }); // as data: addresses, decoded by hand: the demo site's CSP does not let the page fetch those
 const resetListeners = new Set(); // called after every reset: the STAFF research state (researchStaffState.js) lays its documents over the dataset again (Batch 21f)
 let grantResolver = null; // (userId, documentId) => true | false | null: the staff state's access grants; null = it holds none for that document, the plain set below decides
-const uploadedBytes = new Map(); // "documentId:versionNo" -> the bytes a publisher uploaded (Batch 21f); a version without them has the made-up bytes
+const uploadedBytes = new Map(); // "documentId:versionNo" -> the bytes a publisher uploaded (Batch 21f); a version without them has the file of the dataset, or made-up bytes
 
 export function resetResearchMock() {
   documents = clone(RESEARCH_DOCUMENTS);
@@ -60,18 +62,25 @@ function mayRead(document, { userId, role }) {
 
 const currentOf = (document) => document.versions.find((version) => version.status === 'PUBLISHED') ?? null;
 
-/** The bytes of the PDF of a version: a tiny, valid-looking file made from the ids (SYNTHETIC). */
-export function pdfBytes(documentId, versionNo) {
+/** The bytes of the PDF of a version: the uploaded file, the one of the dataset, or a tiny, valid-looking file made from the ids (SYNTHETIC). */
+export async function pdfBytes(documentId, versionNo) {
   const uploaded = uploadedBytes.get(`${documentId}:${versionNo}`);
   if (uploaded) return uploaded;
+  const load = pdfFiles[`./data/researchFiles/${documentId}-v${versionNo}.pdf`];
+  if (load) return Uint8Array.from(atob((await load()).split(',')[1]), (char) => char.charCodeAt(0));
+  return madeUpPdf(documentId, versionNo);
+}
+export function madeUpPdf(documentId, versionNo) {
   return new TextEncoder().encode(`%PDF-1.4\n% BIONS synthetic research ${documentId} version ${versionNo}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 }
 
 /** The SHA-256 (64 hex digits) of those bytes. */
 export async function pdfSha256(documentId, versionNo) {
   const key = `${documentId}:${versionNo}`;
+  const file = RESEARCH_FILES[`${documentId}-v${versionNo}`];
+  if (file && !uploadedBytes.has(key)) return file.sha256; // known, so a list does not load the files
   if (!hashes.has(key)) {
-    const digest = await globalThis.crypto.subtle.digest('SHA-256', pdfBytes(documentId, versionNo));
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', await pdfBytes(documentId, versionNo));
     hashes.set(key, [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
   }
   return hashes.get(key);
@@ -157,7 +166,7 @@ export async function downloadResearchFor(reader, documentId, versionNo) {
   if (!version) return { version: 'missing' };
   if (!version.file.available) return { file: 'unavailable' };
   if (downloadFailures.get(`${documentId}:${versionNo}`) === 'unavailable') return { file: 'broken' };
-  return { bytes: pdfBytes(documentId, versionNo), sha256: await pdfSha256(documentId, versionNo), fileName: `research-${documentId}-v${versionNo}.pdf` };
+  return { bytes: await pdfBytes(documentId, versionNo), sha256: await pdfSha256(documentId, versionNo), fileName: `research-${documentId}-v${versionNo}.pdf` };
 }
 
 /**

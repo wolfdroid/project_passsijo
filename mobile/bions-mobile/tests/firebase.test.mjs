@@ -319,7 +319,7 @@ test('pengaturan, perangkat, pantauan, bantuan, riset, dokumen', async () => {
   const opened = await support.createCase({ subject: 'S', category: 'OTHER', message: 'M' });
   assert.equal((await support.addMessage(opened.caseId, 'Lagi')).messages.length, 2);
   assert.equal((await support.listCases({})).data[0].messages, undefined);
-  assert.equal((await research.listResearch({ symbol: 'BNSA' })).total, 2);
+  assert.equal((await research.listResearch({ symbol: 'BNSA' })).total, 3);
   assert.equal((await research.listResearch({ documentType: 'EDUCATION' })).total, 2);
   assert.equal((await research.listResearch({ documentType: 'DISCLOSURE' })).total, 0);
   assert.equal((await research.getResearch(101)).currentVersion.file.available, false);

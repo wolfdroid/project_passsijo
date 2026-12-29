@@ -27,7 +27,7 @@ const literalsIn = (node) => {
   if (node.type === 'TemplateElement') return [node.value.cooked.trim()];
   return Object.values(node).flatMap(literalsIn);
 };
-const mockSentences = walk(join(import.meta.dirname, '..', '..', 'mocks'))
+const mockSentences = walk(join(import.meta.dirname, '..', '..', 'mocks')).filter((path) => path.endsWith('.js')) // not the research PDFs
   .flatMap((path) => literalsIn(parse(readFileSync(path, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' })))
   .filter((text) => text.includes(' ') || text.startsWith('https://'))
   .sort((x, y) => y.length - x.length);

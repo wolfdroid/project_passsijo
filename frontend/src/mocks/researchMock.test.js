@@ -4,7 +4,8 @@ import { createHttpClient } from '../services/httpClient.js';
 import { setupMockServer } from '../test/mockServer.js';
 import { authClock, createRegisteredUser, createSession, issueAccessToken, resetAuthMock, revokeSession } from './auth/index.js';
 import { RESEARCH_DOCUMENTS } from './data/researchDocuments.js';
-import { grantResearchTo, seedResearchDocuments, setResearchDownloadFailure, withdrawResearch } from './researchState.js';
+import { RESEARCH_FILES } from './data/researchFiles.js';
+import { grantResearchTo, pdfBytes, pdfSha256, seedResearchDocuments, setResearchDownloadFailure, withdrawResearch } from './researchState.js';
 import { resetScenario, setScenario } from './scenarios.js';
 
 /**
@@ -33,9 +34,9 @@ const STAFF = 3;
 
 describe('who may read what (accessClass)', () => {
   it('the demo customer holds the grant for the ENTITLED 103; a newly registered customer does not; nobody but staff sees the INTERNAL 105; staff do not see an ENTITLED document without a grant', async () => {
-    expect(ids(await list(signedIn(DEMO).token))).toEqual([101, 102, 103, 104]);
-    expect(ids(await list(registered('reader_a').token))).toEqual([101, 102, 104]);
-    expect(ids(await list(signedIn(STAFF).token))).toEqual([101, 102, 105, 104]);
+    expect(ids(await list(signedIn(DEMO).token))).toEqual([101, 98, 102, 103, 97, 104, 96]);
+    expect(ids(await list(registered('reader_a').token))).toEqual([101, 98, 102, 97, 104, 96]);
+    expect(ids(await list(signedIn(STAFF).token))).toEqual([101, 98, 102, 105, 97, 104, 96]);
   });
 
   it('an unreadable document is EXACTLY a missing one: the same 404 RESEARCH_NOT_FOUND for ENTITLED without a grant, INTERNAL for a customer, a withdrawn document and an id that never existed (list, detail, version and PDF)', async () => {
@@ -97,22 +98,22 @@ describe('what a reader is given', () => {
   it('the list: newest publication first, the server\'s total, a page of the size asked for, the current version with its hash and file flag; NO summary or text', async () => {
     const demo = signedIn(DEMO);
     const answer = await list(demo.token, { page: 1, pageSize: 2 });
-    expect(answer.data).toMatchObject({ page: 1, pageSize: 2, total: 4 });
-    expect(ids(answer)).toEqual([101, 102]);
+    expect(answer.data).toMatchObject({ page: 1, pageSize: 2, total: 7 });
+    expect(ids(answer)).toEqual([101, 98]);
     expect(answer.data.data[0].currentVersion).toMatchObject({ versionNo: 2, status: 'PUBLISHED', file: { available: true } });
     expect(answer.data.data[0].currentVersion.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(answer.data)).not.toMatch(/summary|ringkasan|body|content/i);
-    expect(ids(await list(demo.token, { page: 2, pageSize: 2 }))).toEqual([103, 104]);
-    expect(await list(demo.token, { page: 9, pageSize: 2 })).toMatchObject({ data: { data: [], total: 4 } });
+    expect(ids(await list(demo.token, { page: 2, pageSize: 2 }))).toEqual([102, 103]);
+    expect(await list(demo.token, { page: 9, pageSize: 2 })).toMatchObject({ data: { data: [], total: 7 } });
   });
 
   it('the filters: documentType and symbol, together too; nothing else filters', async () => {
     const demo = signedIn(DEMO);
     expect(ids(await list(demo.token, { documentType: 'EDUCATION' }))).toEqual([101, 102]);
-    expect(ids(await list(demo.token, { symbol: 'BNSA' }))).toEqual([103, 104]);
+    expect(ids(await list(demo.token, { symbol: 'BNSA' }))).toEqual([98, 103, 104]);
     expect(ids(await list(demo.token, { documentType: 'SECTOR', symbol: 'BMDK' }))).toEqual([104]);
     expect(ids(await list(demo.token, { symbol: 'ZZZZ' }))).toEqual([]);
-    expect(ids(await list(demo.token, { q: 'order', sort: 'title' }))).toEqual([101, 102, 103, 104]); // not parameters of the contract: ignored
+    expect(ids(await list(demo.token, { q: 'order', sort: 'title' }))).toEqual([101, 98, 102, 103, 97, 104, 96]); // not parameters of the contract: ignored
   });
 
   it('the document: metadata, licence, versions newest first, the current version WITH authors, and the trading ideas list present but empty; the canonical link is null', async () => {
@@ -132,6 +133,22 @@ describe('what a reader is given', () => {
 });
 
 describe('the PDF', () => {
+  it('EVERY version of every document has its own real PDF: it opens (header, page tree, end), it is the file the document describes, and no file is left over', async () => {
+    const keys = RESEARCH_DOCUMENTS.flatMap((item) => item.versions.map((entry) => `${item.documentId}-v${entry.versionNo}`));
+    expect(Object.keys(RESEARCH_FILES).sort()).toEqual([...keys].sort());
+    for (const item of RESEARCH_DOCUMENTS) {
+      for (const { versionNo, file } of item.versions) {
+        const bytes = await pdfBytes(item.documentId, versionNo);
+        const text = new TextDecoder('latin1').decode(bytes);
+        const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        expect({ available: true, sizeBytes: bytes.length, sha256 }, `${item.documentId} v${versionNo}`).toEqual({ available: file.available, sizeBytes: file.sizeBytes, sha256: await pdfSha256(item.documentId, versionNo) });
+        expect(text).toMatch(/^%PDF-1\.\d/);
+        expect(text.slice(Number(/startxref\s+(\d+)\s+%%EOF\s*$/.exec(text)?.[1])).trimStart()).toMatch(/^xref/);
+        expect(text.match(/\/Type \/Page\b/g)?.length, 'pages').toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('is application/pdf, an attachment, never cached, with the SHA-256 of ITS OWN bytes (which is the hash the document gave)', async () => {
     const demo = signedIn(DEMO);
     const document = (await detail(demo.token, 101)).data;
@@ -149,6 +166,7 @@ describe('the PDF', () => {
 
   it('a version whose file is not available is 409 FILE_NOT_AVAILABLE; a stored file that is missing is 503 FILE_UNAVAILABLE; neither is a PDF', async () => {
     const demo = signedIn(DEMO);
+    seedResearchDocuments(RESEARCH_DOCUMENTS.map((item) => (item.documentId === 104 ? { ...item, versions: [{ ...item.versions[0], file: { available: false, sizeBytes: null } }] } : item)));
     expect(await pdf(demo.token, 104, 1)).toMatchObject({ status: 409, code: 'FILE_NOT_AVAILABLE' });
     setResearchDownloadFailure(101, 2);
     expect(await pdf(demo.token, 101, 2)).toMatchObject({ status: 503, code: 'FILE_UNAVAILABLE' });
