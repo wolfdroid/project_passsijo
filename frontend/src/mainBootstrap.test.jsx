@@ -52,6 +52,13 @@ describe('main.jsx decides whether the mock API starts', () => {
     expect(render).toHaveBeenCalledTimes(1);
   });
 
+  it('production: a crash is not printed in the console of the browser', async () => {
+    await boot({ dev: false, mode: 'real' });
+    const crash = new ErrorEvent('error', { cancelable: true });
+    window.dispatchEvent(crash);
+    expect(crash.defaultPrevented).toBe(true);
+  });
+
   it('production + real: the worker does not start', async () => {
     await boot({ dev: false, mode: 'real' });
     expect(startMockWorker).not.toHaveBeenCalled();

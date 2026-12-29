@@ -1,3 +1,4 @@
+import { getResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { resetAuthMock } from './auth/index.js';
 import { resetCommunity } from './communityState.js';
@@ -16,9 +17,18 @@ import { onUnhandledFrame } from './unhandled.js';
  */
 let worker = null;
 
+/** Like the real backend (its errorStatusHeader.js): an error goes out as 200 with its status in a header, so the browser prints nothing in the console. */
+export const errorStatusHandler = http.all('*/api/*', async ({ request }) => {
+  const response = await getResponse(handlers, request);
+  if (!(response?.status >= 400)) return response;
+  const headers = new Headers(response.headers);
+  headers.set('X-Error-Status', String(response.status));
+  return new Response(response.body, { headers });
+});
+
 /** The one browser worker, created on first use (importing this file in a test must not need a browser). */
 export function getWorker() {
-  worker ??= setupWorker(...handlers);
+  worker ??= setupWorker(errorStatusHandler, ...handlers);
   return worker;
 }
 

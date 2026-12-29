@@ -4,7 +4,7 @@
  *
  * Middleware order (from the developer guide):
  *  1. request id               every request gets an id
- *  2. request logger           one log line when the request ends
+ *  2. request logger           one log line when the request ends; the web gets error statuses in a header
  *  3. security headers, CORS   helmet + exact origin allow-list; no caching of API answers
  *  4. body parsing             JSON only, size-limited (upload routes read a raw file instead)
  *  5. public routes            health checks, API docs, register/login/refresh
@@ -21,6 +21,7 @@ import YAML from 'yaml';
 
 import { authenticate as createAuthenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { errorStatusHeader } from './middleware/errorStatusHeader.js';
 import { routeNotFound } from './middleware/notFound.js';
 import { userRateLimit } from './middleware/rateLimit.js';
 import { requestId } from './middleware/requestId.js';
@@ -78,10 +79,11 @@ export function createApp({ config, logger, db, readiness, services }) {
   // 1-2. Request id and request log
   app.use(requestId());
   app.use(requestLogger(logger));
+  app.use(errorStatusHeader());
 
   // 3. Security headers and CORS (preflight OPTIONS requests are answered here without a token)
   app.use(helmet());
-  app.use(cors({ origin: config.http.corsOrigins, credentials: true, exposedHeaders: ['X-Request-Id', 'Retry-After', 'Location', 'Idempotency-Replayed', 'Content-Disposition', 'X-Document-SHA256'], allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'] }));
+  app.use(cors({ origin: config.http.corsOrigins, credentials: true, exposedHeaders: ['X-Request-Id', 'Retry-After', 'Location', 'Idempotency-Replayed', 'Content-Disposition', 'X-Document-SHA256', 'X-Error-Status'], allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Error-Status'] }));
 
   // Balances and orders must not stay in the cache of a shared browser (the file routes say their own).
   // Before the body is read, so an error about the body carries it too.

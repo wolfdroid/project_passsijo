@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), mswWorkerPlugin()],
+    // Nothing is printed in the console of a build, by our code or by a library. The dev server keeps its messages.
+    build: { rolldownOptions: { output: { minify: { compress: { dropConsole: true } } } } },
     server: {
       port: 5173,
       strictPort: true,

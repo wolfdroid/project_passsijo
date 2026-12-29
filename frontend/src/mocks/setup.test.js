@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { http, HttpResponse } from 'msw';
+import { getResponse, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { createHttpClient } from '../services/httpClient.js';
 import { setupMockServer } from '../test/mockServer.js';
 import { signInForBearer } from '../test/mockSignIn.js';
-import { startMockWorker } from './browser.js';
+import { errorStatusHandler, startMockWorker } from './browser.js';
 import { getScenario, resetScenario } from './scenarios.js';
 import { isApiRequest, onUnhandledFrame } from './unhandled.js';
 
@@ -82,6 +82,24 @@ describe('an API request without a handler never reaches a real backend', () => 
     onUnhandledFrame({ frame: { protocol: 'http', data: {} }, defaults });
     expect(defaults.error).toHaveBeenCalledTimes(1);
     expect(defaults.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('the browser prints nothing for an error of the demo', () => {
+  const answer = (path) => getResponse([errorStatusHandler], new Request(`http://localhost/api/v1${path}`));
+
+  it('an error goes out as 200, and the HTTP client reads its status and code from it', async () => {
+    const response = await answer('/me');
+    expect(response.status).toBe(200);
+    const demo = createHttpClient({ baseUrl: '/api/v1', fetch: async () => response });
+    expect(await fail(demo.get('/me'))).toMatchObject({ status: 401, code: 'AUTH_REQUIRED' });
+  });
+
+  it('a good answer stays as it is, and a request nobody answers is still unhandled', async () => {
+    const good = await answer('/legal');
+    expect(good.status).toBe(200);
+    expect(good.headers.has('X-Error-Status')).toBe(false);
+    expect(await answer('/not-in-the-contract')).toBeUndefined();
   });
 });
 
