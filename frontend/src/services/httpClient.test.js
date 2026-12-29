@@ -417,6 +417,12 @@ describe('request: HTTP errors', () => {
     expect(error.outcomeUncertain).toBe(false);
   });
 
+  it('asks for error statuses in a header (the browser prints every 4xx and 5xx), and treats such an answer as the error it is', async () => {
+    const { client, fetchMock } = clientWith(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'x' } }, { headers: { 'X-Error-Status': '503' } }));
+    await expect(client.post('/orders', {})).rejects.toMatchObject({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+    expect(fetchMock.mock.calls[0][1].headers.get('X-Error-Status')).toBe('header');
+  });
+
   it('a non-JSON error (an HTML proxy page) becomes a safe generic AppError and the HTML never leaks', async () => {
     const html = '<html><body><h1>502 Bad Gateway</h1><pre>Error: ECONNREFUSED at /srv/app.js:10</pre></body></html>';
     const { client } = clientWith(new Response(html, { status: 502, headers: { 'Content-Type': 'text/html', 'X-Request-Id': 'gw-5' } }));

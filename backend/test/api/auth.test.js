@@ -148,6 +148,17 @@ describe('refresh and logout (AUTH-02, AUTH-04)', () => {
     await refresh(undefined).expect(401);
   });
 
+  test('the web app gets error statuses in a header, so its console stays empty; the sign-in limit still counts them', async () => {
+    const { app } = await buildTestApp();
+    const refresh = (body) => request(app).post('/api/v1/auth/refresh').set('X-Error-Status', 'header').send(body);
+    const refused = await refresh({ refreshToken: 'x'.repeat(43) }).expect(200).expect('X-Error-Status', '401');
+    expect(refused.body.error.code).toBe('REFRESH_TOKEN_INVALID');
+    for (let i = 0; i < 299; i += 1) await refresh({ refreshToken: 'x'.repeat(43) });
+    await refresh({ refreshToken: 'x'.repeat(43) }).expect(200).expect('X-Error-Status', '429');
+    const fine = await signIn(app, { username: 'sari', password: DEMO_PASSWORD, clientType: 'WEB' });
+    expect(fine.headers).not.toHaveProperty('x-error-status');
+  });
+
   test('WEB refresh uses the cookie and checks the Origin header', async () => {
     const { app } = await buildTestApp();
     const loginRes = await login(app);

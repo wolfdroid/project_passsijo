@@ -12,6 +12,11 @@ const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element #root not found')
 restartRestoredPage(rootElement)
 
+// The console of the public site stays empty: ErrorBoundary tells the user about a crash. (vite.config.js drops every console call of a build.)
+if (!import.meta.env.DEV) {
+  for (const type of ['error', 'unhandledrejection']) window.addEventListener(type, (event) => event.preventDefault())
+}
+
 async function start() {
   // The mock API (MSW) runs ONLY in a development server (VITE_API_MODE=mock, or no value, like src/config.js) and in
   // the public demo (`npm run build:demo`, Vite mode "demo"). `import.meta.env.DEV` and `import.meta.env.MODE` are

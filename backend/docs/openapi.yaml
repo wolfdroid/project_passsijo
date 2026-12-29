@@ -17,6 +17,9 @@ info:
       Retry after the given number of seconds; for POST routes send the same `Idempotency-Key` again.
     - Any route that needs a sign-in can answer `429 TOO_MANY_REQUESTS` with `Retry-After`: one user sent
       too many requests in a minute. The request was not carried out.
+    - A request with the header `X-Error-Status: header` gets its errors as status `200`, with the real status in the
+      response header `X-Error-Status` and the same error body. Only the web app sends it: a browser prints every
+      status of 400 or higher in its console. Without the header every status is the one described here.
 
     Signing in: `POST /api/v1/auth/login` returns a 15-minute access token. Send it as
     `Authorization: Bearer <token>`. Get a new one with `POST /api/v1/auth/refresh`.

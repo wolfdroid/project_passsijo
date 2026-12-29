@@ -309,6 +309,7 @@ export function createHttpClient({ baseUrl, fetch: fetchImpl, headers: defaultHe
       applyHeaders(requestHeaders, defaultEntries, 'default headers');
       applyHeaders(requestHeaders, headerEntries(headers, 'headers'), 'headers');
       if (!requestHeaders.has('Accept')) requestHeaders.set('Accept', acceptFor(parseAs));
+      requestHeaders.set('X-Error-Status', 'header'); // an error then arrives as 200 with its status in this header: the browser prints every 4xx and 5xx in the console
       if (prepared.json && !requestHeaders.has('Content-Type')) requestHeaders.set('Content-Type', 'application/json');
 
       const init = { method: verb, headers: requestHeaders, redirect: 'error' }; // the API never redirects: a proxy that does is a fault, not an answer
@@ -360,9 +361,10 @@ export function createHttpClient({ baseUrl, fetch: fetchImpl, headers: defaultHe
 
     try {
       const response = await send(url, init);
-      if (!response.ok) {
+      const errorStatus = response.ok ? Number(response.headers.get('X-Error-Status')) : response.status;
+      if (errorStatus) {
         const { json } = await readErrorBody(response);
-        throw createApiError({ status: response.status, headers: response.headers, json, method: verb });
+        throw createApiError({ status: errorStatus, headers: response.headers, json, method: verb });
       }
       return await readSuccess(response, { method: verb, parseAs });
     } catch (error) {
