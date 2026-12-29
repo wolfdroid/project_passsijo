@@ -229,9 +229,9 @@ describe('documents and authors', () => {
     expect(all.status).toBe(200);
     expect(all.data.data[0]).toMatchObject({ documentId: 113, status: 'DRAFT', latestVersion: { versionNo: 1, status: 'DRAFT' } });
     expect(all.data.data.find((item) => item.documentId === 106)).toMatchObject({ latestVersion: null });
-    expect(all.data.total).toBe(13);
+    expect(all.data.total).toBe(16);
     expect((await list(hadi().token, { status: 'WITHDRAWN' })).data.data.map((item) => item.documentId)).toEqual([111]);
-    expect((await list(hadi().token, { status: 'APPROVED' })).data.data.map((item) => item.documentId)).toEqual([105, 104, 103, 102, 101]);
+    expect((await list(hadi().token, { status: 'APPROVED' })).data.data.map((item) => item.documentId)).toEqual([105, 104, 103, 102, 101, 98, 97, 96]);
     for (const bad of [{ status: 'IN_REVIEW' }, { status: 'PUBLISHED' }, { page: 0 }, { pageSize: 101 }, { search: 'x' }]) expect(await list(hadi().token, bad), JSON.stringify(bad)).toMatchObject({ status: 400 });
   });
 

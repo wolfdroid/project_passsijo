@@ -21,6 +21,8 @@
     "seed:dev": "node --env-file=.env scripts/seed-dev.js",
     "seed:test": "node --env-file=.env.test scripts/seed-dev.js",
     "seed:market": "node --env-file=.env scripts/seed-market-history.js",
+    "research:render": "node --env-file=.env scripts/render-research.js",
+    "seed:research": "node --env-file=.env scripts/seed-research.js",
     "seed:history": "node --env-file=.env scripts/seed-history.js",
     "staff:create": "node --env-file=.env scripts/staff-create.js",
     "staff:create:test": "node --env-file=.env.test scripts/staff-create.js",

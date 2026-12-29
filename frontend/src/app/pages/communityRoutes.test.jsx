@@ -216,7 +216,7 @@ describe('/app/community, reading', () => {
   it('beside the feed stands the research that posts cite most, with a link to it; without any there is no card, and a failure does not take the feed away', async () => {
     open('/app/community');
     const card = await screen.findByRole('region', { name: 'Riset yang sering dirujuk' });
-    expect(await within(card).findByRole('link', { name: 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK' })).toHaveAttribute('href', '/app/research/104');
+    expect(await within(card).findByRole('link', { name: 'Membaca laporan keuangan dua bank: BNSA dan BMDK' })).toHaveAttribute('href', '/app/research/104');
     expect(within(card).getByText('2 postingan dalam 30 hari')).toBeInTheDocument();
     cleanup();
     refuse('get', '/research/most-cited', { status: 503, code: 'SERVICE_UNAVAILABLE' });

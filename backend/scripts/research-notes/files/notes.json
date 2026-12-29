@@ -1,0 +1,1024 @@
+[
+  {
+    "key": "lgmr",
+    "template": false,
+    "title": "LGMR sudah naik dua kali lipat, saatnya menghitung risikonya",
+    "documentType": "COMPANY",
+    "symbols": [
+      "LGMR"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-24T10:05:00Z",
+        "authors": [
+          {
+            "displayName": "Galuh Paramita (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "lgmr-v1.pdf",
+        "sizeBytes": 72955,
+        "sha256": "6ca71e17d7fd891747d35d3d1c3034c43dff7320f9c168311f48d3b6b966dc53"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "LGMR",
+        "date": "2026-01-02",
+        "close": 3570
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-05-27",
+        "close": 2340
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-11-27",
+        "close": 3800
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-23",
+        "close": 4590
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-24",
+        "close": 4760
+      }
+    ]
+  },
+  {
+    "key": "properti-semen",
+    "template": false,
+    "title": "Saham properti sudah ramai, truk semennya belum",
+    "documentType": "SECTOR",
+    "symbols": [
+      "GRYA",
+      "SMNC"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-22T10:20:00Z",
+        "authors": [
+          {
+            "displayName": "Yudha Kertajaya (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          },
+          {
+            "displayName": "Galuh Paramita (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "properti-semen-v1.pdf",
+        "sizeBytes": 70565,
+        "sha256": "a8aed86487f784710822ce296c19c51cc508f88d36a413a2a7419c417ce443d3"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "GRYA",
+        "date": "2025-12-30",
+        "close": 402
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-06-17",
+        "close": 210
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-12-22",
+        "close": 368
+      },
+      {
+        "symbol": "SMNC",
+        "date": "2025-12-30",
+        "close": 3120
+      },
+      {
+        "symbol": "SMNC",
+        "date": "2026-06-17",
+        "close": 3270
+      },
+      {
+        "symbol": "SMNC",
+        "date": "2026-12-22",
+        "close": 2690
+      }
+    ]
+  },
+  {
+    "key": "bsyn-bdgc",
+    "template": false,
+    "title": "Dua bank dan harga seorang nasabah",
+    "documentType": "SECTOR",
+    "symbols": [
+      "BSYN",
+      "BDGC"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-21T09:50:00Z",
+        "authors": [
+          {
+            "displayName": "Nilam Sekarwati (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": "Kuartal III 2026",
+        "file": "bsyn-bdgc-v1.pdf",
+        "sizeBytes": 68214,
+        "sha256": "9b1ff86840653dd158c025a7e22f37c7dab704de685e3619f8596104ae7116c7"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "BDGC",
+        "date": "2025-12-30",
+        "close": 122
+      },
+      {
+        "symbol": "BDGC",
+        "date": "2026-03-12",
+        "close": 120
+      },
+      {
+        "symbol": "BDGC",
+        "date": "2026-11-20",
+        "close": 356
+      },
+      {
+        "symbol": "BDGC",
+        "date": "2026-12-21",
+        "close": 276
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-03-31",
+        "close": 2090
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-12-15",
+        "close": 3000
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-12-21",
+        "close": 2840
+      }
+    ]
+  },
+  {
+    "key": "pekan-51",
+    "template": false,
+    "title": "Pekan 14–18 Desember: kargo ramai lagi, MPLS kehilangan pembeli",
+    "documentType": "MARKET_BRIEF",
+    "symbols": [
+      "KRGO",
+      "MPLS",
+      "LGMR",
+      "TMBG"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-18T10:40:00Z",
+        "authors": [
+          {
+            "displayName": "Tim Riset BIONS (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada kepentingan yang perlu diungkapkan."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "pekan-51-v1.pdf",
+        "sizeBytes": 69341,
+        "sha256": "5959eb2166c8f37be9668fe14a2587346ff5bd1aa903c965a74123a8e105d01b"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "BDGC",
+        "date": "2026-12-11",
+        "close": 318
+      },
+      {
+        "symbol": "BDGC",
+        "date": "2026-12-18",
+        "close": 294
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-12-11",
+        "close": 2900
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-12-18",
+        "close": 2870
+      },
+      {
+        "symbol": "FRMA",
+        "date": "2026-12-11",
+        "close": 1260
+      },
+      {
+        "symbol": "FRMA",
+        "date": "2026-12-18",
+        "close": 1235
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-12-11",
+        "close": 350
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-12-18",
+        "close": 360
+      },
+      {
+        "symbol": "HTWN",
+        "date": "2026-12-11",
+        "close": 133
+      },
+      {
+        "symbol": "HTWN",
+        "date": "2026-12-18",
+        "close": 136
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-12-11",
+        "close": 4870
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-12-18",
+        "close": 4810
+      },
+      {
+        "symbol": "KPSB",
+        "date": "2026-12-11",
+        "close": 2030
+      },
+      {
+        "symbol": "KPSB",
+        "date": "2026-12-18",
+        "close": 1960
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-11",
+        "close": 675
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-14",
+        "close": 690
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-15",
+        "close": 730
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-16",
+        "close": 760
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-17",
+        "close": 750
+      },
+      {
+        "symbol": "KRGO",
+        "date": "2026-12-18",
+        "close": 775
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-11",
+        "close": 4420
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-14",
+        "close": 4650
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-15",
+        "close": 4680
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-16",
+        "close": 4550
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-17",
+        "close": 4690
+      },
+      {
+        "symbol": "LGMR",
+        "date": "2026-12-18",
+        "close": 4700
+      },
+      {
+        "symbol": "LMNS",
+        "date": "2026-12-11",
+        "close": 1130
+      },
+      {
+        "symbol": "LMNS",
+        "date": "2026-12-18",
+        "close": 1110
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-11",
+        "close": 1430
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-14",
+        "close": 1355
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-15",
+        "close": 1285
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-16",
+        "close": 1235
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-17",
+        "close": 1215
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-18",
+        "close": 1205
+      },
+      {
+        "symbol": "OTKB",
+        "date": "2026-12-11",
+        "close": 5400
+      },
+      {
+        "symbol": "OTKB",
+        "date": "2026-12-14",
+        "close": 5275
+      },
+      {
+        "symbol": "OTKB",
+        "date": "2026-12-18",
+        "close": 5375
+      },
+      {
+        "symbol": "RTLM",
+        "date": "2026-12-11",
+        "close": 2540
+      },
+      {
+        "symbol": "RTLM",
+        "date": "2026-12-18",
+        "close": 2600
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-12-11",
+        "close": 2690
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-12-18",
+        "close": 2760
+      },
+      {
+        "symbol": "SMNC",
+        "date": "2026-12-11",
+        "close": 2650
+      },
+      {
+        "symbol": "SMNC",
+        "date": "2026-12-18",
+        "close": 2710
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-12-11",
+        "close": 8375
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-12-18",
+        "close": 7900
+      }
+    ]
+  },
+  {
+    "key": "seht",
+    "template": false,
+    "title": "SEHT: ranjang baru terisi, tarifnya belum ikut",
+    "documentType": "COMPANY",
+    "symbols": [
+      "SEHT"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-16T09:45:00Z",
+        "authors": [
+          {
+            "displayName": "Nilam Sekarwati (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          },
+          {
+            "displayName": "Tim Riset BIONS (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada kepentingan yang perlu diungkapkan."
+          }
+        ],
+        "reportingPeriod": "Kuartal III 2026",
+        "file": "seht-v1.pdf",
+        "sizeBytes": 67647,
+        "sha256": "a7fc5c3c12d9674add9febef98f36ab56dcce40d0d857c0618bbcdac02d1b776"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "SEHT",
+        "date": "2025-12-30",
+        "close": 2310
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-01-02",
+        "close": 2350
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-06-15",
+        "close": 3040
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-12-16",
+        "close": 2730
+      }
+    ]
+  },
+  {
+    "key": "mpls",
+    "template": false,
+    "title": "Sepuluh bulan setelah melantai, MPLS masih mencari bentuk",
+    "documentType": "COMPANY",
+    "symbols": [
+      "MPLS"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-10T09:50:00Z",
+        "authors": [
+          {
+            "displayName": "Yudha Kertajaya (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "mpls-v1.pdf",
+        "sizeBytes": 62680,
+        "sha256": "21377a2047929b55c3331ba8b03e003b376d936e0f9690637a8f0b0c757a1884"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "MPLS",
+        "date": "2026-02-10",
+        "close": 850
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-11-24",
+        "close": 1750
+      },
+      {
+        "symbol": "MPLS",
+        "date": "2026-12-10",
+        "close": 1445
+      }
+    ]
+  },
+  {
+    "key": "tmbg-lmns",
+    "template": false,
+    "title": "Batu bara, listrik, dan dua sisi meja",
+    "documentType": "SECTOR",
+    "symbols": [
+      "TMBG",
+      "LMNS"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-09T10:10:00Z",
+        "authors": [
+          {
+            "displayName": "Galuh Paramita (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          },
+          {
+            "displayName": "Yudha Kertajaya (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "tmbg-lmns-v1.pdf",
+        "sizeBytes": 71586,
+        "sha256": "c974f7b906d4ceb24c55787a1f59d98baf3f6fbf8f5c1267db83b78b064b0204"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "LMNS",
+        "date": "2025-12-30",
+        "close": 1015
+      },
+      {
+        "symbol": "LMNS",
+        "date": "2026-12-09",
+        "close": 1160
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2025-12-30",
+        "close": 8825
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-06-30",
+        "close": 8825
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-09-10",
+        "close": 10950
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-12-09",
+        "close": 7875
+      }
+    ]
+  },
+  {
+    "key": "order-limit",
+    "template": false,
+    "title": "Membaca order limit: kapan order Anda terisi",
+    "documentType": "EDUCATION",
+    "symbols": [],
+    "versions": [
+      {
+        "versionNo": 2,
+        "publishedAt": "2026-12-08T03:00:00Z",
+        "authors": [
+          {
+            "displayName": "Tim Riset BIONS (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada kepentingan yang perlu diungkapkan."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "order-limit-v2.pdf",
+        "sizeBytes": 69730,
+        "sha256": "78be82575fad982ce74b14db36339e20fb5fb42283944e683d6e64603b053e74"
+      },
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-01T03:00:00Z",
+        "authors": [
+          {
+            "displayName": "Tim Riset BIONS (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada kepentingan yang perlu diungkapkan."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "order-limit-v1.pdf",
+        "sizeBytes": 46392,
+        "sha256": "ef2d96d8391cd45e2be2e939ec1ff3d0a71bc2d8993b63a6e14a88a5c5072363"
+      }
+    ],
+    "prices": []
+  },
+  {
+    "key": "jltn",
+    "template": false,
+    "title": "JLTN itu membosankan, dan memang begitu seharusnya",
+    "documentType": "COMPANY",
+    "symbols": [
+      "JLTN"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-12-02T01:20:00Z",
+        "authors": [
+          {
+            "displayName": "Yudha Kertajaya (SIM)",
+            "organization": "BIONS (simulasi)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak memiliki saham yang dibahas."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "jltn-v1.pdf",
+        "sizeBytes": 64839,
+        "sha256": "2859ed2e28907a9bd8d8bed1196e90430314d4250115d7030a0e54d5fefce66d"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "JLTN",
+        "date": "2025-12-30",
+        "close": 4530
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-01-02",
+        "close": 4490
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-03-20",
+        "close": 5400
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-10-19",
+        "close": 4270
+      },
+      {
+        "symbol": "JLTN",
+        "date": "2026-12-01",
+        "close": 4790
+      }
+    ]
+  },
+  {
+    "key": "bnsa-q3-2025",
+    "template": true,
+    "title": "BNSA — Laporan Kuartal III 2025 (SIM)",
+    "documentType": "COMPANY",
+    "symbols": [
+      "BNSA"
+    ],
+    "versions": [
+      {
+        "versionNo": 2,
+        "publishedAt": "2026-02-27T03:00:00Z",
+        "authors": [
+          {
+            "displayName": "Analis BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak ada kepemilikan saham BNSA (simulasi)."
+          }
+        ],
+        "reportingPeriod": "9M 2025",
+        "file": "bnsa-q3-2025-v2.pdf",
+        "sizeBytes": 59863,
+        "sha256": "ca0d93ab598a63e414f194e6bc0f9abe04b8dc8f4b8b182effe819f3f85e9cfc"
+      },
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-02-25T03:00:00Z",
+        "authors": [
+          {
+            "displayName": "Analis BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak ada kepemilikan saham BNSA (simulasi)."
+          }
+        ],
+        "reportingPeriod": "9M 2025",
+        "file": "bnsa-q3-2025-v1.pdf",
+        "sizeBytes": 55531,
+        "sha256": "5fdd5a8c3356f1c00bc4ba37d2b79e03e7a3373ed0c9ac4c5b866db97d56edec"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "BNSA",
+        "date": "2025-09-30",
+        "close": 6525
+      },
+      {
+        "symbol": "BNSA",
+        "date": "2025-10-01",
+        "close": 6525
+      },
+      {
+        "symbol": "BNSA",
+        "date": "2026-02-24",
+        "close": 5250
+      },
+      {
+        "symbol": "BNSA",
+        "date": "2026-02-26",
+        "close": 5325
+      }
+    ]
+  },
+  {
+    "key": "ide-pngn",
+    "template": true,
+    "title": "Ide trading PNGN (SIM)",
+    "documentType": "TRADING_IDEA",
+    "symbols": [
+      "PNGN"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-03-02T01:00:00Z",
+        "authors": [
+          {
+            "displayName": "Analis BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Tidak ada kepemilikan saham PNGN (simulasi)."
+          },
+          {
+            "displayName": "Riset Mitra (SIM)",
+            "organization": "Mitra Riset Simulasi",
+            "authorType": "EXTERNAL_ANALYST",
+            "conflictDisclosure": "Mitra tidak memiliki hubungan dengan emiten (simulasi)."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "ide-pngn-v1.pdf",
+        "sizeBytes": 55036,
+        "sha256": "fd9bf0cd1af23952d1c33497a44aa09cf998b279ec151d14b0e93800c5cc608a"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "PNGN",
+        "date": "2025-12-01",
+        "close": 7325
+      },
+      {
+        "symbol": "PNGN",
+        "date": "2026-02-05",
+        "close": 8400
+      },
+      {
+        "symbol": "PNGN",
+        "date": "2026-02-25",
+        "close": 8975
+      },
+      {
+        "symbol": "PNGN",
+        "date": "2026-02-27",
+        "close": 8700
+      }
+    ]
+  },
+  {
+    "key": "harian-2-maret",
+    "template": true,
+    "title": "Ringkasan pasar harian 2 Maret 2026 (SIM)",
+    "documentType": "MARKET_BRIEF",
+    "symbols": [
+      "BNSA"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-03-02T10:00:00Z",
+        "authors": [
+          {
+            "displayName": "Redaksi BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada konflik (simulasi)."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "harian-2-maret-v1.pdf",
+        "sizeBytes": 58894,
+        "sha256": "8881488960759074389c1bc19fdf6557126e72c07166892adccc54c28971fcd8"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "BDGC",
+        "date": "2026-02-27",
+        "close": 143
+      },
+      {
+        "symbol": "BDGC",
+        "date": "2026-03-02",
+        "close": 133
+      },
+      {
+        "symbol": "BMDK",
+        "date": "2026-02-27",
+        "close": 6075
+      },
+      {
+        "symbol": "BMDK",
+        "date": "2026-03-02",
+        "close": 6150
+      },
+      {
+        "symbol": "BNSA",
+        "date": "2026-02-27",
+        "close": 5225
+      },
+      {
+        "symbol": "BNSA",
+        "date": "2026-03-02",
+        "close": 5300
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-02-27",
+        "close": 2130
+      },
+      {
+        "symbol": "BSYN",
+        "date": "2026-03-02",
+        "close": 2180
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-02-27",
+        "close": 364
+      },
+      {
+        "symbol": "GRYA",
+        "date": "2026-03-02",
+        "close": 374
+      },
+      {
+        "symbol": "PNGN",
+        "date": "2026-02-27",
+        "close": 8700
+      },
+      {
+        "symbol": "PNGN",
+        "date": "2026-03-02",
+        "close": 8775
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-02-27",
+        "close": 2460
+      },
+      {
+        "symbol": "SEHT",
+        "date": "2026-03-02",
+        "close": 2500
+      },
+      {
+        "symbol": "SURY",
+        "date": "2026-02-27",
+        "close": 1395
+      },
+      {
+        "symbol": "SURY",
+        "date": "2026-03-02",
+        "close": 1380
+      },
+      {
+        "symbol": "TLNK",
+        "date": "2026-02-27",
+        "close": 3190
+      },
+      {
+        "symbol": "TLNK",
+        "date": "2026-03-02",
+        "close": 3120
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-02-27",
+        "close": 8000
+      },
+      {
+        "symbol": "TMBG",
+        "date": "2026-03-02",
+        "close": 7600
+      }
+    ]
+  },
+  {
+    "key": "settlement",
+    "template": true,
+    "title": "Apa itu settlement T+2? (SIM)",
+    "documentType": "EDUCATION",
+    "symbols": [],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": "2026-01-10T03:00:00Z",
+        "authors": [
+          {
+            "displayName": "Redaksi BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "EDITORIAL",
+            "conflictDisclosure": "Tidak ada konflik (simulasi)."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "settlement-v1.pdf",
+        "sizeBytes": 56105,
+        "sha256": "3209f4da7caf7d39cf59f3b6fde173c98ba6686a72be8fc793b1523fca13ce93"
+      }
+    ],
+    "prices": []
+  },
+  {
+    "key": "surya-draf",
+    "template": true,
+    "title": "Sektor energi terbarukan (SIM)",
+    "documentType": "SECTOR",
+    "symbols": [
+      "SURY"
+    ],
+    "versions": [
+      {
+        "versionNo": 1,
+        "publishedAt": null,
+        "authors": [
+          {
+            "displayName": "Analis BNS (SIM)",
+            "organization": "BNS Riset (SIM)",
+            "authorType": "INTERNAL_ANALYST",
+            "conflictDisclosure": "Belum diisi (draf)."
+          }
+        ],
+        "reportingPeriod": null,
+        "file": "surya-draf-v1.pdf",
+        "sizeBytes": 50873,
+        "sha256": "821b1ad6bee5feb3095637f74fc5fdb7f2dd018f42d79034191bdaf259977ab6"
+      }
+    ],
+    "prices": [
+      {
+        "symbol": "SURY",
+        "date": "2025-09-01",
+        "close": 1450
+      },
+      {
+        "symbol": "SURY",
+        "date": "2025-09-30",
+        "close": 1740
+      },
+      {
+        "symbol": "SURY",
+        "date": "2026-03-02",
+        "close": 1380
+      }
+    ]
+  }
+]

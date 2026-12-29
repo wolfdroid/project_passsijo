@@ -126,11 +126,11 @@ describe('RESEARCH: list, detail, version, stocks and PDF as one journey', () =>
 
   it('the Beranda card, a notification and a Community post all lead to a document that exists, and a reference to a version opens THAT version', async () => {
     open('/app/community/profiles/dimas_analis');
-    const cited = await screen.findByRole('link', { name: 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK' });
+    const cited = await screen.findByRole('link', { name: 'Membaca laporan keuangan dua bank: BNSA dan BMDK' });
     expect(cited).toHaveAttribute('href', '/app/research/104?version=1');
     await userEvent.click(cited);
     expect(currentLocation()).toBe('/app/research/104?version=1');
-    await screen.findByRole('heading', { level: 1, name: 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK' });
+    await screen.findByRole('heading', { level: 1, name: 'Membaca laporan keuangan dua bank: BNSA dan BMDK' });
     expect(screen.queryByText(/tidak ditemukan/i)).not.toBeInTheDocument();
   });
 });

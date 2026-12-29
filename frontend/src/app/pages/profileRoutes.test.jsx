@@ -195,7 +195,7 @@ describe('/app/community/profiles/:handle, a public profile', () => {
     expect(within(post).getByText('Diedit')).toBeInTheDocument();
     expect(await within(post).findByRole('img', { name: 'Gambar dari Dimas W.' })).toBeInTheDocument(); // its one picture is shown, not counted
     expect(within(post).queryByText(/lampiran/)).not.toBeInTheDocument();
-    expect(within(post).getByRole('link', { name: 'Sektor sintetis: membaca laporan keuangan BNSA dan BMDK' })).toHaveAttribute('href', '/app/research/104?version=1');
+    expect(within(post).getByRole('link', { name: 'Membaca laporan keuangan dua bank: BNSA dan BMDK' })).toHaveAttribute('href', '/app/research/104?version=1');
     expect(within(post).getByText('tidak lagi tersedia')).toBeInTheDocument();
     expect(screen.getByText('Disponsori oleh Sekolah Pasar Demo')).toBeInTheDocument();
   });

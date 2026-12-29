@@ -118,7 +118,7 @@ describe('the list (FigCraft s72): only the filters the contract has', () => {
     const links = await screen.findAllByRole('link', { name: /Draf dengan file menunggu pemindaian|Draf dengan file diblokir|Terbitan yang sudah ditarik/ }, FIRST);
     expect(links[0]).toHaveTextContent('Draf dengan file menunggu pemindaian');
     expect(document.body).toHaveTextContent('Versi 1 · Menunggu tinjauan');
-    expect(document.body).toHaveTextContent('Halaman 1 dari 3, 13 dokumen');
+    expect(document.body).toHaveTextContent('Halaman 1 dari 3, 16 dokumen');
     await userEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
     expect(await screen.findByText('Belum ada versi', {}, FIRST)).toBeInTheDocument();
     expect(calls.some((call) => call.path === '/research')).toBe(false); // the CUSTOMER research is not used
@@ -840,7 +840,7 @@ describe('what the customer reads while a publisher works', () => {
   it('a document in every state before publication is invisible to a customer, and the dataset\'s own documents are unchanged', async () => {
     for (const id of [106, 107, 108, 109, 110, 111, 112, 113]) expect(await customerCan(id), String(id)).toBe(false);
     const list = (await api.get('/research', { ...tokenFor('raka_demo'), query: { pageSize: 100 } })).data.data.map((item) => item.documentId);
-    expect(list.sort((a, b) => a - b)).toEqual([101, 102, 103, 104]); // 105 is INTERNAL: staff only
+    expect(list.sort((a, b) => a - b)).toEqual([96, 97, 98, 101, 102, 103, 104]); // 105 is INTERNAL: staff only
   });
 });
 

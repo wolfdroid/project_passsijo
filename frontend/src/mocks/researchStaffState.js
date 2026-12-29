@@ -1,7 +1,7 @@
 import { MOCK_NOW } from './data/anchor.js';
 import { instruments } from './data/instruments.js';
 import { RESEARCH_GRANTS } from './data/researchDocuments.js';
-import { onResearchReset, pdfBytes, registerUploadedPdf, researchForStaff, setResearchGrantResolver } from './researchState.js';
+import { madeUpPdf, onResearchReset, pdfBytes, pdfSha256, registerUploadedPdf, researchForStaff, setResearchGrantResolver } from './researchState.js';
 import { maskUsername } from '../utils/credentialMask.js';
 import { cleanMessageText } from '../utils/staffSupportContract.js';
 
@@ -68,7 +68,7 @@ export const setUploadsDisabledForTests = (value) => {
 export const setUploadLimitForTests = (bytes) => {
   uploadLimit = bytes;
 };
-export const researchStaffForTests = () => ({ files: structuredClone([...files.values()].map(({ bytes, ...rest }) => ({ ...rest, size: bytes.length }))), grants: structuredClone(grants), meta: structuredClone([...meta.entries()]) });
+export const researchStaffForTests = () => ({ files: structuredClone([...files.values()].map((file) => ({ ...file, bytes: undefined }))), grants: structuredClone(grants), meta: structuredClone([...meta.entries()]) });
 
 // ---------------------------------------------------------------- text
 
@@ -97,10 +97,10 @@ export function fileStatus(file) {
 }
 const fileView = (file) => {
   const status = fileStatus(file);
-  return { fileId: file.fileId, purpose: 'RESEARCH_VERSION', status, usable: status === 'CLEAN', type: 'application/pdf', sizeBytes: file.bytes.length, sha256: file.sha256, uploadedAt: file.uploadedAt, scan: { scanner: 'MOCK-SCAN (bukan antivirus)', result: status === 'PENDING' ? null : file.scanResult } };
+  return { fileId: file.fileId, purpose: 'RESEARCH_VERSION', status, usable: status === 'CLEAN', type: 'application/pdf', sizeBytes: file.sizeBytes, sha256: file.sha256, uploadedAt: file.uploadedAt, scan: { scanner: 'MOCK-SCAN (bukan antivirus)', result: status === 'PENDING' ? null : file.scanResult } };
 };
 const hex = async (bytes) => [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-const fileSha = async (file) => file.sha256 ?? (file.sha256 = await hex(file.bytes));
+const fileSha = async (file) => file.sha256 ?? (file.sha256 = file.bytes ? await hex(file.bytes) : await pdfSha256(file.usedBy.documentId, file.usedBy.versionNo));
 
 /** POST /staff/research/uploads. @returns {Promise<{ error: object } | { result: object }>} */
 export async function receiveUpload({ userId, contentType, contentLength, bytes }) {
@@ -114,7 +114,7 @@ export async function receiveUpload({ userId, contentType, contentLength, bytes 
   if (bytes.length === 0) return error(400, 'EMPTY_FILE', 'The file is empty.');
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') return error(415, 'FILE_TYPE_MISMATCH', 'The content of the file does not match its type.');
   const { outcome, scanResult } = scanOutcomeOf(bytes);
-  const file = { fileId: nextId.file++, ownerUserId: userId, bytes, sha256: await hex(bytes), uploadedAt: nowIso(), outcome, scanResult, usedBy: null };
+  const file = { fileId: nextId.file++, ownerUserId: userId, bytes, sizeBytes: bytes.length, sha256: await hex(bytes), uploadedAt: nowIso(), outcome, scanResult, usedBy: null };
   files.set(file.fileId, file);
   committedWrites += 1;
   return { result: fileView(file) };
@@ -149,7 +149,7 @@ function syncCustomer(documentId) {
   document.versions = readable
     .map((version) => {
       const file = files.get(version.fileId);
-      return { versionNo: version.versionNo, status: version.status, publishedAt: version.publishedAt, reportingPeriod: version.reportingPeriod, file: { available: file ? fileStatus(file) === 'CLEAN' : false, sizeBytes: file ? file.bytes.length : null }, authors: version.authors.map(readableAuthor) };
+      return { versionNo: version.versionNo, status: version.status, publishedAt: version.publishedAt, reportingPeriod: version.reportingPeriod, file: { available: file ? fileStatus(file) === 'CLEAN' : false, sizeBytes: file ? file.sizeBytes : null }, authors: version.authors.map(readableAuthor) };
     })
     .sort((a, b) => b.versionNo - a.versionNo);
   for (const version of readable) {
@@ -180,7 +180,7 @@ async function versionView(documentId, version) {
     scheduledPublishAt: version.scheduledPublishAt,
     approvedByUserId: version.approvedByUserId,
     sha256,
-    file: file ? { fileId: file.fileId, status: fileStatus(file), sizeBytes: file.bytes.length } : null,
+    file: file ? { fileId: file.fileId, status: fileStatus(file), sizeBytes: file.sizeBytes } : null,
     createdAt: version.createdAt,
     authors: version.authors.map(readableAuthor),
     tradingIdeas: structuredClone(version.tradingIdeas),
@@ -418,7 +418,7 @@ export async function reviewDownload(documentId, versionNo) {
   const file = files.get(version.fileId);
   if (!file) return error(409, 'FILE_NOT_AVAILABLE', 'This version has no downloadable file.');
   if (fileStatus(file) !== 'CLEAN') return error(409, 'FILE_NOT_AVAILABLE', 'This file is not available.', { status: fileStatus(file) });
-  return { bytes: file.bytes, sha256: await fileSha(file), fileName: `research-${documentId}-v${versionNo}.pdf` };
+  return { bytes: file.bytes ?? await pdfBytes(documentId, versionNo), sha256: await fileSha(file), fileName: `research-${documentId}-v${versionNo}.pdf` };
 }
 
 // ---------------------------------------------------------------- authors
@@ -485,7 +485,8 @@ export function revokeGrant({ documentId, grantId }) {
 const AUTHOR = (authorId, displayName, authorType, organization, status = 'ACTIVE', userId = null) => ({ authorId, userId, displayName, organization, authorType, credentialReference: authorType === 'EXTERNAL_ANALYST' ? 'SERT-SINTETIS-3' : null, credentialVerifiedAt: null, status });
 const LEAD = (authorId) => ({ authorId, role: 'LEAD', conflictDisclosure: 'Tidak ada kepentingan yang perlu diungkapkan.' });
 const ev = (eventType, actorUserId, occurredAt, reason = null) => ({ eventType, actorUserId, occurredAt, reason });
-const fixtureFile = (fileId, documentId, versionNo, outcome, owner = PUBLISHER_A, scanResult = null, bytes = pdfBytes(documentId, versionNo)) => ({ fileId, ownerUserId: owner, bytes, sha256: null, uploadedAt: '2026-11-01T01:00:00Z', outcome, scanResult, usedBy: null });
+/** `bytes` null: a file of the dataset, read from researchState.js only when somebody opens it. */
+const fixtureFile = (fileId, bytes, sizeBytes, outcome, scanResult = null) => ({ fileId, ownerUserId: PUBLISHER_A, bytes, sizeBytes, sha256: null, uploadedAt: '2026-11-01T01:00:00Z', outcome, scanResult, usedBy: null });
 
 function seedFixtures() {
   meta = new Map();
@@ -500,9 +501,9 @@ function seedFixtures() {
   const documents = researchForStaff().documents;
   let fileId = 7001;
   for (const document of documents) {
-    // the customer's own documents (101 to 105): every readable version gets a CLEAN file and a history by the two publishers
+    // the customer's own documents (105 and below): every readable version gets a CLEAN file and a history by the two publishers
     const versions = [...document.versions].sort((a, b) => a.versionNo - b.versionNo).map((version) => {
-      const file = fixtureFile(fileId++, document.documentId, version.versionNo, version.file.available ? 'CLEAN' : 'HOLD');
+      const file = fixtureFile(fileId++, null, version.file.sizeBytes, version.file.available ? 'CLEAN' : 'HOLD');
       files.set(file.fileId, file);
       file.usedBy = { documentId: document.documentId, versionNo: version.versionNo };
       const at = version.publishedAt;
@@ -530,7 +531,8 @@ function seedFixtures() {
     documents.push({ documentId, title, publisher: 'BIONS Riset', documentType: 'COMPANY', accessClass, canonicalUrl: null, licenseReference: `LISENSI-SINTETIS-${documentId}`, symbols: ['BNSA'], versions: [], staffStatus: versionStatus === 'WITHDRAWN' ? 'WITHDRAWN' : 'DRAFT' });
     const versions = [];
     if (!noVersion) {
-      const stored = fixtureFile(fileId++, documentId, 1, file === 'PENDING' ? 'HOLD' : file, PUBLISHER_A, file === 'BLOCKED' ? 'Mock-Test-Signature' : file === 'FAILED' ? 'SCANNER_ERROR' : null);
+      const bytes = madeUpPdf(documentId, 1);
+      const stored = fixtureFile(fileId++, bytes, bytes.length, file === 'PENDING' ? 'HOLD' : file, file === 'BLOCKED' ? 'Mock-Test-Signature' : file === 'FAILED' ? 'SCANNER_ERROR' : null);
       stored.usedBy = { documentId, versionNo: 1 };
       stored.owned = true;
       files.set(stored.fileId, stored);
@@ -546,7 +548,7 @@ function seedFixtures() {
   synthetic(111, 'Terbitan yang sudah ditarik', 'WITHDRAWN', { events: [ev('SUBMITTED', PUBLISHER_A, at), ev('APPROVED', PUBLISHER_B, at), ev('PUBLISHED', PUBLISHER_B, at), ev('WITHDRAWN', PUBLISHER_B, at, 'Data sumber dikoreksi.')], approvedBy: PUBLISHER_B, withdrawnAt: true });
   synthetic(112, 'Draf dengan file diblokir', 'DRAFT', { file: 'BLOCKED' });
   synthetic(113, 'Draf dengan file menunggu pemindaian', 'DRAFT', { file: 'PENDING' });
-  for (const documentId of [...meta.keys()].filter((id) => id > 105)) syncCustomer(documentId); // the customer's own documents (101 to 105) are left exactly as the dataset has them until a publisher changes one
+  for (const documentId of [...meta.keys()].filter((id) => id > 105)) syncCustomer(documentId); // the customer's own documents (105 and below) are left exactly as the dataset has them until a publisher changes one
   // the grant of the dataset (the demo customer holds one for 103) is a grant record like any other
   for (const [documentId, users] of Object.entries(RESEARCH_GRANTS)) {
     for (const userId of users) grants.push({ grantId: nextId.grant++, userId, username: directory.userOf(userId)?.username ?? `pengguna_${userId}`, documentId: Number(documentId), validFrom: '2026-11-01T00:00:00Z', validUntil: null, revokedAt: null, createdAt: '2026-11-01T00:00:00Z' });
